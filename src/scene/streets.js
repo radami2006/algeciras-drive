@@ -13,8 +13,8 @@ const parkedLengths = [3.92, 4.52, 4.32, 4.39, 3.55];
 function parked(x, z, a, paint) {
   // Keep the driveway and both kiosk counters accessible.
   if ((Math.abs(x+166)<4 && Math.abs(z-2500.4)<6) ||
-      (Math.abs(x+160)<4 && Math.abs(z-2350)<6) ||
-      (Math.abs(x+175)<4 && Math.abs(z-2590)<6)) return;
+      (Math.abs(x+705)<6 && Math.abs(z-794)<5) ||
+      (Math.abs(x+733)<5 && Math.abs(z+555)<6)) return;
   const choice = floor(abs(sin(x * 13.97 + z * 2.7)) * 1234);
   const model = [0, 0, 1, 2, 4, 1, 2, 3, 0, 4, 2][choice%11];
   const length = parkedLengths[model];

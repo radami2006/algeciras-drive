@@ -1,4 +1,4 @@
-// Small street shops. The open front faces +Z.
+// Street-facing display and recessed glass entrance. Front faces +Z.
 export function kiosk(T, candy) {
   const shop = new T.Group();
   const palette = candy
@@ -16,10 +16,15 @@ export function kiosk(T, candy) {
   }
   box(0, 3.22, 0, 5.2, .22, 2.6, palette.trim);
   box(0, 2.88, 1.16, 4.9, .68, .2, palette.wall);
-  // Counter and shelving leave a narrow entrance on the right.
+  // Display window on the left, entrance on the right.
   box(-.48, .64, .77, 3.65, .96, .65, palette.wall);
   box(-.48, 1.15, .77, 3.8, .13, .76, palette.trim);
   box(1.43, 1.37, 1.11, .13, 2.4, .18, palette.trim);
+  box(1.88,1.31,1.04,.85,2.38,.09,0x263e48);
+  box(1.88,1.53,1.11,.69,1.76,.05,0x577887);
+  box(1.88,1.12,1.16,.71,.075,.05,palette.trim);
+  box(1.61,1.09,1.22,.045,.47,.12,0xffedc4);
+  box(1.88,.18,1.28,.94,.13,.43,0xe6d7bf);
   for (let row = 0; row < 3; row++) {
     const y = .69 + row * .68;
     box(-.25, y, -.77, 4.1, .09, .53, palette.trim);

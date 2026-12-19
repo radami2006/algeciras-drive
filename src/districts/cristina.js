@@ -888,7 +888,7 @@ const cristina = (() => {
           const a = k * bay, b = a + bay, g = min(ground(a), ground(b)) + .32;
           const shop = !court && (k + e.i) % 5 !== 2;
           const id = shop ? 24 + (k * 3 + e.i) % 8 : 16 + (k + e.i) % 8;
-          front(pt(a, g), pt(b, g), pt(b, PM_GF), pt(a, PM_GF), id, 1, 1, light, true);
+          front(pt(a, g), pt(b, g), pt(b, PM_GF), pt(a, PM_GF), id, 1, 1, light, court);
           if (detail && shop && (k + e.i) % 3 === 0) {
             const Y = PM_GF - .7;
             quad(pt(a + .15, Y), pt(b - .15, Y), pt(b - .15, Y - .3, .9), pt(a + .15, Y - .3, .9),

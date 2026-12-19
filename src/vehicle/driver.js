@@ -9,7 +9,7 @@ register({ get driver() { return driver }, set driver(v) { driver = v }, get mak
 let driver;
 function makeDriver() {
   const root=new T.Group();
-  const jacket=0x197e7b, trim=0xf2bc59, denim=0x273446, skin=0xc88660;
+  const jacket=hub.action?.career.color??0x197e7b, trim=0xf2bc59, denim=0x273446, skin=0xc88660;
   const sole=0xf2ebd8, hair=0x281e1a;
   function loft(rows,color,n=10) {
     let prev;
@@ -141,10 +141,10 @@ function poseDriver(p,h,visible) {
   const running=p.moving && hub.keys.shift;
   const swing=p.moving ? sin(p.stride) : 0;
   // Lower the hips as the legs spread to keep the planted foot on the road.
-  const drop=swing*swing*(running ? .147 : .057);
+  const drop=p.crouched ? .46 : swing*swing*(running ? .147 : .057);
   driver.position.set(p.x,h-.023-drop,p.z);
   driver.rotation.y=-p.heading;
-  torso.rotation.set(running ? -.19 : -.035,swing*.12,0);
+  torso.rotation.set(p.crouched ? -.47 : running ? -.19 : -.035,swing*.12,0);
   head.rotation.y=max(-.68,min(.68,atan2(sin(p.heading-p.yaw),cos(p.heading-p.yaw))));
   const wi=hub.weapon|0, ud=driver.userData, kind=WEAPONS[wi]?.pose||'pistol';
   ud.guns.forEach((g,i)=>g.visible=i===wi);
@@ -153,6 +153,10 @@ function poseDriver(p,h,visible) {
     const cycle=side*swing, bend=p.moving ? max(0,side*cos(p.stride)) : 0;
     hip.rotation.x=(running ? .81 : .52)*cycle+.12;
     knee.rotation.x=-.14-bend*(running ? 1.14 : .51);
+    if(p.crouched) {
+      hip.rotation.x=1.28+cycle*.25;
+      knee.rotation.x=-2.05-bend*.15;
+    }
     shoulder.rotation.set(-cycle*(running ? .73 : .43)-.18,0,side*.095);
     elbow.rotation.x=running ? 1.09 : .32+.16*abs(swing);
     if (kind==='rpg') {
@@ -196,8 +200,8 @@ function poseDriver(p,h,visible) {
 // Its origin sits on the window sill and local -Z points along the aim.
 // Each gun is a few boxes (box spans y..y+h, centred on x and z).
 let windowArm;
-function makeWindowArm() {
-  const root=new T.Group(), jacket=0x197e7b, skin=0xc88660, metal=0x222428, wood=0x3a2a1c;
+function makeWindowArm(firstPerson=false) {
+  const root=new T.Group(), jacket=hub.action?.career.color??0x197e7b, skin=0xc88660, metal=0x222428, wood=0x3a2a1c;
   box(0,-.05,-.12,.09,.1,.34,jacket);
   box(0,-.045,-.3,.08,.09,.03,0x174f50);
   blob(0,-.01,-.34,.045,.05,.055,skin,8);
@@ -225,6 +229,7 @@ function makeWindowArm() {
   ];
   root.userData.guns=guns;
   root.rotation.order='YXZ';
+  if(firstPerson) return root;
   root.visible=false;
   hub.car.add(root);
   // The upper arm, fixed across the window sill on each side: from the
@@ -258,4 +263,44 @@ function aimWindowArm(dir,weapon) {
   return windowArm.userData.guns[weapon]?.userData.muzzle || null
 }
 
+// A close camera keeps the hands visible without clipping into the scenery.
+let hands;
+hub.changeOutfit=()=>{
+  for(const node of [driver,windowArm,...(windowArm?.userData.sleeves||[]),hands?.scene]) {
+    node?.removeFromParent();
+    node?.traverse(m=>m.geometry?.dispose());
+  }
+  driver=windowArm=hands=null;
+};
+hub.drawHands=()=>{
+  const p=hub.walker;
+  if(!p || p.thirdPerson || hub.flat || hub.weapon===5 && p.aiming) return;
+  if(!hands) {
+    const layer=new T.Scene(),eye=new T.PerspectiveCamera(62,1,.01,4);
+    const right=makeWindowArm(true),left=new T.Group();
+    left.add(new T.Mesh(right.children[0].geometry,right.children[0].material));
+    layer.add(left,right);
+    hands={scene:layer,eye,right,left};
+  }
+  const {scene:layer,eye,right,left}=hands;
+  const wi=hub.weapon|0,k=p.aimK||0,sway=p.moving?Math.sin(p.stride)*.014:0;
+  const recoil=Math.max(0,(p.aim||0)-2.36)*.38;
+  const long=wi>=2 && wi<=6;
+  right.userData.guns.forEach((g,i)=>{if(g) g.visible=wi===i});
+  right.position.set(.245-.16*k+sway,-.293+.061*k+recoil,-.135);
+  right.rotation.set(.4+recoil,.25-.035*k,0);
+  const gun=right.userData.guns[wi];
+  if(gun) {
+    gun.rotation.x=long?-.28:-.2;
+    gun.position.set(0,.34*Math.sin(-gun.rotation.x),.34*(Math.cos(gun.rotation.x)-1));
+  }
+  left.position.set(long?-.14:-.22,-.29+.046*k-sway,-(long ? .27 : .13)-(hub.punchT||0)*.62);
+  left.rotation.set(.35,long?-.52:-.24,-.12);
+  eye.aspect=hub.camera.aspect;eye.updateProjectionMatrix();
+  const auto=hub.renderer.autoClear;
+  hub.renderer.autoClear=false;
+  hub.renderer.clearDepth();
+  hub.renderer.render(layer,eye);
+  hub.renderer.autoClear=auto;
+};
 export { driver, makeDriver, poseDriver, windowArm, makeWindowArm, aimWindowArm };

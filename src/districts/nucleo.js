@@ -100,16 +100,17 @@ export const home={local,update,toggle,inPorch(p){
   return Math.abs(a)<4.5 && b>=0 && b<6;
 },get open(){return open},get busy(){return open?fraction<1:fraction>0}};
 
-// Fictional game locations on the same road, not real commercial addresses.
+// Public business pins projected onto the nearest street-facing building edge.
 export const shops=[
-  {name:'Estanco',x:-160.62,z:2350,reward:340},
-  {name:'Don Caramelo',x:-175.1,z:2590,reward:260}
+  {name:'Estanco 17',x:-704.1,z:794.45,yaw:-.43,reward:340},
+  {name:'Don Caramelo',x:-731.6,z:-555,yaw:-1.748,reward:260,candy:true}
 ];
-for(const [i,s] of shops.entries()) {
-  const mesh=kiosk(T,!!i);
+for(const s of shops) {
+  const mesh=kiosk(T,s.candy);
   mesh.position.set(s.x,elevation(s.x,s.z),s.z);
-  mesh.rotation.y=-angle;
+  mesh.rotation.y=Math.PI-s.yaw;
+  mesh.scale.z=.53;
   scene.add(mesh);
-  solidBox(s.x,s.z,5,2.4,angle,'post');
+  solidBox(s.x,s.z,5,1.3,-mesh.rotation.y,'post');
   s.cooldown=0;
 }

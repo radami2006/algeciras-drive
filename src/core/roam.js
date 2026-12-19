@@ -157,6 +157,32 @@ function insideBuilding(X, Z, y) {
   return false
 }
 
+// Test a sight line against polygon edges rather than sampling at fixed
+// intervals, so even thin walls can hide a crouching player.
+export function coverBetween(from,to) {
+  const dx=to.x-from.x,dz=to.z-from.z;
+  const seen=new Set();
+  for(let i=floor(min(from.x,to.x)/obstacleCell);i<=floor(max(from.x,to.x)/obstacleCell);i++)
+    for(let j=floor(min(from.z,to.z)/obstacleCell);j<=floor(max(from.z,to.z)/obstacleCell);j++){
+      for(const obj of solids.get(i*10000+j)||noObstacles) {
+        if(obj.disabled || obj.floor || seen.has(obj) ||
+           !['building','wall','post','parapet','guardrail','vehicle'].includes(obj.type)) continue;
+        seen.add(obj);
+        const p=obj.p;
+        for(let k=0,l=p.length-2;k<p.length;l=k,k+=2) {
+          const x=p[l]-from.x,z=p[l+1]-from.z,u=p[k]-p[l],v=p[k+1]-p[l+1];
+          const det=dx*v-dz*u;
+          if(Math.abs(det)<1e-8) continue;
+          const t=(x*v-z*u)/det,s=(x*dz-z*dx)/det;
+          if(t<=0 || t>=1 || s<0 || s>1) continue;
+          const top=obj.type==='building'?roofOf(obj):elevation(from.x+dx*t,from.z+dz*t)+obj.height;
+          if(from.y+t*(to.y-from.y)<=top) return true;
+        }
+      }
+    }
+  return false;
+}
+
 // Open water: the sea, or a mapped water area that no road crosses.
 function overWater(X, Z) {
   if (elevation(X, Z) < .1 || (!elevations && insideRing(X, Z, sea))) return true;

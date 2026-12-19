@@ -93,6 +93,7 @@ function toggleVehicle(recall=false) {
 
 function walkStep(dt) {
   const p=walker;
+  if(p.air || hub.keys.shift || hub.keys.j || hub.keys[' ']) p.crouched=false;
   if (p.aim>0) p.aim-=dt;
   p.aimK=(p.aimK||0)+((p.aiming ? 1 : 0)-(p.aimK||0))*min(1,dt*9);
   if (p.aiming) p.aim=max(p.aim||0,.3);
@@ -118,7 +119,7 @@ function walkStep(dt) {
   } else p.y=ground;
   p.jump=p.y-deck;
   if (!forward && !side) return;
-  const step=dt*(hub.keys.shift && !p.aiming ? 6.2 : 2.45)*(1-.5*p.aimK)/hypot(side,forward);
+  const step=dt*(p.crouched ? 1.32 : hub.keys.shift && !p.aiming ? 6.2 : 2.45)*(1-.5*p.aimK)/hypot(side,forward);
   const dx=step*(side*cos(p.yaw)+forward*sin(p.yaw));
   const dz=step*(side*sin(p.yaw)-forward*cos(p.yaw));
   // Slide along the parked car when approaching its side at an angle.
@@ -167,6 +168,7 @@ function walkCamera() {
   const X=p.x-sin(p.yaw)*back+cos(p.yaw)*lat, Z=p.z+cos(p.yaw)*back+sin(p.yaw)*lat;
   const floor=walkTop(X,Z,deckHeight(X,Z,p.track),h,.05);
   let eye=outside ? max(floor+.55,h+1.34-.14*k-back*Math.tan(pitch)) : h+1.66;
+  if(p.crouched) eye=max(floor+.48,eye-.59);
   if (p.track && !p.track.bridge) eye=min(eye,floor+4.36);
   hub.camera.position.set(X,eye,Z);
   hub.camera.rotation.set(pitch,-p.yaw,0,'YXZ');

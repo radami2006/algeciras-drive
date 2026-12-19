@@ -12,7 +12,7 @@ Browsers without DecompressionStream can play in 2D on level ground with elevati
 - Hold Shift to accelerate with turbo. The boost gauge shows pressure. The six-speed automatic gearbox downshifts under braking. X requests an earlier downshift when it is safe for the engine. Hard shifts and lifting off at high revs can produce a pop and flames at both tailpipes. V toggles the engine, turbo and road sound.
 - Space applies the handbrake. R centers the car on the nearest street.
 - Click the scene to capture the mouse. Move it to look around without dragging. Click again to center the driving camera. Esc releases the cursor. Dragging, Q/E and touch controls also work. C cycles through four driving views or changes zoom in 2D.
-- M opens the map with 22 fast-travel stops. Drag to pan, scroll to zoom, then select a destination and confirm it with Enter or the travel button. Right-click the minimap for a nearby jump. Opening the map releases the cursor.
+- M opens the map with 24 fast-travel stops. Drag to pan, scroll to zoom, then select a destination and confirm it with Enter or the travel button. Right-click the minimap for a nearby jump. Opening the map releases the cursor.
 
 ## On foot and in flight
 
@@ -50,9 +50,28 @@ The transport.js data uses the same OpenStreetMap extract and ODbL licence as ci
 
 In 3D, open **M** and select **Núcleo 4 · Trucha**. Press **K** to raise the gate and drive forward slowly. Stop under the porch, press **F** to get out, walk towards the wooden door and press **K** to enter. Walk up the staircase on the right. Return to the front door and press **K** to go outside. The white frontage, tree and sign follow the player's description. The furnished interior is fictional. The beige house opposite uses the Catastro outline and a [Street View reference](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=36.1075194,-5.4417938&heading=107&pitch=0&fov=75).
 
-**Estanco** and **Don Caramelo** are fictional game locations marked in gold on the minimap. Approach a counter on foot, press **K** and stay there for three seconds. Move away or press **K** again to cancel. A completed robbery or firing a weapon brings police. Patrols follow the player's trail. Get over 90 m away for seven seconds to keep the loot. Staying within five metres on foot or at low speed for three seconds forfeits it. Money lasts until reload. Shops reopen after 90 seconds of play.
+### Careers and purchases (3D)
 
-Run `python tools/check_action.py` after `npm run build` with Playwright and local Chrome to test this route.
+- Stop outside during free play and press **I**. Choose a recurring taxi, delivery or roadside assistance contract under Trabajo. Start a shift and follow the yellow markers. Stop and press **K** at each destination. A worked day earns a €120 bonus. One day lasts 15 minutes of play and the screen darkens at night.
+- Encargos offers a timed street race, a courier run and a getaway assignment. Lose the patrols to get paid. Negocio lets you set up a fictional racing club, hire up to six drivers, reinvest and collect daily earnings.
+- Select **Puerta Europa** on the map and press **K** to shop. The fictional dealership and clothes counter use a menu near the [shopping centre](https://ccpuertaeuropa.com/como-llegar/). Re-equip purchases from **I**. The stylised vehicles share driving physics and cockpit, with different acceleration. Clothing changes the palette. Press **C** on foot to see your arms and weapon.
+- Every tenth arrest sends you to a fictional prison. Offences and wanted levels affect the sentence. Serve the time or press **K** at successive escape targets. **L** switches between solo and group routes before the first objective. Escaping starts a two-star pursuit.
+- Purchases, contract, business, clock and arrest record use browser storage. In-progress driving assignments end on reload.
+
+### Shops, upgrades and police
+
+The map uses the published locations of [Estanco 17, Cuatro Vientos 8](https://postmapia.com/es/espana/andalucia/algeciras/estanco-17-algeciras) and [Don Caramelo, Avenida Capitán Ontañón](https://actualidadsur.es/sitio/don-caramelo-algeciras). Their entrances are fitted to the nearest façade in the game. Store layouts, products, staff and events are fictional.
+
+Select a shop with **M**, get out with **F** and press **K** on foot near the entrance. Walk to the counter and press **K** to talk or **L** to start a robbery. The clerk reacts, opens the register and offers a bag. Press **K** to take it or **L** to cancel. Moving away also cancels. Taking the bag returns the player to the street and starts a pursuit. The shop closes for 90 seconds of play. Return to the entrance and press **K** to leave after a normal visit.
+
+For car upgrades choose **Taller · Algerueda** on the map. The workshop uses the published [Algerueda Driver Center location](https://actualidadsur.es/sitio/algerueda-driver-center-algeciras) at [La Unión 32](https://www.metzeler.com/es-es/concesionarios-y-distribuidores/spain/algeciras/es0006107211). The building design, prices and services in the game are fictional. Stop between the red posts while free of police.
+
+- Press **K** to add 10% of the original acceleration for €220 or **L** to add 12% of the original braking force for €180. Each upgrade has three levels. The browser saves upgrades and banked cash locally when storage is available.
+- Shots, robberies and prolonged pursuits raise the wanted level. The first five levels bring 1, 2, 3, 5 and 7 ground patrols respectively. Reinforcements start at three stars and escalate up to seven stars with military vehicles and UFOs. F2 opens the admin panel for spawning vehicles and setting the wanted level. From two stars a unit aims ahead of the driver. At three and five stars extra units set roadblocks. Red dots indicate roadblocks, blue dots mark units and gold dots mark shops.
+- Officers wear protective vests and pursue on foot. From two stars, they can fire at an exposed player on foot. A three-second arrest or running out of health forfeits the current loot.
+- Press **H** on foot to crouch. Cars, walls and buildings can block an officer’s view. The HUD shows when nearby officers have lost sight of you. Stay crouched and hidden for 10–14 seconds, or get more than 90 m away from active pursuers for 8–12 seconds. Sprinting, jumping or pressing **H** again ends the crouch.
+
+Run `python tools/check_action.py` after `npm run build` with Playwright and local Chrome. It covers the house, both shops, the clerk interaction, garage upgrades across reloads, patrol contacts, five levels, roadblocks, armour and cover.
 
 The author and owner of the source building information is the Dirección General del Catastro (Ministerio de Hacienda), [INSPIRE Buildings, municipality 11004](https://www.catastro.hacienda.gob.es/webinspire/). The [Cádiz feed](https://www.catastro.hacienda.gob.es/INSPIRE/buildings/11/ES.SDGC.bu.atom_11.xml) lists the Algeciras archive. The included adaptation uses 23,743 simplified volumes from building parts. Heights are estimated from above-ground storeys. Small parts are merged and footprints are trimmed around roads. The procedural windows, businesses and balconies are illustrative. No source owner or resident details are used.
 

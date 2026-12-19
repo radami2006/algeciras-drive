@@ -12,6 +12,7 @@ import '../scene/parking.js';
 import '../districts/camara.js';
 import '../districts/getares.js';
 import '../districts/trucha.js';
+import '../districts/europa.js';
 import '../play/action.js';
 import '../districts/reinacristina.js';
 import '../districts/centenario.js';
