@@ -7,7 +7,7 @@ import { getOption, setOption } from '../core/save.js';
 import { applyGraphics, loading3D, quality, ready3D, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
 import { drawFlat, coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './flat.js';
-import { updatePeds, trigger, cycleWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/pedestrians.js';
+import { updatePeds, trigger, cycleWeapon, selectWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/pedestrians.js';
 import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
 import { setTyres, deceleration, downshift, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
@@ -31,8 +31,18 @@ let sideways = 0, wheelTurn = 0, spinRear = 0, spinFront = 0;
 // What the player drives now (vehicle/kinds.js).
 const car = () => streetKinds[hub.carKind ?? 0];
 // What the screen shows, eased: the slope under the car and the camera's.
-let shownPitch = 0, shownBank = 0, shownGrade = 0, shownTime = 0, shownStep = 0, shoulderShift = 0;
+let shownPitch = 0, shownBank = 0, shownGrade = 0, shownTime = 0, shownStep = 0, shoulderShift = 0, shownRush = 0;
 const GRAVITY = 14;
+// Hits wear the engine down: a tired one smokes and pulls less until the car
+// is mended at the workshop or changed for another.
+let wear = 100, wornKind = -1, smokeT = 0;
+// How hard the camera is still shaking from a hit.
+let kick = 0;
+hub.jolt = v => {
+  kick = min(1, max(kick, (v-3)/18));
+  if (v > 5) wear = max(0, wear-(v-5)*1.9)
+};
+register({ get wear() { return wear }, set wear(v) { wear = v } });
 let x, z, angle, camAngle, speed, steer, near, mode = '',
   view = 0,
   keys = {};
@@ -53,6 +63,7 @@ function spawn(X = -660, Z = -1050, a, look, keep = false) {
   airborne = false;
   sunk = false;
   for (const k in body) body[k] = 0;
+  if (!keep) wear = 100;
   hub.carPassage=null;
   resetEngine();
   if (X === -660) x += 1.95;
@@ -177,7 +188,15 @@ function fly(dt,now,force) {
 // A click opts into continuous mouse look. Keep ordinary dragging for
 // touchscreens, embedded pages and browsers which decline pointer lock.
 let clickOrigin=null;
+// Mouse and sound settings, from the pause menu.
+const mouse={k:Number(getOption('mouse')) || 1, flip:getOption('flip')==='on'};
+hub.volume=getOption('volume')===null || getOption('volume')===undefined ? 1 : Number(getOption('volume'));
+$('mouseK').value=mouse.k; $('volume').value=hub.volume; $('flip').setAttribute('aria-pressed',String(mouse.flip));
+$('mouseK').oninput=e=>{ mouse.k=Number(e.target.value); setOption('mouse',mouse.k) };
+$('volume').oninput=e=>{ hub.volume=Number(e.target.value); if (hub.master) hub.master.gain.value=hub.volume; setOption('volume',hub.volume) };
+$('flip').onclick=()=>{ mouse.flip=!mouse.flip; $('flip').setAttribute('aria-pressed',String(mouse.flip)); setOption('flip',mouse.flip ? 'on' : 'off') };
 function lookAround(dx,dy) {
+  dx*=mouse.k; dy*=mouse.k*(mouse.flip ? -1 : 1);
   if (flight || hub.walker) {
     const p=flight || hub.walker, limit=flight ? 1.555 : 1.35;
     // Slow the look in proportion to the zoom (aiming, sniper scope).
@@ -186,6 +205,7 @@ function lookAround(dx,dy) {
     p.pitch=max(-limit,min(limit,p.pitch-dy*.004*zoom))
   } else {
     overview=null;
+    lookIdle=0;
     orbit+=dx*.008;
     carPitch=max(hub.hover ? -.95 : -.3,min(1.15,carPitch-dy*.004))
   }
@@ -284,7 +304,7 @@ for (const canvas of [$('game'),$('flat')]) {
   }
 }
 
-let braking=false, turningCamera=false;
+let braking=false, turningCamera=false, lookBack=false, lookIdle=0;
 function setBrake(on) {
   braking=on;
   if (ready3D) hub.lampStrength.value=on ? 1 : 0
@@ -300,7 +320,8 @@ function groundHeight() {
 }
 
 function drive(dt, updateRoad=true) {
-  const D=car().drive;
+  let D=car().drive;
+  if (wear<45) D={...D,power:D.power*.6,pull:D.pull*.75,top:D.top*.8};
   const back=!!(keys.s || keys.arrowdown), gas=!!(keys.w || keys.arrowup), hand=!airborne && !!keys[' '], brake=!airborne && back;
   let input = Number(!!(keys.d || keys.arrowright)) - Number(!!(keys.a || keys.arrowleft));
   // The wheel turns over a fraction of a second, slower at speed.
@@ -326,7 +347,7 @@ function drive(dt, updateRoad=true) {
   // The handbrake only locks the rear wheels: above walking pace the car
   // slides on them rather than stopping short.
   powertrain(dt,grade,gas && !sunk,brake,hand && v0<=6,D);
-  if (hand && v0>6) speed-=Math.sign(speed)*min(abs(speed),D.brake*.42*dt);
+  if (hand && v0>6) speed-=Math.sign(speed)*min(abs(speed),D.brake*.34*dt);
   if (launch>0) {
     if (gas && !brake && speed>=0 && !airborne) speed+=launch*2.2*dt;
     launch=max(0,launch-dt)
@@ -347,7 +368,7 @@ function drive(dt, updateRoad=true) {
   const before=angle;
   if (burn) angle+=steer*.8*dt;
   handK+=((hand ? 1 : 0)-handK)*min(1,dt*(hand ? 6 : 2.5));
-  if (!burn && !airborne) angle+=steer*Math.sign(speed)*yawRate*(1+(v>7 ? .85 : .3)*handK)*dt;
+  if (!burn && !airborne) angle+=steer*Math.sign(speed)*yawRate*(1+(v>5 ? 1.25 : .3)*handK)*dt;
   // Slip angle: the velocity direction vAng lags the heading while the rear is loose.
   const wrap=a=>atan2(sin(a),cos(a));
   if (airborne || burn || v<2.5 && !hand || abs(wrap(angle-vAng))>2.2) { if (!airborne) vAng=angle; gripNow=26 }
@@ -381,12 +402,26 @@ function drive(dt, updateRoad=true) {
     let result = resolveMove(X,Z,angle,false,false,hub.carPassage,lift);
     // A car coming down beside a building hits its wall rather than passing in.
     if (result && airborne && !result.track && insideBuilding(result.x,result.z,cy)) result = {x, z, contact: true};
+    // At a kerb of water or the end of a deck, slip along it if there is room.
+    if (!result && !airborne) for (const side of [.5,-.5,1,-1]) {
+      const slip=resolveMove(x+sin(vAng+side)*advance*.8,z-cos(vAng+side)*advance*.8,angle,false,false,hub.carPassage,lift);
+      if (slip) { result={...slip,contact:true}; break }
+    }
     if (!result) speed = 0;
     else {
       if (result.contact) {
-        const progress = ((result.x - x) * sin(vAng) - (result.z - z) * cos(vAng)) / advance;
-        speed *= max(0, min(.99, progress));
-        if (v-abs(speed)>4) hub.bang?.(v-abs(speed),x,z);
+        // Keep the part of the speed that runs along the wall and bring the
+        // nose round to follow it. Only a square hit stops the car.
+        const mx=result.x-x, mz=result.z-z, went=hypot(mx,mz);
+        const progress = (mx * sin(vAng) - mz * cos(vAng)) / advance;
+        if (progress>.1 && went>1e-5) {
+          speed *= min(.997, went/abs(advance));
+          const along=atan2(mx,-mz)+(speed<0 ? PI : 0);
+          vAng=along;
+          angle+=max(-2.6*dt,min(2.6*dt,wrap(along-angle)))
+        } else speed = v>5 ? -speed*.14 : 0;
+        const lost=v-(speed*flying>0 ? abs(speed) : 0);
+        if (lost>2.5) hub.bang?.(lost,x,z);
         if (abs(speed) < .1) speed = 0
       }
       x = result.x;
@@ -398,7 +433,22 @@ function drive(dt, updateRoad=true) {
   vertical(dt,grade);
   suspend(dt,D);
   if (gas || brake || input || keys.q || keys.e || drag !== null) overview = null;
-  let target = overview ?? (angle + orbit + ((keys.e ? 1 : 0) - (keys.q ? 1 : 0)) * 1.28);
+  // The view swings back behind the car a moment after the mouse rests,
+  // unless the driver is aiming out of the window.
+  lookIdle+=dt;
+  if (lookIdle>1.4 && abs(speed)>4 && !hub.weapon && (orbit || carPitch)) {
+    orbit=wrap(orbit)*Math.exp(-dt*2.6);
+    carPitch*=Math.exp(-dt*2.6);
+    if (abs(orbit)<.002 && abs(carPitch)<.002) orbit=carPitch=0
+  }
+  if (!!keys.b!==lookBack) { lookBack=!lookBack; camAngle+=PI }
+  if (wornKind!==hub.carKind) { wornKind=hub.carKind; wear=100 }
+  if (wear<45 && !hub.flat && (smokeT-=dt)<0) {
+    smokeT=wear<20 ? .06 : .14;
+    const nose=car().length*.36;
+    hub.smoke?.(x+sin(angle)*nose,(cy ?? 0)+car().high*.62,z-cos(angle)*nose,false,wear<20 ? .55 : .32)
+  }
+  let target = overview ?? (angle + (lookBack ? PI : 0) + orbit + ((keys.e ? 1 : 0) - (keys.q ? 1 : 0)) * 1.28);
   const diff=atan2(sin(target - camAngle),cos(target - camAngle));
   turningCamera=abs(diff)>.00008;
   camAngle=turningCamera ? camAngle+diff*min(1,dt*(slipNow>.15 ? 4.5 : input ? 12 : 9)) : target;
@@ -518,7 +568,7 @@ function vertical(dt,grade) {
 }
 
 // Still rocking on its springs?
-const settling = () => abs(body.vr)+abs(body.vp)+abs(body.vh)>.004;
+const settling = () => abs(body.vr)+abs(body.vp)+abs(body.vh)>.004 || kick>0;
 
 function render() {
   if (hub.flat) return drawFlat();
@@ -543,6 +593,7 @@ function render() {
     hub.driverCamera(true);
     walkCamera()
   } else if (!hub.driverCamera()) chaseCamera(altitude);
+  else if (hub.camera.zoom!==1) { hub.camera.zoom=1; hub.camera.updateProjectionMatrix() }
   if (hub.carSkin) {
     // Outside views show the car's own model; the inside view keeps the
     // detailed cabin.
@@ -574,6 +625,14 @@ function chaseCamera(altitude) {
   let dist = [7.25, 9.5][view], height = [3.15, 5.6][view];
   const big = VEHICLE_CAM[hub.vehicleType];
   if (big) { dist = big[0]*(view ? 1.25 : 1); height = big[1]*(view ? 1.25 : 1) }
+  // Speed opens the lens and lets the car run a little ahead.
+  const rush=min(1,max(0,abs(speed)-8)/48)*(hub.hover ? 0 : 1);
+  shownRush+=(rush-shownRush)*min(1,shownStep*2.2);
+  if (shownRush>.001 || hub.camera.zoom!==1) {
+    const zoom=1-.17*shownRush;
+    if (abs(hub.camera.zoom-zoom)>.0005) { hub.camera.zoom=zoom; hub.camera.updateProjectionMatrix() }
+  }
+  dist*=1+.05*shownRush;
   // Looking down from a helicopter or the UFO, the camera rises over it so
   // the ground below shows.
   const down = hub.hover ? max(0,-carPitch)/.95 : 0;
@@ -603,6 +662,12 @@ function chaseCamera(altitude) {
   const look = big ? Math.atan((height-1.6)/dist)*.78 : hub.carPassage && !hub.carPassage.bridge ? [.164,.234][view] : [.164,.3][view];
   hub.camera.rotation.set(-look - tilt + Math.atan((altitude + height - eye) / dist) + carPitch, -
     camAngle, 0);
+  if (kick>.01) {
+    const now=performance.now();
+    hub.camera.rotation.x+=Math.sin(now*.071)*.022*kick;
+    hub.camera.rotation.z+=Math.sin(now*.053+1)*.026*kick;
+    kick*=Math.exp(-shownStep*6)
+  } else kick=0;
   // Never past straight down.
   if (hub.camera.rotation.x < -1.45) hub.camera.rotation.x = -1.45
 }
@@ -610,7 +675,9 @@ function chaseCamera(altitude) {
 // Keep a small, sharp local chart instead of a 3600 x 4000 backing
 // canvas. The full map draws vector roads at the current zoom level.
 const mapCanvas=document.createElement('canvas');
-mapCanvas.width=mapCanvas.height=768;
+mapCanvas.width=mapCanvas.height=1024;
+// The chart shows more of the road ahead the faster the player goes.
+let miniScale=1.04;
 let mapX=Infinity,mapZ=Infinity,contours,southContours;
 function getContours(south = false) {
   if (south ? southContours : contours) return south ? southContours : contours;
@@ -694,7 +761,7 @@ let atlasView = {
 function gps(big = false) {
   let c = $(big ? 'big' : 'mini').getContext('2d'),
     size = big ? 900 : 420,
-    scale = big ? atlasView.scale : 1.04;
+    scale = big ? atlasView.scale : (miniScale+=((hub.walker || flight ? 1.04 : max(.62,1.04-abs(speed)*.0105))-miniScale)*.09);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.fillStyle = '#ead9ae';
   c.fillRect(0, 0, size, size);
@@ -705,13 +772,13 @@ function gps(big = false) {
   c.scale(scale,scale);
   c.translate(big ? -atlasView.x : -px,big ? -atlasView.z : -pz);
   if (!big) {
-    if (max(abs(px-mapX),abs(pz-mapZ))>208) {
+    if (max(abs(px-mapX),abs(pz-mapZ))>195) {
       const ctx=mapCanvas.getContext('2d',{alpha:false});
       mapX=px; mapZ=pz;
-      ctx.setTransform(.75,0,0,.75,384-mapX*.75,384-mapZ*.75);
-      drawMap(ctx,mapX,mapZ,512,false)
+      ctx.setTransform(.75,0,0,.75,512-mapX*.75,512-mapZ*.75);
+      drawMap(ctx,mapX,mapZ,683,false)
     }
-    c.drawImage(mapCanvas,mapX-512,mapZ-512,1024,1024)
+    c.drawImage(mapCanvas,mapX-1024/1.5,mapZ-1024/1.5,4096/3,4096/3)
   } else {
     drawMap(c,atlasView.x,atlasView.z,450/scale,true);
     pins = [];
@@ -911,7 +978,6 @@ function updateControls() {
   document.querySelector('#touch [data-key=j]').textContent='Saltar';
   document.querySelector('#boardHint span').textContent='Subir';
   $('resume').textContent=walking ? 'Seguir a pie' : 'Seguir conduciendo';
-  $('back').textContent=flight ? 'Volver al vuelo' : walking ? 'Volver a caminar' : 'Volver a conducir';
   $('mapMe').title=flight || walking ? 'Centrar en mi posición' : 'Centrar en el coche';
   miniX=undefined
 }
@@ -1013,10 +1079,13 @@ window.onkeydown = e => {
       e.preventDefault();
       return toggleVehicle()
     }
-    if (k==='r') return hub.walker ? toggleVehicle(true) : reset();
+    if (k==='r') return hub.walker ? hub.reload?.() : reset();
+    if (k==='b' && hub.walker) return toggleVehicle(true);
+    if (k>='1' && k<='9') return selectWeapon(k-1);
     // X detonates placed sticky bombs; with none placed it shifts down.
     if (k==='x') { if (!detonate() && !hub.walker) downshift(); return }
     if (k==='c') return changeCamera();
+    if (k==='h' && !hub.walker && !hub.craft) return hub.honk?.();
     keys[k]=true;
     invalidate()
   }
@@ -1118,6 +1187,7 @@ function frame(now) {
     boardHint()
   }
   enterZone(now);
+  if (wear<100 && !hub.walker && !hub.craft && !flight && abs(speed)<1.5 && hypot(x+137,z-1290)<15) { wear=100; teleportNotice('Coche arreglado en el taller') }
   updateSound();
   if (opening) {
     // Start as soon as the foreground is built. Distant tiles and the
@@ -1169,6 +1239,7 @@ const places = [
   ['Núcleo 4 · Trucha', -162, 2500.4, -1.502, -1.502],
   ['Estanco', -152.2, 2350, .064, -1.502],
   ['Don Caramelo', -168.3, 2590, .064, -1.502],
+  ['Taller de El Saladillo', -137, 1290],
   ['Palmones', 560, -5180],
   ['Los Barrios', -4680, -6100],
   ['Refinería de la bahía', 3300, -6250],
@@ -1187,23 +1258,39 @@ const places = [
   ['Malabata', 6250, 15900],
   ['Aeropuerto de Tánger', -7500, 22600]
 ];
-places.forEach(([n, X, Z, a, look], i) => {
-  let b = document.createElement('button');
-  b.textContent = (i + 1) + ' · ' + n;
+const SHORES = {'El Rinconcillo': 'Algeciras', 'Palmones': 'La bahía', 'Frontera de Gibraltar': 'Gibraltar', 'Puerto de Tánger': 'Tánger'};
+const goPlace = i => {
+  const [n, X, Z, a, look] = places[i];
+  if (hub.story?.active) { closeMenu(); return teleportNotice('Termina la misión antes de viajar') }
+  if (flight) {
+    if (look!=null || a!=null) flight.yaw=-(look ?? a);
+    teleport({x:X,z:Z})
+  } else if (hub.walker) {
+    const spot=freeSpot(X,Z,hub.walker.yaw,true);
+    if (!spot) return;
+    hub.walker.yaw=look ?? a ?? hub.walker.yaw;
+    teleport(spot)
+  } else spawn(X,Z,a,look);
+  teleportNotice(n)
+};
+// The list picks a place on the chart; the buttons below act on it.
+const placeButtons = places.map(([n, X, Z], i) => {
+  if (SHORES[n]) {
+    const head = document.createElement('h2');
+    head.textContent = SHORES[n];
+    $('places').append(head)
+  }
+  const b = document.createElement('button');
+  b.innerHTML = '<i>' + (i + 1) + '</i>';
+  b.append(n);
   b.onclick = () => {
-    if (hub.story?.active) { closeMenu(); return teleportNotice('Termina la misión antes de viajar') }
-    if (flight) {
-      if (look!=null || a!=null) flight.yaw=-(look ?? a);
-      teleport({x:X,z:Z})
-    } else if (hub.walker) {
-      const spot=freeSpot(X,Z,hub.walker.yaw,true);
-      if (!spot) return;
-      hub.walker.yaw=look ?? a ?? hub.walker.yaw;
-      teleport(spot)
-    } else spawn(X,Z,a,look);
-    teleportNotice(n)
+    atlasView = {scale: max(atlasView.scale, .16), x: X, z: Z};
+    gps(true);
+    pick({x: X, z: Z, name: n, index: i})
   };
-  $('places').append(b)
+  b.ondblclick = () => goPlace(i);
+  $('places').append(b);
+  return b
 });
 
 function mapPosition(e) {
@@ -1220,7 +1307,26 @@ function mapPosition(e) {
 // Atlas: drag to pan, wheel or buttons to zoom, click to choose a
 // destination and the "Ir aquí" button to teleport there.
 let chosen = null, mapDrag = null;
-const mapHelp = 'Arrastra para moverte · Rueda o +/− para acercar · Haz clic para elegir destino';
+const mapHelp = 'Haz clic en el mapa o elige un sitio de la lista.';
+function setRoute(spot) {
+  if (hub.story?.active) return teleportNotice('La misión ya marca la ruta');
+  hub.waypoint = spot && {x: spot.x, z: spot.z, name: spot.name};
+  hub.story?.reroute?.();
+  if (spot) teleportNotice('Ruta a ' + (spot.name || 'el punto marcado'));
+  gps(true);
+  showRoute()
+}
+const showRoute = () => { $('route').textContent = hub.waypoint && !chosen ? 'Quitar la ruta' : 'Marcar ruta'; $('route').disabled = !chosen && !hub.waypoint || !!hub.flat };
+$('route').onclick = () => {
+  if (!chosen) return setRoute(null);
+  setRoute(chosen);
+  if (hub.waypoint) closeMenu()
+};
+$('big').oncontextmenu = e => {
+  e.preventDefault();
+  const spot = targetAt(e);
+  if (spot) { clearTarget(); setRoute(spot) }
+};
 
 function zoomAtlas(factor, dx = 0, dz = 0) {
   const X = atlasView.x + dx / atlasView.scale, Z = atlasView.z + dz / atlasView.scale;
@@ -1252,7 +1358,7 @@ $('mapMe').onclick = () => {
 $('go').onclick = () => {
   if (!chosen) return;
   if (hub.story?.active) { closeMenu(); return teleportNotice('Termina la misión antes de viajar') }
-  if (chosen.index !== undefined) return $('places').children[chosen.index].click();
+  if (chosen.index !== undefined) return goPlace(chosen.index);
   teleport(chosen)
 };
 let toastTimer;
@@ -1268,8 +1374,10 @@ function clearTarget() {
   chosen = null;
   $('target').hidden = true;
   $('go').disabled = true;
-  $('go').textContent = 'Elige un destino en el mapa';
-  $('mapHint').textContent = mapHelp
+  $('go').textContent = 'Viajar aquí';
+  $('mapHint').textContent = mapHelp;
+  placeButtons.forEach(b => b.classList.remove('on'));
+  showRoute()
 }
 
 function targetAt(e) {
@@ -1300,17 +1408,22 @@ function chooseTarget(e) {
     marker.classList.add('invalid');
     marker.style.left = (50 + dx/9) + '%';
     marker.style.top = (50 + dz/9) + '%';
-    $('mapHint').textContent = 'Elige un punto en tierra dentro de Algeciras.';
+    $('mapHint').textContent = 'Elige un punto en tierra dentro del mapa.';
     return
   }
+  pick(spot)
+}
+function pick(spot) {
   chosen = spot;
+  $('target').classList.remove('invalid');
   placeMarker();
+  placeButtons.forEach((b, i) => b.classList.toggle('on', i === spot.index));
+  showRoute();
   const p=playerPosition(), d=hypot(spot.x-p.x,spot.z-p.z);
   const distance = d < 1000 ? Math.round(d)+' m' : (d/1000).toFixed(1)+' km';
   $('mapHint').textContent = (spot.name || 'Punto elegido')+' · '+distance+
     (elevations ? ' · Altitud '+Math.round(elevation(spot.x,spot.z))+' m' : '');
-  $('go').disabled = false;
-  $('go').textContent = 'Ir a ' + (spot.name || 'este punto')
+  $('go').disabled = false
 }
 
 $('big').onpointerdown = e => {
@@ -1345,13 +1458,13 @@ $('radar').oncontextmenu = e => {
   e.preventDefault();
   if (!playing() || hub.action?.locked || hub.story?.active) return;
   const b = $('mini').getBoundingClientRect();
-  const dx = ((e.clientX-b.left)/b.width-.5)*420/1.04;
-  const dz = ((e.clientY-b.top)/b.height-.5)*420/1.04;
+  const dx = ((e.clientX-b.left)/b.width-.5)*420/miniScale;
+  const dz = ((e.clientY-b.top)/b.height-.5)*420/miniScale;
   const p=playerPosition(), a=playerHeading();
   const X=p.x+dx*cos(a)-dz*sin(a), Z=p.z+dx*sin(a)+dz*cos(a);
   const spot=flight ? {x:X,z:Z} : freeSpot(X,Z,a,!!hub.walker);
   if (spot) teleport(spot);
-  else teleportNotice('Elige un punto en tierra dentro de Algeciras.')
+  else teleportNotice('Elige un punto en tierra dentro del mapa.')
 };
 
 function teleport(spot) {

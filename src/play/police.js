@@ -25,9 +25,12 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 // while, the player escapes and the heat goes.
 const NEED = [0, 1, 5, 12, 24, 40, 62, 90];
 const CIVIL_CAP = NEED[4] - .01;
-const HEAT = {jack: 1.5, shot: .5, hit: 1.5, kill: 3, car: 2, cop: 9, patrol: 7, swat: 10, jeep: 10, heli: 18, gunship: 22, tank: 25, ufo: 30};
+const HEAT = {jack: 1.5, shot: .5, hit: 1.5, kill: 3, car: 2, cop: 9, patrol: 7, swat: 10, jeep: 10, patrullera: 12, heli: 18, gunship: 22, tank: 25, ufo: 30};
 const ROSTER = [{}, {patrol: 1}, {patrol: 2}, {patrol: 3, heli: 1}, {patrol: 2, swat: 2, heli: 1},
   {swat: 2, jeep: 2, heli: 1, gunship: 1}, {jeep: 2, tank: 2, gunship: 2}, {tank: 1, gunship: 1, ufo: 2}];
+// What comes after somebody out on the water.
+const FLEET = [{}, {patrullera: 1}, {patrullera: 2}, {patrullera: 2, heli: 1}, {patrullera: 3, heli: 1}, {patrullera: 3, heli: 1, gunship: 1}, {patrullera: 3, gunship: 2}, {patrullera: 2, gunship: 1, ufo: 2}];
+const afloat = () => hub.craft?.kind.boat || hub.walker?.water != null;
 // hw, hl, h: half width, half length and height of the hit box.
 const TYPES = {
   patrol: {speed: 24, hp: 100, hw: .95, hl: 2.25, h: 1.5, gun: {range: 28, dmg: 3, every: 1.4, from: 3}, arrests: true},
@@ -36,6 +39,8 @@ const TYPES = {
   tank: {speed: 12, hp: 900, hw: 1.7, hl: 3.3, h: 2.5, armour: true, shell: {range: 80, every: 4.5, R: 6}},
   heli: {air: 26, speed: 30, hp: 260, hw: 1.3, hl: 4, h: 2.4, armour: true, gun: {range: 50, dmg: 4, every: .9}},
   gunship: {air: 32, speed: 34, hp: 420, hw: 1.5, hl: 4.5, h: 2.6, armour: true, shell: {range: 90, every: 3.2, R: 5, rocket: true}},
+  // At sea: the cutters of the coastguard, also only while afloat.
+  patrullera: {sea: true, speed: 43, hp: 420, hw: 1.7, hl: 6.2, h: 3, armour: true, gun: {range: 75, dmg: 4, every: 1.1, from: 2}, arrests: true},
   ufo: {air: 30, speed: 40, hp: 1500, hw: 5, hl: 5, h: 2.2, armour: true, beam: {range: 70, every: 2.6, R: 6}}
 };
 
@@ -50,7 +55,16 @@ const starsFor = h => { let s = 0; while (s < 7 && h >= NEED[s + 1]) s++; return
 const flash = document.createElement('div');
 flash.style.cssText = 'position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(transparent 55%,#a8321880);opacity:0;transition:opacity .25s';
 document.body.append(flash);
+const compass = document.createElement('div');
+compass.id = 'hitFrom';
+document.body.append(compass);
+let hitFrom = null, fromT = 0;
 function drawHud() {
+  compass.style.opacity = Math.min(1, Math.max(0, fromT) * 2);
+  if (fromT > 0) {
+    const p = player();
+    compass.style.transform = 'rotate(' + (Math.atan2(hitFrom.x - p.x, p.z - hitFrom.z) - (hub.walker?.yaw ?? hub.camAngle)) + 'rad)'
+  }
   flash.style.opacity = hurtT > 0 ? Math.min(1, hurtT * 3) : 0
 }
 
@@ -91,6 +105,16 @@ const BUILD = {
     const lamps = lightBar(g, kind.high + .085, .46);
     for (const m of lamps) m.position.z = kind.shape.glass[1] + .42;
     return {lamps, skin, street}
+  },
+  patrullera(g) {
+    g.add(hub.cutterModel());
+    const lamps = [];
+    for (const [x, c] of [[-.5, 0x2f6dff], [.5, 0x2f6dff]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(.4, .22, .3), new THREE.MeshBasicMaterial({color: c, fog: false}));
+      m.position.set(x, 3.95, .7); g.add(m); lamps.push(m)
+    }
+    const foam = hub.cutterWake(); g.add(foam);
+    return {lamps, foam}
   },
   swat(g) {
     if (fromFile('swat', g)) return {lamps: lightBar(g, 2.45, .5)};
@@ -345,16 +369,31 @@ function roadSpot(p, rMin, rMax) {
   return null
 }
 
+// Open water some way off, with a clear run towards the player.
+function seaSpot(p, rMin, rMax, ahead) {
+  for (let i = 0; i < 24; i++) {
+    const a = ahead === undefined ? Math.random() * Math.PI * 2 : ahead - Math.PI / 2 + (Math.random() - .5) * 1.6, r = rMin + Math.random() * (rMax - rMin), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+    if (hub.afloat(x, z, 6) && (i > 14 || seaLine({x, z}, p))) return {x, z}
+  }
+  return null
+}
+function seaLine(a, b) {
+  const n = Math.ceil(dist(a, b) / 7);
+  for (let i = 1; i < n; i++) if (!hub.wet(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false;
+  return true
+}
+
 // ---- units ----
 // idle: an empty vehicle parked at `at` (admin panel, or one the player
 // left): no crew, no chase, it just stands there to be taken.
 function dispatch(type, at = null, idle = false) {
   const p = player(), T = TYPES[type];
   if (!at && T.air) { const a = Math.random() * Math.PI * 2; at = {x: p.x + Math.cos(a) * 180, z: p.z + Math.sin(a) * 180} }
+  else if (!at && T.sea) at = seaSpot(p, 150, 260);
   else if (!at) at = roadSpot(p, 90, 170);
   if (!at) return;
   const m = model(type);
-  const u = {type, T, ...m, idle, x: at.x, z: at.z, y: T.air && !idle ? elevation(at.x, at.z) + T.air + 20 : elevation(at.x, at.z),
+  const u = {type, T, ...m, idle, x: at.x, z: at.z, y: T.sea ? 0 : T.air && !idle ? elevation(at.x, at.z) + T.air + 20 : elevation(at.x, at.z),
     a: at.a ?? Math.atan2(p.x - at.x, -(p.z - at.z)),
     v: 0, hp: T.hp, fuse: null, path: [], plan: Math.random(), cool: 1 + Math.random() * 2, orbit: Math.random() * 6, armour: !!T.armour,
     hw: T.hw, hl: T.hl, h: T.h, kind: m.street ?? -1, matrix: m.group.matrix, vx: 0, vz: 0, dying: 0};
@@ -407,8 +446,9 @@ function tracer(a, b) {
   line.frustumCulled = false; scene.add(line);
   effects.push({obj: line, t: .07})
 }
-function hurt(amount) {
+function hurt(amount, from) {
   if (hp <= 0 || hub.police.god) return;
+  if (from) { hitFrom = {x: from.x, z: from.z}; fromT = 1.1 }
   hp -= amount; hurtT = .5;
   if (hp <= 0) die()
 }
@@ -446,7 +486,7 @@ function fire(u, p, d) {
     const miss = Math.random() > odds;
     const to = miss ? {x: p.x + (Math.random() - .5) * 6, y: p.y + (Math.random() - .5) * 3, z: p.z + (Math.random() - .5) * 6} : p;
     tracer(from, to);
-    if (!miss) hurt(T.gun.dmg);
+    if (!miss) hurt(T.gun.dmg, u);
     if (d < 70) (T.gun.dmg > 5 ? rifle : pistol)();
   } else if (T.shell && d < T.shell.range) {
     u.cool = T.shell.every * (.8 + Math.random() * .4);
@@ -499,12 +539,61 @@ function driveGround(u, dt, p, d) {
   u.y = elevation(u.x, u.z) + .05;
   if (u.turret) u.turret.rotation.y = wrap(-Math.atan2(p.x - u.x, -(p.z - u.z)) + u.a)
 }
+// A cutter steers for the player, keeps off the shore and comes alongside.
+function sail(u, dt, p, d) {
+  const T = u.T, swim = !!hub.walker;
+  u.plan -= dt;
+  if (u.plan <= 0 || u.want === undefined) {
+    u.plan = .35;
+    const want = Math.atan2(p.x - u.x, u.z - p.z);
+    u.want = want;
+    // Feel the way round moles and headlands.
+    const look = Math.min(70, Math.max(18, d));
+    for (const k of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3]) {
+      const a = want + k * (u.side ?? 1);
+      let free = true;
+      for (let r = 9; r <= look; r += 7) if (!hub.wet(u.x + Math.sin(a) * r, u.z - Math.cos(a) * r)) { free = false; break }
+      if (free) { u.want = a; if (Math.abs(k) > .5) u.side = (u.side ?? 1) * Math.sign(k); break }
+    }
+  }
+  const turn = wrap(u.want - u.a), rate = .95;
+  u.a += Math.max(-rate * dt, Math.min(rate * dt, turn * 2 * dt));
+  const mine = swim ? 0 : Math.max(0, hub.speed), near = swim ? 9 : 13;
+  let target = Math.min(T.speed, d < 45 ? mine + (d - near) * .8 : T.speed);
+  if (u.guard) target = Math.min(target, 15);
+  if (Math.abs(turn) > .8) target = Math.min(target, 14);
+  u.v += Math.max(-9 * dt, Math.min(9 * dt, Math.max(0, target) - u.v));
+  const nx = u.x + Math.sin(u.a) * u.v * dt, nz = u.z - Math.cos(u.a) * u.v * dt, bow = 5;
+  if (hub.wet(nx + Math.sin(u.a) * bow, nz - Math.cos(u.a) * bow) && hub.wet(nx, nz)) { u.x = nx; u.z = nz }
+  else { u.v *= Math.exp(-6 * dt); u.a += (u.side ?? 1) * dt * .9 }
+  const gap = swim ? 4 : 5, dp = dist(u, p);
+  if (dp < gap && dp > 0) {
+    const k = (gap - dp) / dp;
+    if (hub.wet(u.x + (u.x - p.x) * k, u.z + (u.z - p.z) * k)) { u.x += (u.x - p.x) * k; u.z += (u.z - p.z) * k }
+    if (hub.craft && u.v > 8) hub.craft.v *= .96;
+    u.v *= .7
+  }
+  for (const o of units) {
+    if (o === u || !o.T.sea || o.dying) continue;
+    const dd = dist(u, o), want = 14;
+    if (dd < want && dd > 0) { const k = (want - dd) / dd * Math.min(1, dt * 2); u.x += (u.x - o.x) * k; u.z += (u.z - o.z) * k }
+  }
+  const plane = Math.min(1, u.v / T.speed);
+  u.y = .1 * Math.sin(clock * 1.3 + u.orbit) + .12 * plane;
+  u.group.rotation.order = 'YXZ';
+  u.group.rotation.x = .055 * plane + .02 * Math.sin(clock * 2.1 + u.orbit);
+  u.group.rotation.z = -Math.max(-.16, Math.min(.16, turn * plane * .2)) + .025 * Math.sin(clock * 1.1 + u.orbit);
+  u.foam.visible = u.v > 1.5;
+  u.foam.material.uniforms.power.value = Math.min(1, u.v / 24);
+  u.foam.material.uniforms.time.value = clock % 100;
+  u.foam.position.y = .22 - u.y
+}
 function fly(u, dt, p) {
   const T = u.T;
   u.orbit += dt * .35;
   const r = u.type === 'ufo' ? 14 : 24, tx = p.x + Math.cos(u.orbit) * r, tz = p.z + Math.sin(u.orbit) * r;
   const ty = Math.max(elevation(tx, tz), elevation(p.x, p.z)) + T.air;
-  const dx = tx - u.x, dz = tz - u.z, l = Math.hypot(dx, dz) || 1, sp = Math.min(T.speed, l * 1.5);
+  const dx = tx - u.x, dz = tz - u.z, l = Math.hypot(dx, dz) || 1, sp = Math.min(afloat() ? Math.max(T.speed, Math.abs(hub.speed) * 1.08) : T.speed, l * 1.5);
   u.x += dx / l * sp * dt; u.z += dz / l * sp * dt;
   u.y += (ty - u.y) * Math.min(1, dt * 1.2);
   u.a = Math.atan2(p.x - u.x, -(p.z - u.z));
@@ -550,10 +639,12 @@ function tick(dt) {
   clock += dt;
   const p = player();
   hurtT = Math.max(0, hurtT - dt);
+  fromT = Math.max(0, fromT - dt);
   // Health comes back slowly once out of trouble.
   if (hurtT <= 0 && hp < 100 && (!stars || lost > 2)) hp = Math.min(100, hp + dt * 3);
   // Units wanted for this level; extra ones leave once far away.
-  const want = ROSTER[stars], have = {};
+  const sea = afloat(), want = (sea ? FLEET : ROSTER)[stars], have = {};
+  watch(dt, p, sea);
   for (const u of units) if (!u.dying && !u.idle) have[u.type] = (have[u.type] || 0) + 1;
   spawnT -= dt;
   if (spawnT <= 0) for (const type in want) if ((have[type] || 0) < want[type]) { dispatch(type); spawnT = 2.5; break }
@@ -566,22 +657,24 @@ function tick(dt) {
         u.y -= dt * (4 + u.dying * 9); u.a += dt * 4;
         if (u.y <= elevation(u.x, u.z) + .5) policeBlast(u.x, elevation(u.x, u.z) + 1, u.z, 7)
       }
-      if (u.dying > 20 || d > 300) remove(u)
+      if (u.T.sea) { u.y -= dt * .35; u.foam.visible = false; u.group.rotation.z += dt * .06 }
+      if (u.dying > (u.T.sea ? 12 : 20) || d > 300) remove(u)
     } else if (u.idle) {
       if (d > 400) { remove(u); continue }
       u.y = elevation(u.x, u.z) + .05
     } else {
-      const extra = (have[u.type] || 0) > (want[u.type] || 0);
+      if (u.guard && stars) u.guard = false;
+      const extra = !u.guard && (have[u.type] || 0) > (want[u.type] || 0);
       if (extra && d > 110) { remove(u); have[u.type]--; continue }
-      if (d > 320) { remove(u); continue }
-      u.T.air ? fly(u, dt, p) : driveGround(u, dt, p, d);
+      if (d > (u.T.sea ? 480 : 320)) { remove(u); continue }
+      u.T.air ? fly(u, dt, p) : u.T.sea ? sail(u, dt, p, d) : driveGround(u, dt, p, d);
       if (stars && !extra) {
         u.cool -= dt;
-        if (u.cool <= 0 && (u.T.air || clearLine(u, p))) fire(u, p, d)
+        if (u.cool <= 0 && (u.T.air || u.T.sea || clearLine(u, p))) fire(u, p, d)
       }
-      if (d < (u.T.air ? 140 : 70) && (u.T.air || d < 25 || clearLine(u, p))) seen = true;
+      if (d < (u.T.air ? 140 : u.T.sea ? 240 : 70) && (u.T.air || (u.T.sea ? sea && seaLine(u, p) : d < 25 || clearLine(u, p)))) seen = true;
       // Nobody is arrested on a roof or up a crane.
-      if (u.T.arrests && Math.abs(p.y - u.y) < 5) nearestCop = Math.min(nearestCop, d)
+      if (u.T.arrests && Math.abs(p.y - u.y) < 5) nearestCop = Math.min(nearestCop, u.T.sea ? sea ? d - 11 : Infinity : d)
     }
     animateModel(u.group, u.idle || u.dying ? 0 : u.v, dt, u.T.air && !u.idle && !u.dying);
     if (u.skin) {
@@ -623,7 +716,25 @@ function tick(dt) {
     }
   }
   drawHud();
-  return !!(stars || units.length || effects.length || hurtT > 0)
+  return !!(stars || units.length || effects.length || hurtT > 0 || fromT > 0)
+}
+// Fast inflatables are banned in these waters. Now and then a cutter on
+// patrol meets one, and gives chase if it does not get clear in time.
+let round = 40, met = 0;
+function watch(dt, p, sea) {
+  if (!sea || stars || hub.story?.active || hub.craft?.type !== 'semirrigida') { met = 0; return }
+  const cutter = units.find(u => u.T.sea && !u.dying);
+  if (!cutter) {
+    round -= dt * (hub.speed > 8 ? 1 : .2);
+    if (round <= 0) { round = 70 + Math.random() * 80; const at = seaSpot(p, 260, 380, hub.angle); if (at) dispatch('patrullera', at).guard = true }
+    return
+  }
+  const d = dist(cutter, p);
+  if (d < 210 && seaLine(cutter, p)) {
+    if (!met) hub.teleportNotice?.('Patrullera a la vista');
+    met += dt;
+    if (met > 5) { met = 0; crime('robo'); hub.teleportNotice?.('Alto, Guardia Civil') }
+  } else met = Math.max(0, met - dt)
 }
 const escapeTime = () => 5 + stars * 3;
 // The line action.js shows under the stars.

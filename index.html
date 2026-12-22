@@ -192,9 +192,54 @@ nav svg{width:19px;height:19px}
 #bindings p span{display:flex;gap:3px}#bindings kbd{font:700 14px Texto;padding:3px 7px;min-width:25px;background:var(--cal);color:#0c2a31;border:0;border-bottom:2px solid #b8a981;border-radius:3px;text-align:center}
 #controlsBack{width:200px!important}
 #flightHelp{display:none!important}
-body:has(#overlay:not([hidden])) :is(#boardHint,#cross,.notice,#weaponName,#radar,#dial,#returnCar,#condition,#pennants,#harbourClock,#location,#toast){visibility:hidden}
+body:has(#overlay:not([hidden])) :is(#boardHint,#cross,#hit,#hitFrom,#wheel,.notice,#weaponName,#radar,#dial,#returnCar,#condition,#pennants,#harbourClock,#location,#toast){visibility:hidden}
 #mapCtl button{border-radius:2px;background:#0c2a31e6;color:var(--cal)}#quality button{border-radius:2px}#places{scrollbar-width:thin;scrollbar-color:var(--mint) #17424b;padding-right:6px}#places button{justify-items:start;padding:0 12px}#mapHint{color:var(--cal)!important;opacity:.85}
 body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
+
+/* Aiming: four bars that open with the spread, and the mark of a hit. */
+#cross{width:0;height:0;background:none;filter:none;-webkit-mask:none;mask:none;opacity:1;--gap:5px}#cross i,#cross::before{box-shadow:0 0 2px #06191e}
+#cross::before{content:"";position:absolute;left:-1px;top:-1px;width:2px;height:2px;background:#fff}
+#cross.dot::before{left:-2px;top:-2px;width:4px;height:4px;border-radius:50%}
+#cross i{position:absolute;background:#fff;width:2px;height:8px;left:-1px;top:-4px}
+#cross i:nth-child(1){transform:translateY(calc(-4px - var(--gap)))}#cross i:nth-child(2){transform:translateY(calc(4px + var(--gap)))}
+#cross i:nth-child(3){transform:translateX(calc(-4px - var(--gap))) rotate(90deg)}#cross i:nth-child(4){transform:translateX(calc(4px + var(--gap))) rotate(90deg)}
+#cross.dot i{display:none}
+#hit{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:butt;opacity:0;pointer-events:none;z-index:3;filter:drop-shadow(0 0 1px #06191e)}
+#hit.on{animation:struck .3s ease-out}#hit.kill{stroke:var(--tile);stroke-width:3.6}
+@keyframes struck{0%{opacity:1;transform:scale(1.35)}35%{opacity:1;transform:none}100%{opacity:0}}
+#hitFrom{position:fixed;left:50%;top:50%;width:min(52vmin,460px);height:min(52vmin,460px);margin:calc(min(52vmin,460px)/-2);z-index:3;pointer-events:none;opacity:0;border-radius:50%;background:conic-gradient(from -24deg,transparent,var(--tile) 20deg 28deg,transparent 48deg);-webkit-mask:radial-gradient(closest-side,transparent 88%,#000 89%);mask:radial-gradient(closest-side,transparent 88%,#000 89%)}
+#weaponName{position:fixed;z-index:3;pointer-events:none;color:var(--cal);left:calc(var(--pad) + 42px)!important;bottom:var(--pad)!important;display:grid;grid-template-columns:auto auto 1fr;align-items:end;column-gap:7px;line-height:1;opacity:.9;transition:opacity .3s}
+#weaponName svg{width:62px;height:31px;fill:var(--cal);stroke:none;filter:drop-shadow(0 1px 2px #06191e)}#weaponName .cut,#wheel .cut{fill:none;stroke:#0c2a31;stroke-width:1.6}
+#weaponName b{font:850 34px/.8 Rotulo;font-variant-numeric:tabular-nums}#weaponName i{font:650 15px/1 Texto;font-style:normal;opacity:.8;margin-left:-3px}
+#weaponName span{grid-column:1/4;font:650 15px/1 Texto;margin-top:7px;max-height:0;overflow:hidden;opacity:0;transition:.25s}
+#weaponName.fresh span{max-height:20px;opacity:1}#weaponName.low b{color:#ff8a63}#weaponName.fresh svg{fill:var(--mint)}
+#condition .side{padding-bottom:50px!important}
+#wheel{position:fixed;inset:0;z-index:20;display:none;place-items:center;pointer-events:none;background:#06191e73}#wheel.on{display:grid}
+#wheel>*{grid-area:1/1}#wheel>svg{width:min(70vmin,680px);height:auto;stroke:none;fill:var(--cal)}
+#wheel .seg>path{fill:#0c2a31e8}#wheel .held>path{fill:#1d5560f2}#wheel .pick>path{fill:var(--mint)}#wheel .pick{fill:#0c2a31}#wheel .pick .cut{stroke:var(--mint)}
+#wheel text{font:700 11px Texto;text-anchor:middle;stroke:none;opacity:.65}
+#wheel p{margin:0;text-align:center;color:var(--cal);text-shadow:var(--edge2)}#wheel b{display:block;font:850 clamp(24px,4vmin,38px)/.95 Rotulo;max-width:23vmin;overflow-wrap:break-word}#wheel span{font:650 16px Texto}
+
+/* The chart, as big as the screen allows, with its list beside it. */
+#atlas{display:grid;grid-template-columns:auto minmax(260px,340px);gap:28px;padding:24px;overflow:hidden}
+#atlas[hidden]{display:none}#atlas #big{width:min(86vh,60vw);height:auto;aspect-ratio:1}
+#atlas .side{display:flex;flex-direction:column;min-height:0;height:min(86vh,60vw)}#atlas h1{font-size:clamp(44px,4vw,64px);margin:4px 0 14px}
+#places{flex:1;min-height:0;max-height:none!important;overflow:auto;display:block!important;width:auto!important}
+#places h2{font:850 24px/1 Rotulo;color:var(--mint);margin:16px 0 6px}#places h2:first-child{margin-top:0}
+#places button{width:100%;height:32px!important;margin:0 0 2px;padding:0 8px!important;display:flex;align-items:center;justify-content:flex-start;gap:10px;background:none;border:0;text-align:left;font:600 16px Texto}
+#places button i{font:700 13px Texto;font-style:normal;min-width:22px;color:#e59bcb;text-align:right}#places button:hover{background:#17424b;color:var(--cal)}
+#places button.on{background:var(--cal);color:#0c2a31}#places button.on i{color:#a8428a}
+#mapHint{margin:14px 0 10px;min-height:22px;font:600 16px/1.35 Texto;color:var(--cal)!important}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts button,#back{width:100%;margin:0;height:46px}#back{margin-top:8px}
+#route:disabled{background:#17424b;color:var(--cal);opacity:.5}
+#atlas footer{margin-top:14px;font-size:11px;line-height:1.35;opacity:.75}#atlas footer a{display:block}
+.tune{display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px;align-items:center;margin:16px 0 6px;font:650 16px Texto}
+.tune button{width:auto;height:34px;margin:0;padding:0 12px;font-size:15px}.tune button[aria-pressed=true]{background:var(--mint);color:#0c2a31}
+.tune input{appearance:none;width:100%;height:4px;background:#f4ecdb59;margin:0;cursor:pointer}
+.tune input::-webkit-slider-thumb{appearance:none;width:14px;height:22px;background:var(--mint)}.tune input::-moz-range-thumb{width:14px;height:22px;border:0;border-radius:0;background:var(--mint)}
+.tune input:focus-visible{outline:2px solid var(--cal);outline-offset:6px}
+#wear{display:none;position:absolute;right:calc(100% + 4px);bottom:0;width:32px;height:32px;stroke:none;fill:var(--cal);filter:drop-shadow(0 1px 2px #06191e)}
+#wear:is([data-state=worn],[data-state=low],[data-state=bad]){display:block}#wear[data-state=low]{fill:var(--mint)}#wear[data-state=bad]{fill:#ff7a52;animation:fadeFlag .5s ease-in-out infinite alternate}
 </style></head>
 <body data-loading>
 <section id="intro" aria-label="Cargando Levante">
@@ -221,10 +266,10 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button id="pause" title="Pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor"><path style="stroke-width:4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 <button id="radar" title="Abrir mapa · Clic derecho para teletransportarte"><canvas id="mini" width="420" height="420"></canvas></button>
-<div id="dial"><canvas id="gauge" width="400" height="400"></canvas><div id="speed">0</div><small>KM/H</small><b id="gear">N</b><div class="log"><i id="log"></i></div></div>
+<div id="dial"><canvas id="gauge" width="400" height="400"></canvas><div id="speed">0</div><small>KM/H</small><b id="gear">N</b><div class="log"><i id="log"></i></div><svg id="wear" viewBox="0 0 24 24"><path d="M3 9h3V6h6V4H9V2h8v2h-3v2h3l3 3h2v9h-3l-2 2H9l-3-3H4v-3H2V9Z"/></svg></div>
 <button id="returnCar" title="Volver al coche"><svg id="carDirection" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4Z" fill="currentColor"/></svg><small>TU COCHE</small><b id="carDistance"></b></button>
 <div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="shift">Run</button><button data-key="j">Saltar</button><button id="cameraView" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button style="margin-left:auto" data-key="s">▼</button><button data-key="w">▲</button></div>
-<div id="cross" hidden></div>
+<div id="cross" hidden><i></i><i></i><i></i><i></i></div><svg id="hit" viewBox="-16 -16 32 32"><path d="M-12-12-5-5M12-12 5-5M-12 12-5 5M12 12 5 5"/></svg>
 <div id="toast" class="glass" hidden></div>
 <a id="credit" href="https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign" target="_blank">Relieve y ortofoto derivados de MDT y PNOA © IGN · CC BY 4.0</a>
 <div id="overlay" hidden><section class="glass panel" id="menu">
@@ -234,6 +279,8 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button data-quality="auto">Auto</button><button data-quality="lite">Ligero</button><button data-quality="low">Medio</button><button data-quality="high">Alto</button><button data-quality="2d">2D</button>
 </div><div id="qualityInfo" role="status"></div></div>
 <button class="primary" id="resume">Seguir</button>
+<div class="tune"><label for="mouseK">Ratón</label><input id="mouseK" type="range" min=".3" max="2.5" step=".05"><button id="flip" aria-pressed="false">Invertir eje</button>
+<label for="volume">Volumen</label><input id="volume" type="range" min="0" max="1" step=".02"><span></span></div>
 <button id="showControls">Controles</button>
 <button id="restart">Volver a empezar en el paseo</button>
 <button id="wipe">Borrar la partida guardada</button>
@@ -242,5 +289,6 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <a href="https://s2maps.eu" target="_blank">Tánger: Overture Maps · Sentinel-2 cloudless 2016 © EOX IT Services GmbH (CC BY 4.0, datos Copernicus modificados)</a></footer>
 </section>
 <section class="glass panel" id="help" hidden><h1>Controles</h1><div id="bindings"></div><button class="primary" id="controlsBack">Volver</button></section>
-<section class="glass panel" id="atlas"><small>TELETRANSPORTE</small><h1>El Estrecho</h1><div class="row"><div class="mapWrap"><canvas id="big" style="cursor:grab;touch-action:none" width="900" height="900"></canvas><span id="target" hidden></span><div id="mapCtl"><button id="zoomIn" title="Acercar (+)">+</button><button id="zoomOut" title="Alejar (−)">−</button><button id="mapMe" title="Centrar en el coche">◎</button><button id="mapHome" title="Ver toda Algeciras">⌂</button></div></div><div id="places"></div></div><div id="mapHint" style="margin:5px 0;color:#a8eada;font-size:14px"></div><button id="go" class="primary" disabled>Elige un destino en el mapa</button><button id="back">Volver a conducir</button><a href="https://www.openstreetmap.org/copyright" target="_blank">Mapa © colaboradores de OpenStreetMap · ODbL</a><br><a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a><br><a href="https://s2maps.eu" target="_blank">Tánger: Overture Maps · Sentinel-2 cloudless 2016 © EOX (CC BY 4.0)</a></section></div>
+<section class="glass panel" id="atlas"><div class="mapWrap"><canvas id="big" style="cursor:grab;touch-action:none" width="900" height="900"></canvas><span id="target" hidden></span><div id="mapCtl"><button id="zoomIn" title="Acercar (+)">+</button><button id="zoomOut" title="Alejar (−)">−</button><button id="mapMe" title="Centrar en mi posición">◎</button><button id="mapHome" title="Ver toda la zona">⌂</button></div></div>
+<div class="side"><h1>El Estrecho</h1><div id="places"></div><div id="mapHint"></div><div class="acts"><button id="route" class="primary" disabled>Marcar ruta</button><button id="go" disabled>Viajar aquí</button></div><button id="back">Cerrar</button><footer><a href="https://www.openstreetmap.org/copyright" target="_blank">Mapa © colaboradores de OpenStreetMap · ODbL</a><a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a><a href="https://s2maps.eu" target="_blank">Tánger: Overture Maps · Sentinel-2 cloudless 2016 © EOX (CC BY 4.0)</a></footer></div></section></div>
 <script type="module" src="./src/main.js"></script></body></html>

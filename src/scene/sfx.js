@@ -1,3 +1,4 @@
+import { hub } from '../core/hub.js';
 import { sfxContext } from '../vehicle/engine.js';
 
 // Small synthesized effects. Nodes are created per sound and left to the
@@ -15,14 +16,14 @@ function burst(ac, t, dur, type, freq, gain, delay = 0, q = 0.7) {
   const s = noise(ac), f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = type; f.frequency.value = freq; f.Q.value = q;
   g.gain.setValueAtTime(gain, t + delay); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur);
-  s.connect(f); f.connect(g); g.connect(ac.destination);
+  s.connect(f); f.connect(g); g.connect((hub.master || ac.destination));
   s.start(t + delay, Math.random() * .5); s.stop(t + delay + dur + .02)
 }
 function tone(ac, t, f0, f1, dur, gain, type = 'sine', delay = 0) {
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(f1, t + delay + dur);
   g.gain.setValueAtTime(gain, t + delay); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur);
-  o.connect(g); g.connect(ac.destination); o.start(t + delay); o.stop(t + delay + dur + .02)
+  o.connect(g); g.connect((hub.master || ac.destination)); o.start(t + delay); o.stop(t + delay + dur + .02)
 }
 
 function pistol() {
@@ -89,7 +90,7 @@ function cry() {
     f.frequency.setValueAtTime(a, t); f.frequency.linearRampToValueAtTime(b, t + .3);
     o.connect(f); f.connect(g)
   }
-  g.connect(ac.destination); o.start(t); o.stop(t + .35)
+  g.connect((hub.master || ac.destination)); o.start(t); o.stop(t + .35)
 }
 function thud() {
   const ac = sfxContext(); if (!ac) return;
@@ -110,6 +111,31 @@ function crash(k = .5) {
     for (let i = 0; i < 4; i++) burst(ac, t, .05 + .04 * Math.random(), 'highpass', 4500 + 2500 * Math.random(), g * .22, .04 + i * .045 + .03 * Math.random(), 2);
     burst(ac, t, .4 * k, 'bandpass', 700, g * .25, .12, .9)
   }
+}
+// Magazine out and in, a click on an empty chamber, and the tick of a hit.
+function reloadSnd(time = 1.2) {
+  const ac = sfxContext(); if (!ac) return;
+  const t = ac.currentTime;
+  burst(ac, t, .03, 'bandpass', 1500, .13, .08, 3);
+  burst(ac, t, .04, 'bandpass', 950, .16, time * .55, 3);
+  burst(ac, t, .03, 'bandpass', 2300, .15, time * .82, 3);
+  burst(ac, t, .03, 'bandpass', 1600, .15, time * .9, 3)
+}
+function dry() {
+  const ac = sfxContext(); if (!ac) return;
+  burst(ac, ac.currentTime, .02, 'bandpass', 2900, .13, 0, 4)
+}
+function tick(kill) {
+  const ac = sfxContext(); if (!ac) return;
+  tone(ac, ac.currentTime, kill ? 620 : 1250, kill ? 330 : 1100, kill ? .12 : .035, .09, 'triangle')
+}
+function horn() {
+  const ac = sfxContext(); if (!ac) return;
+  const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 1900;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.1, t + .02); g.gain.setValueAtTime(.1, t + .3); g.gain.linearRampToValueAtTime(.0001, t + .38);
+  for (const hz of [415, 523]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz; o.connect(f); o.start(t); o.stop(t + .4) }
+  f.connect(g); g.connect((hub.master || ac.destination))
 }
 function step() {
   const ac = sfxContext(); if (!ac) return;
@@ -163,4 +189,4 @@ function sniper() {
   burst(ac, t, .5, 'lowpass', 500, .06, .4);
   burst(ac, t, .03, 'bandpass', 1400, .12, .8, 3)
 }
-export { beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };
+export { reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };

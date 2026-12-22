@@ -113,6 +113,26 @@ const MODELS = {
     box(0, 1.05, -3.12, .22, .22, .2, B)
   }, { prop: [[0, 1.16, -3.26], () => { box(0, -.95, 0, .13, 1.9, .05, 0x24282a) }] })
 };
+// The coastguard cutter: white and green, a wheelhouse forward and a mast.
+MODELS.patrullera = () => assemble(() => {
+  const W = 0xf1f2ee, G = 0x1f6b46, D = 0x22282b;
+  hull(12.5, 3.5, -.1, 1.15, W, G);
+  box(0, 1.1, .3, 3.05, .06, 10.6, 0x8b918f);
+  for (const s of [-1, 1]) {
+    box(s * 1.62, .72, .8, .1, .34, 9.6, G);
+    for (let z = -4.4; z < 5.6; z += 1.4) box(s * 1.5, 1.15, z, .04, .62, .04, 0xc9cecb);
+    box(s * 1.5, 1.74, .6, .04, .04, 9.8, 0xc9cecb)
+  }
+  box(0, 1.15, -.2, 2.3, 1.05, 3.5, W);
+  box(0, 2.2, -.1, 2.1, .72, 2.9, D);
+  box(0, 2.92, 0, 2.35, .13, 3.4, W);
+  box(0, 1.35, -.2, 2.33, .26, 3.52, G);
+  box(0, 3.05, .7, .12, 1.7, .12, 0xc9cecb);
+  box(0, 3.75, .7, 1.5, .1, .2, W);
+  box(0, 1.16, -4.1, .5, .55, .5, D); box(0, 1.62, -4.7, .1, .1, 1.5, D);
+  box(0, 1.16, 3.6, 1.5, .5, 1.3, 0xd9772b)
+});
+hub.cutterModel = () => MODELS.patrullera();
 const KINDS = {
   semirrigida: { name: 'Semirrígida', boat: true, length: 9.4, wide: 2.9, top: 46, pull: 7.5, turn: .95, cam: [11.5, 4.3], seat: [0, 1.02, .98] },
   lancha: { name: 'Lancha', boat: true, length: 6.8, wide: 2.4, top: 32, pull: 5.2, turn: 1.15, cam: [9.5, 3.7], seat: [.45, .7, .62] },
@@ -185,6 +205,13 @@ wake.frustumCulled = wake.visible = false;
 wake.renderOrder = 4;
 scene.add(wake);
 
+hub.cutterWake = () => {
+  const m = new T.Mesh(wake.geometry, wake.material.clone());
+  m.material.vertexShader = wake.material.vertexShader.replace('mix(3.4,11.,q.y)', 'mix(4.6,15.,q.y)');
+  Object.assign(m.material.uniforms, { ...wake.material.uniforms, power: { value: 0 }, time: { value: 0 } });
+  m.renderOrder = 4; m.frustumCulled = false;
+  return m
+};
 function dress(c) {
   if (!c.model) {
     c.model = MODELS[c.type]();
@@ -478,4 +505,5 @@ hub.updateCraft = dt => {
 hub.fleet = fleet;
 hub.ferryPorts = ports;
 hub.afloat = room;
+hub.wet = wet;
 export { fleet, KINDS, berth };

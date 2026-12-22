@@ -133,6 +133,7 @@ function puff(x, y, z, fire, size) {
   p.size = size; p.t = 0; p.max = fire ? .45 + Math.random() * .3 : 1.6 + Math.random();
   p.vy = fire ? 1.6 : 1.1; p.live = p.m.visible = true
 }
+hub.smoke = puff;
 function stepPuffs(dt) {
   for (const p of puffs) {
     if (!p.live) continue;

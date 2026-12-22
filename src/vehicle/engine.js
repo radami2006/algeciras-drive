@@ -73,7 +73,10 @@ let audio, motor, sound=false;
 function engineAudio(ctx) {
   const output=ctx.createGain();
   output.gain.value=0;
-  output.connect(ctx.destination);
+  hub.master=ctx.createGain();
+  hub.master.gain.value=hub.volume ?? 1;
+  hub.master.connect(ctx.destination);
+  output.connect(hub.master);
   function voice(harmonics,type,cutoff) {
     const oscillator=ctx.createOscillator(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
     const real=new Float32Array(harmonics.length), imag=Float32Array.from(harmonics);

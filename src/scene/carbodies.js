@@ -159,8 +159,8 @@ function buildCar(kind) {
   plate(1, u(t0, S.box || S.bed ? .24 : .58), .042, kind.band === 'taxi' ? EU : PLATE);
   if (!S.clad) patch(1, -.98, .98, u(t0, .46), u(t0, .5), SEAM, TRIM, .01);
   // One plain exhaust under the rear bumper.
-  block(-hw * .56 - .035, -hw * .56 + .035, S.y0 - .015, S.y0 + .05, hl - .3, hl - .04, CHROME);
-  block(-hw * .56 - .024, -hw * .56 + .024, S.y0 - .004, S.y0 + .039, hl - .05, hl - .036, DARK);
+  block(-hw * .56 - .035, -hw * .56 + .035, S.y0 - .05, S.y0 + .012, hl - .5, hl - .13, CHROME);
+  block(-hw * .56 - .024, -hw * .56 + .024, S.y0 - .04, S.y0 + .002, hl - .14, hl - .126, DARK);
   // Bonnet, boot and the floor pan.
   const deckRow = (z, crown) => [-.9, -.5, 0, .5, .9].map(x => [x * plan(z), top(z) + crown * (1 - (x / .9) ** 2), z]);
   const faceRow = e => [-.93, -.5, 0, .5, .93].map(x => face(e, x, top(e * hl)));

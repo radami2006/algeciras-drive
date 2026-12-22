@@ -397,6 +397,7 @@ hub.on('swim', e => {
 // ---- where to: lights, chart and route ----
 let goals = [], way = [], wayFor = '', wayT = 0;
 function aims() {
+  if (!mission && hub.waypoint) return [{...hub.waypoint, r: 5, mark: true}];
   if (!mission) return open().length && !hub.police.stars ? [{...missionStart(), start: true}] : [];
   const s = mission.steps[step];
   if (car && !aboard() && mission.fail.includes('vehicleDestroyed') && ['steal', 'drive', 'hold', 'lose'].includes(s.type)) return [{x: car.x, z: car.z, r: 3, over: 2.7}];
@@ -414,7 +415,13 @@ const missionStart = () => open()[0].start;
 // The street route to the goal, redone when the player strays from it.
 function aim(now) {
   goals = aims();
-  const g = goals.length === 1 ? goals[0] : null, p = hub.walker || hub;
+  const p = hub.walker || hub;
+  let g = goals.length === 1 ? goals[0] : null;
+  if (g?.mark) {
+    if (hypot(g.x - p.x, g.z - p.z) < 22) { hub.waypoint = null; goals = aims(); g = null; hub.teleportNotice?.('Has llegado') }
+    // Across the Strait the streets lead to the ferry.
+    else if (!hub.craft && p.z > 10200 !== g.z > 10200 && hub.ferryPorts) g = {...hub.ferryPorts[p.z > 10200 ? 1 : 0], r: 5}
+  }
   hub.miniX = undefined;
   if (!g || g.minY !== undefined || hypot(g.x - p.x, g.z - p.z) < 60) { way = []; wayFor = ''; return }
   const id = g.x + ',' + g.z;
@@ -455,7 +462,7 @@ function chart(c, scale, big, px, pz) {
     const r = (big ? 13 : 17) / scale;
     c.beginPath();
     c.moveTo(x, z - r); c.lineTo(x + r, z); c.lineTo(x, z + r); c.lineTo(x - r, z); c.closePath();
-    c.fillStyle = '#ffb52e'; c.fill();
+    c.fillStyle = g.mark ? '#cf5a33' : '#ffb52e'; c.fill();
     c.lineWidth = 4 / scale; c.strokeStyle = '#0c2a31'; c.stroke()
   }
 }
@@ -545,4 +552,5 @@ hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
 hub.story = {ask, tick, chart, hit, actors, begin: id => begin(byId[id]), fail, saved, open, say,
   get active() { return !!(mission || ending) }, get mission() { return mission }, get step() { return step }, get car() { return car }, get state() { return S },
+  reroute() { wayFor = ''; aim(true) },
   get goals() { return goals }, get way() { return way }, get panel() { return panelOpen }, get check() { return check }};

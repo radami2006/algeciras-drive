@@ -94,11 +94,10 @@ function update() {
   if (!walker) {
     const km = Math.abs(hub.speed || 0) * 3.6;
     scale('log', Math.min(1, km / 300), 'X');
-    $('dial').classList.toggle('fast', km > 180)
+    $('dial').classList.toggle('fast', km > 180);
+    const wear = hub.craft || hub.vehicleType ? 100 : hub.wear;
+    set('wear', wear < 20 ? 'bad' : wear < 45 ? 'low' : wear < 70 ? 'worn' : '', v => { $('wear').dataset.state = v })
   }
-  // The weapon label only matters while something is carried.
-  const label = $('weaponName');
-  if (label) label.classList.toggle('bare', !hub.weapon && !label.style.color.includes('255, 211'))
 }
 
 // Menu buttons appear only while the mouse is free.
