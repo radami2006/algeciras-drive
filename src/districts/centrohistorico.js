@@ -1484,7 +1484,7 @@ const centro = (() => {
             const list = nameless[kind === 'shutter' ? CELL.shop : cell];
             // Neighbours along a street never share a name.
             const [sx, , sz] = e.pt(m, 0);
-            sign = list[(Math.round((sx * .8 + sz * 1.2) / 3.1) + (e.nx > 0 ? 3 : 0) + 7000) % list.length]
+            sign = list[(Math.round((sx * .8 + sz * 1.2) / 3.1) + (e.nx > 0 ? 1 : 0) + 7000) % list.length]
           }
           if (!named && kind === 'cafe' && r0 > .58) awning = r0 > .61 ? CELL.awnGreen : CELL.awnRed;
           // Marble or tiled stall riser at the slope's low end.

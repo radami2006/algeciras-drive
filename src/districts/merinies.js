@@ -4,7 +4,7 @@ import { PI, abs, atan2, cos, floor, hypot, key, max, min, sin } from '../core/n
 import { localObstacle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, blob, box, cells, cylinder, disc, polygon, quad, scene, tri } from '../scene/world.js';
-import { grove, tuft } from '../scene/vegetation.js';
+import { grove, shrub, tuft } from '../scene/vegetation.js';
 import { localFrame } from '../scene/landmarks.js';
 import { lightMaterial } from '../scene/daylight.js';
 register({ get merinies() { return merinies } });
@@ -1136,6 +1136,37 @@ const merinies = (() => {
     }
     offsets.push(p)
   }
+  // Planting between the wall and the walk (approximate): rosemary, dry grass
+  // and a few small trees, clear of the towers and of the walk itself.
+  const BEDS = [];
+  {
+    const rnd = generator(4417), walkAt = u => line(walkLine, u);
+    for (let u = 15; u < 118; u += 5.2) {
+      const wall = line(wallLine, u), walk = walkAt(u);
+      if (towers.some(t => u > t[0][0] - 2.4 && u < t[2][0] + 2.4)) continue;
+      BEDS.push([u + rnd(), mix(wall, walk, .3 + .2 * rnd()), 2.6 + 1.3 * rnd(), rnd()])
+    }
+    for (let u = 6; u < 124; u += 6.5) BEDS.push([u + rnd() * 2, mix(walkAt(u), E(max(u, moatStart)) + 1.85, .78), 1.3 + .5 * rnd(), .9]);
+    for (const [u, v] of [[128, -20.5], [135, -25.5], [142, -22], [148, -18.6], [150, -10.4], [139, -12.6], [131, -14.9]]) BEDS.push([u, v, 2.6, rnd()])
+  }
+  BEDS.forEach(([u, v, r, q], i) => site(u, v, detail => {
+    const rnd = generator(900 + i * 13), [x, z] = W(u, v);
+    if (q < .36 && r > 2.2) grove(x, z, true, elevation(x, z), detail);
+    for (let k = 0; k < (detail ? low ? 3 : 7 : 1); k++) {
+      const a = rnd() * 2 * PI, d = r * .75 * Math.sqrt(rnd()), X = x + d * cos(a), Z = z + d * sin(a);
+      if (k % 2 && detail) tuft(X, elevation(X, Z) - .03, Z, .3 + .35 * rnd());
+      else shrub(X, elevation(X, Z), Z, .45 + .35 * rnd(), .5 + .35 * rnd(), detail)
+    }
+  }));
+  // Benches facing the wall and floodlights at the foot of the towers.
+  site(60, -12, detail => {
+    for (const u of [24, 52, 79, 104]) bench(u, line(walkLine, u) + 2.5, atan2(UZ, UX) + PI);
+    if (detail) for (const t of towers) for (const [u, v] of [[t[1][0] - 1, t[1][1] - 1], [t[2][0] + 1, t[2][1] - 1]]) {
+      const [x, z] = W(u, v), y = elevation(x, z);
+      box(x, y - .05, z, .3, .22, .2, 0x2c3234, atan2(UZ, UX));
+      box(x, y + .17, z, .24, .04, .14, 0xf3e6bd, atan2(UZ, UX))
+    }
+  });
   const mottle = [];
   {
     const rnd = generator(97);
@@ -1146,20 +1177,31 @@ const merinies = (() => {
     details(c, x, z, detail);
     if (x + 120 < -740 || x > -540 || z + 120 < -500 || z > -380) return;
     c.save();
-    // Light grey gravel over the geotextile. Tones above the paver band keep
-    // the fine aggregate of the ground shader.
-    c.fillStyle = '#e8e2d4';
+    // Compacted earth in the liza, with dry grass where nobody walks. The hues
+    // fall in the band that the ground shader draws as soil and as turf.
+    c.fillStyle = '#bfa67d';
     c.fill(area);
     c.clip(area);
     for (let i = 0; i < mottle.length; i += 4) {
-      c.fillStyle = mottle[i + 3] ? '#e2dbcc' : '#efe9dc';
+      c.fillStyle = mottle[i + 3] ? '#b39b7490' : '#c9b08690';
       c.beginPath();
-      c.arc(mottle[i], mottle[i + 1], mottle[i + 2], 0, 2 * PI);
+      c.arc(mottle[i], mottle[i + 1], mottle[i + 2] * 1.6, 0, 2 * PI);
       c.fill()
     }
-    c.fillStyle = '#ddd6c6';
+    for (const [u, v, r] of BEDS) {
+      const [x, z] = W(u, v);
+      const g = c.createRadialGradient(x, z, r * .35, x, z, r);
+      g.addColorStop(0, '#8b9560');
+      g.addColorStop(.7, '#8b9560');
+      g.addColorStop(1, '#8b956000');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, z, r, 0, 2 * PI);
+      c.fill()
+    }
+    c.fillStyle = '#b7a07a';
     c.fill(wallFoot);
-    c.fillStyle = '#cfc9bb';
+    c.fillStyle = '#b9b2a3';
     c.fill(viewpoint);
     c.fill(strip);
     c.lineJoin = 'round';
