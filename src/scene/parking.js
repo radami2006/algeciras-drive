@@ -143,7 +143,7 @@ function board(found) {
       hub.vehicleType=c.type; hub.carKind=8;
       wearModel(c.type);
       if (hub.police.TYPES[c.type].air) {
-        hub.hover=c.type==='ufo' ? {top:70,climb:35,snap:true} : {top:45,climb:10};
+        hub.hover={top:45,climb:10};
       }
     }
   }

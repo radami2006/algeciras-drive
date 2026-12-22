@@ -61,7 +61,7 @@ function damageCar(c, amount, delay = 0) {
 }
 
 function destroyCar(c) {
-  if (c.dead) return;
+  if (c.dead || c.gone) return;
   // A parked car leaves its spot and becomes a loose body first.
   let o = c;
   if (isPatrol(c)) {
@@ -87,7 +87,7 @@ function destroyCar(c) {
 // they are and are shoved away; direct (the car the rocket or bomb hit) is
 // destroyed outright.
 function blastCars(x, y, z, R, direct, power) {
-  // Armoured units (tanks, helicopters, saucers) take a heavy hit instead.
+  // Armoured units (tanks, helicopters) take a heavy hit instead.
   if (direct) direct.armour ? damageCar(direct, 350) : destroyCar(direct);
   const reach = R + 2.5;
   for (const c of carsNear(x, z, reach + 3)) {
@@ -156,6 +156,8 @@ const spot = {x: 0, y: 0, z: 0};
 let emit = 0;
 // Returns true while anything is smoking or burning.
 function updateWrecks(dt) {
+  // Units that left the chase take their damage with them.
+  for (const c of damaged) if (c.gone) damaged.delete(c);
   for (let i = pending.length - 1; i >= 0; i--) {
     const p = pending[i];
     p.t -= dt;

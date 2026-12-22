@@ -495,12 +495,10 @@ function drive(dt, updateRoad=true) {
 
 }
 
-// Helicopters and the UFO (hub.hover, from the vehicle the player took):
+// Helicopters (hub.hover, from the vehicle the player took):
 // W/S fly forward and back, A/D turn, E climbs and Q goes down.
-let strafe = 0;
 function hoverDrive(dt, updateRoad) {
-  // snap (the UFO): no inertia, like a free camera; it stops when let go.
-  const {top, climb, snap} = hub.hover, k = snap ? 12 : 1;
+  const {top, climb} = hub.hover;
   if (cy===null) { cy=groundHeight(); vy=0 }
   const ground=groundHeight();
   const fwd=Number(!!(keys.w || keys.arrowup))-Number(!!(keys.s || keys.arrowdown));
@@ -508,16 +506,14 @@ function hoverDrive(dt, updateRoad) {
   steer+=(input-steer)*min(1,dt*6);
   const up=Number(!!keys.e)-Number(!!keys.q);
   const flying=cy>ground+.3;
-  speed+=((flying || snap ? fwd*top*(keys.shift ? 1.6 : 1) : 0)-speed)*min(1,dt*k*(fwd ? .9 : .6));
-  vy+=(up*climb*(snap && keys.shift ? 2 : 1)-vy)*min(1,dt*(snap ? 14 : 2.5));
+  speed+=((flying ? fwd*top*(keys.shift ? 1.6 : 1) : 0)-speed)*min(1,dt*(fwd ? .9 : .6));
+  vy+=(up*climb-vy)*min(1,dt*2.5);
   if (!flying && vy<0) vy=0;
-  // The UFO turns with the mouse (the camera) and A/D slide it sideways.
-  if (snap) { angle+=orbit; orbit=0; strafe+=(input*top*.8-strafe)*min(1,dt*k*.9) }
-  else { angle+=steer*1.4*dt; strafe=0 }
+  angle+=steer*1.4*dt;
   vAng=angle;
-  const X=x+(sin(angle)*speed+cos(angle)*strafe)*dt, Z=z+(-cos(angle)*speed+sin(angle)*strafe)*dt;
+  const X=x+sin(angle)*speed*dt, Z=z-cos(angle)*speed*dt;
   if (!insideBuilding(X,Z,cy) && !insideBuilding(X,Z,cy+2)) { x=X; z=Z }
-  else { speed*=-.3; strafe*=-.3 }
+  else speed*=-.3;
   cy=max(ground,cy+vy*dt);
   if (cy<=ground+.02 && vy<=0) { cy=ground; vy=0 }
   airborne=cy>ground+.3;
@@ -531,7 +527,7 @@ function hoverDrive(dt, updateRoad) {
   const diff=atan2(sin(target-camAngle),cos(target-camAngle));
   turningCamera=abs(diff)>.00008;
   camAngle=turningCamera ? camAngle+diff*min(1,dt*6) : target;
-  moved+=(abs(speed)+abs(strafe))*dt
+  moved+=abs(speed)*dt
 }
 
 // A car rolling with nobody in it still turns its wheels.
@@ -645,8 +641,8 @@ function render() {
 }
 
 // Police and army vehicles are bigger: the camera sits further back and
-// higher, centred on them (the UFO's well above it).
-const VEHICLE_CAM = {semirrigida: [11.5, 4.3], lancha: [9.5, 3.7], avioneta: [13.5, 4.8], ufo: [17, 9.5], tank: [12, 6], heli: [14, 6.5], gunship: [14, 6.5], swat: [10, 4.6], jeep: [10, 4.6]};
+// higher, centred on them.
+const VEHICLE_CAM = {semirrigida: [11.5, 4.3], lancha: [9.5, 3.7], avioneta: [13.5, 4.8], tank: [12, 6], heli: [14, 6.5], gunship: [14, 6.5], swat: [10, 4.6], jeep: [10, 4.6]};
 const shoulderTarget = () => hub.vehicleType ? 0 : (hub.driveBy || 0)*2.2;
 function chaseCamera(altitude) {
   let dist = [7.25, 9.5][view], height = [3.15, 5.6][view];
@@ -660,7 +656,7 @@ function chaseCamera(altitude) {
     if (abs(hub.camera.zoom-zoom)>.0005) { hub.camera.zoom=zoom; hub.camera.updateProjectionMatrix() }
   }
   dist*=1+.05*shownRush;
-  // Looking down from a helicopter or the UFO, the camera rises over it so
+  // Looking down from a helicopter, the camera rises over it so
   // the ground below shows.
   const down = hub.hover ? max(0,-carPitch)/.95 : 0;
   if (down) { dist *= 1-.3*down; height *= 1+2.2*down }

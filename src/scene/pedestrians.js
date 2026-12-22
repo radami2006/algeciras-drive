@@ -519,8 +519,7 @@ const VEHICLE_GUNS = {
   jeep: {...WEAPONS[4], name: 'Ametralladora pesada', dmg: 20, cool: .12, push: 5},
   heli: {...WEAPONS[4], name: 'Ametralladora', dmg: 16, cool: .08, range: 150},
   gunship: {name: 'Cohetes', cool: .45, rocket: true, R: 8},
-  tank: {name: 'Cañón', cool: 1.4, rocket: true, R: 11, power: 500},
-  ufo: {name: 'Rayo alienígena', cool: 0, beam: true, R: 3.2}
+  tank: {name: 'Cañón', cool: 1.4, rocket: true, R: 11, power: 500}
 };
 const vehicleGun = () => !hub.walker && VEHICLE_GUNS[hub.vehicleType];
 const gun = () => vehicleGun() || WEAPONS[weapon];
@@ -696,7 +695,6 @@ function fx(dt) {
   if (hitT > 0 && (hitT -= dt) <= 0) hitMark.classList.remove('on');
   stepChips(dt);
   if (held && gun().auto && cool <= 0 && canArm() && !hub.flat) fire();
-  const beaming = ufoBeam(dt, held && !!gun().beam && canArm() && !hub.flat);
   if (shake > 0) {
     shake -= dt;
     if (p) p.pitch += (Math.random() - .5) * .05 * Math.min(1, shake * 3)
@@ -708,7 +706,7 @@ function fx(dt) {
   for (const g of nades) if (g.live) stepNade(g, dt);
   for (const b of blasts) if (b.live) stepBlast(b, dt);
   stepSticky(dt);
-  return updateWrecks(dt) || beaming
+  return updateWrecks(dt)
 }
 function setupFx() {
   flash = new THREE.Mesh(new THREE.IcosahedronGeometry(.09, 0), new THREE.MeshBasicMaterial({color: 0xffd36a, fog: false}));
@@ -748,43 +746,6 @@ function stepChips(dt) {
 
 // March a ray from the camera; stops at ground, building, a street car
 // (car) or a standing NPC.
-// The player's UFO beam: a steady green column from the saucer to where the
-// camera points, burning whatever it touches with small blasts.
-let beamMesh = null, beamT = 0, beamOn = false;
-const beamEnd = new THREE.Vector3(), beamStart = new THREE.Vector3();
-function ufoBeam(dt, on) {
-  if (!on) {
-    if (beamMesh) beamMesh.visible = false;
-    beamOn = false;
-    return false
-  }
-  if (!beamMesh) {
-    beamMesh = new THREE.Group();
-    for (const [r0, r1, color, opacity] of [[.35, 1.1, 0x7dff6a, .45], [.12, .4, 0xe8ffe0, .9]])
-      beamMesh.add(new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 1, 12, 1, true).translate(0, -.5, 0).rotateX(-PI / 2),
-        new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending})));
-    beamMesh.frustumCulled = false;
-    beamMesh.traverse(o => o.frustumCulled = false);
-    scene.add(beamMesh)
-  }
-  const p = shooter();
-  if (!p) return false;
-  if (!beamOn) { beamOn = true; beamT = 0; hub.action?.reportShot(); launch() }
-  carAim();
-  const {t, car} = march(p, aimFrom, aimDir, 160, false);
-  beamEnd.copy(aimFrom).addScaledVector(aimDir, t);
-  muzzlePos(beamStart, hub.camera);
-  beamStart.y = hub.car.position.y + .4;
-  const len = beamStart.distanceTo(beamEnd);
-  beamMesh.position.copy(beamStart);
-  beamMesh.lookAt(beamEnd);
-  beamMesh.scale.set(1 + Math.random() * .15, 1 + Math.random() * .15, len);
-  beamMesh.visible = true;
-  if (car) damageCar(car, 320 * dt);
-  beamT -= dt;
-  if (beamT <= 0) { beamT = .12; explode(beamEnd.x, beamEnd.y + .3, beamEnd.z, VEHICLE_GUNS.ufo.R) }
-  return true
-}
 function march(p, c, d, maxT, npcsToo) {
   const from = hypot(c.x - p.x, c.z - p.z) + .5;
   let t = from, victim = null, car = null, end = maxT;
@@ -849,8 +810,6 @@ function fire() {
     hub.action?.reportShot();
   p.aim = 2.5;
   if (w.rocket) return rocket(p, c, d, cam, w);
-  // The UFO's beam runs for as long as the trigger is held (ufoBeam).
-  if (w.beam) return;
   if (w.grenade) return grenade(p, c, d, cam);
   if (w.sticky) return stickyThrow(d, cam);
   const spread = strayNow(w, hub.walker), m = muzzlePos(new THREE.Vector3(), cam), dir = new THREE.Vector3(), at = new THREE.Vector3();

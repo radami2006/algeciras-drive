@@ -22,7 +22,7 @@ function craftModel(type, { paint, crew } = {}) {
   group.add(body);
   const marks = made.body.userData.marks;
   if (marks) group.add(new THREE.Mesh(marks, signs[made.marks] ??= markMaterial(made.marks)));
-  for (const [name, p] of Object.entries(made.parts || {})) { const m = parts[name] = skin(p.geometry, p.paint ?? paint ?? made.paint); m.position.set(...p.at); group.add(m) }
+  for (const [name, p] of Object.entries(made.parts || {})) { const m = parts[name] = skin(p.geometry, p.paint ?? paint ?? made.paint); m.position.set(...p.at); group.add(m); if (p.geometry.userData.marks) m.add(new THREE.Mesh(p.geometry.userData.marks, signs[made.marks] ??= markMaterial(made.marks))) }
   const engines = (made.engines || []).map(e => { const m = skin(e.geometry, made.cowl); m.position.set(...e.at); group.add(m); return m });
   if (crew && made.seats) {
     const people = crewMesh(made.seats.length), list = randomCrew({ uniform: crew, body: { seats: made.seats } });

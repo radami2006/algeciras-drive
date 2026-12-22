@@ -8,8 +8,6 @@ import { streetKinds, makeSkin } from '../scene/streetcars.js';
 import { randomCrew } from '../scene/crew.js';
 import { craftModel } from '../scene/craftmodels.js';
 import { pistol, rifle, launch } from '../scene/sfx.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 // The search level: crimes raise the heat, the heat sets the
 // stars (0-7) and the stars set who comes after the player. Crimes against
@@ -20,29 +18,28 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 //   4    SWAT vans
 //   5    army jeeps and a gunship firing rockets
 //   6    tanks
-//   7    flying saucers with a beam that blows up whatever it touches
+//   7    everything the army has nearby
 // Ground units drive the street network (A* over the junctions) and go
 // straight for the player once in sight. Out of sight of every unit for a
 // while, the player escapes and the heat goes.
 const NEED = [0, 1, 5, 12, 24, 40, 62, 90];
 const CIVIL_CAP = NEED[4] - .01;
-const HEAT = {jack: 1.5, shot: .5, hit: 1.5, kill: 3, car: 2, cop: 9, patrol: 7, swat: 10, jeep: 10, patrullera: 12, heli: 18, gunship: 22, tank: 25, ufo: 30};
+const HEAT = {jack: 1.5, shot: .5, hit: 1.5, kill: 3, car: 2, cop: 9, patrol: 7, swat: 10, jeep: 10, patrullera: 12, heli: 18, gunship: 22, tank: 25};
 const ROSTER = [{}, {patrol: 1}, {patrol: 2}, {patrol: 3, heli: 1}, {patrol: 2, swat: 2, heli: 1},
-  {swat: 2, jeep: 2, heli: 1, gunship: 1}, {jeep: 2, tank: 2, gunship: 2}, {tank: 1, gunship: 1, ufo: 2}];
+  {swat: 2, jeep: 2, heli: 1, gunship: 1}, {jeep: 2, tank: 2, gunship: 2}, {swat: 2, jeep: 2, tank: 2, gunship: 2}];
 // What comes after somebody out on the water.
-const FLEET = [{}, {patrullera: 1}, {patrullera: 2}, {patrullera: 2, heli: 1}, {patrullera: 3, heli: 1}, {patrullera: 3, heli: 1, gunship: 1}, {patrullera: 3, gunship: 2}, {patrullera: 2, gunship: 1, ufo: 2}];
+const FLEET = [{}, {patrullera: 1}, {patrullera: 2}, {patrullera: 2, heli: 1}, {patrullera: 3, heli: 1}, {patrullera: 3, heli: 1, gunship: 1}, {patrullera: 3, gunship: 2}, {patrullera: 4, gunship: 2}];
 const afloat = () => hub.craft?.kind.boat || hub.walker?.water != null;
 // hw, hl, h: half width, half length and height of the hit box.
 const TYPES = {
   patrol: {speed: 24, hp: 100, hw: .95, hl: 2.25, h: 1.5, gun: {range: 28, dmg: 3, every: 1.4, from: 3}, arrests: true},
   swat: {speed: 22, hp: 220, hw: 1.05, hl: 2.6, h: 2.2, gun: {range: 32, dmg: 4, every: .8}},
   jeep: {speed: 26, hp: 160, hw: 1, hl: 2.2, h: 1.9, gun: {range: 38, dmg: 5, every: .65}},
-  tank: {speed: 12, hp: 900, hw: 1.7, hl: 3.3, h: 2.5, armour: true, shell: {range: 80, every: 4.5, R: 6}},
+  tank: {speed: 14, hp: 900, hw: 1.8, hl: 3.75, h: 2.5, armour: true, shell: {range: 80, every: 4.5, R: 6}},
   heli: {air: 26, speed: 30, hp: 260, hw: 1.3, hl: 4, h: 2.4, armour: true, gun: {range: 50, dmg: 4, every: .9}},
   gunship: {air: 32, speed: 34, hp: 420, hw: 1.5, hl: 4.5, h: 2.6, armour: true, shell: {range: 90, every: 3.2, R: 5, rocket: true}},
   // At sea: the cutters of the coastguard, also only while afloat.
-  patrullera: {sea: true, speed: 43, hp: 420, hw: 1.7, hl: 6.2, h: 3, armour: true, gun: {range: 75, dmg: 4, every: 1.1, from: 2}, arrests: true},
-  ufo: {air: 30, speed: 40, hp: 1500, hw: 5, hl: 5, h: 2.2, armour: true, beam: {range: 70, every: 2.6, R: 6}}
+  patrullera: {sea: true, speed: 43, hp: 420, hw: 1.7, hl: 6.2, h: 3, armour: true, gun: {range: 75, dmg: 4, every: 1.1, from: 2}, arrests: true}
 };
 
 let heat = 0, stars = 0, lost = 0, hp = 100, hurtT = 0, arrest = 0, spawnT = 0, clock = 0;
@@ -69,28 +66,10 @@ function drawHud() {
   flash.style.opacity = hurtT > 0 ? Math.min(1, hurtT * 3) : 0
 }
 
-// ---- low-poly models: boxes shaded by face (top bright, sides darker) ----
-function shadedBox(w, h, d, color) {
-  const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), n = g.attributes.normal, c = new THREE.Color(color), out = new Float32Array(n.count * 3);
-  for (let i = 0; i < n.count; i++) {
-    const k = n.getY(i) > .5 ? 1 : n.getY(i) < -.5 ? .45 : Math.abs(n.getX(i)) > .5 ? .72 : .84;
-    out[i * 3] = c.r * k; out[i * 3 + 1] = c.g * k; out[i * 3 + 2] = c.b * k
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(out, 3));
-  return g
-}
-const flat = new THREE.MeshBasicMaterial({vertexColors: true});
-function part(group, w, h, d, x, y, z, color) {
-  const m = new THREE.Mesh(shadedBox(w, h, d, color), flat);
-  m.position.set(x, y, z); group.add(m); return m
-}
-function wheel(group, r, x, y, z, wide = .3) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, wide, 10).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x15171a}));
-  m.position.set(x, y, z); group.add(m); return m
-}
+// ---- models ----
 function lightBar(group, y, w = .62) {
   return [-1, 1].map(s => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, .14, .26), new THREE.MeshBasicMaterial({color: s < 0 ? 0x1166ff : 0xff2542, fog: false}));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, .14, .26), new THREE.MeshBasicMaterial({color: 0x1f66ff, fog: false}));
     m.position.set(.33 * s, y, 0); group.add(m); return m
   })
 }
@@ -103,7 +82,8 @@ function crafted(g, type) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(type === 'heli' ? .12 : .42, .13, .16), new THREE.MeshBasicMaterial({color: 0x2f6dff, fog: false}));
     m.position.set(...at); g.add(m); return m
   });
-  return lamps.length ? {lamps} : {}
+  g.userData.moving.turret = d.parts.turret;
+  return {lamps: lamps.length ? lamps : null, turret: d.parts.turret}
 }
 // Every model faces local -Z, like the street cars.
 const BUILD = {
@@ -133,114 +113,11 @@ const BUILD = {
   // Armoured 4x4 of the Guardia Civil, and the army's with a roof gun.
   swat: g => crafted(g, 'swat'),
   jeep: g => crafted(g, 'jeep'),
-  tank(g) {
-    if (fromFile('tank', g)) return {};
-    part(g, 3.2, 1, 6.6, 0, .95, 0, 0x55603a);
-    for (const x of [-1.5, 1.5]) part(g, .55, .9, 6.8, x, .5, 0, 0x26281f);
-    const turret = new THREE.Group(); turret.position.y = 1.75; g.add(turret);
-    part(turret, 2.2, .75, 2.8, 0, 0, .3, 0x4e5835);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.12, .14, 3.8, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x3a4128}));
-    barrel.position.set(0, .05, -2.9); turret.add(barrel);
-    return {turret}
-  },
+  tank: g => crafted(g, 'tank'),
   heli: g => crafted(g, 'heli'),
-  gunship: g => crafted(g, 'gunship'),
-  ufo(g) {
-    if (fromFile('ufo', g)) return {spin: g};
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(5, 3.2, .9, 24), new THREE.MeshBasicMaterial({color: 0xb8c2cc}));
-    disc.position.y = .9; g.add(disc);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.9, .5, 24), new THREE.MeshBasicMaterial({color: 0x6f7a86}));
-    rim.position.y = .2; g.add(rim);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x7dff6a, transparent: true, opacity: .55}));
-    dome.position.y = 1.3; g.add(dome);
-    const lamps = [];
-    for (let i = 0; i < 10; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 6, 4), new THREE.MeshBasicMaterial({color: 0x9dff8a, fog: false}));
-      const a = i / 10 * Math.PI * 2; m.position.set(Math.sin(a) * 4.3, .55, Math.cos(a) * 4.3); g.add(m); lamps.push(m)
-    }
-    return {lamps, spin: g}
-  }
+  gunship: g => crafted(g, 'gunship')
 };
-// Low-poly models from Poly Pizza (credits in the README), loaded once.
-// Each is fitted to a length, stood on y=0 with its nose to -Z (yaw turns
-// it a quarter or half turn where the file points elsewhere), and drawn
-// unlit with its faces shaded by their normal, like the boxes above. Until
-// a file has loaded, or if it fails, the box model stands in.
-// The tank's file faces +X once laid along Z: half a turn makes it face -Z.
-const FILES = {tank: ['tank', 6.8, Math.PI], ufo: ['ufo', 10, 0]};
-// Wheels and the rotor turn about their own centre: give each a pivot there.
-function pivots(obj) {
-  obj.updateMatrixWorld(true);
-  const found = [];
-  obj.traverse(o => { if (o.isMesh && /wheel|^Cube_4$/i.test(o.name)) found.push(o) });
-  for (const m of found) {
-    const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()), pivot = new THREE.Group();
-    pivot.position.copy(c); obj.add(pivot); pivot.updateMatrixWorld(true);
-    pivot.attach(m);
-    pivot.userData[/wheel/i.test(m.name) ? 'wheel' : 'rotor'] = true
-  }
-}
-const templates = {};
-let loading = null;
-function shade(mesh, tint) {
-  const old = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  const g = mesh.geometry, n = g.attributes.normal;
-  if (n) {
-    const c = new Float32Array(n.count * 3);
-    for (let i = 0; i < n.count; i++) {
-      const k = .58 + .42 * Math.max(0, n.getX(i) * .35 + n.getY(i) * .85 + n.getZ(i) * .4);
-      c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3))
-  }
-  const made = old.map(m => {
-    const b = new THREE.MeshBasicMaterial({map: m.map || null, color: m.color?.clone() || new THREE.Color(1, 1, 1), vertexColors: !!n, transparent: m.transparent, opacity: m.opacity});
-    if (tint && !m.map) b.color.lerp(new THREE.Color(tint), .55);
-    return b
-  });
-  mesh.material = Array.isArray(mesh.material) ? made : made[0]
-}
-function loadModels() {
-  if (loading) return loading;
-  const loader = new GLTFLoader(), root = import.meta.env.BASE_URL + 'models/police/';
-  loading = Promise.all(Object.entries(FILES).map(([type, [file, length, yaw, tint]]) =>
-    loader.loadAsync(root + file + '.glb').then(gltf => {
-      const obj = gltf.scene;
-      obj.traverse(o => { if (o.isMesh) { o.geometry = o.geometry.clone(); shade(o, tint) } });
-      if (!gltf.animations.length) pivots(obj);
-      const holder = new THREE.Group(), turn = new THREE.Group();
-      turn.add(obj); holder.add(turn);
-      turn.updateMatrixWorld(true);
-      let box = new THREE.Box3().setFromObject(turn), size = box.getSize(new THREE.Vector3());
-      // Longest horizontal side along Z, then the requested extra turn.
-      turn.rotation.y = (size.x > size.z ? Math.PI / 2 : 0) + yaw;
-      turn.updateMatrixWorld(true);
-      box = new THREE.Box3().setFromObject(turn); size = box.getSize(new THREE.Vector3());
-      const k = length / Math.max(size.x, size.z), c = box.getCenter(new THREE.Vector3());
-      turn.scale.setScalar(k);
-      turn.position.set(-c.x * k, -box.min.y * k, -c.z * k);
-      templates[type] = {holder, skinned: gltf.animations.length > 0, clips: gltf.animations, wheelR: .44 * k}
-    }).catch(e => console.warn('police model', file, e))));
-  return loading
-}
-// A copy of a file model in g, with what moves on it: wheels, rotor and,
-// for the tank, its track animation (one per direction).
-function fromFile(type, g) {
-  const t = templates[type];
-  if (!t) return false;
-  const obj = t.skinned ? cloneSkinned(t.holder) : t.holder.clone(), moving = {wheels: [], rotor: null, mixer: null, wheelR: t.wheelR};
-  g.add(obj);
-  obj.traverse(o => { if (o.userData.wheel) moving.wheels.push(o); if (o.userData.rotor) moving.rotor = o });
-  if (t.clips.length) {
-    const mixer = new THREE.AnimationMixer(obj), clip = name => t.clips.find(c => c.name.endsWith(name));
-    moving.mixer = mixer;
-    moving.forward = mixer.clipAction(clip('Forward')); moving.back = mixer.clipAction(clip('Backwards'));
-    for (const a of [moving.forward, moving.back]) { a.play(); a.weight = 0 }
-  }
-  g.userData.moving = moving;
-  return obj
-}
-// Turn wheels and rotor, run the tracks, at speed v (m/s, negative reversing).
+// Turn wheels and rotor at speed v (m/s, negative reversing).
 function animateModel(g, v, dt, flying) {
   const m = g?.userData.moving;
   if (!m) return;
@@ -248,22 +125,15 @@ function animateModel(g, v, dt, flying) {
   if (m.lights) { m.lights.x -= v * dt / m.wheelR; m.lights.w = hub.sunUniforms.lampK.value }
   if (m.rotor) m.rotor.rotation.y += dt * (m.slow ? 2.2 : flying ? 28 : Math.min(28, 6 + Math.abs(v)));
   if (m.fan) m.fan.rotation.x += dt * 31;
-  if (m.mixer) {
-    const k = Math.min(1, Math.abs(v) / 2);
-    m.forward.weight = v > .05 ? k : 0; m.back.weight = v < -.05 ? k : 0;
-    m.mixer.update(dt * Math.min(2.5, .4 + Math.abs(v) / 6))
-  }
 }
 
 const pool = {};
 function model(type) {
-  loadModels();
   const list = pool[type] ??= [];
-  // Box models made before the file loaded are not reused once it has.
-  let m = list.find(o => !o.used && (o.file || !templates[type]));
+  let m = list.find(o => !o.used);
   if (!m) {
     const group = new THREE.Group();
-    m = {group, file: !!templates[type], ...BUILD[type](group)};
+    m = {group, ...BUILD[type](group)};
     group.traverse(o => o.frustumCulled = false);
     scene.add(group); list.push(m)
   }
@@ -384,17 +254,16 @@ function takeUnit(u) {
 }
 // A fresh model of a unit type for the player's car to wear.
 function vehicleModel(type) {
-  loadModels();
-  const group = new THREE.Group(), parts = BUILD[type](group);
-  if (!group.userData.moving && parts.rotor) group.userData.moving = {wheels: [], rotor: parts.rotor, mixer: null, wheelR: 1};
+  const group = new THREE.Group();
+  BUILD[type](group);
   group.traverse(o => o.frustumCulled = false);
-  group.userData.parts = parts;
   return group
 }
 function remove(u) {
   const i = units.indexOf(u);
   if (i >= 0) units.splice(i, 1);
   u.group.visible = false; u.used = false;
+  u.gone = true;
   const m = Object.values(pool).flat().find(o => o.group === u.group);
   if (m) m.used = false
 }
@@ -435,14 +304,6 @@ function shellAt(u, target, R, rocket) {
   effects.push({obj: ball, t: rocket ? .9 : .6, total: rocket ? .9 : .6, from, to: target, R});
   rocket ? launch() : null
 }
-function beam(u, target, R = u.T.beam.R) {
-  const top = new THREE.Vector3(u.x, u.y, u.z), bottom = new THREE.Vector3(target.x, target.y - 1, target.z), len = top.distanceTo(bottom);
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(.5, 1.4, len, 10, 1, true), new THREE.MeshBasicMaterial({color: 0x7dff6a, transparent: true, opacity: .6, depthWrite: false, fog: false}));
-  m.position.copy(top).add(bottom).multiplyScalar(.5);
-  m.lookAt(bottom); m.rotateX(Math.PI / 2);
-  m.frustumCulled = false; scene.add(m);
-  effects.push({obj: m, t: .8, total: .8, beamAt: target, R, mine: !!u.mine})
-}
 // Explosions the police cause do not add to the player's crimes.
 function policeBlast(x, y, z, R) {
   hub.police.blame = false;
@@ -466,9 +327,6 @@ function fire(u, p, d) {
   } else if (T.shell && d < T.shell.range) {
     u.cool = T.shell.every * (.8 + Math.random() * .4);
     shellAt(u, {x: p.x + (Math.random() - .5) * 13, y: elevation(p.x, p.z), z: p.z + (Math.random() - .5) * 13}, T.shell.R, T.shell.rocket)
-  } else if (T.beam && d < T.beam.range) {
-    u.cool = T.beam.every * (.8 + Math.random() * .4);
-    beam(u, {x: p.x + (Math.random() - .5) * 11, y: elevation(p.x, p.z), z: p.z + (Math.random() - .5) * 11})
   }
 }
 
@@ -566,25 +424,22 @@ function sail(u, dt, p, d) {
 function fly(u, dt, p) {
   const T = u.T;
   u.orbit += dt * .35;
-  const r = u.type === 'ufo' ? 14 : 24, tx = p.x + Math.cos(u.orbit) * r, tz = p.z + Math.sin(u.orbit) * r;
+  const r = 24, tx = p.x + Math.cos(u.orbit) * r, tz = p.z + Math.sin(u.orbit) * r;
   const ty = Math.max(elevation(tx, tz), elevation(p.x, p.z)) + T.air;
   const dx = tx - u.x, dz = tz - u.z, l = Math.hypot(dx, dz) || 1, sp = Math.min(afloat() ? Math.max(T.speed, Math.abs(hub.speed) * 1.08) : T.speed, l * 1.5);
   u.x += dx / l * sp * dt; u.z += dz / l * sp * dt;
   u.y += (ty - u.y) * Math.min(1, dt * 1.2);
   u.a = Math.atan2(p.x - u.x, -(p.z - u.z));
-  if (u.rotor) u.rotor.rotation.y += dt * 30;
-  if (u.tail) u.tail.rotation.x += dt * 40
 }
 
 // ---- crimes, stars, arrest, escape, death ----
 function crime(kind) {
-  loadModels();
   const add = HEAT[kind] ?? 1, civil = !(kind in TYPES) && kind !== 'cop';
   if (civil) { if (heat < CIVIL_CAP) heat = Math.min(CIVIL_CAP, heat + add) }
   else heat += add;
   heat = Math.min(heat, NEED[7] + 40);
   const s = starsFor(heat);
-  if (s > stars) { stars = s; hub.teleportNotice?.(s === 7 ? 'Búsqueda 7 · Algo baja del cielo' : 'Búsqueda ' + s) }
+  if (s > stars) { stars = s; hub.teleportNotice?.(s === 5 ? 'Búsqueda 5 · Sale el Ejército' : 'Búsqueda ' + s) }
   lost = 0
 }
 // result: 'arrest', 'escape' or 'dead', passed on to play/action.js.
@@ -604,7 +459,7 @@ function setStars(n) {
   if (!n) return clear('');
   heat = NEED[n] + .01; stars = n;
   // Time for the first patrol to arrive before the search can go cold.
-  lost = -12; loadModels()
+  lost = -12
 }
 // Called by play/action.js after a shop robbery: at least two stars.
 function robbery() { heat = Math.max(heat, NEED[2]); crime('shot') }
@@ -664,19 +519,18 @@ function tick(dt) {
     u.group.rotation.y = -u.a;
     u.group.updateMatrix();
     if (u.lamps) u.lamps.forEach((lamp, j) => lamp.visible = (Math.floor(clock * 7) + j) % 2 === 0);
-    if (u.spin) u.spin.rotation.y += dt * 1.5
   }
   // The vehicle the player took moves the same way.
   if (hub.vehicleType && hub.carSkin && !hub.walker) animateModel(hub.carSkin, hub.speed, dt, !!hub.flight?.on || hub.car.position.y > elevation(hub.x, hub.z) + 2);
-  // Effects: tracers, shells and beams.
+  const turret = hub.vehicleType && hub.carSkin?.userData.moving?.turret;
+  if (turret && !hub.walker) turret.rotation.y += wrap(hub.angle - hub.camAngle - turret.rotation.y) * Math.min(1, dt * 3);
+  // Effects: tracers and shells.
   for (let i = effects.length - 1; i >= 0; i--) {
     const e = effects[i];
     e.t -= dt;
     if (e.from) { const k = 1 - Math.max(0, e.t) / e.total; e.obj.position.set(e.from.x + (e.to.x - e.from.x) * k, e.from.y + (e.to.y - e.from.y) * k + Math.sin(k * Math.PI) * 6, e.from.z + (e.to.z - e.from.z) * k) }
-    if (e.beamAt) e.obj.material.opacity = .6 * Math.max(0, e.t / e.total) + .2;
     if (e.t <= 0) {
       if (e.to) policeBlast(e.to.x, e.to.y + .3, e.to.z, e.R);
-      if (e.beamAt) e.mine ? hub.explode?.(e.beamAt.x, e.beamAt.y + .3, e.beamAt.z, e.R) : policeBlast(e.beamAt.x, e.beamAt.y + .3, e.beamAt.z, e.R);
       scene.remove(e.obj); e.obj.geometry.dispose(); if (e.obj.material !== tracerMat) e.obj.material.dispose();
       effects.splice(i, 1)
     }
@@ -728,6 +582,6 @@ function blastPlayer(x, y, z, R) {
   if (d < R) hurt(Math.round((1 - d / R) * 70))
 }
 
-hub.police = {units, route, tick, crime, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, loadModels, park, takeUnit, vehicleModel, setStars, beam, TYPES, god: false, blame: true,
+hub.police = {units, route, tick, crime, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, park, takeUnit, vehicleModel, setStars, TYPES, god: false, blame: true,
   get stars() { return stars }, get lost() { return lost }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
 export { route, units, tick, crime, robbery, destroyed, blastPlayer, status };

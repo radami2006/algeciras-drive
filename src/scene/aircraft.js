@@ -1,8 +1,8 @@
 import { BLACK, BUILD, CREAM, DARK, FULL, GEL, GLASS, GREY, LAMP, PANE, RED, RUBBER, SEAT, STEEL, WHITE, bucket, hex, lerp, workshop } from './craftbodies.js';
 import { PAINT, TRIM } from './carbodies.js';
 
-// The aeroplane, the helicopters and the armoured 4x4, on the same workshop
-// as the boats.
+// The aeroplane, the helicopters, the armoured 4x4 and the battle tank, on the
+// same workshop as the boats.
 const HEAD = 2, TAIL = 3, GREEN = 7;
 const { min, max, abs, sin, cos, sqrt, PI, sign } = Math;
 const power = (v, e) => sign(v) * abs(v) ** (2 / e);
@@ -250,5 +250,66 @@ function armoured(army) {
 }
 BUILD.swat = () => armoured(false);
 BUILD.jeep = () => armoured(true);
+
+// Battle tank of the army: seven road wheels a side behind skirts, and a
+// turret with a wedge front that turns on its own.
+BUILD.tank = () => {
+  const W = workshop(), camo = hex(0x474f2f), r = .35;
+  // Hull: a narrow tub between the tracks and a wide deck over them.
+  W.loft([[-3.45, .62, .95], [-2.9, .42, 1.1], [3.3, .42, 1.1], [3.62, .7, 1.1]].map(([z, a, b]) => [[-1.02, a, z], [-1.02, b, z], [1.02, b, z], [1.02, a, z]]), hex(0x2b3020));
+  W.loft([[-3.72, .92, 1.02], [-3.5, .92, 1.12], [-1.95, .98, 1.47], [2.2, .98, 1.47], [2.45, .98, 1.56], [3.66, 1.0, 1.56], [3.74, 1.08, 1.46]].map(([z, a, b]) => [[-1.72, a, z], [-1.72, b - .06, z], [-1.6, b, z], [1.6, b, z], [1.72, b - .06, z], [1.72, a, z]]), FULL, PAINT);
+  for (const s of [-1, 1]) {
+    // Track: a belt of links over idler, road wheels and sprocket.
+    const arc = (z, y, R, a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = lerp(a, b, i / n); return [y + R * sin(t), z + R * cos(t)] });
+    const path = [...arc(-3.12, .66, .37, PI * 1.32, PI * .5, 7), ...Array.from({ length: 21 }, (_, i) => [1.02 - .03 * sin(i * PI / 5) ** 2, lerp(-2.8, 2.8, i / 20)]), ...arc(3.12, .68, .38, PI * .5, -PI * .32, 7), ...Array.from({ length: 27 }, (_, i) => [.0, lerp(2.62, -2.62, i / 26)])];
+    path.forEach((a, i) => {
+      const b = path[(i + 1) % path.length], q = [(a[0] + b[0]) / 2 - .55, (a[1] + b[1]) / 2 * .2], l = Math.hypot(b[1] - a[1], b[0] - a[0]) || 1, n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+      const k = n[0] * q[0] + n[1] * q[1] < 0 ? -1 : 1, P = (x, v, d) => [s * x, max(.0, v[0] + n[0] * k * d), v[1] + n[1] * k * d], c = i % 2 ? DARK : hex(0x2a2b28), out = [0, n[0] * k, n[1] * k];
+      W.quad(P(1.06, a, .02), P(1.68, a, .02), P(1.68, b, .02), P(1.06, b, .02), c, TRIM, out); W.quad(P(1.06, a, -.06), P(1.68, a, -.06), P(1.68, b, -.06), P(1.06, b, -.06), BLACK, TRIM, out.map(v => -v));
+      W.quad(P(1.68, a, .02), P(1.68, b, .02), P(1.68, b, -.06), P(1.68, a, -.06), c, TRIM, [s, 0, 0])
+    });
+    for (let i = 0; i < 7; i++) W.wheel(s * 1.42, r + .03, lerp(-2.45, 2.45, i / 6), r, .42, 2, hex(0x4a5232));
+    W.wheel(s * 1.42, .66, -3.12, .3, .4, 2, hex(0x4a5232)); W.wheel(s * 1.42, .68, 3.12, .32, .4, 2, hex(0x3a3f2a));
+    // Skirts: heavy plates forward, lighter ones aft; mudflaps.
+    for (let i = 0; i < 7; i++) { const a = -3.5 + i * .97, b = a + .945, h = i < 3; W.block(min(s * 1.7, s * (h ? 1.82 : 1.76)), max(s * 1.7, s * (h ? 1.82 : 1.76)), i === 0 ? .72 : .6, 1.24, a, b, i % 3 === 1 ? camo : FULL, i % 3 === 1 ? TRIM : PAINT) }
+    W.block(min(s * 1.1, s * 1.7), max(s * 1.1, s * 1.7), .5, .96, 3.66, 3.7, BLACK); W.block(min(s * 1.1, s * 1.7), max(s * 1.1, s * 1.7), .62, .96, -3.72, -3.68, BLACK);
+    // Headlamps, rear lamps, towing cables, round engine grilles.
+    W.block(min(s * 1.2, s * 1.42), max(s * 1.2, s * 1.42), 1.12, 1.26, -3.42, -3.3, DARK); W.block(min(s * 1.23, s * 1.39), max(s * 1.23, s * 1.39), 1.14, 1.24, -3.43, -3.42, LAMP, HEAD);
+    W.block(min(s * 1.4, s * 1.6), max(s * 1.4, s * 1.6), 1.2, 1.3, 3.72, 3.77, hex(0x9c1512), TAIL);
+    W.tube([[s * 1.5, 1.5, -1.6], [s * 1.52, 1.5, 0], [s * 1.5, 1.5, 2.0]], .025, GREY, TRIM, 5);
+    W.tube([[s * .72, 1.56, 3.0], [s * .72, 1.59, 3.0]], .42, camo, TRIM, 16); W.tube([[s * .72, 1.59, 3.0], [s * .72, 1.6, 3.0]], .35, BLACK, TRIM, 16);
+    for (const a of [0, PI / 3, 2 * PI / 3]) W.tube([[s * .72 - .34 * cos(a), 1.605, 3 - .34 * sin(a)], [s * .72 + .34 * cos(a), 1.605, 3 + .34 * sin(a)]], .014, camo, TRIM, 4);
+    W.quad([s * .15, 1.0, 3.755], [s * .95, 1.0, 3.755], [s * .95, 1.36, 3.755], [s * .15, 1.36, 3.755], BLACK, TRIM, [0, 0, 1])
+  }
+  for (let i = 0; i < 6; i++) W.block(-.95, .95, 1.02 + i * .06, 1.05 + i * .06, 3.75, 3.78, camo);
+  // Driver's hatch and periscopes, spare links on the bow.
+  W.stack([[1.44, .72, .6, -1.72, .5, .55], [1.51, .68, .56, -1.72, .5, .55]], camo); for (const x of [.36, .55, .74]) W.block(x - .07, x + .07, 1.44, 1.54, -2.12, -2.04, PANE);
+  for (let i = 0; i < 6; i++) W.block(-.95 + i * .33, -.68 + i * .33, .98, 1.12, -3.62, -3.5, DARK);
+  // Turret, about the centre of its ring.
+  const Q = workshop(), half = (y, p) => [...p.map(([x, z]) => [x, y, z]), ...p.slice().reverse().map(([x, z]) => [-x, y, z])];
+  Q.tube([[0, -.12, 0], [0, .06, 0]], 1.05, DARK, TRIM, 20, 0);
+  Q.loft([half(.04, [[.34, -1.62], [1.18, -.95], [1.3, .1], [1.24, 1.75]]), half(.4, [[.34, -2.5], [1.36, -1.5], [1.42, .1], [1.34, 1.82]]), half(.78, [[.34, -1.6], [1.12, -.95], [1.24, .1], [1.18, 1.8]])], FULL, PAINT);
+  Q.loft([half(.16, [[1.2, 1.7], [1.2, 2.55]]), half(.7, [[1.2, 1.7], [1.2, 2.62]])], camo);
+  // Mantlet and gun, with its thermal sleeve and fume extractor.
+  Q.block(-.34, .34, .1, .72, -1.75, -1.0, camo);
+  Q.tube([[0, .4, -1.7], [0, .4, -2.3]], [.2, .15], camo, TRIM, 12);
+  Q.tube([[0, .4, -2.3], [0, .4, -3.7], [0, .4, -3.72], [0, .4, -3.95], [0, .4, -4.45], [0, .4, -4.5], [0, .4, -6.1], [0, .4, -6.22]], [.105, .098, .098, .14, .14, .09, .082, .088], FULL, PAINT, 12);
+  Q.tube([[0, .4, -6.221], [0, .4, -6.23]], .06, BLACK, TRIM, 10); for (const z of [-2.9, -3.4, -4.9, -5.5]) Q.tube([[0, .4, z], [0, .4, z + .03]], .108, camo, TRIM, 12);
+  // Sights, hatches, machine gun, smoke dischargers, baskets, aerials.
+  Q.block(.5, .95, .76, 1.04, -.95, -.35, FULL, PAINT); Q.block(.55, .9, .82, .98, -.965, -.95, PANE);
+  Q.tube([[.55, .78, .15], [.55, 1.02, .15], [.55, 1.24, .15]], [.17, .16, .15], FULL, PAINT, 10); Q.block(.45, .65, 1.05, 1.18, -.02, 0, PANE);
+  for (const [x, z] of [[.55, .75], [-.55, .6]]) { Q.stack([[.76, .84, .84, z, 1, x], [.86, .8, .8, z, 1, x]], camo, TRIM, 3, 4); for (let i = 0; i < 6; i++) { const a = i * PI / 3; Q.block(x + .36 * cos(a) - .05, x + .36 * cos(a) + .05, .84, .92, z + .36 * sin(a) - .05, z + .36 * sin(a) + .05, PANE) } }
+  Q.tube([[-.55, .86, .2], [-.55, 1.08, .2]], .03, DARK, TRIM, 6); Q.block(-.6, -.5, 1.05, 1.16, -.1, .45, DARK); Q.tube([[-.55, 1.11, -.1], [-.55, 1.11, -.65]], .02, DARK, TRIM, 6);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) for (const y of [.42, .6]) Q.tube([[s * 1.38, y, .55 + i * .2], [s * 1.56, y + .08, .5 + i * .2]], .05, DARK, TRIM, 7);
+    Q.tube([[s * 1.05, .7, 2.5], [s * 1.12, 2.6, 2.7]], .011, BLACK, TRIM, 4);
+    for (const y of [.25, .5, .7]) Q.tube([[s * 1.22, y, 1.9], [s * 1.24, y, 2.62]], .014, GREY, TRIM, 4)
+  }
+  for (const y of [.25, .5, .72]) Q.tube([[-1.24, y, 2.64], [1.24, y, 2.64]], .014, GREY, TRIM, 4);
+  Q.tube([[-.8, .62, 2.35], [.8, .62, 2.35]], .16, hex(0x7a7350), TRIM, 9);
+  sideMark(Q, (z, y) => lerp(1.42, 1.24, (y - .4) / .38) + .01 - max(0, z - .1) * .035, -.35, .35, .44, .68, [.771, .0625, .918, .375], 2);
+  sideMark(W, () => 1.765, .5, 1.3, .82, 1.02, [.01, 0, .73, .5], 2);
+  return { body: W.finish(.5), marks: 'ejercito', paint: 0x5a6338, wheel: r, track: 1.42, parts: { turret: { at: [0, 1.6, -.1], geometry: Q.finish(.5) } } }
+};
 
 export { BUILD };

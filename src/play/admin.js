@@ -8,8 +8,8 @@ import { loosen } from '../scene/traffic.js';
 // take with F), set the wanted level, heal and turn on god mode.
 const NAMES = {saloon: 'Berlina', compact: 'Compacto', sports: 'Deportivo', crossover: 'Crossover', pickup: 'Pickup', hatchback: 'Hatchback',
   taxi: 'Taxi', police: 'Policía Local', nacional: 'Policía Nacional', guardia: 'Guardia Civil', delivery: 'Furgoneta reparto', van: 'Furgoneta', ambulance: 'Ambulancia'};
-const UNITS = [['patrol', 'Patrulla'], ['swat', 'Blindado policial'], ['jeep', 'Camión del ejército'], ['tank', 'Tanque'], ['heli', 'Helicóptero policial'],
-  ['gunship', 'Helicóptero artillado'], ['ufo', 'Ovni']];
+const UNITS = [['patrol', 'Patrulla'], ['swat', 'Blindado policial'], ['jeep', 'Todoterreno del Ejército'], ['tank', 'Tanque'], ['heli', 'Helicóptero policial'],
+  ['gunship', 'Helicóptero artillado']];
 const PAINTS = [0xb3191f, 0x1f4e9a, 0xf2f2ef, 0x1c1f24, 0xe0b21a, 0x2f5d3a, 0xd46a1c];
 
 const panel = document.createElement('div');
