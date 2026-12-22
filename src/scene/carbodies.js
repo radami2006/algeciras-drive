@@ -70,7 +70,7 @@ function buildCar(kind) {
   for (const z of [-hl + .42, hl - .35, gA, gD, -.4, .1, .55, .95, ...S.doors]) if (z > -hl + .3 && z < hl - .25 && !cols.some(c => abs(c - z) < .035)) cols.push(z);
   cols.sort((a, b) => a - b);
   const zs = cols.filter((z, i) => !i || z - cols[i - 1] > .015);
-  const T = [0, .5, .8, 1];
+  const T = S.modern ? [0, .2, .55, .8, 1] : [0, .5, .8, 1];
   for (const s of [-1, 1]) {
     const column = z => T.map(t => { const y = lerp(lower(z), shoulder(z), t); return [s * side(z, y), y, z] });
     const end = e => T.map(t => { const p = face(e, s, lerp(S.y0, shoulder(e * hl), t)); return p });
@@ -102,13 +102,13 @@ function buildCar(kind) {
     for (let i = 1; i < S.doors.length; i++) if (!S.panel || i === 1) { const z = S.doors[i] - .1, y = shoulder(z) - .11; block(min(s * side(z, y), s * (side(z, y) + .028)), max(s * side(z, y), s * (side(z, y) + .028)), y, y + .03, z - .15, z, coat || S.clad ? PLASTIC : WHITE, coat || S.clad ? TRIM : PAINT) }
     const mz = lerp(gA, gB, .3), my = top(gA) + .05, mx = s * (plan(mz) * .89 - .02), big = S.panel || S.box ? .24 : .12;
     block(min(mx, mx + s * .1), max(mx, mx + s * .1), my - .03, my + .03, mz - .03, mz + .03, DARK);
-    block(min(mx + s * .07, mx + s * .24), max(mx + s * .07, mx + s * .24), my, my + big, mz - .05, mz + .05, S.clad || S.panel ? PLASTIC : WHITE, S.clad || S.panel ? TRIM : PAINT);
+    block(min(mx + s * .07, mx + s * .24), max(mx + s * .07, mx + s * .24), my, my + big, mz - .05, mz + .05, ...(S.dark || !S.modern && (S.clad || S.panel) ? [PLASTIC, TRIM] : [S.modern ? hex(0xe4e6e6) : WHITE, S.modern ? TRIM : PAINT]));
     quad([mx + s * .085, my + .015, mz + .052], [mx + s * .225, my + .015, mz + .052], [mx + s * .225, my + big - .015, mz + .052], [mx + s * .085, my + big - .015, mz + .052], CHROME, TRIM, [0, 0, 1])
   }
   // Nose and tail.
   const X = [-1, -.8, -.45, 0, .45, .8, 1];
   for (const e of [-1, 1]) {
-    const h = top(e * hl), Y = [S.y0, lerp(S.y0, h, .28), lerp(S.y0, h, .5), h - EDGE];
+    const h = top(e * hl), Y = [S.y0, lerp(S.y0, h, S.modern ? .24 : .28), lerp(S.y0, h, .5), h - EDGE];
     sheet(Y.map(y => X.map(x => face(e, x, y))), (i) => S.clad && i === 0 ? PLASTIC : WHITE, i => S.clad && i === 0 ? TRIM : PAINT, [0, 0, e]);
     const lip = X.map(x => face(e, x, h - EDGE)), up = X.map(x => face(e, x * .93, h));
     sheet([lip, up], WHITE, PAINT, [0, .5, e])
@@ -118,15 +118,32 @@ function buildCar(kind) {
     const n = max(1, Math.ceil(abs(x1 - x0) / .3)), P = (t, v) => { const p = face(e, lerp(x0, x1, t), lerp(lerp(y0, y0b, t), lerp(y1, y1b, t), v)); return [p[0], p[1], p[2] + e * d] };
     for (let i = 0; i < n; i++) quad(P(i / n, 0), P((i + 1) / n, 0), P((i + 1) / n, 1), P(i / n, 1), color, what, [0, 0, e])
   }
-  const n0 = S.nose, t0 = S.tail, u = (h, k) => lerp(S.y0, h, k);
-  patch(-1, -.44, .44, u(n0, .66), u(n0, .84), DARK);                 // grille
-  patch(-1, -.4, .4, u(n0, .735), u(n0, .765), CHROME, TRIM, .018);
+  const rx0 = S.roof / 2, n0 = S.nose, t0 = S.tail, u = (h, k) => lerp(S.y0, h, k);
+  if (S.modern) {
+    // A slim slot between the lamps and a wide mouth below.
+    patch(-1, -.5, .5, u(n0, .76), u(n0, .86), DARK);
+    patch(-1, -.5, .5, u(n0, .26), u(n0, .56), DARK);
+    for (const k of [.36, .46]) patch(-1, -.48, .48, u(n0, k), u(n0, k + .02), PLASTIC, TRIM, .016)
+  } else {
+    patch(-1, -.44, .44, u(n0, .66), u(n0, .84), DARK);               // grille
+    patch(-1, -.4, .4, u(n0, .735), u(n0, .765), CHROME, TRIM, .018)
+  }
   patch(-1, -.62, .62, u(n0, .1), u(n0, .27), DARK);                  // lower intake
   // Spanish plates, with the blue strip of the EU; a taxi's rear one is blue.
   const plate = (e, y, d, field) => { patch(e, -.27, .27, y, y + .1, field, TRIM, d); patch(e, e * -.27, e * -.235, y, y + .1, EU, TRIM, d + .003); patch(e, e * -.2, e * .22, y + .03, y + .07, field === PLATE ? INK : PLATE, TRIM, d + .003) };
   plate(-1, u(n0, .36), .02, PLATE);
   if (!S.clad) patch(-1, -.98, .98, u(n0, .5), u(n0, .54), SEAM, TRIM, .01);
-  for (const s of [-1, 1]) {
+  if (S.modern) for (const s of [-1, 1]) {
+    // Lamps that sweep up and back; a blade of light above a darker unit.
+    patch(-1, s * .5, s * .97, u(n0, .7), u(n0, .87), DARK, TRIM, .012, u(n0, .66), u(n0, .93));
+    patch(-1, s * .54, s * .94, u(n0, .815), u(n0, .855), LAMP, HEAD, .02, u(n0, .87), u(n0, .91));
+    patch(-1, s * .66, s * .86, u(n0, .72), u(n0, .79), LAMP, HEAD, .02, u(n0, .71), u(n0, .81));
+    patch(1, s * .5, s * .985, u(t0, .73), u(t0, .86), DARK, TRIM, .008, u(t0, .7), u(t0, .95));
+    patch(1, s * .53, s * .97, u(t0, .755), u(t0, .84), RED, TAIL, .016, u(t0, .76), u(t0, .93));
+    patch(1, s * .7, s * .93, u(t0, .14), u(t0, .19), LAMP, REVERSE, .02)
+  }
+  if (S.modern) { const y = roofY - .1; block(-rx0 * .96, rx0 * .96, y - .005, y + .03, gC - .08, gC + .17, WHITE, PAINT) }
+  else for (const s of [-1, 1]) {
     patch(-1, s * .5, s * .93, u(n0, .62), u(n0, .87), DARK, TRIM, .008, u(n0, S.square ? .62 : .66), u(n0, S.square ? .87 : .9));
     patch(-1, s * .52, s * .82, u(n0, .645), u(n0, .85), LAMP, HEAD, .016, u(n0, .66), u(n0, .88));
     patch(-1, s * .835, s * .92, u(n0, .67), u(n0, .87), AMBER, TRIM, .016);

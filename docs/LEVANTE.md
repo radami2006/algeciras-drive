@@ -73,7 +73,7 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   peso, potencia, frenos y agarre en `src/vehicle/kinds.js`.
 - Policía Local, Policía Nacional, Guardia Civil, ambulancias y taxis van con sus
   colores y rótulos reales (`src/scene/liveries.js`). Es la única excepción a los
-  nombres inventados. Taxi de Algeciras: blanco, diagonal azul en las puertas
-  delanteras y escudo (una sola fuente: radiotaxis.org). Los escudos son
-  esquemáticos y la distribución de las libreas es aproximada.
+  nombres inventados. Los tres cuerpos salen de fotos de prensa (fuentes en el
+  módulo) sobre un SUV propio, sin marca. Los escudos son esquemáticos. Sin foto,
+  aproximados: trasera de la Guardia Civil, taxi y ambulancia.
 - En el tráfico siempre va alguien dentro; los coches aparcados están vacíos.
