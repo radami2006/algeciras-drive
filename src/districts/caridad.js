@@ -5,6 +5,7 @@ import { floorObstacle, insideRing, localObstacle, rampObstacle, solidBox, solid
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cover, cylinder, polygon, pos, quad, tri } from '../scene/world.js';
 import { fanPalm, grove, palm } from '../scene/vegetation.js';
+import { terrace } from '../scene/barrios.js';
 import { frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { parked, parkingColors } from '../scene/streets.js';
@@ -757,7 +758,8 @@ const caridad = (() => {
     const shopping = commercial(o.x, o.z) && o.style !== 3;
     const tiled = (o.style === 1 || floors <= 2) && rnd() < .72;
     if (!o.edges) o.edges = edges(o.ring).map(F => ({ F, kind: facing(F) }));
-    cap(o.ring, top, tiled ? 0xb96f4f : [0xc9a08a, 0xc7c0b2, 0xb98a72, 0xbdb9ae][floor(rnd() * 4)]);
+    const cover = [0xcba58e, 0xe0d4c6, 0xbd9883, 0xd6b89e][floor(rnd() * 4)];
+    if (tiled) cap(o.ring, top, 0xb96f4f); else terrace(o.ring.flat(), top, cover);
     let index = 0;
     for (const { F, kind } of o.edges) {
       index++;
@@ -1051,7 +1053,7 @@ const caridad = (() => {
         rows.push(row)
       }
       for (let i = 0; i < nu; i++) {
-        for (let j = 0; j < n1 + n2; j++) quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], white, 1);
+        for (let j = 0; j < n1 + n2; j++) quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], white, (i % 2 ? .79 : .83) - (j === n1 - 1 ? .06 : 0));
         const a = rows[i][n1 + n2], b = rows[i + 1][n1 + n2], down = (p, h) => [p[0], p[1] - h, p[2]];
         quad(a, b, down(b, .2), down(a, .2), 0xe2dfd6, .95)
       }
@@ -1789,12 +1791,13 @@ const caridad = (() => {
   hub.building = (h, p, detail, style) => {
     const o = fabricOf.get(p);
     if (!o) return cadastral(h, p, detail, style);
-    const start = pos.length, level = G(p[0], p[1]);
+    const start = pos.length, fronts = hub.fronts.length, level = G(p[0], p[1]);
     const singular = SINGULAR.get(p);
     if (singular) singular(o, detail);
     else fabric(o, detail);
     // add() lifts everything by the level of the first vertex; undo that here.
-    for (let i = start + 1; i < pos.length; i += 3) pos[i] -= level
+    for (let i = start + 1; i < pos.length; i += 3) pos[i] -= level;
+    for (let i = fronts + 1; i < hub.fronts.length; i += 3) hub.fronts[i] -= level
   };
 
   // ----------------------------------------------- squares and paving --

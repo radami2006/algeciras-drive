@@ -5,7 +5,7 @@ import { low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
 import { T, pick, polygon, quad, rand, tri } from './world.js';
 import { foliage, plantFaces } from './vegetation.js';
-import { backWall, barrioAtlas, barrioGLSL, house, inCentre, nameSigns, panes, planOf } from './barrios.js';
+import { centreRoof, backWall, barrioAtlas, barrioGLSL, house, inCentre, nameSigns, panes, planOf } from './barrios.js';
 import { districtMaterials, districtProbe, districtReflect } from './architecture.js';
 register({ get makeFronts() { return makeFronts }, set makeFronts(v) { makeFronts = v }, get facadeMaterial() { return facadeMaterial }, get rails() { return rails }, get solidFaces() { return solidFaces }, get railFaces() { return railFaces }, get fronts() { return fronts }, set fronts(v) { fronts = v }, get frontUV() { return frontUV }, set frontUV(v) { frontUV = v }, get frontTint() { return frontTint }, set frontTint(v) { frontTint = v }, get frontQuad() { return frontQuad }, set frontQuad(v) { frontQuad = v }, get front() { return front }, set front(v) { front = v }, get flushFronts() { return flushFronts }, set flushFronts(v) { flushFronts = v }, get building() { return building }, set building(v) { building = v } });
 // One locally drawn texture sheet for the entire municipality. Each 256 px
@@ -496,9 +496,9 @@ function building(h, p, detail, style) {
   const color = avenueBlock ? (p[1]<-385?3:p[1]<-351?4:p[1]<-302?5:1) : floor(rand()*8);
   const lightWall = pick([0xd5c6b3, 0xe7d8c3, 0xe1cfb9, 0xcdbca9]);
   plan.tint = lightWall;
-  const roof = industrial ? 0xb5b7b1 : pick([0xc48968, 0xb86a4c, 0xd4c5b5, 0xd7bda0]);
+  const roof = industrial ? 0xb5b7b1 : pick([0xcba58e, 0xbd9883, 0xe0d4c6, 0xd6b89e]);
   const level = elevation(p[0], p[1]);
-  polygon(p, h, roof);
+  centreRoof(p, h, plan.box, roof, industrial);
   let sign = 0;
   for (let i = 0; i < p.length; i += 2) {
     let j = (i + 2) % p.length;

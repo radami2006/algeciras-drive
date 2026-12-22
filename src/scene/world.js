@@ -217,7 +217,8 @@ for (const [k, p] of areas) {
     '#899968';
   cover(x, z, X, Z, 'zones', {
     path,
-    color
+    color,
+    edge: k === 'beach' ? 9 : 0
   })
 }
 
@@ -324,13 +325,11 @@ function surfaceTexture(x, z, detail) {
   const scale = size / 120;
   c.setTransform(scale, 0, 0, scale, 2 - x * scale, 2 - z * scale);
   if (tile) {
-    for (let {
-        path,
-        color
-      }
-      of tile.zones) {
+    for (const { path, color, edge } of tile.zones) {
       c.fillStyle = color;
-      c.fill(path)
+      c.fill(path);
+      // Sand reaches a little past the mapped outline, down to the water.
+      if (edge) { c.strokeStyle = color; c.lineWidth = edge; c.lineJoin = 'round'; c.stroke(path) }
     }
     hub.paintPaths(c, tile);
     paintTracks(c, x, z);

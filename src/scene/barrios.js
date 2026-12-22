@@ -823,6 +823,18 @@ function roofSheet(p, y, id, tint, size, box) {
   }
   for (const f of T.ShapeUtils.triangulateShape(pts, [])) S.push(first + f[0], first + f[1], first + f[2])
 }
+// The older blocks of the centre share the roofs of the quarters.
+const centreRoof = (p, h, box, tint, deck) => roofSheet(p, h, deck ? ID.deck : ID.azotea, tint, deck ? 6 : 4.2, box);
+// The same for a ring drawn by a district, laid along its longest side.
+function terrace(p, y, tint) {
+  let best = 0, c = 1, s = 0, cx = 0, cz = 0;
+  for (let i = 0; i < p.length; i += 2) {
+    const j = (i + 2) % p.length, u = p[j] - p[i], v = p[j + 1] - p[i + 1], d = hypot(u, v);
+    cx += p[i] * 2 / p.length; cz += p[i + 1] * 2 / p.length;
+    if (d > best) { best = d; c = u / d; s = v / d }
+  }
+  roofSheet(p, y, ID.azotea, tint, 4.2, { cx, cz, c, s })
+}
 // Box standing on a wall, `out` metres deep. pt comes from the wall loop.
 function lump(pt, t, y, w, h, out, k, light, back = 0) {
   const a = t - w / 2, b = t + w / 2;
@@ -1374,4 +1386,4 @@ function nameSigns() {
 }
 
 const barrios = { FIRST, FAMILIES, STYLE, planOf, plans, house };
-export { barrioAtlas, barrioGLSL, panes, planOf, house, inCentre, backWall, partySkin, nameSigns, barrios };
+export { centreRoof, terrace, barrioAtlas, barrioGLSL, panes, planOf, house, inCentre, backWall, partySkin, nameSigns, barrios };

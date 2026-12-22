@@ -873,7 +873,7 @@ function fire() {
   }
   flash.position.copy(m); flash.scale.setScalar(.8 + Math.random() * .7); flash.visible = true; shotT = .05;
   p.pitch += w.kick; recoil += w.kick * .75;
-  bloom = Math.min(.09, bloom + w.kick * 1.1);
+  bloom = Math.min(.07, bloom + w.kick * (hub.walker?.aimK > .5 ? .45 : 1));
   shake = Math.max(shake, w.kick * 3 + .01);
   let down = false;
   for (const [n, v] of victims) {

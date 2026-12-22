@@ -97,6 +97,8 @@ const getares = (() => {
   const WALK = [60, 150, 240, 330, 420, 515].filter(s => s < L - 20);
   const SHOPS = [105, 195, 285, 375, 470].filter(s => s < L - 20);
   const gaps = [...WALK.map(s => [s - 2.7, s + 2.7]), ...SHOPS.map(s => [s - 5.5, s + 5.5])];
+  // No railing across a street that comes down to the sand.
+  const onRoad = p => { const r = nearest(p.x + p.nx * EDGE, p.z + p.nz * EDGE); return !!r && r.dist < r.s.w / 2 + .8 };
   const inGap = s => gaps.some(([a, b]) => s > a && s < b);
 
   // ------------------------------------------------------ ground paint --
@@ -136,7 +138,7 @@ const getares = (() => {
   function railChunk(i0, i1) {
     for (let i = i0; i < i1 && i < P.length - 1; i++) {
       const p = P[i], q = P[i + 1];
-      if (inGap(p.s) || inGap(q.s)) continue;
+      if (inGap(p.s) || inGap(q.s) || onRoad(p) || onRoad(q)) continue;
       const E0 = EDGE, E1 = EDGE + .3;
       const a = [p.x + p.nx * E0, p.z + p.nz * E0], b = [q.x + q.nx * E0, q.z + q.nz * E0];
       const A = [p.x + p.nx * E1, p.z + p.nz * E1], B = [q.x + q.nx * E1, q.z + q.nz * E1];
@@ -166,7 +168,7 @@ const getares = (() => {
   // Collision for the railed runs.
   for (let i = 0; i < P.length - 1; i += 3) {
     const p = P[i], q = P[min(P.length - 1, i + 3)];
-    if ([p.s, (p.s + q.s) / 2, q.s].some(inGap)) continue;
+    if ([p.s, (p.s + q.s) / 2, q.s].some(inGap) || P.slice(i, i + 4).some(onRoad)) continue;
     const w = .3, o = EDGE + .15;
     localObstacle([p.x + p.nx * (o - w), p.z + p.nz * (o - w), q.x + q.nx * (o - w), q.z + q.nz * (o - w),
       q.x + q.nx * (o + w), q.z + q.nz * (o + w), p.x + p.nx * (o + w), p.z + p.nz * (o + w)], 'wall')

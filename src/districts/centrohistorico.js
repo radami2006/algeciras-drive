@@ -5,6 +5,7 @@ import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.j
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cylinder, disc, polygon, quad, tri } from '../scene/world.js';
 import { fanPalm, grove, palm, shrub } from '../scene/vegetation.js';
+import { terrace } from '../scene/barrios.js';
 import { front } from '../scene/facades.js';
 import { cross, localFrame } from '../scene/landmarks.js';
 import { seat } from '../scene/waterfront.js';
@@ -1317,7 +1318,7 @@ const centro = (() => {
     const gf = level + (floors === 1 ? h - .35 : min(h - .2, rec.old ? 3.9 : 3.6));
     const st = floors > 1 ? (top - .4 - gf) / (floors - 1) : 0;
     const rnd = generator(floor(rec.cx * 31 + rec.cz * 17));
-    polygon(p, top, rec.roof);
+    if (rec.tiled) polygon(p, top, rec.roof); else terrace(p, top, rec.roof);
     for (const e of list) {
       const g0 = G(e.x, e.z), g1 = G(e.X, e.Z), { pt, d } = e;
       if (!e.front || !detail) {
