@@ -6,6 +6,7 @@ import { insideBuilding } from '../core/roam.js';
 import { scene } from '../scene/world.js';
 import { streetKinds, makeSkin } from '../scene/streetcars.js';
 import { randomCrew } from '../scene/crew.js';
+import { craftModel } from '../scene/craftmodels.js';
 import { pistol, rifle, launch } from '../scene/sfx.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -93,6 +94,17 @@ function lightBar(group, y, w = .62) {
     m.position.set(.33 * s, y, 0); group.add(m); return m
   })
 }
+// A model of scene/craftmodels.js with its beacons and moving parts.
+function crafted(g, type) {
+  const made = craftModel(type, {crew: type === 'heli' ? 0x24402f : type === 'gunship' ? 0x4b5a2e : 0}), d = made.userData;
+  g.add(made);
+  g.userData.moving = {wheels: [], rotor: d.parts.rotor, fan: d.parts.fan, lights: d.lights, wheelR: d.wheelR};
+  const lamps = d.lamps.map(at => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(type === 'heli' ? .12 : .42, .13, .16), new THREE.MeshBasicMaterial({color: 0x2f6dff, fog: false}));
+    m.position.set(...at); g.add(m); return m
+  });
+  return lamps.length ? {lamps} : {}
+}
 // Every model faces local -Z, like the street cars.
 const BUILD = {
   patrol(g) {
@@ -107,35 +119,20 @@ const BUILD = {
     return {lamps, skin, street}
   },
   patrullera(g) {
-    g.add(hub.cutterModel());
+    const boat = hub.cutterModel(); g.add(boat);
+    const moving = boat.userData;
     const lamps = [];
     for (const [x, c] of [[-.5, 0x2f6dff], [.5, 0x2f6dff]]) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(.4, .22, .3), new THREE.MeshBasicMaterial({color: c, fog: false}));
-      m.position.set(x, 3.95, .7); g.add(m); lamps.push(m)
+      m.position.set(...boat.userData.lamps[x < 0 ? 0 : 1]); g.add(m); lamps.push(m)
     }
     const foam = hub.cutterWake(); g.add(foam);
+    g.userData.moving = {wheels: [], rotor: moving.parts.radar, slow: true, lights: moving.lights, wheelR: 1};
     return {lamps, foam}
   },
-  swat(g) {
-    if (fromFile('swat', g)) return {lamps: lightBar(g, 2.45, .5)};
-    part(g, 2.1, 1.6, 5.2, 0, 1.25, 0, 0x1d2430);
-    part(g, 2.12, .5, 1.6, 0, 1.1, -1.9, 0x2a3442);
-    part(g, 1.9, .55, .1, 0, 1.6, -2.62, 0x0c1a26);
-    part(g, 2.2, .3, .3, 0, .55, -2.7, 0x0a0a0a);
-    part(g, 1.4, .06, 2.6, 0, 2.08, .6, 0xe8e8e8);
-    for (const z of [-1.7, 1.6]) for (const x of [-1, 1]) wheel(g, .5, x, .5, z, .38);
-    return {lamps: lightBar(g, 2.15, .5)}
-  },
-  jeep(g) {
-    if (fromFile('jeep', g)) return {};
-    part(g, 2, .9, 4.4, 0, .95, 0, 0x4b5a2e);
-    part(g, 1.9, .5, 1.2, 0, 1.6, -.4, 0x3d4a25);
-    part(g, 1.8, .06, .06, 0, 2.2, .8, 0x202020);
-    for (const x of [-.9, .9]) part(g, .06, .7, .06, x, 1.85, .8, 0x202020);
-    part(g, .12, .12, 1, 0, 2.3, .6, 0x1a1a1a);
-    for (const z of [-1.4, 1.4]) for (const x of [-1, 1]) wheel(g, .48, x, .48, z, .4);
-    return {}
-  },
+  // Armoured 4x4 of the Guardia Civil, and the army's with a roof gun.
+  swat: g => crafted(g, 'swat'),
+  jeep: g => crafted(g, 'jeep'),
   tank(g) {
     if (fromFile('tank', g)) return {};
     part(g, 3.2, 1, 6.6, 0, .95, 0, 0x55603a);
@@ -146,29 +143,8 @@ const BUILD = {
     barrel.position.set(0, .05, -2.9); turret.add(barrel);
     return {turret}
   },
-  heli(g, colors = [0xf2f4f7, 0x1b4f9c], type = 'heli') {
-    if (fromFile(type, g)) return {};
-    part(g, 1.9, 1.7, 3.6, 0, 1.55, 0, colors[0]);
-    part(g, 1.92, .5, 3.62, 0, 1.0, 0, colors[1]);
-    part(g, 1.6, .9, .8, 0, 1.8, -1.9, 0x1d3340);
-    part(g, .4, .45, 4.2, 0, 1.9, 3.8, colors[0]);
-    part(g, .1, 1.1, .6, 0, 2.4, 5.7, colors[1]);
-    for (const x of [-.85, .85]) part(g, .1, .1, 3.4, x, .1, 0, 0x2a2a2a);
-    const rotor = new THREE.Group(); rotor.position.y = 2.6; g.add(rotor);
-    part(rotor, .3, .05, 10, 0, 0, 0, 0x222222); part(rotor, 10, .05, .3, 0, 0, 0, 0x222222);
-    const tail = new THREE.Group(); tail.position.set(.16, 2.4, 5.7); g.add(tail);
-    part(tail, .04, 1.6, .16, 0, 0, 0, 0x222222);
-    return {rotor, tail}
-  },
-  gunship(g) {
-    const parts = BUILD.heli(g, [0x56613c, 0x3b4429], 'gunship');
-    if (templates.gunship) return parts;
-    for (const x of [-1.25, 1.25]) {
-      part(g, .9, .08, .3, x * .75, 1.3, -.2, 0x3b4429);
-      part(g, .35, .35, 1.3, x, 1.2, -.2, 0x202020)
-    }
-    return parts
-  },
+  heli: g => crafted(g, 'heli'),
+  gunship: g => crafted(g, 'gunship'),
   ufo(g) {
     if (fromFile('ufo', g)) return {spin: g};
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(5, 3.2, .9, 24), new THREE.MeshBasicMaterial({color: 0xb8c2cc}));
@@ -190,11 +166,8 @@ const BUILD = {
 // it a quarter or half turn where the file points elsewhere), and drawn
 // unlit with its faces shaded by their normal, like the boxes above. Until
 // a file has loaded, or if it fails, the box model stands in.
-// The striped armoured pickup carries SWAT, the camouflaged truck the army.
-// The files face +Z (the tank +X once laid along Z): half a turn makes them
-// face -Z like everything else.
-const FILES = {swat: ['jeep', 5.1, Math.PI], jeep: ['swat', 5.6, Math.PI], tank: ['tank', 6.8, Math.PI], heli: ['helicopter', 9, Math.PI, 0x2a4f8f],
-  gunship: ['helicopter', 9, Math.PI, 0x5d6b3a], ufo: ['ufo', 10, 0]};
+// The tank's file faces +X once laid along Z: half a turn makes it face -Z.
+const FILES = {tank: ['tank', 6.8, Math.PI], ufo: ['ufo', 10, 0]};
 // Wheels and the rotor turn about their own centre: give each a pivot there.
 function pivots(obj) {
   obj.updateMatrixWorld(true);
@@ -272,7 +245,9 @@ function animateModel(g, v, dt, flying) {
   const m = g?.userData.moving;
   if (!m) return;
   for (const w of m.wheels) w.rotation.x -= v * dt / m.wheelR;
-  if (m.rotor) m.rotor.rotation.y += dt * (flying ? 28 : Math.min(28, 6 + Math.abs(v)));
+  if (m.lights) { m.lights.x -= v * dt / m.wheelR; m.lights.w = hub.sunUniforms.lampK.value }
+  if (m.rotor) m.rotor.rotation.y += dt * (m.slow ? 2.2 : flying ? 28 : Math.min(28, 6 + Math.abs(v)));
+  if (m.fan) m.fan.rotation.x += dt * 31;
   if (m.mixer) {
     const k = Math.min(1, Math.abs(v) / 2);
     m.forward.weight = v > .05 ? k : 0; m.back.weight = v < -.05 ? k : 0;

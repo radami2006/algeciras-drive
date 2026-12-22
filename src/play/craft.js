@@ -3,9 +3,10 @@ import { PI, abs, atan2, bayRunway, cos, hypot, key, max, min, sin, tangerRunway
 import { elevation } from '../core/terrain.js';
 import { floorAt, freeSpot, insideBuilding, insideRing, insideWorld, noObstacles, obstacleCell, overWater, resolveMove, solids } from '../core/roam.js';
 import { deckHeight } from '../core/roadworks.js';
-import { T, box, cylinder, mesh, quad, scene } from '../scene/world.js';
-import { hull } from '../scene/harbour.js';
-import { yardFinish, wake as shipWake } from '../districts/puertovivo.js';
+import { T, scene } from '../scene/world.js';
+import { craftModel } from '../scene/craftmodels.js';
+import { wake as shipWake } from '../districts/puertovivo.js';
+import { lightGLSL } from '../scene/daylight.js';
 import { NEREA, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
 import { thud } from '../scene/sfx.js';
 
@@ -18,124 +19,12 @@ const held = (...names) => names.some(k => hub.keys[k]) ? 1 : 0;
 const notice = text => hub.teleportNotice?.(text);
 
 // ---------------------------------------------------------------- models --
-// Everything faces local -z, with y = 0 at the waterline or on the ground.
-function assemble(build, moving = {}) {
-  const group = new T.Group();
-  build();
-  const body = mesh(yardFinish);
-  body.frustumCulled = false;
-  group.add(body);
-  for (const [name, [at, draw]] of Object.entries(moving)) {
-    draw();
-    const part = mesh(yardFinish);
-    part.frustumCulled = false;
-    part.position.set(...at);
-    group.add(part);
-    group.userData[name] = part
-  }
-  Object.assign(group.userData, { wheels: [], paint: new T.Color(), parts: {} });
-  return group
-}
-const engine = z => {
-  for (const x of z.length ? z[1] : [0]) {
-    box(x, .55, z[0], .42, .75, .55, 0x1d2326);
-    box(x, 1.24, z[0] + .02, .46, .14, .62, 0xd8d5ca);
-    box(x, -.5, z[0] + .08, .16, 1.1, .3, 0x2a3033)
-  }
-};
-// A tube along a path of [x, y, z], for the collar of an inflatable.
-function pipe(path, r, colour, n = 7) {
-  let last = null;
-  path.forEach((p, i) => {
-    const a = path[max(0, i - 1)], b = path[min(path.length - 1, i + 1)], l = hypot(b[0] - a[0], b[2] - a[2]) || 1;
-    const sx = (b[2] - a[2]) / l, sz = -(b[0] - a[0]) / l;
-    const ring = Array.from({ length: n }, (_, k) => {
-      const t = k * 2 * PI / n;
-      return [p[0] + sx * r * cos(t), p[1] + r * sin(t), p[2] + sz * r * cos(t)]
-    });
-    if (last) for (let k = 0; k < n; k++) quad(last[k], ring[k], ring[(k + 1) % n], last[(k + 1) % n], colour, .9 + .1 * sin(k * 2 * PI / n));
-    last = ring
-  })
-}
-const MODELS = {
-  // A long inflatable with three outboards: the fastest thing on the Strait.
-  semirrigida: () => assemble(() => {
-    hull(8.6, 2.1, -.05, .5, 0x3a4246, 0x23292c);
-    for (const s of [-1, 1]) pipe([[s * 1.22, .55, 4.4], [s * 1.25, .55, 0], [s * 1.2, .58, -2.4], [s * .82, .68, -3.8], [s * .3, .8, -4.75], [0, .84, -4.95]], .31, 0x3c4549);
-    box(0, .42, .4, 1.9, .06, 7.6, 0x6f7674);
-    box(0, .46, .1, .85, .85, .75, 0x23292c);
-    quad([-.42, 1.3, -.3], [.42, 1.3, -.3], [.36, 1.72, -.02], [-.36, 1.72, -.02], 0x4b6a74);
-    for (const z of [1.05, 2.05]) { box(0, .46, z, .72, .5, .62, 0x15191b); box(0, .9, z + .34, .7, .5, .12, 0x15191b) }
-    for (const s of [-1, 1]) for (const z of [2.75, 3.3]) box(s * .55, .46, z, .5, .52, .42, 0xb3352c);
-    engine([4.65, [-.62, 0, .62]])
-  }),
-  // A day boat with a white hull and a windscreen.
-  lancha: () => assemble(() => {
-    hull(6.4, 2.35, -.05, .72, 0xf3f1ea, 0x1d6f78);
-    box(0, .5, .7, 1.95, .06, 4.4, 0xb98d5c);
-    box(0, .72, -1.55, 1.9, .16, 1.9, 0xf3f1ea);
-    for (const s of [-1, 1]) box(s * 1.02, .62, .9, .18, .32, 4.2, 0xf3f1ea);
-    box(.42, .52, -.42, .75, .62, .5, 0xe4e0d4);
-    quad([-.95, .86, -.72], [.95, .86, -.72], [.8, 1.36, -.36], [-.8, 1.36, -.36], 0x5e8791);
-    for (const s of [-1, 1]) box(s * .45, .52, .62, .55, .42, .55, 0xe9e4d6);
-    box(0, .52, 2.3, 1.7, .4, .55, 0x1d6f78);
-    engine([3.3, [0]])
-  }),
-  // A high-wing four-seater.
-  avioneta: () => assemble(() => {
-    const W = 0xf3f1ea, B = 0xc4532f;
-    // Fuselage in stations: z, half width, bottom, top.
-    const S = [[-3.05, .3, .92, 1.42], [-2.6, .5, .72, 1.6], [-1.35, .58, .66, 1.72], [-.75, .6, .66, 2.32], [1.1, .58, .72, 2.32], [1.9, .44, .9, 1.92], [4.6, .13, 1.32, 1.68]];
-    for (let i = 1; i < S.length; i++) {
-      const [z, w, b, t] = S[i - 1], [Z, U, D, H] = S[i], m = b + (t - b) * .42, M = D + (H - D) * .42;
-      const cabin = i === 3 || i === 4 || i === 5;
-      for (const s of [-1, 1]) {
-        quad([s * w * .8, b, z], [s * w, m, z], [s * U, M, Z], [s * U * .8, D, Z], B, .95);
-        quad([s * w, m, z], [s * w * .86, t, z], [s * U * .86, H, Z], [s * U, M, Z], cabin ? 0x3b5560 : W, .97)
-      }
-      quad([-w * .86, t, z], [w * .86, t, z], [U * .86, H, Z], [-U * .86, H, Z], i === 3 ? 0x3b5560 : W);
-      quad([-w * .8, b, z], [w * .8, b, z], [U * .8, D, Z], [-U * .8, D, Z], B, .7)
-    }
-    quad([-.25, .92, -3.05], [.25, .92, -3.05], [.25, 1.42, -3.05], [-.25, 1.42, -3.05], 0x2b3134);
-    // Door posts, wing, struts and tail.
-    for (const s of [-1, 1]) for (const z of [-.7, .15, 1.05]) box(s * .56, 1.4, z, .07, .9, .09, W);
-    box(0, 2.32, -.02, 10.8, .15, 1.5, W);
-    for (const s of [-1, 1]) {
-      box(s * 5.1, 2.33, -.02, .75, .17, 1.52, B);
-      quad([s * .56, .9, -.1], [s * .56, .9, .08], [s * 2.7, 2.34, .08], [s * 2.7, 2.34, -.1], W);
-      quad([s * .5, .8, .2], [s * .5, .8, .42], [s * 1.12, .32, .42], [s * 1.12, .32, .2], W);
-      box(s * 1.16, 0, .3, .16, .46, .46, 0x17191b)
-    }
-    box(0, 0, -2.3, .14, .42, .42, 0x17191b);
-    box(0, .35, -2.3, .07, .5, .07, 0xb9bcba);
-    box(0, 1.52, 4.35, 3.5, .09, .85, W);
-    quad([0, 1.6, 3.5], [0, 1.6, 4.85], [0, 2.95, 4.95], [0, 2.95, 4.35], B);
-    box(0, 1.05, -3.12, .22, .22, .2, B)
-  }, { prop: [[0, 1.16, -3.26], () => { box(0, -.95, 0, .13, 1.9, .05, 0x24282a) }] })
-};
-// The coastguard cutter: white and green, a wheelhouse forward and a mast.
-MODELS.patrullera = () => assemble(() => {
-  const W = 0xf1f2ee, G = 0x1f6b46, D = 0x22282b;
-  hull(12.5, 3.5, -.1, 1.15, W, G);
-  box(0, 1.1, .3, 3.05, .06, 10.6, 0x8b918f);
-  for (const s of [-1, 1]) {
-    box(s * 1.62, .72, .8, .1, .34, 9.6, G);
-    for (let z = -4.4; z < 5.6; z += 1.4) box(s * 1.5, 1.15, z, .04, .62, .04, 0xc9cecb);
-    box(s * 1.5, 1.74, .6, .04, .04, 9.8, 0xc9cecb)
-  }
-  box(0, 1.15, -.2, 2.3, 1.05, 3.5, W);
-  box(0, 2.2, -.1, 2.1, .72, 2.9, D);
-  box(0, 2.92, 0, 2.35, .13, 3.4, W);
-  box(0, 1.35, -.2, 2.33, .26, 3.52, G);
-  box(0, 3.05, .7, .12, 1.7, .12, 0xc9cecb);
-  box(0, 3.75, .7, 1.5, .1, .2, W);
-  box(0, 1.16, -4.1, .5, .55, .5, D); box(0, 1.62, -4.7, .1, .1, 1.5, D);
-  box(0, 1.16, 3.6, 1.5, .5, 1.3, 0xd9772b)
-});
-hub.cutterModel = () => MODELS.patrullera();
+// Built in scene/craftbodies.js and scene/aircraft.js.
+const PAINTS = { lancha: [0x24707a, 0x8f2f2a, 0x2b4a78, 0x3b3f42], avioneta: [0x1f5f86, 0xa8392c] };
+hub.cutterModel = () => craftModel('patrullera', { crew: 0x24402f });
 const KINDS = {
   semirrigida: { name: 'Semirrígida', boat: true, length: 9.4, wide: 2.9, top: 46, pull: 7.5, turn: .95, cam: [11.5, 4.3], seat: [0, 1.02, .98] },
-  lancha: { name: 'Lancha', boat: true, length: 6.8, wide: 2.4, top: 32, pull: 5.2, turn: 1.15, cam: [9.5, 3.7], seat: [.45, .7, .62] },
+  lancha: { name: 'Lancha', boat: true, length: 6.8, wide: 2.4, top: 32, pull: 5.2, turn: 1.15, cam: [9.5, 3.7], seat: [.45, .7, .14] },
   avioneta: { name: 'Avioneta', boat: false, length: 8, wide: 2.4, top: 98, stall: 27, cam: [13.5, 4.8], seat: [-.28, 1.12, -.35] }
 };
 
@@ -201,6 +90,30 @@ riders.count = 1;
 const wake = new T.Mesh(shipWake.geometry, shipWake.material.clone());
 wake.material.vertexShader = shipWake.material.vertexShader.replace('mix(20.,58.,q.y)', 'mix(3.4,11.,q.y)').replace('250.*power', '44.*power');
 Object.assign(wake.material.uniforms, { ...shipWake.material.uniforms, power: { value: 0 }, time: { value: 0 } });
+// Foam: a churned streak behind the propellers and two crests that open out,
+// broken up by smooth noise that stays put on the water as the boat goes on.
+const foam = grain => `
+  varying vec2 q;
+  varying vec3 vStreetPos;
+  uniform float power,time;
+  ${lightGLSL.replace(/varying vec3 vStreetPos;/g, '')}
+  float speck(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
+  float foamy(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(speck(i),speck(i+vec2(1.,0.)),f.x),mix(speck(i+vec2(0.,1.)),speck(i+vec2(1.,1.)),f.x),f.y);}
+  void main(){
+    vec2 p=vStreetPos.xz*${grain.toFixed(2)};
+    float n=foamy(p+time*.15)*.5+foamy(p*2.3-time*.1)*.3+foamy(p*5.1)*.2;
+    float side=abs(q.x), fade=(1.-q.y)*(1.-q.y), start=smoothstep(0.,.03,q.y);
+    float crest=smoothstep(.62,.86,side+(n-.5)*.14)*(1.-smoothstep(.88,1.,side+(n-.5)*.1));
+    float core=1.-smoothstep(.1,.5+.1*q.y,side+(n-.5)*.22);
+    float a=(crest*.75+core*.8)*fade*start*power;
+    // Dense near the stern, thinning into lace.
+    a*=smoothstep(.62*q.y+.08,.62*q.y+.42,n+.18*power);
+    gl_FragColor=vec4(vec3(.88,.94,.95)*dayRel(),min(.9,a*1.25));
+  }`;
+wake.material.fragmentShader = foam(1.5);
+shipWake.material.fragmentShader = foam(.42);
+shipWake.material.needsUpdate = true;
 wake.frustumCulled = wake.visible = false;
 wake.renderOrder = 4;
 scene.add(wake);
@@ -214,7 +127,7 @@ hub.cutterWake = () => {
 };
 function dress(c) {
   if (!c.model) {
-    c.model = MODELS[c.type]();
+    c.model = craftModel(c.type, { paint: PAINTS[c.type]?.[fleet.indexOf(c) % PAINTS[c.type].length] });
     c.model.rotation.order = 'YXZ';
     scene.add(c.model)
   }
@@ -414,7 +327,7 @@ function fly(c, dt) {
   }
   hub.speed = c.v;
   c.rpm = 1100 + 2300 * c.power;
-  if (c.model.userData.prop) c.model.userData.prop.rotation.z += dt * (9 + 60 * c.power);
+  c.model.userData.parts.prop.rotation.z += dt * (9 + 60 * c.power);
   hub.near = null
 }
 const groundAt = (X, Z) => overWater(X, Z) ? 0 : floorAt(X, Z, deckHeight(X, Z, null));
@@ -496,6 +409,11 @@ hub.updateCraft = dt => {
   }
   const c = hub.craft;
   riders.visible = !!c && !hub.walker;
+  if (c) {
+    // The outboards turn with the helm; the lights come on at dusk.
+    for (const e of c.model.userData.engines) e.rotation.y = hub.walker ? 0 : -hub.steer * .45;
+    c.model.userData.lights.w = hub.walker ? 0 : hub.sunUniforms.lampK.value
+  }
   if (c && c.kind.boat) {
     if (hub.walker) { c.v = 0; c.rpm = 900; c.y = .04 * sin(clock * 1.4); c.pitch *= .95; c.roll = .03 * sin(clock * 1.1); hub.cy = c.y }
     trail(c)

@@ -142,4 +142,4 @@ function buildStreetCars(scene, capacity) {
   }
 }
 
-export { streetKinds, pickKind, buildStreetCars, makeSkin };
+export { streetKinds, pickKind, buildStreetCars, makeSkin, materials as skinMaterials };
