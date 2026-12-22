@@ -1,15 +1,15 @@
 import { hub, register } from '../core/hub.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
-import { PI, abs, cos, max, min, nearest, routes, sin } from '../core/network.js';
-import { localObstacle } from '../core/roam.js';
-import { T, add, box, cylinder, quad, rand } from '../scene/world.js';
-import { grove, palm, shrub, spray, stem } from '../scene/vegetation.js';
+import { PI, abs, cos, hypot, key, max, min, nearest, routes, sin } from '../core/network.js';
+import { localObstacle, solidCircle } from '../core/roam.js';
+import { T, add, box, cells, cylinder, quad, rand } from '../scene/world.js';
+import { grove, palm, shrub } from '../scene/vegetation.js';
 import { frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { crossingNear, crossingSign } from '../scene/streets.js';
 import { waterfrontLabel } from '../scene/waterfront.js';
 import { avenueLamp, foliageTint, opposing, pavementFence, streetPoint } from './paseo.js';
-register({ get arriete() { return arriete }, get arrieteWest() { return arrieteWest }, get quayside() { return quayside }, get cycleway() { return cycleway }, get paverJoints() { return paverJoints }, get promenadeAxis() { return promenadeAxis }, set promenadeAxis(v) { promenadeAxis = v }, get wallLine() { return wallLine }, set wallLine(v) { wallLine = v }, get fitQuay() { return fitQuay }, set fitQuay(v) { fitQuay = v }, get cutQuay() { return cutQuay }, set cutQuay(v) { cutQuay = v }, get paintArriete() { return paintArriete }, set paintArriete(v) { paintArriete = v }, get railSection() { return railSection }, set railSection(v) { railSection = v }, get whitePlanter() { return whitePlanter }, set whitePlanter(v) { whitePlanter = v }, get promenade() { return promenade }, set promenade(v) { promenade = v }, get westPavement() { return westPavement }, set westPavement(v) { westPavement = v } });
+register({ get arriete() { return arriete }, get arrieteWest() { return arrieteWest }, get quayside() { return quayside }, get cycleway() { return cycleway }, get paverJoints() { return paverJoints }, get promenadeAxis() { return promenadeAxis }, set promenadeAxis(v) { promenadeAxis = v }, get wallLine() { return wallLine }, set wallLine(v) { wallLine = v }, get fitQuay() { return fitQuay }, set fitQuay(v) { fitQuay = v }, get cutQuay() { return cutQuay }, set cutQuay(v) { cutQuay = v }, get paintArriete() { return paintArriete }, set paintArriete(v) { paintArriete = v }, get railSection() { return railSection }, set railSection(v) { railSection = v }, get promenade() { return promenade }, set promenade(v) { promenade = v }, get westPavement() { return westPavement }, set westPavement(v) { westPavement = v } });
 
 // A separate walk and cycle track run between the low hedge and the white
 // seafront balustrade. Offsets are measured from the northbound carriageway.
@@ -123,20 +123,67 @@ function railSection(p,length) {
   }))
 }
 
-function whitePlanter(p,i) {
-  add(p.x,p.z,detail=>localFrame(p.x,p.z,p.a,()=>{
-    box(0,.205,0,.615,.54,1.66,0xeae8db);
-    box(0,.748,0,.57,.047,1.57,0x68583b);
-    if (i%2===0) {
-      for (let k=0;k<3;k++) shrub(0,.74+k*.29,.05,.44-.081*k,.66,detail)
-    } else {
-      stem(0,.75,0,0,1.26,0,.086,.093,4,6);
-      for (let j=0;j<12;j++) {
-        const a=j*2.39;
-        spray(0,1.18,0,.19,.54+sin(j)*.25,a,3,.83,.44)
-      }
+// Drawn in world coordinates: add() lifts a whole piece by one height, which
+// turned the median and the fence into steps wherever the avenue climbs.
+function site(x,z,fn) {
+  const k=key(x,z);
+  if (!cells.has(k)) cells.set(k,[]);
+  cells.get(k).push(fn)
+}
+
+// Kerbed bed between the carriageways, laid on the slope as one strip.
+function median() {
+  const nodes=[];
+  for (let t=20;t<arriete.length-18;t+=1.25) {
+    const p=streetPoint(arriete,t), q=opposing(p.x,p.z,arrieteWest);
+    const x=(p.x+q.x)/2, z=(p.z+q.z)/2;
+    const open=q.dist<7.7 || q.dist>11.89 || abs(z+1020)<3.6 || abs(z+1186)<4 || abs(z+935)<4 || crossingNear(x,z,3);
+    nodes.push(open ? null : {x,z,u:p.u,v:p.v,a:p.a,w:min(1.46,max(.85,q.dist-7.45))/2})
+  }
+  const at=(p,r,h)=>{
+    const x=p.x+p.u*r*p.w, z=p.z+p.v*r*p.w;
+    return [x,elevation(x,z)+h,z]
+  };
+  for (let i=0;i<nodes.length;i++) {
+    const a=nodes[i], b=nodes[i+1];
+    if (!a) continue;
+    const first=!nodes[i-1], last=!b;
+    if (b) {
+      localObstacle([...at(a,-1,0).filter((_,j)=>j!==1),...at(b,-1,0).filter((_,j)=>j!==1),
+        ...at(b,1,0).filter((_,j)=>j!==1),...at(a,1,0).filter((_,j)=>j!==1)],'kerb');
+      site((a.x+b.x)/2,(a.z+b.z)/2,()=>{
+        const kerb=i%4 ? 0xcdc8bb : 0xc2bdb0;
+        for (const s of [-1,1]) {
+          quad(at(a,s,-.12),at(b,s,-.12),at(b,s,.17),at(a,s,.17),kerb,s<0?.7:.86);
+          quad(at(a,s,.17),at(b,s,.17),at(b,s*.74,.17),at(a,s*.74,.17),kerb)
+        }
+        quad(at(a,-.74,.15),at(b,-.74,.15),at(b,.74,.15),at(a,.74,.15),i%3?0x73603f:0x7d6a47);
+        for (const p of [first&&a,nodes[i+2]===null&&b]) if (p)
+          quad(at(p,-1,-.12),at(p,1,-.12),at(p,1,.17),at(p,-1,.17),0xcdc8bb,.92)
+      })
     }
-  }))
+    if (first || last) continue;
+    if (i%25===8) {
+      solidCircle(a.x,a.z,.11);
+      add(a.x,a.z,()=>avenueLamp(a.x,a.z,a.a,10.51));
+      continue
+    }
+    if (i%25===20) {
+      solidCircle(a.x,a.z,.2);
+      add(a.x,a.z,()=>palm(a.x,a.z,4.4+.7*sin(i)));
+      continue
+    }
+    if (i%25===7 || i%25===9 || i%25===19 || i%25===21) continue;
+    // Lantana, rosemary and grey santolina in long drifts.
+    add(a.x,a.z,detail=>{
+      if (!detail && i%2) return;
+      const drift=Math.floor(i/11)%4, start=frontTint.length;
+      shrub(a.x,.12,a.z,detail?.6:.95,(drift===1?.62:.47)+.1*rand(),detail);
+      if (drift===2) foliageTint(start,1.25,.82,.42);
+      else if (drift===3) foliageTint(start,1.02,1.12,1.25);
+      else foliageTint(start,.76,.9,.62)
+    })
+  }
 }
 
 function promenade() {
@@ -174,21 +221,7 @@ function promenade() {
       box(-.47,5.913,0,.45,.046,.2,0xdfded6)
     }))
   }
-  for (let i=0; i*3.5<way.length-42; i++) {
-    const t=24+i*3.5;
-    const p=streetPoint(way,t);
-    const q=opposing(p.x,p.z,arrieteWest);
-    if (q.dist<7.7 || q.dist>11.89) continue;
-    const mid={x:(p.x+q.x)/2,z:(p.z+q.z)/2,a:p.a};
-    if (abs(mid.z+1020)<3.6 || abs(mid.z+1186)<4 || abs(mid.z+935)<4) continue;
-    const w=min(1.46,max(.85,q.dist-7.45));
-    add(mid.x,mid.z,()=>{
-      box(mid.x,0,mid.z,w,.172,3.62,0xd0a949,p.a);
-      box(mid.x,.17,mid.z,w-.24,.038,3.59,0x899e9f,p.a)
-    });
-    if (i%9===2) add(mid.x,mid.z,()=>avenueLamp(mid.x,mid.z,p.a,10.51));
-    if (i%9===6) whitePlanter(mid,i)
-  }
+  median();
   for (const z of [-970,-1108]) {
     const x=nearest(-645,z).x;
     for (const signX of [x-4.45,x+4.41]) {
@@ -216,17 +249,44 @@ function promenade() {
 
 function westPavement() {
   if (!arrieteWest) return;
-  for (let t=15;t<arrieteWest.length;t+=5.15) {
-    const p=streetPoint(arrieteWest,t,9.88);
-    if (p.z > -1056 || p.z < -1189) continue;
-    if (p.z > -1110 && p.z < -1100) continue;
-    add(p.x,p.z,()=>localFrame(p.x,p.z,p.a,()=>{
-      const gate=abs(p.z+1153)<4;
-      box(0,0,0,.26,2.6,5.22,gate?0x46443d:0xc07d3b);
-      box(0,2.59,0,.36,.15,5.23,0xcb9b6b);
-      box(0,0,2.54,.48,2.73,.32,0xad6e37);
-      if(gate)for(let k=-8;k<=8;k++)box(-.15,.06,k*.28,.05,2.51,.052,0x303435)
-    }))
+  // Boundary of the school grounds: ochre plinth and pillars with a railing,
+  // and a clipped hedge and cypresses showing behind it.
+  for (let t=15;t<arrieteWest.length-6;t+=5.15) {
+    const p=streetPoint(arrieteWest,t,9.88), q=streetPoint(arrieteWest,t+5.15,9.88);
+    if (p.z > -1056 || p.z < -1189 || p.z > -1110 && p.z < -1100) continue;
+    const gate=abs(p.z+1153)<4, d=hypot(q.x-p.x,q.z-p.z), u=(q.x-p.x)/d, v=(q.z-p.z)/d;
+    const G=k=>elevation(p.x+u*k,p.z+v*k);
+    localObstacle([p.x,p.z,q.x,q.z],'wall');
+    const n=Math.round(t/5.15);
+    site((p.x+q.x)/2,(p.z+q.z)/2,detail=>{
+      const face=(k,K,low,hi,out,c,cap)=>{
+        const P=(k,h,s)=>[p.x+u*k-v*out*s,G(k)+h,p.z+v*k+u*out*s];
+        for (const s of [-1,1]) quad(P(k,low,s),P(K,low,s),P(K,hi,s),P(k,hi,s),c,s<0?1:.72);
+        if (cap) quad(P(k,hi,-1),P(K,hi,-1),P(K,hi,1),P(k,hi,1),c,1.1)
+      };
+      box(p.x,G(0)-.4,p.z,.42,2.86,.42,0xc58a52,p.a);
+      box(p.x,G(0)+2.46,p.z,.54,.11,.54,0xe2d2b4,p.a);
+      if (gate) {
+        face(.25,d-.25,.08,2.2,.03,0x3c4a48);
+        for (let k=.3;k<d-.2;k+=.34) face(k,k+.05,.06,2.3,.06,0x2b3634);
+        return
+      }
+      face(.2,d-.2,-.4,.92,.12,n%5===2?0xd09a62:0xc98d55);
+      face(.2,d-.2,.92,1.01,.18,0xe2d2b4,true);
+      for (const h of [1.12,2.14]) face(.2,d-.2,h,h+.06,.025,0x3b4644,true);
+      if (detail) for (let k=.34;k<d-.2;k+=.19) face(k,k+.028,1.05,2.3,.014,0x3b4644)
+    });
+    if (gate) continue;
+    for (const k of [.8,2.1,3.4,4.6]) {
+      const x=p.x+u*k+p.u*1.05, z=p.z+v*k+p.v*1.05;
+      add(x,z,detail=>{
+        if (!detail && k!==2.1) return;
+        const start=frontTint.length;
+        shrub(x,.05,z,detail?.85:2.1,1.25+.2*sin(k*9+n),detail);
+        if (n%6===3) foliageTint(start,1.5,.5,.85);
+        else foliageTint(start,.72,.86,.66)
+      })
+    }
   }
   for (const z of [-1057,-1075,-1117,-1135,-1157,-1175,-1207,-1235,-1257]) {
     const x=nearest(-686,z).x-6.64;
@@ -244,7 +304,13 @@ function westPavement() {
   waterfrontLabel(-657,-1236,PI+.063,4.38,5.83,.112,7.71,1.09,'↑  Centro    ·    Puerto','#f5f4ec','bold','#225377')
 }
 fitQuay();
+// The regraded nodes behind the wall stand above the tide: nothing grows there,
+// nor on the promenade itself.
+if (arriete) {
+  const others=hub.keepClear;
+  hub.keepClear=(x,z)=>z>-1296 && z<-906 && x>promenadeAxis(max(-1290,min(-912,z)))-1 && x<-560 || !!others?.(x,z)
+}
 promenade();
 westPavement();
 
-export { arriete, arrieteWest, quayside, cycleway, paverJoints, promenadeAxis, wallLine, fitQuay, cutQuay, paintArriete, railSection, whitePlanter, promenade, westPavement };
+export { arriete, arrieteWest, quayside, cycleway, paverJoints, promenadeAxis, wallLine, fitQuay, cutQuay, paintArriete, railSection, promenade, westPavement };
