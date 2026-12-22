@@ -687,7 +687,7 @@ const VERTEX = `
     vec3 f=foot(u)*go;
     float dn=${(HIP - ANKLE).toFixed(3)}-drop-f.y, d=clamp(length(vec2(f.x,dn)),.16,${(THIGH + SHIN - .0015).toFixed(4)});
     float knee=-(3.14159-acos(clamp((${(THIGH * THIGH + SHIN * SHIN).toFixed(5)}-d*d)/${(2 * THIGH * SHIN).toFixed(5)},-1.,1.)));
-    float hip=atan(f.x,dn)+acos(clamp((${(THIGH * THIGH - SHIN * SHIN).toFixed(5)}+d*d)/(${(2 * THIGH).toFixed(3)}*d),-1.,1.));
+    float hip=atan(f.x/dn)+acos(clamp((${(THIGH * THIGH - SHIN * SHIN).toFixed(5)}+d*d)/(${(2 * THIGH).toFixed(3)}*d),-1.,1.));
     return vec3(hip,knee,f.z-hip-knee);
   }
   vec3 legR,legL;

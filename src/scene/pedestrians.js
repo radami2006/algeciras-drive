@@ -307,11 +307,14 @@ function updatePeds(dt) {
   const P = w || {x: hub.x, z: hub.z}, off = hub.flat || lite;
   aimCross(cross, w);
   hudUpdate(dt, !hub.flat && (!!w || carArmed()));
-  if (!off && !crowdMesh) init();
+  const cast = !hub.flat && hub.story?.actors || [];
+  if ((!off || cast.length) && !crowdMesh) init();
   if (!crowdMesh) return false;
   const burning = fx(dt);
   crowdMesh.begin();
-  if (off) { for (const n of npcs) n.live = false; settled = false; crowdMesh.end(); return false }
+  // The people of the mission in hand are there in every quality.
+  for (const n of cast) draw(n, hypot(n.x - P.x, n.z - P.z));
+  if (off) { for (const n of npcs) n.live = false; settled = false; crowdMesh.end(); return !!cast.length }
   const want = Math.min(CAP - 6, Math.round((low ? 28 : BASE) * (1 + crowd(P).best * (low ? .6 : 1)) * bustle()));
   // A shot (its flash still lit) sends everyone near running.
   if (shotT > 0) { if (!shotHeard) alarm(P, 34); shotHeard = true } else shotHeard = false;

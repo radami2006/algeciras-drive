@@ -104,7 +104,7 @@ function playerHeading() { return flight ? -flight.yaw : hub.walker?.yaw ?? angl
 function playing() { return !mode || mode==='flight' }
 
 function toggleFlight() {
-  if (hub.action?.locked) return teleportNotice('Termina la acción antes de volar');
+  if (hub.action?.locked || hub.story?.active) return teleportNotice('Termina la acción antes de volar');
   if (hub.flat) return;
   if (flight) {
     const p=hub.camera.position, yaw=-flight.yaw;
@@ -760,6 +760,7 @@ function gps(big = false) {
       c.stroke();
     }
   }
+  if (!hub.flat) hub.story?.chart(c,scale,big,px,pz);
   if (hub.walker && !flight && hypot(px-x,pz-z)*scale>36) {
     c.save();
     c.translate(x,z);
@@ -944,7 +945,7 @@ function menu(m) {
 $('map').onclick = $('radar').onclick = () => menu('map');
 $('pause').onclick = () => menu('pause');
 $('resume').onclick = $('back').onclick = closeMenu;
-$('restart').onclick = () => hub.action?.locked ? closeMenu() : spawn();
+$('restart').onclick = () => hub.action?.locked || hub.story?.active ? closeMenu() : spawn();
 $('vehicle').onclick = () => toggleVehicle();
 $('returnCar').onclick = () => toggleVehicle(true);
 function changeCamera() {
@@ -1175,6 +1176,7 @@ places.forEach(([n, X, Z, a, look], i) => {
   let b = document.createElement('button');
   b.textContent = (i + 1) + ' · ' + n;
   b.onclick = () => {
+    if (hub.story?.active) { closeMenu(); return teleportNotice('Termina la misión antes de viajar') }
     if (flight) {
       if (look!=null || a!=null) flight.yaw=-(look ?? a);
       teleport({x:X,z:Z})
@@ -1232,6 +1234,7 @@ $('mapMe').onclick = () => {
 };
 $('go').onclick = () => {
   if (!chosen) return;
+  if (hub.story?.active) { closeMenu(); return teleportNotice('Termina la misión antes de viajar') }
   if (chosen.index !== undefined) return $('places').children[chosen.index].click();
   teleport(chosen)
 };
@@ -1323,7 +1326,7 @@ $('big').ondblclick = e => {
 // Invert the heading-up minimap transform for short-range jumps.
 $('radar').oncontextmenu = e => {
   e.preventDefault();
-  if (!playing() || hub.action?.locked) return;
+  if (!playing() || hub.action?.locked || hub.story?.active) return;
   const b = $('mini').getBoundingClientRect();
   const dx = ((e.clientX-b.left)/b.width-.5)*420/1.04;
   const dz = ((e.clientY-b.top)/b.height-.5)*420/1.04;

@@ -180,10 +180,13 @@ function boardStreetCar(c) {
 function wearSkin(kind,paint) {
   hub.vehicleType=null; hub.hover=null;
   if (hub.carSkin) hub.car.remove(hub.carSkin);
-  hub.carSkin=makeSkin(kind,[NEREA]);
+  hub.carSkin=makeSkin(kind,hub.passenger && kind.body.seats.length>1 ? [NEREA,hub.passenger] : [NEREA]);
   hub.car.add(hub.carSkin);
   hub.carSkin.userData.paint.set(paint)
 }
+
+// Someone gets in or out: the same car again with the new crew.
+hub.rewear=()=>{ if (!hub.vehicleType && streetKinds[hub.carKind]?.body) wearSkin(streetKinds[hub.carKind],hub.carPaint.value.clone()) };
 
 function collectCars(k,r) {
   localCars.length=0;

@@ -1,8 +1,7 @@
 // Primer bloque de la historia: el prólogo de Nerea (P01 a P06), como datos.
 // El guion completo está en docs/HISTORIA.md y docs/MISIONES.md.
 //
-// Módulo sin importaciones ni efectos. Todavía no lo usa nadie: hace falta un
-// intérprete que recorra los pasos, pinte la marca y escriba los textos.
+// Módulo sin importaciones ni efectos. Lo interpreta play/story.js.
 // Coordenadas en metros locales (+X este, +Z sur, origen 36.13 N, 5.44 O).
 //
 // MISIÓN
@@ -23,8 +22,11 @@
 //   reward         {cash, casa, nombre, rastro}; todo opcional
 //   sets           marcas de historia que se guardan
 //   unlocks        ids que abre
+//   cast           gente en escena: {who, x, z, a, from, to} en pasos from..to;
+//                  con `ride`, va de copiloto
+//   buoy           boya {x, z, to} visible hasta el paso `to`
 //
-// PASO. Campos comunes: type, text (objetivo en pantalla), say (líneas al
+// PASO. `save`: un reintento empieza aquí. Campos comunes: type, text (objetivo en pantalla), say (líneas al
 // empezar el paso), limit (segundos reales; al agotarse, falla), police
 // (estrellas que se ponen al empezar el paso, con hub.police.setStars).
 //   talk     solo líneas; termina cuando se han leído
@@ -67,11 +69,12 @@ export const missions = [
       [N, 'Ese niño tiene veintidós años, mamá.'],
       [E, 'Pues por eso. Hoy le toca puerto a las siete. Tú verás.']
     ],
+    cast: [{who: S, x: -391, z: -401, a: 1.6, from: 0, to: 3}, {who: S, ride: true, from: 5, to: 9}],
     steps: [
       {type: 'enter', text: 'Sube a un coche'},
       {type: 'goto', on: 'car', x: -391, z: -397, r: 14, limit: 270, text: 'Busca a Saúl en el Llano Amarillo'},
       {type: 'exit', x: -391, z: -397, r: 30, text: 'Baja del coche'},
-      {type: 'wait', x: -391, z: -397, r: 30, seconds: 6, text: 'Acércate a Saúl', say: [
+      {type: 'wait', x: -391, z: -401, r: 5, seconds: 6, text: 'Acércate a Saúl', say: [
         [S, 'Mira la bandera. En una hora no sale ni un ferri.'],
         [N, 'En una hora no sales tú, que te mata mi madre. Sube.']
       ]},
@@ -96,9 +99,10 @@ export const missions = [
       [C, 'El temporal me ha soltado la boya de las nasas. Está en Getares, a la vista. A mi espalda no la puedes mandar a nadar.'],
       [N, 'Voy yo. Pero me debes un pescado que se pueda reconocer.']
     ],
+    cast: [{who: C, x: -151, z: 995.1, a: -1.57, from: 4, to: 9}], buoy: {x: -170, z: 3600, to: 3},
     steps: [
       {type: 'goto', on: 'car', x: -433, z: 3646, r: 12, text: 'Conduce hasta la Calle Ballena, en Getares'},
-      {type: 'goto', on: 'foot', x: -250, z: 3600, r: 10, text: 'Baja a la orilla'},
+      {type: 'goto', on: 'foot', save: true, x: -250, z: 3600, r: 10, text: 'Baja a la orilla'},
       {type: 'goto', on: 'swim', x: -170, z: 3600, r: 6, text: 'Nada hasta la boya'},
       {type: 'dive', x: -170, z: 3600, r: 10, text: 'Bucea para soltar el cabo', say: [
         [N, 'Mira cómo está esto de alga. No me extraña que no pesque.']
@@ -124,9 +128,9 @@ export const missions = [
     ],
     steps: [
       {type: 'goto', on: 'car', x: 93, z: -447, r: 12, text: 'Conduce hasta el muelle de la grúa'},
-      {type: 'goto', on: 'foot', x: 118, z: -444, r: 7, text: 'Busca los contenedores con el borde amarillo'},
-      {type: 'goto', on: 'foot', x: 245.6, z: -395.2, r: 7, minY: 46, text: 'Trepa hasta la punta de la grúa'},
-      {type: 'wait', x: 245.6, z: -395.2, r: 9, minY: 46, seconds: 12, text: 'Mira el muelle', say: [
+      {type: 'goto', on: 'foot', save: true, x: 118, z: -444, r: 7, text: 'Busca los contenedores con el borde amarillo'},
+      {type: 'goto', on: 'foot', x: 240.2, z: -389.1, r: 7, minY: 46, text: 'Trepa hasta la punta de la grúa'},
+      {type: 'wait', x: 240.2, z: -389.1, r: 9, minY: 46, seconds: 12, text: 'Mira el muelle', say: [
         [N, 'Ahí estás. Y ese coche no es de la estiba.'],
         [N, 'No llevas nada, Saúl. Solo miras. ¿Qué estás mirando?']
       ]},
@@ -154,7 +158,7 @@ export const missions = [
     ],
     steps: [
       {type: 'goto', on: 'any', x: -2680, z: 1676, r: 45, text: 'Ve al polígono Cortijo Real'},
-      {type: 'steal', spawnAt: 150, text: 'Llévate el deportivo de Medrano',
+      {type: 'steal', save: true, spawnAt: 150, text: 'Llévate el deportivo de Medrano',
         vehicle: {kind: 'sports', paint: 0xe0b21a, x: -2680, z: 1676, a: 0}},
       {type: 'lose', police: 2, text: 'Medrano ha llamado a la policía: despístala', say: [
         [N, 'Que no es robar. Es cobrar con prisa.']
@@ -179,7 +183,7 @@ export const missions = [
     ],
     steps: [
       {type: 'goto', on: 'any', x: -735, z: -1445, r: 40, text: 'Ve a la Carretera del Rinconcillo'},
-      {type: 'steal', spawnAt: 150, text: 'Hay una patrulla vacía con las llaves puestas. Cógela',
+      {type: 'steal', save: true, spawnAt: 150, text: 'Hay una patrulla vacía con las llaves puestas. Cógela',
         vehicle: {kind: 'police', paint: 0xf3f4f2, x: -735, z: -1445, a: 0}, say: [
           [N, 'Bea me va a matar. Y va a tener razón.']
         ]},
@@ -207,6 +211,7 @@ export const missions = [
       [N, 'Detrás del compresor. Una mochila. Seis mil euros y un cortavientos verde.'],
       [N, 'No se los guardas a nadie, Saúl. Son tuyos.']
     ],
+    cast: [{who: S, x: -157, z: 2500.1, a: -1.57, from: 0, to: 1}],
     steps: [
       {type: 'enter', text: 'Mete la mochila en un coche'},
       {type: 'branch', text: 'Decide qué haces con el dinero', options: [

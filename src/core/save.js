@@ -45,4 +45,6 @@ const readRun = () => read('levante_partida');
 const writeRun = run => writeRaw('levante_partida', JSON.stringify(run));
 const clearRun = () => writeRaw('levante_partida', '');
 
-export { getOption, setOption, readRun, writeRun, clearRun };
+// The run in hand: everything that saves part of it writes to this object.
+const run = readRun();
+export { run, getOption, setOption, readRun, writeRun, clearRun };

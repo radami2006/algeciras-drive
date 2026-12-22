@@ -81,6 +81,13 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   hitos en `src/districts/bahia.js`). La Verja está retirada, como desde julio de
   2026, y la Winston Churchill Avenue sigue abierta sobre la pista: el túnel de
   Kingsway no existe en el juego. Pendiente: Tánger y Tarifa, como zonas aparte.
+- Misiones: `src/play/story.js` interpreta los datos de `src/story/missions.js`
+  (el formato está explicado allí) y corre dentro de `hub.action.tick`. P01 a P06
+  se juegan; de M07 en adelante solo existe el guion. El avance va en la cookie de
+  la partida (`run.s`: `d` terminadas, `f` marcas, `c`/`n`/`r` Casa, Nombre y
+  Rastro). `save: true` en un paso es punto de reintento. Con una misión en
+  marcha no hay viaje rápido ni cámara libre, y en 2D no hay historia.
+  `hub.story` permite probar desde la consola: `begin('P03')`, `fail('quit')`.
 - La historia está en `docs/HISTORIA.md` y `docs/MISIONES.md`: Saúl Barea, «Cabo»,
   asciende a capo; Nerea juega el prólogo. Las dos protagonistas son una propuesta
   sin confirmar por el usuario. `src/story/missions.js` aún no está conectado.

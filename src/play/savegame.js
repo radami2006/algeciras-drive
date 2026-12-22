@@ -1,12 +1,12 @@
 import { hub } from '../core/hub.js';
 import { $ } from '../core/network.js';
-import { clearRun, readRun, writeRun } from '../core/save.js';
+import { clearRun, run, writeRun } from '../core/save.js';
 
 // Saves the run every few seconds and picks it up on the next visit: place,
 // money, health, hour and weather. The player always comes back in a car on
 // the nearest street, so a save can never leave them stuck.
 const KINDS = ['despejado', 'levante', 'poniente', 'lluvia'];
-const run = readRun(), num = Number.isFinite;
+const num = Number.isFinite;
 let skyBack = false, moneyBack = false, off = false, written = '';
 
 if (num(run.x) && num(run.z) && hub.insideWorld(run.x, run.z)) hub.spawn(run.x, run.z, num(run.a) ? run.a : undefined);
@@ -56,4 +56,5 @@ wipe.onclick = () => {
   location.reload()
 };
 
+hub.saveRun = save;
 export { save };

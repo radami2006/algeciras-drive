@@ -71,6 +71,7 @@ function loosen(kind, paint, x, z, a) {
 // Sound of a hit at speed v (m/s), fainter away from the player.
 function bang(v, x, z) {
   const far = hypot(x - hub.x, z - hub.z);
+  if (far < 3.4 && !hub.walker) hub.story?.hit(v);
   if (far < 120) crash(min(1, v / 30) * max(.15, 1 - far / 120))
 }
 hub.bang = bang;

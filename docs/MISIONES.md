@@ -35,7 +35,7 @@ así que no hacen falta figuras nuevas en la calle.
 - *Curro:* «El motor lo puedo pagar en enero. O en el enero siguiente.» *Nerea:* «¿Quién te ha llenado el depósito, Curro?»
 
 ### P03 · Cuarenta y siete metros
-- **Dónde:** muelle de la grúa (93, -447) y su punta (245,6, -395,2), a 47 m. **Cuándo:** 02:20, despejado.
+- **Dónde:** muelle de la grúa (93, -447) y su punta (240,2, -389,1), a 47 m. **Cuándo:** 02:20, despejado.
 - **La da:** Toñi.
 - **Pasos:** 1) entrar en el muelle; 2) trepar por los contenedores de borde amarillo hasta la grúa; 3) mirar desde arriba; 4) bajar con una patrulla avisada; 5) despistarla y volver.
 - **Mal:** caerse; bajar deprisa y encontrarse la patrulla al pie.

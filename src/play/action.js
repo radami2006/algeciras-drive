@@ -3,6 +3,7 @@ import { home, shops } from '../districts/nucleo.js';
 import { interior } from '../districts/interior.js';
 import * as police from './police.js';
 import './admin.js';
+import './story.js';
 
 const prompt=document.createElement('button'), status=document.createElement('div');
 for(const el of [prompt,status]) {
@@ -26,6 +27,7 @@ const text=(el,value)=>{
 hub.police.onEnd=result=>{
   if(result==='escape' && loot) { cash+=loot; hub.teleportNotice('Has escapado · +'+loot+' €') }
   loot=0;
+  hub.emit?.('chase',result);
 };
 
 function shopNear(p) {
@@ -54,7 +56,7 @@ function interact() {
 }
 prompt.onclick=interact;
 function tick(dt) {
-  if(hub.flat) { prompt.hidden=status.hidden=true; return false }
+  if(hub.flat) { prompt.hidden=status.hidden=true; hub.story.tick(0); return false }
   home.update(dt);
   for(const s of shops) s.cooldown=Math.max(0,s.cooldown-dt);
   const p=player();
@@ -70,13 +72,13 @@ function tick(dt) {
       till=null;
     }
   }
-  const active=police.tick(dt);
+  const active=police.tick(dt), telling=hub.story.tick(dt);
   const wanted=police.status() && police.status()+(loot?' · Botín '+loot+' €':'');
   const floor=interior.position;
   text(status,till?'Atraco · '+Math.floor(elapsed/3*100)+' % · Quédate junto al mostrador':
     wanted || (floor?(floor.y>1.6?'Planta alta · Escalera al fondo':'Planta baja · Escalera a la derecha'):''));
   text(prompt,choice()[0]||'');
-  return !!(till || active || home.busy);
+  return !!(till || active || telling || home.busy);
 }
 hub.action={interact,tick,interior,home,shops,patrols,get cash(){return cash}, set cash(v){cash=v},
   reportShot(){ if(!interior.position) police.crime('shot') },

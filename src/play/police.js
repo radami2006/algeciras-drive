@@ -276,7 +276,8 @@ function model(type) {
 // ---- the road network: A* from a point to the player over the junctions ----
 const jkey = (x, z) => x + ',' + z;
 function ends(s) { return [[s.x, s.z], [s.X, s.Z]] }
-function route(from, to) {
+// `far` raises the search limit; `any` also uses bridges and tunnels.
+function route(from, to, far = 2500, any = false) {
   const a = nearest(from.x, from.z, true), b = nearest(to.x, to.z, true);
   if (!a || !b) return null;
   if (a.s === b.s) return [{x: b.x, z: b.z}];
@@ -304,7 +305,7 @@ function route(from, to) {
     return top
   };
   for (const [x, z] of ends(a.s)) push(jkey(x, z), x, z, Math.hypot(x - a.x, z - a.z));
-  for (let n = 0; open.length && n < 2500; n++) {
+  for (let n = 0; open.length && n < far; n++) {
     const cur = pop();
     if (cur.g > best.get(cur.k)) continue;
     if (goal.has(cur.k)) {
@@ -315,7 +316,7 @@ function route(from, to) {
     const j = junctions.get(cur.k);
     if (!j) continue;
     for (const l of j.links) {
-      if (l.route.structure) continue;
+      if (l.route.structure && !any) continue;
       const [x, z] = l.x === cur.x && l.z === cur.z ? [l.X, l.Z] : [l.x, l.z], k = jkey(x, z);
       if (push(k, x, z, cur.g + l.d)) prev.set(k, cur.k)
     }
@@ -537,7 +538,9 @@ function die() {
 // Admin panel: set the wanted level directly.
 function setStars(n) {
   if (!n) return clear('');
-  heat = NEED[n] + .01; stars = n; lost = 0; loadModels()
+  heat = NEED[n] + .01; stars = n;
+  // Time for the first patrol to arrive before the search can go cold.
+  lost = -12; loadModels()
 }
 // Called by play/action.js after a shop robbery: at least two stars.
 function robbery() { heat = Math.max(heat, NEED[2]); crime('shot') }
@@ -577,7 +580,8 @@ function tick(dt) {
         if (u.cool <= 0 && (u.T.air || clearLine(u, p))) fire(u, p, d)
       }
       if (d < (u.T.air ? 140 : 70) && (u.T.air || d < 25 || clearLine(u, p))) seen = true;
-      if (u.T.arrests) nearestCop = Math.min(nearestCop, d)
+      // Nobody is arrested on a roof or up a crane.
+      if (u.T.arrests && Math.abs(p.y - u.y) < 5) nearestCop = Math.min(nearestCop, d)
     }
     animateModel(u.group, u.idle || u.dying ? 0 : u.v, dt, u.T.air && !u.idle && !u.dying);
     if (u.skin) {
@@ -626,7 +630,7 @@ const escapeTime = () => 5 + stars * 3;
 function status() {
   if (!stars) return '';
   if (arrest) return 'Detención en ' + Math.ceil(3 - arrest) + ' s';
-  if (lost) return 'Escapa en ' + Math.ceil(escapeTime() - lost) + ' s';
+  if (lost > 0) return 'Escapa en ' + Math.ceil(escapeTime() - lost) + ' s';
   const p = player();
   let d = Infinity;
   for (const u of units) if (!u.dying) d = Math.min(d, dist(u, p));
@@ -638,6 +642,6 @@ function blastPlayer(x, y, z, R) {
   if (d < R) hurt(Math.round((1 - d / R) * 70))
 }
 
-hub.police = {units, tick, crime, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, loadModels, park, takeUnit, vehicleModel, setStars, beam, TYPES, god: false, blame: true,
+hub.police = {units, route, tick, crime, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, loadModels, park, takeUnit, vehicleModel, setStars, beam, TYPES, god: false, blame: true,
   get stars() { return stars }, get lost() { return lost }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
-export { units, tick, crime, robbery, destroyed, blastPlayer, status };
+export { route, units, tick, crime, robbery, destroyed, blastPlayer, status };
