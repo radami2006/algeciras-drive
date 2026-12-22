@@ -1,10 +1,10 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, routes, sea, sin } from '../core/network.js';
-import { insideRing, insideTown, localObstacle, obstacleCell, solidBox, solids } from '../core/roam.js';
+import { localObstacle, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, blob, box, cells, cylinder, disc, mesh, polygon, quad, scene, tri } from '../scene/world.js';
-import { grove, shrub, spray, stem } from '../scene/vegetation.js';
+import { agave, pricklyPear, spray, stem } from '../scene/vegetation.js';
 import { localFrame } from '../scene/landmarks.js';
 import { nearbyStreets, roadWidth, stripe } from '../scene/markings.js';
 import { streetPoint } from './paseo.js';
@@ -15,7 +15,7 @@ register({ get puntaCarnero() { return puntaCarnero } });
 // Footprints come from the cadastre and OpenStreetMap in the city grid.
 // Heights are relative to the IGN surface. Tower 19 m, focal plane ~22 m
 // above the ground, Fl(4) WR 20 s (Puertos de Andalucía, Wikipedia).
-// Massing, colours and the flysch ribs follow the Wikimedia Commons
+// Massing, colours and the flysch beds follow the Wikimedia Commons
 // category "Punta Carnero Lighthouse" and "Punta Carnero (3)". No
 // photograph or texture from any source is included.
 const puntaCarnero = (() => {
@@ -382,157 +382,169 @@ const puntaCarnero = (() => {
     }
   }
 
-  // Flysch: tilted sandstone beds weather into long ribs with one smooth dip
-  // face, a broken scarp and orange lichen on the crest.
+  // Flysch: thin sandstone and shale beds, tilted out of the sea and worn
+  // down to a low platform. The beds strike along the shore, so each slab is
+  // a long step with one smooth dip face and one broken, layered scarp.
+  // Heights and spacing are approximate.
   const strike = .5, sx = cos(strike), sz = sin(strike);
+  const beds = [0x7d7565, 0x625d52, 0x8a806b, 0x544f46, 0x716a5b];
 
-  function rib(x, z, length, width, height, base, dir, rnd, lichen = .25) {
-    const n = max(3, Math.round(length / 2.2));
-    const ux = sx * dir, uz = sz * dir, vx = -uz, vz = ux;
+  // x, z: middle of the slab; a: strike; side: which way it dips (+1 or -1);
+  // the scarp rises on the other side, in up to three beds.
+  function slab(x, z, length, width, height, base, a, side, rnd, detail = true) {
+    const n = max(2, Math.round(length / (detail && !low ? 2.4 : 5))), layers = detail && !low ? 3 : 1;
+    const ux = cos(a), uz = sin(a), vx = -uz * side, vz = ux * side;
     const rows = [];
+    let wander = 0;
     for (let i = 0; i <= n; i++) {
-      const t = i / n, along = t * length;
-      const taper = Math.pow(sin(PI * (.06 + .88 * t)), .55);
-      const crest = base + height * taper * (1 - .45 * t) * (.8 + .4 * rnd());
-      const w = width * (.55 + .45 * taper) * (.85 + .3 * rnd());
-      const cxp = x + ux * along, czp = z + uz * along;
-      const lean = w * .35;
-      rows.push([
-        [cxp - vx * w, base - 1.2, czp - vz * w],
-        [cxp - vx * w * .55, base + (crest - base) * .55, czp - vz * w * .55],
-        [cxp + vx * lean, crest, czp + vz * lean],
-        [cxp + vx * w * .9, crest - .25 * height, czp + vz * w * .9],
-        [cxp + vx * w, base - 1.2, czp + vz * w]
-      ])
+      const t = i / n, along = (t - .5) * length;
+      const worn = min(1, 5 * min(t, 1 - t) + .35);
+      // Joints cut the crest into blocks of slightly different height.
+      const crest = height * worn * (.72 + .28 * rnd());
+      wander += (rnd() - .5) * .35;
+      const at = (w, y) => [x + ux * along + vx * (w + wander), base + y, z + uz * along + vz * (w + wander)];
+      const w = width * (.72 + .28 * worn) * (.9 + .2 * rnd());
+      const row = [at(w, -.7), at(w * .5, crest * .46), at(0, crest)];
+      for (let k = 1; k <= layers; k++) {
+        const out = -.16 * k - .12 * rnd(), y = crest * (1 - k / layers);
+        row.push(at(out, k === layers ? -.55 : y + .02));
+        if (k < layers) row.push(at(out - .1 - .16 * rnd(), y - .03))
+      }
+      rows.push(row)
     }
-    const tones = [0x5b574e, 0x7f7a6b, 0x6a655a, 0x45423c];
+    const tone = floor(rnd() * beds.length), face = side * (ux * .55 + uz * .2);
     for (let i = 0; i < n; i++) {
-      const a = rows[i], b = rows[i + 1];
-      for (let k = 0; k < 4; k++) {
-        let c = tones[k];
-        if (k === 1 && rnd() < lichen) c = 0x9c7444;
-        quad(a[k], b[k], b[k + 1], a[k + 1], c, (k === 1 ? 1.05 : k === 3 ? .72 : .9) * (.9 + .2 * rnd()))
+      const a0 = rows[i], b0 = rows[i + 1];
+      if (detail && rnd() < .07) continue;
+      for (let k = 0; k < a0.length - 1; k++) {
+        const top = k < 2, ledge = !top && k % 2 === 1;
+        // Weed and wet rock below, pale dry rock and some lichen on the back.
+        let c = k === 0 ? 0x4e5245 : top ? beds[tone] : beds[(tone + k) % beds.length];
+        if (k === 1 && rnd() < .06) c = 0x99804f;
+        quad(a0[k], b0[k], b0[k + 1], a0[k + 1], c, (top ? 1.04 + .1 * face : ledge ? 1 : .7 - .08 * face) * (.92 + .16 * rnd()))
       }
     }
-    for (const [r, f] of [[rows[0], .8], [rows[n], .7]])
-      for (let k = 1; k < 4; k++) tri(r[0], r[k], r[k + 1], 0x625e55, f)
+    for (const row of [rows[0], rows[n]])
+      for (let k = 1; k < row.length - 1; k++) tri(row[0], row[k], row[k + 1], beds[(tone + 1) % beds.length], .82)
   }
 
-  function stack(x, z, h, r, rnd) {
-    // Sea stack with stepped bedding, like the one off the point.
-    const g = -1.3;
-    let prev = null;
-    const levels = 5;
-    for (let j = 0; j <= levels; j++) {
-      const t = j / levels, y = g + (h - g) * t;
-      const ring = [];
-      for (let i = 0; i < 7; i++) {
-        const a = i * PI * 2 / 7 + strike, w = r * (1 - .78 * t * t) * (.8 + .35 * rnd());
-        ring.push([x + w * cos(a) * (1 + .6 * abs(cos(a - strike))), y, z + w * sin(a)])
-      }
-      if (prev)
-        for (let i = 0; i < 7; i++) quad(prev[i], prev[(i + 1) % 7], ring[(i + 1) % 7], ring[i],
-          j === levels && i % 3 === 0 ? 0xa77b45 : 0x7d786c, .78 + .3 * cos(i * .9 + j));
-      prev = ring
-    }
-    const c = prev.reduce((s, p) => [s[0] + p[0] / 7, s[1] + p[1] / 7, s[2] + p[2] / 7], [0, 0, 0]);
-    for (let i = 0; i < 7; i++) tri(prev[i], prev[(i + 1) % 7], [c[0], c[1] + .3, c[2]], 0x8e8a7b, 1.05)
-  }
-
+  // The shoreline in equal steps, with its direction and the seaward side.
   const shore = [];
-  for (let i = 0; i < sea.length - 2; i += 2) {
-    const [x, z, X, Z] = sea.slice(i, i + 4);
-    if (min(x, X) > 1360 || max(x, X) < 240 || min(z, Z) > 6010 || max(z, Z) < 4840) continue;
-    const l = hypot(X - x, Z - z);
-    for (let t = 0; t < l; t += 7) shore.push([x + (X - x) * t / l, z + (Z - z) * t / l])
+  {
+    let carry = 0;
+    for (let i = 0; i < sea.length - 2; i += 2) {
+      const [x, z, X, Z] = sea.slice(i, i + 4);
+      if (min(x, X) > 1360 || max(x, X) < 240 || min(z, Z) > 6010 || max(z, Z) < 4840) continue;
+      const l = hypot(X - x, Z - z);
+      for (let t = carry; t < l; t += 6) shore.push({ x: x + (X - x) * t / l, z: z + (Z - z) * t / l });
+      carry = (6 - (l - carry) % 6) % 6
+    }
   }
+  shore.forEach((p, i) => {
+    // A direction taken over some thirty metres ignores the small notches.
+    let q = p, s = p;
+    for (let k = 1; k <= 3; k++) {
+      const a = shore[i - k], b = shore[i + k];
+      if (a && hypot(a.x - q.x, a.z - q.z) < 14) q = a;
+      if (b && hypot(b.x - s.x, b.z - s.z) < 14) s = b
+    }
+    p.a = atan2(s.z - q.z, s.x - q.x);
+    let nx = -sin(p.a), nz = cos(p.a);
+    const out = elevation(p.x + nx * 14, p.z + nz * 14), back = elevation(p.x - nx * 14, p.z - nz * 14);
+    if (out > back) { nx = -nx; nz = -nz }
+    p.nx = nx;
+    p.nz = nz;
+    p.side = nx * -sin(p.a) + nz * cos(p.a) > 0 ? 1 : -1;
+    // Only where a bluff meets open water: beaches keep their sand.
+    p.rocky = abs(out - back) > 1.5 && min(out, back) < .4
+  });
 
-  function seaward(x, z) {
-    // Ribs run out to sea along the bedding strike.
-    const ahead = elevation(x + sx * 12, z + sz * 12), behind = elevation(x - sx * 12, z - sz * 12);
-    if (abs(ahead - behind) < 1.5) return 0;
-    return ahead < behind ? 1 : -1
-  }
-  const ribs = [], stacks = [], boulders = [];
+  const slabs = [], platform = [], boulders = [];
   {
     const rnd = generator(5711);
-    for (const [x, z] of shore) {
-      const dir = seaward(x, z);
-      if (!dir) continue;
-      // Densest below the lighthouse, sparser along the avenue.
-      const far = hypot(x - CX, z - CZ) > 420;
-      const count = far ? floor(rnd() * 1.8) : 1 + floor(rnd() * 2.6);
-      for (let j = 0; j < count; j++) {
-        const off = (rnd() - .5) * 7, back = 2 + rnd() * 6;
-        const bx = x - sx * dir * back - sz * off, bz = z - sz * dir * back + sx * off;
-        ribs.push([bx, bz, 10 + rnd() * 30, 1.1 + rnd() * 1.5, .9 + rnd() * 1.4, -.35, dir, floor(rnd() * 1e9), .07])
+    shore.forEach((p, i) => {
+      if (!p.rocky) return;
+      const wide = 11 + 6 * sin(i * .19) * sin(i * .057 + 2) + 5 * sin(i * .031) ** 2;
+      p.reach = wide;
+      const n = shore[i + 1];
+      if (n && n.rocky && hypot(n.x - p.x, n.z - p.z) < 9) platform.push([p, n, i]);
+      // Ridges of tilted beds stand on the platform, broken along the strike.
+      for (let d = -2; d < wide - 1; d += 2.6 + rnd() * 1.2) {
+        const luck = rnd(), len = 8 + rnd() * 10, w = 2 + rnd() * 1.6, h = .55 + rnd() * .75, seed = floor(rnd() * 1e9);
+        if (luck > .46 - .012 * d) continue;
+        slabs.push([p.x + p.nx * d, p.z + p.nz * d, len, w, h, .24 - .02 * max(0, d), p.a + (rnd() - .5) * .14, -p.side, seed])
       }
-    }
-    // Reefs off the east face and the point, visible from the forecourt.
-    for (let i = 0; i < 14; i++) {
-      const x = 1290 + rnd() * 60, z = 5760 + rnd() * 170;
-      if (elevation(x, z) > -.5) continue;
-      ribs.push([x, z, 12 + rnd() * 26, 1 + rnd(), .55 + rnd() * .8, -.35, 1, floor(rnd() * 1e9), .04])
-    }
-    stacks.push([1312, 5869, 4.6, 2.6], [1296, 5925, 2.7, 1.9], [1276, 5953, 3.4, 2.2]);
-    // Isla de la Cabrita, a low islet of the same beds (OSM 1528065497).
-    for (let i = 0; i < 6; i++) ribs.push([1449 + i * 3, 5934 + i * 5 - 4, 26 + rnd() * 18, 2 + rnd() * 1.4,
-      1.4 + rnd() * 1.6, -.4, 1, floor(rnd() * 1e9)]);
+    });
+    // Reefs off the east face and Isla de la Cabrita (OSM 1528065497): packs
+    // of neighbouring beds, never a single one.
+    const reef = (x, z, n, len, h, a) => {
+      for (let k = 0; k < n; k++) {
+        const off = (k - (n - 1) / 2) * 2.3, slide = (rnd() - .5) * 5, size = 1 - .5 * abs(k - (n - 1) / 2) / n;
+        slabs.push([x - sin(a) * off + cos(a) * slide, z + cos(a) * off + sin(a) * slide, len * size * (.8 + .4 * rnd()), 2.6 + rnd(),
+          h * size * (.7 + .5 * rnd()), -.08, a + (rnd() - .5) * .08, 1, floor(rnd() * 1e9)])
+      }
+    };
+    reef(1322, 5790, 4, 13, .6, 1.42);
+    reef(1318, 5872, 5, 15, 1.1, 1.36);
+    reef(1303, 5931, 4, 11, .8, 1.2);
+    reef(1452, 5938, 9, 30, 1.7, strike);
     // Bare outcrops on the bluff between the house and the water.
     for (let i = 0; i < 90; i++) {
-      const x = 1230 + rnd() * 80, z = 5600 + rnd() * 370, h = elevation(x, z);
+      const x = 1230 + rnd() * 80, z = 5600 + rnd() * 370, h = elevation(x, z), len = 2.5 + rnd() * 4.5, w = 1.1 + rnd() * 1.1, up = .25 + rnd() * .4, seed = floor(rnd() * 1e9);
       if (h < 1.5 || h > 23.4) continue;
       const [u, v] = toLocal(x, z);
       if (u < 19 && v < 26 && v > -24) continue;
-      boulders.push([x, z, 2.5 + rnd() * 5, .9 + rnd() * 1.2, .5 + rnd() * 1.1, floor(rnd() * 1e9)])
+      const road = nearest(x, z);
+      if (road && road.dist < road.s.w / 2 + 4) continue;
+      boulders.push([x, z, len, w, up, seed])
     }
   }
-  for (const r of ribs) site(r[0], r[1], () => rib(r[0], r[1], r[2], r[3], r[4], r[5], r[6], generator(r[7]), r[8] ?? .15));
-  for (const s of stacks) site(s[0], s[1], () => stack(s[0], s[1], s[2], s[3], generator(s[0] * 7 + s[1])));
+  for (const s of slabs) site(s[0], s[1], detail => slab(...s.slice(0, 8), generator(s[8]), detail));
   for (const b of boulders) {
     site(b[0], b[1], detail => {
-      if (!detail && b[4] < 1.2) return;
-      const g = elevation(b[0], b[1]);
-      rib(b[0], b[1], b[2], b[3], b[4], g - .45, elevation(b[0] + sx, b[1] + sz) < g ? 1 : -1, generator(b[5]), .18)
+      if (!detail && b[4] < .45) return;
+      // Strike along the contour, so the slab lies into the hillside.
+      const gx = elevation(b[0] + 4, b[1]) - elevation(b[0] - 4, b[1]), gz = elevation(b[0], b[1] + 4) - elevation(b[0], b[1] - 4);
+      const a = atan2(gz, gx) + PI / 2;
+      slab(b[0], b[1], b[2], b[3], b[4], elevation(b[0], b[1]) + .06, a, 1, generator(b[5]), detail)
     });
-    if (b[4] > 1.25) solidBox(b[0] + sx * b[2] / 2, b[1] + sz * b[2] / 2, b[2], b[3] * 1.4, strike)
+    if (b[4] > .5) solidBox(b[0], b[1], b[2] * .8, b[3], strike)
   }
 
-  // Dense Mediterranean scrub (lentisco, palmito, acebuche) over the headland.
+  // Wave-cut platform: a continuous shelf just above the water, stepped down
+  // along the beds, with pools near the edge and a ragged outer lip.
+  for (const [p, q, i] of platform) site((p.x + q.x) / 2, (p.z + q.z) / 2, detail => {
+    const rows = detail && !low ? 9 : 4;
+    const at = (s, n, f, y) => {
+      const ragged = 1 + .16 * sin(n * 2.7) + .1 * sin(n * 1.3 + 4), d = -5 + (s.reach * ragged + 5) * f;
+      return [s.x + s.nx * d, y, s.z + s.nz * d]
+    };
+    // Heights follow the shoreline index, so neighbouring pieces meet.
+    const level = (n, k) => {
+      const f = k / rows, pool = f > .35 && sin(n * .83 + k * 2.2) * sin(n * .37 + k) > .52 ? .5 : 0;
+      return .52 - .46 * f * f + .1 * sin(k * 2.4 + n * .11) - pool
+    };
+    for (let k = 0; k < rows; k++) {
+      const t = k / rows, u = (k + 1) / rows, y0 = level(i, k), y1 = level(i + 1, k), tilt = .13;
+      const c = beds[(k * 2 + (i >> 3)) % beds.length], wet = (y0 + y1) / 2 < .16 ? .7 : .98;
+      // Each bed dips back towards the land and breaks off seaward.
+      quad(at(p, i, t, y0 - tilt), at(q, i + 1, t, y1 - tilt), at(q, i + 1, u, y1), at(p, i, u, y0), c, wet * (.93 + .13 * abs(sin(i * 3.1 + k))));
+      const e0 = k < rows - 1 ? min(y0, level(i, k + 1) - tilt) : -.8, e1 = k < rows - 1 ? min(y1, level(i + 1, k + 1) - tilt) : -.8;
+      quad(at(p, i, u, y0), at(q, i + 1, u, y1), at(q, i + 1, u, e1), at(p, i, u, e0), 0x4a473e, .85)
+    }
+  });
+
+  // The scrub over the headland (lentisco, palmito, acebuche) is planted by
+  // plantLand in vegetation.js, which leaves this enclosure clear.
+  const grounded = (u, v) => {
+    const [x, z] = W(u, v);
+    return [x, elevation(x, z), z]
+  };
   const compound = (x, z) => {
     const [u, v] = toLocal(x, z);
     return u > -26 && u < 17.5 && v > -23 && v < 24.5
   };
   const service = routes.find(r => r.parts.some(s => hypot(s.X - 1216, s.Z - 5842.1) < 1.5));
-
-  function maquis(gx, gz, detail) {
-    const rnd = generator(gx * 31 + gz * 7);
-    const count = detail ? (low ? 70 : 115) : (low ? 22 : 45);
-    for (let i = 0; i < count; i++) {
-      const x = gx + rnd() * 120, z = gz + rnd() * 120, h = elevation(x, z);
-      const r = rnd(), size = .8 + rnd() * 1.3;
-      if (h < 2.2 || compound(x, z) || !insideTown(x, z) || indoors(x, z)) continue;
-      const road = nearest(x, z);
-      if (road && road.dist < road.s.w / 2 + 1.6 + size) continue;
-      if (r < .06) grove(x, z, true, h - .1, detail);
-      else if (r < .14 && detail) palmetto(x, h, z, .55 + size * .4, rnd);
-      else shrub(x, h - .25, z, size * 1.3, size * (.8 + .5 * rnd()), detail)
-    }
-  }
-
-  function indoors(x, z) {
-    for (const o of solids.get(key(x, z, obstacleCell)) || [])
-      if (o.type === 'wall' && o.p.length > 6 && insideRing(x, z, o.p)) return true;
-    return false
-  }
-
-  function palmetto(x, y, z, s, rnd) {
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + rnd(), r = s * (.5 + .4 * rnd());
-      spray(x + cos(a) * r * .3, y - .1, z + sin(a) * r * .3, s * .55, s * (.9 + .4 * rnd()), a, 8, .78, s * .3)
-    }
-  }
 
   function pine(x, z, h, rnd) {
     const g = elevation(x, z), lean = .6 * rnd();
@@ -544,26 +556,6 @@ const puntaCarnero = (() => {
       if (i >= 4) stem(top[0], top[1] - .2, top[2], X, Y - .4, Z, .12, .05, 5, 4);
       spray(X, Y - 1.7, Z, 2.1, 2.6, a + PI / 2, 2, .62 + .14 * rnd(), .5);
       spray(X, Y - 1.6, Z, 1.9, 2.3, a, 2, .52 + .12 * rnd(), -.4)
-    }
-  }
-
-  function agave(x, z, s) {
-    const g = elevation(x, z);
-    for (let i = 0; i < 16; i++) {
-      const a = i * 2.39996, tilt = .35 + .5 * (i % 4) / 3, l = s * (1.15 - .25 * (i % 3) / 2);
-      const c = cos(a), d = sin(a), w = .11 * s;
-      const tip = [x + c * l * cos(tilt), g + .1 + l * sin(tilt) * .85, z + d * l * cos(tilt)];
-      tri([x - d * w, g + .05, z + c * w], [x + d * w, g + .05, z - c * w], tip, 0x7d9a8c, .8 + .3 * cos(a - .6));
-      tri([x - d * w, g + .05, z + c * w], [x, g + .18, z], tip, 0x91ab9c, 1.04)
-    }
-  }
-
-  function pricklyPear(x, z, rnd) {
-    const g = elevation(x, z);
-    const pad = (px, py, pz, s, a) => localFrame(px, pz, a, () => blob(0, py, 0, .28 * s, .34 * s, .07 * s, 0x6f8c43, 6));
-    for (let i = 0; i < 7; i++) {
-      const a = rnd() * PI, r = rnd() * .6;
-      pad(x + cos(a * 2) * r, g + .3 + (i % 3) * .5, z + sin(a * 2) * r, 1 + .3 * rnd(), a)
     }
   }
 
@@ -605,7 +597,7 @@ const puntaCarnero = (() => {
         if (road && road.dist < road.s.w / 2 + 2) continue;
         // Subdivide each terrain triangle so the beds can change colour.
         const n = detail && !low ? 3 : 1, rnd = generator(x * 977 + z);
-        const k = hi - lo > 7 ? 0x7a7366 : 0x857c69;
+        const k = hi - lo > 7 ? 0x8f8674 : 0x988d76;
         const at = (i, j) => {
           const s = i / n, t = j / n;
           const y = s + t <= 1 ? a * (1 - s - t) + b * s + c * t : b * (1 - t) + c * (1 - s) + d * (s + t - 1);
@@ -636,8 +628,8 @@ const puntaCarnero = (() => {
     if (detail) {
       radarMast();
       const rnd = generator(874);
-      for (const [u, v] of [[-17, 19.6], [-20, 12], [10.5, 17.5], [14.6, 12.6], [-14, 21]]) agave(...W(u, v), .9 + .4 * rnd());
-      for (const [u, v] of [[-23.5, 8], [15.5, -3]]) pricklyPear(...W(u, v), rnd);
+      for (const [u, v] of [[-17, 19.6], [-20, 12], [10.5, 17.5], [14.6, 12.6], [-14, 21]]) agave(...grounded(u, v), .9 + .4 * rnd());
+      for (const [u, v] of [[-23.5, 8], [15.5, -3]]) pricklyPear(...grounded(u, v), 1.3 + .3 * rnd());
       pine(...W(4, -24.5), 10.5, rnd);
       pine(...W(16, -14), 8.4, rnd);
       pine(...W(-25, -18), 7.2, rnd)
@@ -652,7 +644,6 @@ const puntaCarnero = (() => {
   for (const p of battery) site(p[0], p[1], () => ruinWall(p));
   for (let gx = 240; gx < 1320; gx += 120)
     for (let gz = 4800; gz < 6000; gz += 120) site(gx + 60, gz + 60, detail => {
-      maquis(gx, gz, detail);
       rockFaces(gx, gz, detail)
     });
 

@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, cos, floor, hypot, key, nearest, segments, sin } from '../core/network.js';
-import { solidBox } from '../core/roam.js';
+import { insideBuilding, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, camera, cylinder, disc, pick, quad, rand, scene, tri } from './world.js';
 import { grove, palm, shrub, tuft } from './vegetation.js';
@@ -23,9 +23,7 @@ function waterfrontLabel(x, z, a, u, y, v, w, h, text, color, style = 'bold', ba
     c.fillStyle = back;
     c.fillRect(0, 0, sheet.width, 192)
   }
-  const script = text === 'El Corte Inglés';
-  c.font = script ? 'bold 139px "Segoe Script", "Brush Script MT", Georgia' :
-    style + ' 150px Arial';
+  c.font = style + ' 150px Arial';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.shadowColor = '#17232f99';
@@ -104,9 +102,9 @@ add(-754, -999, detail => localFrame(...mallFrame, () => {
 waterfrontLabel(...mallFrame, -1.97, 22.47, 31.76, 18.86, 2.81, 'BAHÍA DE ALGECIRAS', '#224c94',
   'italic bold');
 waterfrontLabel(...mallFrame, -6.69, 24.05, 31.77, 9.45, 1.12, 'CENTRO COMERCIAL', '#00644d');
-waterfrontLabel(...mallFrame, -40, 19.65, 22.32, 14.4, 2.93, 'HIPERCOR', '#28529d');
-waterfrontLabel(...mallFrame, 40, 19.68, 22.34, 15.76, 3.1, 'El Corte Inglés', '#007851', 'italic bold');
-waterfrontLabel(...mallFrame, -6, 3.7, 31.91, 7, 1.61, 'El Corte Inglés', '#f4f4e9', 'italic bold',
+waterfrontLabel(...mallFrame, -40, 19.65, 22.32, 14.4, 2.93, 'HIPERLLANO', '#28529d');
+waterfrontLabel(...mallFrame, 40, 19.68, 22.34, 15.76, 3.1, 'Almacenes Merino', '#007851', 'italic bold');
+waterfrontLabel(...mallFrame, -6, 3.7, 31.91, 7, 1.61, 'Almacenes Merino', '#f4f4e9', 'italic bold',
   '#006d48');
 
 // Continuous shopfront, upper dining terrace and taxi rank on Pérez Arriete.
@@ -210,7 +208,7 @@ add(-690, -996, detail => localFrame(...terrace, () => {
   }
 }));
 for (const s of [-1, 1]) {
-  waterfrontLabel(...terrace, s * 25, 4.03 + terraceFoot, 6.93, 4.83, 1.04, 'El Corte Inglés', '#00664b', 'italic bold',
+  waterfrontLabel(...terrace, s * 25, 4.03 + terraceFoot, 6.93, 4.83, 1.04, 'Almacenes Merino', '#00664b', 'italic bold',
     '#f4f3e8');
   const z = -996 + s * 14,
     x = -685 - (z + 996) * .09;
@@ -302,6 +300,8 @@ function paintWaterfront(c, x, z) {
   for (let j = -390; j < -150; j += 29) belt(j, j + .12, 22, 82, '#e7e4d7');
   c.fillStyle = '#737373';
   c.fillRect(-478, -404, 54, 151);
+  c.fillStyle = '#e7e4d7';
+  for (const [X, Z] of llanoBays) c.fillRect(X - 2.4, Z - 1.33, 4.8, .1);
   paintNorthApproach(c);
   c.fillStyle = '#af765d';
   c.beginPath();
@@ -356,22 +356,9 @@ for (let z = -812; z < -416; z += 14) {
   }
 }
 
-// Sloped armour stones below the pedestrian edge.
-for (let z = -825; z < -130; z += 6) {
-  const x = quayX(z) - 3.3;
-  add(x, z, detail => {
-    box(x, 0, z, .51, .28, 6.14, 0xcac1ab, .132);
-    if (!detail) return;
-    for (let i = 0; i < 6; i++) {
-      const d = 1.6 + rand() * 2.9;
-      blob(x + d, .41 - d * .58, z - 3 + i, .94, .72, .92, pick([0xa6a090, 0xa69b88, 0xb9ae9e,
-        0x89857e
-      ]), 4)
-    }
-  })
-}
+// The quay wall and its coping are in districts/puertovivo.js.
 
-// UCA-SEA. Recessed ground floor and three bands of aluminium louvres.
+// Aula del Mar. Recessed ground floor and three bands of aluminium louvres.
 add(-438, -771, detail => localFrame(-438, -771, .132, () => {
   box(0, 0, 0, 22.4, 14.4, 22.4, 0x243337);
   for (let i = 0; i < 4; i++) localFrame(0, 0, i * PI / 2, () => {
@@ -390,7 +377,7 @@ add(-438, -771, detail => localFrame(-438, -771, .132, () => {
   });
   box(0, 14.41, 0, 25.14, .33, 25.14, 0x2a3031)
 }));
-waterfrontLabel(-438, -771, .132, 0, 2.77, 11.48, 8.2, 1.12, 'UCA · SEA', '#ffffff');
+waterfrontLabel(-438, -771, .132, 0, 2.77, 11.48, 8.2, 1.12, 'AULA DEL MAR', '#ffffff');
 // Curved stainless steel slide and red lattice play tower.
 function tube(points, r, color) {
   const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
@@ -548,6 +535,17 @@ for (const s of segments) {
   }
 }
 
+// The esplanade beside the avenue: double rows of cars with 6 m aisles, clear
+// of trees, roads and other solids. Occupation is approximate.
+const llanoBays = [];
+for (let z = -398; z < -258; z += 2.55) for (const [x, a] of [[-474.5, PI / 2], [-463.4, -PI / 2], [-458.4, PI / 2], [-447.3, -PI / 2], [-442.3, PI / 2], [-431.2, -PI / 2]]) {
+  const n = nearest(x, z);
+  if (n && n.dist < n.s.w / 2 + 3 || insideBuilding(x, z, 2.6)) continue;
+  llanoBays.push([x, z]);
+  const k = abs(floor(x * 7 + z * 13));
+  if (k % 9 > 1) parked(x, z, a, parkingColors[k % parkingColors.length])
+}
+
 function markAvenueBays(c, x, z) {
   if(x<=-480 && x>=-720 && z===-360){
     c.fillStyle='#777776';
@@ -668,7 +666,7 @@ add(-754, -999, () => localFrame(...mallFrame, () => {
     mallGlass(-5, 5, .12, 15.2, 12.8, 10, 6)
   })
 }));
-waterfrontLabel(-755.02, -950.1, -1.55 - PI / 2, 0, 19.1, .09, 14, 2.3, 'El Corte Inglés', '#006042',
+waterfrontLabel(-755.02, -950.1, -1.55 - PI / 2, 0, 19.1, .09, 14, 2.3, 'Almacenes Merino', '#006042',
   'bold italic');
 
 // Curved signal arms, crossings and pavement lights in front of the park.
@@ -867,7 +865,7 @@ add(-534.92, -501.15, detail => localFrame(...medicalCorner, () => {
   box(0, 21.68, -1.16, 5.52, 2.46, 7.8, white);
   if (detail) for (const u of [-12, 9]) cylinder(u, 2, 21.68, .038, 2.54, 0x635e59, 5)
 }));
-waterfrontLabel(...medicalCorner, -6.68, 3.64, 10.54, 13.26, .78, 'CENTRO MÉDICO     ·     MEDIHAUS',
+waterfrontLabel(...medicalCorner, -6.68, 3.64, 10.54, 13.26, .78, 'CENTRO MÉDICO     ·     CLÍNICA LEVANTE',
   '#f0f3ea', 'bold', '#166249');
 
 export { waterfrontSigns, waterfrontLabel, mallFrame, mallGlass, terrace, terraceFoot, quayX, paintWaterfront, waterfrontLight, seat, tube, avenueBays, markAvenueBays, paintNorthApproach, mareNostrum, medicalCorner };

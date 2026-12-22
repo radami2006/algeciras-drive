@@ -60,6 +60,12 @@ function localObstacle(p, type = 'wall', rise) {
     top: top - 3,
     bottom: bottom + 3
   };
+  // left, right, top and bottom are the footprint's bounds. Road decks assign
+  // the height of their parapets to top as well: keep that as the crest.
+  if (type === 'parapet') {
+    const edge = obstacle.top;
+    Object.defineProperty(obstacle, 'top', { get: () => edge, set: h => { obstacle.crest = h } })
+  }
   for (let i = floor(obstacle.left / obstacleCell); i <= floor(obstacle.right / obstacleCell); i++) {
     for (let j = floor(obstacle.top / obstacleCell); j <= floor(obstacle.bottom / obstacleCell); j++) {
       const id = i * 10000 + j;
@@ -157,6 +163,17 @@ function insideBuilding(X, Z, y) {
   return false
 }
 
+// Whether a walker with feet at y would be inside a solid building (not under
+// a raised plaza floor, which people may walk beneath).
+function insideSolid(X, Z, y) {
+  const list = solids.get(key(X, Z, obstacleCell));
+  if (list) for (const obj of list) {
+    if (obj.type !== 'building' || obj.floor || X < obj.left || X > obj.right || Z < obj.top || Z > obj.bottom) continue;
+    if (roofOf(obj) > y + ROOF_STEP && insideRing(X, Z, obj.p)) return true
+  }
+  return false
+}
+
 // Open water: the sea, or a mapped water area that no road crosses.
 function overWater(X, Z) {
   if (elevation(X, Z) < .1 || (!elevations && insideRing(X, Z, sea))) return true;
@@ -245,7 +262,7 @@ function resolveMove(X, Z, a, placing = false, walking = false, track = null, li
       // Raised floors never block walkers or placement: walkTop decides
       // whether a walker can step up onto them.
       if (obj.floor && (walking || placing)) continue;
-      if (!placing && (obj.type === 'kerb' || walking && obj.type === 'ramp' || (obj.top !== undefined ? y > obj.top : obj.rise !== undefined ? y > roofOf(obj) - ROOF_STEP : lift > obj.height))) continue;
+      if (!placing && (obj.type === 'kerb' || walking && obj.type === 'ramp' || (obj.crest !== undefined ? y > obj.crest : obj.rise !== undefined ? y > roofOf(obj) - ROOF_STEP : lift > obj.height))) continue;
       // The player's heavy car shoves parked cars aside (see traffic.js)
       // instead of stopping at them.
       if (obj.type === 'vehicle' && !walking && !placing) continue;
@@ -303,4 +320,4 @@ function freeSpot(X, Z, a, walking = false, track = null) {
   return null
 }
 
-export { solids, borderBands, obstacleCell, insideRing, insideTown, localObstacle, solidBox, solidCircle, noObstacles, cameraClearance, resolveMove, freeSpot, standHeight, overWater, insideBuilding, walkTop, rampObstacle, floorObstacle, floorAt };
+export { solids, borderBands, obstacleCell, insideRing, insideTown, localObstacle, solidBox, solidCircle, noObstacles, cameraClearance, resolveMove, freeSpot, standHeight, overWater, insideBuilding, insideSolid, roofOf, walkTop, rampObstacle, floorObstacle, floorAt };

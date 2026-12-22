@@ -6,11 +6,11 @@ import { cityOutline, horizon } from './panorama.js';
 import { foliage } from './vegetation.js';
 import { facadeMaterial } from './facades.js';
 import { ocean } from './harbour.js';
+import { atm, atmGLSL, sunDir } from './skystate.js';
 register({ get sunDir() { return sunDir }, get sunlight() { return sunlight }, get depthOnly() { return depthOnly }, get lightMatrix() { return lightMatrix }, get sunUniforms() { return sunUniforms }, get shadowTarget() { return shadowTarget }, set shadowTarget(v) { shadowTarget = v }, get lastSunX() { return lastSunX }, set lastSunX(v) { lastSunX = v }, get lastSunZ() { return lastSunZ }, set lastSunZ(v) { lastSunZ = v }, get updateLight() { return updateLight }, set updateLight(v) { updateLight = v }, get lightGLSL() { return lightGLSL }, get lightMaterial() { return lightMaterial }, set lightMaterial(v) { lightMaterial = v } });
 
 // An orthographic depth cache follows the car in steps. Only static scenery
 // contributes to the map. Movement within a block reuses the same shadows.
-const sunDir = new T.Vector3(.734, .884, .978).normalize();
 const sunlight = new T.OrthographicCamera(-84, 84, 84, -84, 1, 390);
 const depthOnly = new T.MeshDepthMaterial({
   side: T.DoubleSide
@@ -46,11 +46,13 @@ const sunUniforms = {
   sunVector: {
     value: sunDir
   },
+  ...atm,
   carOrigin: {
     value: new T.Vector3()
   },
   pedestrian: {value:new T.Vector3()},
   tailGlow: {value:0},
+  headK: {value:0},
   carHeading: {
     value: new T.Vector2()
   },
@@ -67,6 +69,8 @@ function updateLight(x, z, h) {
   sunUniforms.carOrigin.value.copy(hub.car.position);
   sunUniforms.carHeading.value.set(sin(hub.angle), cos(hub.angle));
   sunUniforms.eco.value = low;
+  // The player's own headlights come on with the street lamps.
+  sunUniforms.headK.value = hub.walker ? 0 : atm.lampK.value;
   if (lite) {
     if (shadowTarget) shadowTarget.dispose();
     shadowTarget = null;
@@ -102,15 +106,29 @@ function updateLight(x, z, h) {
   scene.overrideMaterial = null;
   for (const item of omit) item.visible = true
 }
-const lightGLSL = `
+const lightGLSL = atmGLSL + `
   uniform sampler2D sunDepth;
   uniform mat4 sunMatrix;
   uniform float shadowStep;
-  uniform float tailGlow;
+  uniform float tailGlow,headK;
   uniform vec3 sunVector,carOrigin,pedestrian;
   uniform vec2 carHeading;
   uniform bool eco;
   varying vec3 vStreetPos;
+  // Low sun still has to read on the road, so grazing light falls off slowly.
+  float sunFacing(vec3 n){return pow(max(0.,dot(n,sunVector)),.74);}
+  // Two dipped beams ahead of the player's car.
+  vec3 headLight(vec3 p){
+    if(headK<.02)return vec3(0.);
+    vec3 d=p-carOrigin-vec3(0.,.62,0.);
+    float along=dot(d.xz,vec2(carHeading.x,-carHeading.y));
+    if(along<1.6||along>62.)return vec3(0.);
+    float side=abs(dot(d.xz,carHeading.yx))-.6;
+    float spread=1.+along*.17;
+    vec2 q=vec2(side,d.y*1.5+along*.012)/spread;
+    float beam=exp(-dot(q,q)*1.9)*smoothstep(1.6,6.,along)*(1.-smoothstep(26.,62.,along));
+    return vec3(1.,.93,.76)*beam*headK*1.15/(1.+along*.022);
+  }
   float shelter(vec3 pos,vec3 n){
     if(shadowStep==0.)return 0.;
     vec3 uvw=(sunMatrix*vec4(pos+n*(shadowStep*142.),1.)).xyz*.5+.5;
@@ -130,6 +148,72 @@ const lightGLSL = `
   }
 `;
 
+// Lit windows of the shared facade sheet. The rectangles are the panes that
+// facades.js paints on each 256 px panel; cell, bay, p and base are its own
+// variables, so blinds and curtains dim the light they cover.
+const facadeLights = `
+      if(lampK>.02){
+        vec4 pane=vec4(0.);
+        float shop=0.;
+        vec2 split=vec2(1.);
+        if(cell<8.)pane=vec4(60.,43.,136.,133.);
+        else if(cell<16.)pane=vec4(35.,43.,186.,183.);
+        else if(cell>=24. && cell<32.){pane=vec4(16.,84.,224.,146.);shop=1.;}
+        else if(cell>=40. && cell<48.)pane=vec4(69.,36.,118.,183.);
+        else if(cell>=48. && cell<54.){pane=vec4(4.,24.,250.,180.);split=vec2(4.,1.);}
+        else if(cell==82. || cell==83.){pane=vec4(0.,0.,256.,256.);split=vec2(2.);}
+        else if(cell==92.)pane=vec4(50.,50.,156.,137.);
+        else if(cell==95.)pane=vec4(88.,62.,80.,113.);
+        else if(cell==98.)pane=vec4(64.,59.,128.,123.);
+        else if(cell>92. && cell<95.)pane=vec4(18.,53.,220.,136.);
+        if(pane.z>0.){
+          vec2 q=(p*256.-pane.xy)/pane.zw;
+          vec2 soft=fwidth(vMapUv)*256./pane.zw*.5+.004;
+          vec2 inside=smoothstep(vec2(0.),soft,q)*smoothstep(vec2(0.),soft,1.-q);
+          vec3 room=fract(vec3(bay+floor(q.x*split.x)*.37+cell*.13,floor(vMapUv.y)+cell*.71,bay*.31+cell)*vec3(.1031,.1137,.0973));
+          room+=dot(room,room.yzx+33.33);
+          room=fract((room.xxy+room.yzz)*room.zyx);
+          float on=step(room.x,mix(litK*(split.x>1.?.7:1.),shopK,shop));
+          // Most rooms are warm, some kitchens white, the odd television blue.
+          vec3 bulb=room.y<.66?vec3(1.,.62,.27):room.y<.92?vec3(1.,.83,.58):vec3(.42,.62,1.);
+          if(shop>0.)bulb=room.y<.6?vec3(1.,.78,.46):vec3(.88,.95,.9);
+          float cloth=smoothstep(.16,.42,dot(base,vec3(.3,.59,.11)));
+          float depth=.62+.38*smoothstep(1.,.1,q.y);
+          float glow=mix(1.,.42,cloth*(1.-shop))*(.55+.45*room.z)*depth;
+          outgoingLight+=bulb*glow*on*inside.x*inside.y*lampK*(.72+.5*base*(shop+.6));
+        }
+      }`;
+// Atlases drawn by the districts share one habit: window glass is a dark,
+// slightly blue gradient. Rooms are told apart by their place on the wall.
+const sheetLights = `
+      vec2 tile=floor(vMapUv*vec2(8.,12.));
+      bool glazed=true;
+      float drawn=0.; // a window behind a blind or shutters still glows a little
+      if(textureSize(map,0).y==3072){
+        // Old town sheet: only its window, shop and gallery tiles can light up.
+        float id=tile.y<6.?tile.x+8.*tile.y:tile.y<10.?-1.:tile.x+8.*(tile.y-4.);
+        glazed=id>-.5 && (id<5. || id==8. || id==11. || id==12. || id==14. || id==15. || id==16. ||
+          id==5. || id==6. || id==7. || id==31. || id==34. || id==39. || (id>49. && id<53.) || id==57. || id==61.);
+        vec4 pane=id<3.?vec4(40.,34.,176.,188.):id<5.?vec4(70.,30.,116.,196.):
+          id==6.?vec4(70.,18.,116.,238.):id<8.?vec4(48.,22.,160.,234.):vec4(0.);
+        if(id>-.5 && pane.z>0.){
+          vec2 q=(fract(vMapUv*vec2(8.,12.))*256.-pane.xy)/pane.zw;
+          drawn=.4*step(0.,min(q.x,q.y))*step(max(q.x,q.y),1.);
+        }
+      }
+      if(lampK>.02 && glazed){
+        vec3 g=diffuseColor.rgb;
+        float tone=(g.b-g.r)/(g.b+.004);
+        float glass=smoothstep(.24,.4,tone)*(1.-smoothstep(.8,.9,tone))*(1.-smoothstep(.12,.22,g.g))*
+          smoothstep(-.02,.02,g.g*1.12-g.r)*(1.-abs(normalW.y));
+        vec2 slot=floor(vec2(dot(vStreetPos.xz,vec2(-normalW.z,normalW.x))/3.4,vStreetPos.y/3.1));
+        vec3 room=fract(vec3(slot.xyx)*vec3(.1031,.1137,.0973));
+        room+=dot(room,room.yzx+33.33);
+        room=fract((room.xxy+room.yzz)*room.zyx);
+        vec3 bulb=room.y<.7?vec3(1.,.62,.27):vec3(1.,.83,.58);
+        outgoingLight+=bulb*max(glass,drawn)*step(room.x,litK)*(.5+.4*room.z)*lampK;
+      }`;
+
 function lightMaterial(mat, kind) {
   const modify = mat.onBeforeCompile;
   const id = mat.customProgramCacheKey();
@@ -142,17 +226,19 @@ function lightMaterial(mat, kind) {
       '#include <begin_vertex>\n vStreetPos=(modelMatrix*vec4(position,1.)).xyz;');
     shader.fragmentShader = lightGLSL + shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 normalW=normalize(cross(dFdx(vStreetPos),dFdy(vStreetPos)));
-      float sunlight=max(0.,dot(normalW,sunVector));
+      float sunlight=sunFacing(normalW);
       float shade=shelter(vStreetPos,normalW);
-      vec3 ambient=vec3(.325,.399,.51)*(.85+.15*normalW.y);
-      vec3 direct=vec3(1.237,1.116,.904)*sunlight;
+      vec3 ambient=skyAmbient*(.85+.15*normalW.y);
+      vec3 direct=sunTint*sunlight;
       ${kind==='foliage'?`
         // Leaves transmit some light from behind and scatter it through the crown.
         float backlit=max(0.,dot(-normalW,sunVector));
-        direct+=vec3(.41,.44,.207)*backlit;
-        ambient+=vec3(.061,.074,.037);
+        direct+=sunTint*vec3(.33,.39,.23)*backlit;
+        ambient+=skyAmbient*vec3(.19,.19,.07);
       `:''}
       outgoingLight*=ambient+direct*(1.-shade);
+      outgoingLight+=diffuseColor.rgb*(lampLight(vStreetPos)*3.+headLight(vStreetPos)*1.5);
+      ${kind==='architecture'?(mat===facadeMaterial?facadeLights:sheetLights):''}
       ${kind==='ground'?`
         vec3 delta=vStreetPos-carOrigin;
         vec2 local=vec2(dot(delta.xz,carHeading.yx),dot(delta.xz,vec2(-carHeading.x,carHeading.y)));
@@ -180,9 +266,12 @@ function lightMaterial(mat, kind) {
         vec3 viewRay=normalize(vStreetPos-cameraPosition);
         float sparkle=max(0.,dot(reflect(viewRay,normalW),sunVector));
         float glint=clamp(diffuseColor.r*6.,.24,1.);
-        outgoingLight+=vec3(.104,.09,.078)*pow(sparkle,13.)*glint*(1.-shade);
+        outgoingLight+=sunTint*.085*pow(sparkle,13.)*glint*(1.-shade);
+        // Wet asphalt mirrors the sky at grazing angles.
+        float wetSheen=wetK*(.1+.5*pow(1.-clamp(dot(-viewRay,normalW),0.,1.),3.));
+        outgoingLight=mix(outgoingLight,pow(skyEnv(reflect(viewRay,normalW)),vec3(2.2))*.75,wetSheen);
         float horizonFade=smoothstep(38.,540.,length(cameraPosition-vStreetPos));
-        outgoingLight=mix(outgoingLight,vec3(.232,.309,.371),.27*horizonFade);
+        outgoingLight=mix(outgoingLight,pow(hazeTint,vec3(2.2)),.3*horizonFade);
       `:''}
       #include <opaque_fragment>
     `)

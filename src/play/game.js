@@ -4,11 +4,12 @@ import { finishOpening, loadStage, opening } from '../loading.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
 import { $, PI, abs, atan2, cos, hypot, max, min, nearest, routes, sin } from '../core/network.js';
 import { freeSpot, insideBuilding, overWater, resolveMove, standHeight } from '../core/roam.js';
+import { getOption, setOption } from '../core/save.js';
 import { applyGraphics, loading3D, quality, ready3D, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
 import { drawFlat, landPaths, localRoutes, outlinePath, routePath, seaPath } from './flat.js';
 import { updatePeds, trigger, cycleWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/pedestrians.js';
-import { accessibleFromCar, boardingRange, toggleVehicle, walkCamera, walkStep } from './walking.js';
+import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
 import { setTyres, boost, deceleration, downshift, flameStrength, flameTime, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
 register({ get x() { return x }, set x(v) { x = v }, get z() { return z }, set z(v) { z = v }, get angle() { return angle }, set angle(v) { angle = v }, get camAngle() { return camAngle }, set camAngle(v) { camAngle = v }, get speed() { return speed }, set speed(v) { speed = v }, get steer() { return steer }, set steer(v) { steer = v }, get near() { return near }, set near(v) { near = v }, get mode() { return mode }, set mode(v) { mode = v }, get view() { return view }, set view(v) { view = v }, get keys() { return keys }, set keys(v) { keys = v }, get overview() { return overview }, set overview(v) { overview = v }, get spawn() { return spawn }, set spawn(v) { spawn = v }, get reset() { return reset }, set reset(v) { reset = v }, get moved() { return moved }, set moved(v) { moved = v }, get drag() { return drag }, set drag(v) { drag = v }, get orbit() { return orbit }, set orbit(v) { orbit = v }, get flight() { return flight }, set flight(v) { flight = v }, get playerPosition() { return playerPosition }, set playerPosition(v) { playerPosition = v }, get playerHeading() { return playerHeading }, set playerHeading(v) { playerHeading = v }, get playing() { return playing }, set playing(v) { playing = v }, get toggleFlight() { return toggleFlight }, set toggleFlight(v) { toggleFlight = v }, get fly() { return fly }, set fly(v) { fly = v }, get clickOrigin() { return clickOrigin }, set clickOrigin(v) { clickOrigin = v }, get lookAround() { return lookAround }, set lookAround(v) { lookAround = v }, get releaseMouse() { return releaseMouse }, set releaseMouse(v) { releaseMouse = v }, get braking() { return braking }, set braking(v) { braking = v }, get turningCamera() { return turningCamera }, set turningCamera(v) { turningCamera = v }, get setBrake() { return setBrake }, set setBrake(v) { setBrake = v }, get drive() { return drive }, set drive(v) { drive = v }, get render() { return render }, set render(v) { render = v }, get chaseCamera() { return chaseCamera }, set chaseCamera(v) { chaseCamera = v }, get mapCanvas() { return mapCanvas }, get mapX() { return mapX }, set mapX(v) { mapX = v }, get mapZ() { return mapZ }, set mapZ(v) { mapZ = v }, get contours() { return contours }, set contours(v) { contours = v }, get getContours() { return getContours }, set getContours(v) { getContours = v }, get drawMap() { return drawMap }, set drawMap(v) { drawMap = v }, get mapHome() { return mapHome }, get atlasView() { return atlasView }, set atlasView(v) { atlasView = v }, get pins() { return pins }, set pins(v) { pins = v }, get gps() { return gps }, set gps(v) { gps = v }, get gaugeSpeed() { return gaugeSpeed }, set gaugeSpeed(v) { gaugeSpeed = v }, get miniX() { return miniX }, set miniX(v) { miniX = v }, get miniZ() { return miniZ }, set miniZ(v) { miniZ = v }, get miniAngle() { return miniAngle }, set miniAngle(v) { miniAngle = v }, get setText() { return setText }, set setText(v) { setText = v }, get hud() { return hud }, set hud(v) { hud = v }, get updateMini() { return updateMini }, set updateMini(v) { updateMini = v }, get updateControls() { return updateControls }, set updateControls(v) { updateControls = v }, get closeMenu() { return closeMenu }, set closeMenu(v) { closeMenu = v }, get menu() { return menu }, set menu(v) { menu = v }, get changeCamera() { return changeCamera }, set changeCamera(v) { changeCamera = v }, get frameId() { return frameId }, set frameId(v) { frameId = v }, get last() { return last }, set last(v) { last = v }, get hudTime() { return hudTime }, set hudTime(v) { hudTime = v }, get dirty() { return dirty }, set dirty(v) { dirty = v }, get stopFrames() { return stopFrames }, set stopFrames(v) { stopFrames = v }, get wake() { return wake }, set wake(v) { wake = v }, get invalidate() { return invalidate }, set invalidate(v) { invalidate = v }, get frame() { return frame }, set frame(v) { frame = v }, get places() { return places }, get mapPosition() { return mapPosition }, set mapPosition(v) { mapPosition = v }, get chosen() { return chosen }, set chosen(v) { chosen = v }, get mapDrag() { return mapDrag }, set mapDrag(v) { mapDrag = v }, get mapHelp() { return mapHelp }, get zoomAtlas() { return zoomAtlas }, set zoomAtlas(v) { zoomAtlas = v }, get toastTimer() { return toastTimer }, set toastTimer(v) { toastTimer = v }, get teleportNotice() { return teleportNotice }, set teleportNotice(v) { teleportNotice = v }, get clearTarget() { return clearTarget }, set clearTarget(v) { clearTarget = v }, get targetAt() { return targetAt }, set targetAt(v) { targetAt = v }, get placeMarker() { return placeMarker }, set placeMarker(v) { placeMarker = v }, get chooseTarget() { return chooseTarget }, set chooseTarget(v) { chooseTarget = v }, get teleport() { return teleport }, set teleport(v) { teleport = v } });
@@ -206,16 +207,24 @@ function lookAround(dx,dy) {
 }
 const stick={x:0,y:0};
 let stickHeld=false;
-// Mouse up in flight: nose down like a flight stick and GTA (the default),
-// or nose up like aiming. Chosen in the pause menu and remembered.
-let flyMouse='gta';
-try { if (localStorage.getItem('flyMouse')==='normal') flyMouse='normal' } catch { /* private mode */ }
+// Mouse up in flight: nose down like a flight stick (the default), or nose
+// up like aiming. Chosen in the pause menu and remembered. Older versions
+// stored and labelled the same two choices with other names.
+const FLY_LABELS={down:'Baja el morro',up:'Sube el morro'};
+const flyChoice=v=>v==='up' || v==='normal' ? 'up' : 'down';
+let flyMouse='down';
+try { flyMouse=flyChoice(getOption('flyMouse')) } catch { /* private mode */ }
 function showFlyMouse() {
   for (const b of document.querySelectorAll('#flyMouse button')) b.setAttribute('aria-pressed',String(b.dataset.fly===flyMouse))
 }
+$('flyMouseLabel').textContent='RATÓN HACIA ARRIBA AL VOLAR';
+for (const b of document.querySelectorAll('#flyMouse button')) {
+  b.dataset.fly=flyChoice(b.dataset.fly);
+  b.textContent=FLY_LABELS[b.dataset.fly]
+}
 for (const b of document.querySelectorAll('#flyMouse button')) b.onclick=()=>{
   flyMouse=b.dataset.fly;
-  try { localStorage.setItem('flyMouse',flyMouse) } catch { /* private mode */ }
+  setOption('flyMouse',flyMouse);
   showFlyMouse()
 };
 showFlyMouse();
@@ -235,7 +244,7 @@ document.addEventListener('pointerlockchange',()=>{
   if (document.pointerLockElement) {
     autoTry=false;
     if (!playing() || document.hidden) return releaseMouse();
-    teleportNotice('Mouse captured · Esc to release')
+    teleportNotice('Ratón capturado · Esc para soltarlo')
   } else {
     orbit=carPitch=0;
     invalidate()
@@ -243,7 +252,7 @@ document.addEventListener('pointerlockchange',()=>{
 });
 document.addEventListener('pointerlockerror',()=>{
   if (autoTry) return autoTry=false;
-  teleportNotice('Mouse capture unavailable · Drag to look')
+  teleportNotice('No se puede capturar el ratón · Arrastra para mirar')
 });
 // The mouse is captured by default. Browsers need a user gesture, so any
 // key press asks again until the player releases it with Esc.
@@ -617,7 +626,7 @@ function aerobatics(dt) {
   const q=aero.q, v=aero.v;
   // Keys and the mouse stick add up; mouse up pushes the nose down unless
   // the pause menu says otherwise.
-  const pitchIn=max(-1,min(1,Number(!!(keys.arrowdown || keys.s))-Number(!!(keys.arrowup || keys.w))+(flyMouse==='gta' ? stick.y : -stick.y)));
+  const pitchIn=max(-1,min(1,Number(!!(keys.arrowdown || keys.s))-Number(!!(keys.arrowup || keys.w))+(flyMouse==='down' ? stick.y : -stick.y)));
   const rollIn=max(-1,min(1,Number(!!(keys.d || keys.arrowright))-Number(!!(keys.a || keys.arrowleft))+stick.x));
   const centre=Math.exp(-3.5*dt);
   stick.x*=centre; stick.y*=centre;
@@ -787,9 +796,9 @@ function getContours() {
       if (h < 22) continue;
       const light = min(40, max(-22, (elevations[idx + 2] - elevations[idx - 2]) * .13));
       const k = 4 * (j * 1090 + i);
-      image.data[k] = 45 + light;
-      image.data[k + 1] = 85 + light;
-      image.data[k + 2] = 72 + light;
+      image.data[k] = 196 + light;
+      image.data[k + 1] = 176 + light;
+      image.data[k + 2] = 124 + light;
       image.data[k + 3] = min(230, h * 1.35) + (h % 25 < 2 ? 32 : 0)
     }
   ctx.putImageData(image, 0, 0);
@@ -797,10 +806,10 @@ function getContours() {
   return relief
 }
 function drawMap(c,X,Z,radius,big) {
-  c.fillStyle='#203447';
+  c.fillStyle='#ead9ae';
   c.fillRect(X-radius,Z-radius,2*radius,2*radius);
   for (const [k,p] of landPaths) {
-    c.fillStyle=k==='beach' ? '#9b916c' : '#2c5a51';
+    c.fillStyle=k==='beach' ? '#f6ebc6' : '#b9c592';
     c.fill(p)
   }
   if (elevations && (big || contours || elevation(X,Z)>10)) {
@@ -809,24 +818,24 @@ function drawMap(c,X,Z,radius,big) {
     c.drawImage(getContours(),-10560,-5640,13080,15120);
     c.restore()
   }
-  c.fillStyle='#126581';
+  c.fillStyle='#8fc1c4';
   c.fill(seaPath);
-  c.strokeStyle='#3890a6';
+  c.strokeStyle='#1d6f78';
   c.lineWidth=4;
   c.stroke(seaPath);
   c.lineCap=c.lineJoin='round';
   if (big) {
-    c.fillStyle='#38656275';
+    c.fillStyle='#ead9ae30';
     c.fill(outlinePath);
-    c.strokeStyle='#59edce';
+    c.strokeStyle='#a8428a';
     c.lineWidth=1.5/atlasView.scale;
     c.stroke(outlinePath)
   }
   const visible=radius<900 ? localRoutes(X,Z,radius) : routes;
   for (const major of [false,true]) {
-    c.strokeStyle=major ? '#dce4e5' : '#8294a4';
+    c.strokeStyle=major ? '#b3472a' : '#5d5a4c';
     for (const route of visible) if ((route.w>=9)===major) {
-      c.lineWidth=big ? max(route.w,(major ? 1.33 : .65)/atlasView.scale) : major ? 10 : 5;
+      c.lineWidth=big ? max(route.w,(major ? 1.33 : .65)/atlasView.scale) : major ? 9 : 4.5;
       c.stroke(routePath(route))
     }
   }
@@ -847,7 +856,7 @@ function gps(big = false) {
     size = big ? 900 : 420,
     scale = big ? atlasView.scale : 1.04;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.fillStyle = '#203447';
+  c.fillStyle = '#ead9ae';
   c.fillRect(0, 0, size, size);
   c.translate(size / 2, size / 2);
   c.save();
@@ -888,7 +897,7 @@ function gps(big = false) {
         21: [-550,380]
       };
       if (offsets[i] && ratio > .44) {
-        c.strokeStyle = '#f9c14c';
+        c.strokeStyle = '#a8428a';
         c.lineWidth = 16;
         c.beginPath();
         c.moveTo(X, Z);
@@ -897,12 +906,12 @@ function gps(big = false) {
         c.lineTo(X, Z);
         c.stroke()
       }
-      c.fillStyle = '#f9c14c';
+      c.fillStyle = '#a8428a';
       c.beginPath();
       pins.push([X, Z, i]);
       c.arc(X, Z, 240 * ratio, 0, 7);
       c.fill();
-      c.fillStyle = '#142634';
+      c.fillStyle = '#fff8e6';
       c.fillText(i + 1, X, Z + 100 * ratio)
     })
   }
@@ -927,7 +936,7 @@ function gps(big = false) {
     c.arc(0,0,17,0,2*PI);
     c.fill();
     c.lineWidth=2;
-    c.strokeStyle='#f9c14c';
+    c.strokeStyle='#a8428a';
     c.stroke();
     c.fillStyle='#fff';
     c.textAlign='center';
@@ -939,7 +948,7 @@ function gps(big = false) {
   if (!big) {
     c.save();
     c.translate(-sin(yaw)*166,-cos(yaw)*166);
-    c.fillStyle = '#102236';
+    c.fillStyle = '#0c2a31';
     c.beginPath();
     c.arc(0, 0, 23, 0, 7);
     c.fill();
@@ -963,7 +972,7 @@ function gps(big = false) {
   c.lineJoin = 'round';
   c.strokeStyle = 'white';
   c.stroke();
-  c.fillStyle = '#08dcb6';
+  c.fillStyle = '#cf5a33';
   c.fill()
 }
 
@@ -979,9 +988,8 @@ function boardHint() {
   const el=$('boardHint'), w=hub.walker;
   let target=null;
   if (w && !hub.flat && !mode && !hub.action?.interior.position) {
-    const street=hub.nearStreetCar?.(w.x,w.z,2.6);
-    if (hypot(w.x-x,w.z-z)<=boardingRange && accessibleFromCar(w.x,w.z)) target=[x,z,w.track];
-    else if (street) target=[street.car.x,street.car.z,w.track];
+    const found=!w.task && !w.hang && !w.boarding && vehicleNear(w);
+    if (found) target=[found.car.x,found.car.z,w.track];
   }
   if (target) {
     hintPoint??=new hub.T.Vector3();
@@ -1008,7 +1016,7 @@ function hud() {
     const d=hypot(X-x,Z-z), close=d<=boardingRange && accessibleFromCar(X,Z);
     $('carDirection').style.transform='rotate('+(atan2(x-X,Z-z)-a)+'rad)';
     setText('carDistance',d<1000 ? Math.round(d)+' m' : (d/1000).toFixed(1)+' km');
-    setText('carAction',close ? 'F · Get in' : 'R · Return')
+    setText('carAction',close ? 'F · Subir' : 'R · Volver')
   } else {
     $('turbo').hidden=boost<=0;
     if (boost>0) $('pressure').style.transform='scaleX('+boost+')';
@@ -1031,7 +1039,6 @@ function hud() {
   }
   updateMini(X,Z,a);
   if (!hub.walker && !hub.flat && view===2) hub.drawCluster(km,percent);
-  if (moved>12 && $('keys').style.opacity!=='0') $('keys').style.opacity=0
 }
 
 function updateMini(X,Z,a) {
@@ -1043,29 +1050,18 @@ function updateMini(X,Z,a) {
 }
 
 function updateControls() {
-  const action=hub.walker ? 'Get in' : 'Get out';
-  document.body.classList.toggle('walking',!!hub.walker);
-  document.body.classList.toggle('cockpit',!hub.flat && !hub.walker && view===2);
+  const walking=!!hub.walker, action=walking ? 'Subir' : 'Bajar';
+  document.body.classList.toggle('walking',walking);
+  document.body.classList.toggle('cockpit',!hub.flat && !walking && view===2);
   $('vehicle').title=action+' (F)';
-  $('vehicle').setAttribute('aria-label',hub.walker ? 'Get in the car' : 'Get out of the car');
-  $('vehicle').setAttribute('aria-pressed',String(!!hub.walker));
-  document.querySelector('#touch [data-key=shift]').textContent=hub.walker ? 'Run' : 'Turbo';
-  $('resume').textContent=hub.walker ? 'Resume walk' : 'Resume drive';
-  $('back').textContent=flight ? 'Volver al vuelo' : hub.walker ? 'Volver a caminar' : 'Volver a conducir';
-  $('mapMe').title=flight || hub.walker ? 'Centrar en mi posición' : 'Centrar en el coche';
-  const hints=hub.walker ? [['WASD','Walk'],['Shift','Run'],['Space','Jump'],['Click','Shoot'],['Right click','Aim'],['Tab','Weapon wheel'],['Wheel','Change weapon'],['X','Detonate'],['C',hub.flat ? 'Zoom' : 'View'],['F',action],['R','Return']] :
-    [['W S','Drive'],['A D','Steer'],['Shift','Turbo'],['Space','Brake'],['J','Jump'],['P','Wings'],['B','Boat'],['Click','Shoot'],['Tab','Weapon'],['F',action],['M','Map']];
-  $('keys').innerHTML=hints.map(([keys,label])=>'<span>'+keys.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+' '+label+'</span>').join('');
-  const bindings=hub.walker ? [['WASD','Walk'],['Shift','Run'],['Space or J','Jump'],['Arrows / drag','Look around'],['Click','Shoot'],['Right click','Aim'],['Tab','Weapon wheel'],['Wheel','Change weapon'],['X','Detonate sticky bombs'],['R','Return to the car']] :
-    [['W / S or ↑ ↓','Accelerate, brake &amp; reverse'],['A / D or ← →','Steer'],['Space','Handbrake'],['J','Jump'],['P','Open / fold the wings and glide'],['Left drag','Flying: roll and pitch (up/down set below)'],['B','Boat mode: sail on the water'],['Click','Shoot from the window'],['Tab','Weapon wheel (fists put the gun away)'],['R','Return to the nearest road'],['Q / E or drag','Look around']];
-  if (!hub.walker) bindings.push(['Shift / X','Turbo / downshift']);
-  bindings.push(['F or Enter',hub.walker ? 'Get back in near the car' : 'Get out when stopped'],['C',hub.flat ? 'Change zoom' : 'Change camera']);
-  if ($('game').requestPointerLock) bindings.push(['Click / Esc','Capture / release mouse']);
-  if (!hub.flat) bindings.push(['G','Free flight']);
-  if (!hub.flat) bindings.push(['K','Gate, front door or shop counter']);
-  if (!hub.flat) bindings.push(['F2','Admin panel: spawn vehicles, wanted level']);
-  bindings.push(['M','Map &amp; fast travel'],['V','Toggle engine sound']);
-  $('bindings').innerHTML=bindings.map(([hotkey,label])=>'<b>'+hotkey+'</b><span>'+label+'</span>').join('');
+  $('vehicle').setAttribute('aria-label',walking ? 'Subir al coche' : 'Bajar del coche');
+  $('vehicle').setAttribute('aria-pressed',String(walking));
+  document.querySelector('#touch [data-key=shift]').textContent=walking ? 'Correr' : 'Turbo';
+  document.querySelector('#touch [data-key=j]').textContent='Saltar';
+  document.querySelector('#boardHint span').textContent='Subir';
+  $('resume').textContent=walking ? 'Seguir a pie' : 'Seguir conduciendo';
+  $('back').textContent=flight ? 'Volver al vuelo' : walking ? 'Volver a caminar' : 'Volver a conducir';
+  $('mapMe').title=flight || walking ? 'Centrar en mi posición' : 'Centrar en el coche';
   miniX=undefined
 }
 
@@ -1093,6 +1089,7 @@ function menu(m) {
   showQuality();
   $('overlay').hidden = false;
   $('menu').hidden = m !== 'pause';
+  $('help').hidden = m !== 'controls';
   $('atlas').hidden = m !== 'map';
   clearTarget();
   if (m === 'map') {
@@ -1115,7 +1112,6 @@ function changeCamera() {
   else {
     view=(view+1)%4;
     document.body.classList.toggle('cockpit',view===2);
-    if (view===2) $('keys').style.opacity=0
   }
   invalidate()
 }
@@ -1175,7 +1171,7 @@ window.onkeydown = e => {
   }
   else if (k === 'v') $('sound').click();
   else if (!mode) {
-    if ((k===' ' || k==='j') && hub.walker && !hub.walker.air) { hub.walker.vj=4.6; hub.walker.air=true; invalidate() }
+    if (hub.walker) walkKey(k);
     if (k==='f' || k==='enter') {
       e.preventDefault();
       return toggleVehicle()
@@ -1211,6 +1207,7 @@ document.addEventListener('visibilitychange',()=>{
 document.querySelectorAll('[data-key]').forEach(b => {
   b.onpointerdown = e => {
     b.setPointerCapture(e.pointerId);
+    if (hub.walker) walkKey(b.dataset.key);
     keys[b.dataset.key]=true;
     invalidate()
   };
@@ -1244,10 +1241,15 @@ function frame(now) {
   let dt=min(.1,ms/1000);
   const force=dirty;
   dirty=false;
-  let moving=false;
+  let moving=false, ambient=false;
+  if (!hub.flat) {
+    // Sky, weather and harbour: each says whether it is still changing.
+    const sky=hub.updateAtmosphere?.(dt), port=hub.updateHarbour?.(dt);
+    ambient=!!(sky || port)
+  }
   if (flight) {
     fly(dt,now,force);
-    moving=!!(keys.w || keys.s || keys.a || keys.d || keys.e || keys.q || keys.arrowleft ||
+    moving=ambient || !!(keys.w || keys.s || keys.a || keys.d || keys.e || keys.q || keys.arrowleft ||
       keys.arrowright || keys.arrowup || keys.arrowdown)
   } else {
     const oldX=hub.walker?.x ?? x, oldZ=hub.walker?.z ?? z;
@@ -1267,16 +1269,17 @@ function frame(now) {
     const traffic=!!hub.updateTraffic?.(frameDt);
     if (hub.walker) near=roadName(hub.walker.x,hub.walker.z,hub.walker.track);
     const input=keys.w || keys.s || keys.arrowup || keys.arrowdown;
-    moving=hub.walker ? !!(input || hub.walker.air || keys.a || keys.d || keys.q || keys.e || keys.arrowleft || keys.arrowright) :
+    moving=hub.walker ? !!(input || walkerActive() || keys.a || keys.d || keys.q || keys.e || keys.arrowleft || keys.arrowright) :
       !!(traffic || speed || input || airborne || afloat || shoulderShift!==shoulderTarget() || wingOpen!==+wingsOn || boatOpen!==+boatOn || keys.shift || boost || burning || slipNow>.05 || effectsLive() || flameTime || turningCamera || steer!==oldSteer);
     if (force || !moving || now-hudTime>65) {
       hud();
       hudTime=now
     }
-    if (force || active || traffic || hub.walker || airborne || afloat || shoulderShift!==shoulderTarget() || wingOpen!==+wingsOn || boatOpen!==+boatOn || burning || slipNow>.05 || effectsLive() || flameActive || flameTime || boost || oldX!==x || oldZ!==z || oldAngle!==camAngle ||
+    if (force || ambient || active || traffic || hub.walker || airborne || afloat || shoulderShift!==shoulderTarget() || wingOpen!==+wingsOn || boatOpen!==+boatOn || burning || slipNow>.05 || effectsLive() || flameActive || flameTime || boost || oldX!==x || oldZ!==z || oldAngle!==camAngle ||
       oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || (!hub.flat && (hub.queue.length || hub.lastChunk==null || hub.face<6))) render();
     boardHint()
   }
+  enterZone(now);
   updateSound();
   if (opening) {
     // Start as soon as the foreground is built. Distant tiles and the
@@ -1284,8 +1287,25 @@ function frame(now) {
     if (hub.flat || !hub.queue.length || hub.queue[0].distance>120**2) finishOpening();
     else if ($('percent').textContent!=='96%') loadStage(96,'Drawing the waterfront…')
   }
-  if (moving || dirty || pedsBusy || (!hub.flat && (hub.queue.length || (!flight && hub.face<6)))) wake();
+  if (moving || ambient || dirty || pedsBusy || (!hub.flat && (hub.queue.length || (!flight && hub.face<6)))) wake();
   else last=0
+}
+
+// Tells the other systems when the player arrives at a named place.
+let zone=null, zoneAt=0;
+function enterZone(now) {
+  if (now-zoneAt<500) return;
+  zoneAt=now;
+  const p=playerPosition();
+  let best=null, distance=180;
+  for (const [name,X,Z] of places) {
+    const d=hypot(X-p.x,Z-p.z)-(name===zone ? 40 : 0);
+    if (d<distance) { distance=d; best=name }
+  }
+  if (best===zone) return;
+  const from=zone;
+  zone=best;
+  hub.emit?.('zone',{name:zone,from})
 }
 
 const places = [
@@ -1489,6 +1509,7 @@ function teleport(spot) {
     hub.walker.x=spot.x;
     hub.walker.z=spot.z;
     hub.walker.track=spot.track || null;
+    hub.walker.y=undefined;
     hub.walker.heading=hub.walker.yaw;
     hub.walker.pitch=-.12
   } else {
@@ -1522,7 +1543,7 @@ $('game').addEventListener('webglcontextlost',event=>{
   }
   hub.flat=true;
   applyGraphics();
-  teleportNotice('3D unavailable · Switched to top-down view')
+  teleportNotice('3D no disponible · Vista desde arriba')
 });
 $('game').addEventListener('webglcontextrestored',()=>{
   hub.unavailable=false;

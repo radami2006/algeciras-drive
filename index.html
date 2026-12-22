@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"><title>Algeciras Drive</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"><title>Levante</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 body.indoors :is(#cross,#weaponName,#returnCar,#radar,#keys,#vehicle,#map,#grade){display:none!important}
-@font-face{font-family:Barlow;src:url(/barlow.ttf);font-display:swap}@font-face{font-family:Display;src:url(/display.ttf);font-display:swap}
-*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#91d6f9;color:white;font:16px Barlow,Arial;overflow:hidden;--mint:#57f2cc;--ink:#0b1c2bef;--pad:clamp(16px,2.4vw,36px)}#game,#flat{position:fixed;inset:0;width:100%;height:100%}button,.glass{background:var(--ink);border:1px solid #ffffff30;color:white;border-radius:16px;box-shadow:0 4px 14px #06192d21}button{font:inherit;cursor:pointer;display:grid;place-items:center;width:48px;height:48px;border-radius:14px}button:hover{background:#264059;color:var(--mint)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@font-face{font-family:Rotulo;src:url(/rotulo.woff2);font-weight:100 900;font-display:swap}@font-face{font-family:Texto;src:url(/texto.woff2);font-weight:1 1000;font-display:swap}@font-face{font-family:Barlow;src:url(/barlow.ttf);font-display:swap}@font-face{font-family:Display;src:url(/display.ttf);font-display:swap}
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#91d6f9;color:white;font:16px Texto,Arial;overflow:hidden;--mint:#57f2cc;--ink:#0b1c2bef;--pad:clamp(16px,2.4vw,36px)}#game,#flat{position:fixed;inset:0;width:100%;height:100%}button,.glass{background:var(--ink);border:1px solid #ffffff30;color:white;border-radius:16px;box-shadow:0 4px 14px #06192d21}button{font:inherit;cursor:pointer;display:grid;place-items:center;width:48px;height:48px;border-radius:14px}button:hover{background:#264059;color:var(--mint)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #location{position:absolute;top:var(--pad);left:var(--pad);display:flex;align-items:center;padding:13px 22px 14px 16px;gap:12px}#location svg{color:var(--mint);width:29px;height:32px}small{display:block;color:var(--mint);font-size:11px;letter-spacing:2px;margin-bottom:3px}#street{font-size:20px;letter-spacing:-.4px}nav{position:absolute;right:var(--pad);top:var(--pad);display:flex;gap:10px}
 #radar{position:absolute;left:var(--pad);bottom:var(--pad);border:5px solid var(--ink);width:clamp(145px,15vw,214px);height:auto;aspect-ratio:1;border-radius:50%;overflow:hidden;padding:0;outline:1px solid #ffffff70}#mini{width:100%;height:100%}
-#dial{position:absolute;right:var(--pad);bottom:var(--pad);width:clamp(148px,14vw,200px);aspect-ratio:1;border-radius:50%;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}#gauge{position:absolute;inset:0;width:100%;height:100%}#speed{font:italic 800 clamp(60px,5.4vw,80px)/.93 Display;padding-right:6px}#dial small{color:white;opacity:.8;margin:5px 0 0 4px}#gear{position:absolute;bottom:8%;color:var(--mint);font-size:16px}
-#keys{position:absolute;left:50%;bottom:var(--pad);transform:translateX(-50%);display:flex;gap:17px;padding:12px 18px;font-size:13px;white-space:nowrap;transition:opacity .5s}#keys span{display:flex;align-items:center;gap:5px}kbd{font:12px Barlow;border:1px solid #ffffff55;background:#ffffff16;border-radius:5px;padding:4px 6px;min-width:22px;text-align:center}#toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);padding:12px 20px}
-[hidden]{display:none!important}#overlay{position:fixed;inset:0;background:#0719298c;display:grid;place-items:center}.panel{padding:26px;max-width:95vw;max-height:94vh;overflow:auto;touch-action:pan-y}h1{font:42px Display;margin:0 0 14px;text-transform:uppercase}.panel button{width:100%;background:#213747;height:42px;border-radius:10px;margin-top:8px}.panel button:hover,.panel button.primary{background:var(--mint);color:#082334}.panel p{line-height:1.75;color:#c5d5e0}.panel a{color:inherit;font-size:12px}.row{display:flex;gap:20px}#big{width:min(50vw,58vh);height:min(50vw,58vh);border-radius:12px}#places{min-width:200px;max-height:58vh;overflow-y:auto;touch-action:pan-y}#places button{touch-action:pan-y}#places button{font-size:14px;margin:0 0 4px;height:clamp(25px,3.85vh,35px)}#touch{display:none}
+#dial{position:absolute;right:var(--pad);bottom:var(--pad);width:clamp(148px,14vw,200px);aspect-ratio:1;border-radius:50%;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}#gauge{position:absolute;inset:0;width:100%;height:100%}#speed{font:italic 800 clamp(60px,5.4vw,80px)/.93 Rotulo;padding-right:6px}#dial small{color:white;opacity:.8;margin:5px 0 0 4px}#gear{position:absolute;bottom:8%;color:var(--mint);font-size:16px}
+#keys{position:absolute;left:50%;bottom:var(--pad);transform:translateX(-50%);display:flex;gap:17px;padding:12px 18px;font-size:13px;white-space:nowrap;transition:opacity .5s}#keys span{display:flex;align-items:center;gap:5px}kbd{font:12px Texto;border:1px solid #ffffff55;background:#ffffff16;border-radius:5px;padding:4px 6px;min-width:22px;text-align:center}#toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);padding:12px 20px}
+[hidden]{display:none!important}#overlay{position:fixed;inset:0;background:#0719298c;display:grid;place-items:center}.panel{padding:26px;max-width:95vw;max-height:94vh;overflow:auto;touch-action:pan-y}h1{font:42px Rotulo;margin:0 0 14px;text-transform:uppercase}.panel button{width:100%;background:#213747;height:42px;border-radius:10px;margin-top:8px}.panel button:hover,.panel button.primary{background:var(--mint);color:#082334}.panel p{line-height:1.75;color:#c5d5e0}.panel a{color:inherit;font-size:12px}.row{display:flex;gap:20px}#big{width:min(50vw,58vh);height:min(50vw,58vh);border-radius:12px}#places{min-width:200px;max-height:58vh;overflow-y:auto;touch-action:pan-y}#places button{touch-action:pan-y}#places button{font-size:14px;margin:0 0 4px;height:clamp(25px,3.85vh,35px)}#touch{display:none}
 @media(max-width:850px){#keys{display:none}#location{padding:10px;gap:6px;max-width:54vw}#street{font-size:15px}small{font-size:9px}nav{gap:4px}button{width:40px;height:40px}#radar,#dial{width:120px}#speed{font-size:46px}.panel{padding:15px}.row{gap:10px}#places{min-width:130px}#places button{font-size:12px;height:25px}}
 @media(pointer:coarse){#touch{display:flex;position:absolute;bottom:12px;left:12px;right:12px;gap:8px}#touch button{width:56px;height:56px;font-size:27px}#radar,#dial{bottom:80px;width:108px}#gear{font-size:12px}#touch button:active{color:var(--mint)}}
-#grade{margin-top:4px;color:#c1d9e1;font:13px Barlow;white-space:pre}
+#grade{margin-top:4px;color:#c1d9e1;font:13px Texto;white-space:pre}
 #credit{position:fixed;bottom:2px;right:6px;color:white;font:10px Arial;text-shadow:0 1px 3px black;background:#0b1c2b85;padding:2px 5px;border-radius:4px;text-decoration:none}
 .mapWrap{position:relative;align-self:start;line-height:0;overflow:hidden;border-radius:12px}
 #target{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:22px;height:22px;border:2px solid var(--mint);border-radius:50%;box-shadow:0 0 0 2px #09243699;background:#57f2cc38}
@@ -45,9 +45,9 @@ body.flying #game{cursor:grab}body.flying #game:active{cursor:grabbing}
 #returnCar{position:absolute;bottom:var(--pad);right:var(--pad);width:auto;height:auto;min-width:132px;padding:14px 18px;gap:4px}
 #returnCar svg{color:var(--mint);margin-bottom:2px}
 #returnCar small{margin:0;letter-spacing:1px}
-#returnCar b{font:600 22px Display}
+#returnCar b{font:600 22px Rotulo}
 .walking #dial,.walking #turbo,body:not(.walking) #returnCar{display:none!important}
-#turbo{position:absolute;right:var(--pad);bottom:calc(var(--pad) + clamp(148px,14vw,200px) + 10px);width:clamp(148px,14vw,200px);padding:9px 16px;border-radius:12px;font:italic 600 14px Display;letter-spacing:2px;color:#ffbe4a;text-align:center;pointer-events:none}
+#turbo{position:absolute;right:var(--pad);bottom:calc(var(--pad) + clamp(148px,14vw,200px) + 10px);width:clamp(148px,14vw,200px);padding:9px 16px;border-radius:12px;font:italic 600 14px Rotulo;letter-spacing:2px;color:#ffbe4a;text-align:center;pointer-events:none}
 #turbo div{margin-top:5px;height:5px;background:#3d4753;border-radius:3px;overflow:hidden}
 #pressure{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#ff9a25,#ffe580)}
 @media(max-width:850px){#turbo{width:120px;bottom:calc(var(--pad) + 128px)}}
@@ -104,22 +104,118 @@ body[data-loading] > :not(#intro){visibility:hidden}
 }
 @media(max-height:440px){#intro header{bottom:33%}#landmark{top:22px}#intro header small{margin-bottom:10px}}
 @media(prefers-reduced-motion:reduce){#progress i{transition:none}}
+/* Levante HUD: harbour instruments over the scene, no boxes around them. */
+body{--mint:#e6a92f;--ink:#0c2a31f0;--cal:#f4ecdb;--sea:#1d6f78;--tile:#cf5a33;--chart:clamp(132px,12.5vw,184px);--edge2:0 1px 2px #06191ecc,0 0 10px #06191e80}
+#location{display:block;padding:0;left:var(--pad);top:var(--pad);max-width:46vw;color:var(--cal);text-shadow:var(--edge2);opacity:0;transform:translateX(-10px);transition:opacity .5s,transform .5s;pointer-events:none}
+#location.on{opacity:1;transform:none}
+#street{font:600 clamp(24px,2.5vw,36px)/1 Rotulo;letter-spacing:0;border-left:5px solid var(--tile);padding-left:12px}
+#grade{margin:6px 0 0 17px;color:var(--cal);font-size:14px;opacity:.9}
+nav{top:auto;bottom:calc(var(--pad) + var(--chart) + 14px);gap:6px;opacity:0;pointer-events:none;transition:opacity .25s}
+.mouseFree nav,body.flying nav{opacity:1;pointer-events:auto}
+nav button{width:38px;height:38px;border-radius:3px;color:var(--cal);background:#0c2a31c9;border-color:#f4ecdb40}
+nav svg{width:19px;height:19px}
+#radar{left:auto;right:var(--pad);bottom:var(--pad);width:var(--chart);height:var(--chart);border-radius:3px;border:3px solid var(--cal);outline:7px solid #0c2a31d9;outline-offset:0;background:#0c2a31;box-shadow:none}
+#radar::before,#radar::after{content:"";position:absolute;pointer-events:none;z-index:1}
+#radar::before{inset:0;background:repeating-linear-gradient(90deg,#0c2a31 0 10%,var(--cal) 10% 20%) top/100% 4px no-repeat,repeating-linear-gradient(90deg,var(--cal) 0 10%,#0c2a31 10% 20%) bottom/100% 4px no-repeat}
+#radar::after{inset:0;background:linear-gradient(#f4ecdb26,#f4ecdb26) center/1px 100% no-repeat,linear-gradient(#f4ecdb26,#f4ecdb26) center/100% 1px no-repeat}
+#dial{right:calc(var(--pad) + var(--chart) + 22px);bottom:calc(var(--pad) - 4px);width:auto;aspect-ratio:auto;border-radius:0;display:grid;grid-template-columns:auto auto;align-items:end;column-gap:8px;color:var(--cal);text-shadow:var(--edge2);pointer-events:none}
+#gauge{display:none}
+#speed{grid-row:1/3;padding:0;min-width:1.65em;text-align:right;font:800 clamp(52px,5.2vw,78px)/.8 Rotulo;font-style:normal;font-variant-numeric:tabular-nums}
+#dial small{margin:0;opacity:1;color:var(--cal);text-align:left;letter-spacing:1px;font-size:12px;grid-column:2;grid-row:2}
+#gear{position:static;grid-column:2;grid-row:1;text-align:left;font:600 22px/1 Rotulo;color:var(--mint)}
+#dial .log{grid-column:1/3;height:5px;margin-top:9px;background:#0c2a31b8}
+.log i,#tideLine i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:var(--cal);transition:transform .12s linear}
+#dial.fast .log i{background:var(--tile)}
+#turbo{right:calc(var(--pad) + var(--chart) + 22px);bottom:calc(var(--pad) + clamp(52px,5.2vw,78px) + 22px);width:auto;padding:0;text-align:right;font:600 15px Rotulo;letter-spacing:1px;color:var(--mint);text-shadow:var(--edge2)}
+#turbo div{width:92px;height:4px;border-radius:0;background:#0c2a31b8;margin-top:4px}#pressure{background:var(--mint)}
+#returnCar{right:calc(var(--pad) + var(--chart) + 20px);bottom:var(--pad);min-width:0;padding:0;display:grid;grid-template-columns:auto auto;gap:0 9px;align-items:center;text-align:left;background:none;border:0;box-shadow:none;border-radius:0;color:var(--cal);text-shadow:var(--edge2)}
+#returnCar svg{grid-row:1/4;width:26px;height:26px;margin:0;color:var(--mint)}
+#returnCar small{color:var(--cal);opacity:.85;font-size:11px}#returnCar b{font:600 24px/1 Rotulo}#carAction{font-size:13px}
+#condition{position:absolute;left:var(--pad);bottom:var(--pad);display:flex;align-items:flex-end;gap:12px;color:var(--cal);text-shadow:var(--edge2);pointer-events:none;opacity:.62;transition:opacity .4s}
+#condition.on{opacity:1}
+.draught{position:relative;width:17px;height:clamp(96px,14vh,138px);background:#0c2a31c9;border:2px solid var(--cal)}
+.draught i{position:absolute;inset:2px;background:var(--sea);transform-origin:bottom;transition:transform .2s}
+.draught::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:7px;margin-left:3px;background:repeating-linear-gradient(var(--cal) 0 2px,transparent 2px 20%);filter:drop-shadow(0 1px 1px #06191e)}
+#condition[data-state=low] i#hull{background:var(--mint)}#condition[data-state=bad] i#hull{background:var(--tile)}
+#condition .side{padding-left:4px}#cash{display:block;font:600 26px/1 Rotulo;font-variant-numeric:tabular-nums}
+#tideLine{width:108px;height:5px;margin-top:8px;background:#0c2a31b8;opacity:0;transition:opacity .3s}#tideLine.on{opacity:1}#tideLine i{background:var(--mint)}
+#pennants{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:7px;padding-top:13px;opacity:0;transition:opacity .3s;pointer-events:none}
+#pennants::before{content:"";position:absolute;left:-26px;right:-26px;top:12px;height:2px;background:var(--cal);box-shadow:0 1px 2px #06191e}
+#pennants.on{opacity:1}
+#pennants svg{width:clamp(28px,2.7vw,40px);height:auto;opacity:.2;stroke:none;filter:grayscale(1) drop-shadow(0 2px 2px #06191e90);transform-origin:top}
+#pennants svg.up{opacity:1;filter:drop-shadow(0 2px 2px #06191e90);animation:hoist .35s ease-out backwards,flutter 2.4s ease-in-out calc(var(--i)*-.4s) infinite}
+#pennants.losing svg.up{animation:fadeFlag .7s ease-in-out infinite alternate}
+@keyframes hoist{from{transform:translateY(-40px)}}@keyframes flutter{50%{transform:skewY(3deg) scaleX(.97)}}@keyframes fadeFlag{to{opacity:.35}}
+#harbourClock{position:absolute;right:var(--pad);top:var(--pad);color:var(--cal);text-align:right;text-shadow:var(--edge2);pointer-events:none}
+#time{display:block;font:600 clamp(24px,2.3vw,34px)/1 Rotulo;font-variant-numeric:tabular-nums}
+#harbourClock span{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:4px;font-size:14px}#wind{font-style:normal}
+#vane{width:15px;height:15px;transition:transform 1.2s;filter:drop-shadow(0 1px 1px #06191e)}#vane.still{display:none}
+#keys{bottom:var(--pad);padding:0;gap:7px 15px;flex-wrap:wrap;justify-content:center;width:min(560px,calc(100vw - 2*var(--pad) - var(--chart)*2 - 330px));white-space:nowrap;color:var(--cal);text-shadow:var(--edge2);font-size:14px}
+#keys kbd,.bindings kbd{background:#0c2a31d0;border-color:#f4ecdb80;border-radius:2px;text-shadow:none}
+.notice{position:fixed;left:50%;transform:translateX(-50%);z-index:5;width:max-content;height:auto;max-width:70vw;padding:8px 15px;border:0;border-radius:2px;border-left:4px solid var(--mint);box-shadow:none;background:#0c2a31de;color:var(--cal);font:600 16px Texto,sans-serif;text-align:center}
+#prompt{bottom:22%}#status{top:62px;pointer-events:none;border-color:var(--tile)}
+#toast{top:17%;padding:9px 16px;border:0;border-left:4px solid var(--tile);border-radius:2px;background:#0c2a31de;color:var(--cal);box-shadow:none;font-weight:600}
+#weaponName{top:auto!important;left:calc(var(--pad) + 45px)!important;bottom:calc(var(--pad) + 46px);transform:none!important;padding:0!important;background:none!important;font:600 15px Texto,sans-serif!important;text-shadow:var(--edge2)}
+#weaponName.bare{display:none}
+#boardHint b{border-radius:3px;background:#0c2a31de;box-shadow:none;animation:none;color:var(--cal)}#boardHint span{border-radius:2px;background:#0c2a31de}
+.panel{border-radius:3px;border:0;border-top:6px solid var(--tile);background:#0c2a31f5;color:var(--cal);box-shadow:none}.panel button{border-radius:2px;background:#17424b}
+#quality button[aria-pressed=true],#flyMouse button[aria-pressed=true]{color:#0c2a31;background:var(--mint);border-color:var(--mint)}
+#credit{opacity:.7;background:none;left:50%;right:auto;transform:translateX(-50%)}
+.cockpit #harbourClock{opacity:.8}
+@media(max-width:1100px){#keys{display:none}}
+@media(max-width:850px),(pointer:coarse){body{--chart:104px}#radar,#dial{width:auto}#radar{width:var(--chart);height:var(--chart)}#turbo{bottom:calc(var(--pad) + 78px);width:auto}nav{opacity:1;pointer-events:auto;top:calc(var(--pad) + 58px);bottom:auto;flex-direction:column}#street{font-size:20px}#returnCar{padding:0;min-width:0}}
+@media(pointer:coarse){#radar,#dial,#returnCar,#condition{bottom:84px}#turbo{bottom:160px}#weaponName{bottom:132px}}
+@media(max-height:500px){body{--chart:84px}#radar{width:var(--chart)}#dial{width:auto}.draught{height:70px}nav{flex-direction:row;top:calc(var(--pad) + 54px)}}
+@media(prefers-reduced-motion:reduce){#pennants svg.up{animation:none}}
+#harbourClock,#location,#dial,#condition,#keys{--edge2:0 1px 1px #06191e,0 0 3px #06191ed0,0 0 12px #06191ea0}
+#cash.none{display:none}#keys.gone{opacity:0!important}
+#big{border-radius:2px;outline:3px solid #f4ecdb;outline-offset:-3px}.mapWrap{border-radius:2px}
+
+/* Stencil lettering, as sprayed on containers and quaysides. */
+#speed{font:900 clamp(66px,6.4vw,104px)/.76 Rotulo;letter-spacing:-.01em}
+#gear{font:800 26px/1 Rotulo}#dial small{font:700 13px/1 Texto;letter-spacing:0;text-transform:lowercase}
+#dial .log{height:4px;margin-top:12px}
+#street{font:850 clamp(30px,3.1vw,50px)/.92 Rotulo;border:0;padding:0;text-wrap:balance}
+#grade{margin:7px 0 0 1px;font:600 15px Texto}
+#time{font:850 clamp(32px,3vw,48px)/.85 Rotulo}#harbourClock span{font:650 16px/1 Texto;margin-top:8px}#vane{width:17px;height:17px;stroke-width:2.6}
+#cash{font:850 clamp(28px,2.6vw,40px)/.9 Rotulo;color:var(--mint)}
+#weaponName{font:650 17px Texto!important;left:calc(var(--pad) + 40px)!important;bottom:calc(var(--pad) + 2px)}
+#condition .side{padding-bottom:28px}
+#returnCar b{font:850 32px/.9 Rotulo}#returnCar small{font:600 14px/1 Texto;letter-spacing:0;text-transform:none}#carAction{display:none}#returnCar svg{grid-row:1/3}
+.notice,#toast{font:650 18px/1.2 Texto;padding:9px 16px 10px}
+#boardHint span{font:650 15px Texto;letter-spacing:0}#boardHint b{font:850 26px Rotulo;width:42px;height:42px;border-width:2px}
+.panel{font-family:Texto;font-size:16px;border-top:0;padding:30px 32px}
+.panel h1{font:900 clamp(52px,5vw,76px)/.8 Rotulo;letter-spacing:-.005em;margin:0 0 22px}
+.panel>small:first-child{display:none}.panel small{letter-spacing:0;font:650 14px Texto;text-transform:none;color:var(--cal)}
+.panel button{font:650 17px Texto}#menu{width:min(420px,95vw)}#menu .primary{height:52px;font:850 26px Rotulo}
+.panel button:hover,.panel button.primary{background:var(--mint);color:#0c2a31}
+#help{width:min(1080px,95vw)}#bindings{columns:3 280px;column-gap:40px}#bindings section{break-inside:avoid;margin-bottom:22px}
+#bindings h2{font:850 27px/1 Rotulo;color:var(--mint);margin:0 0 9px}
+#bindings p{display:grid;grid-template-columns:112px 1fr;align-items:center;margin:0 0 5px;font:500 16px/1.2 Texto}
+#bindings p span{display:flex;gap:3px}#bindings kbd{font:700 14px Texto;padding:3px 7px;min-width:25px;background:var(--cal);color:#0c2a31;border:0;border-bottom:2px solid #b8a981;border-radius:3px;text-align:center}
+#controlsBack{width:200px!important}
+#flightHelp{display:none!important}
+body:has(#overlay:not([hidden])) :is(#boardHint,#cross,.notice,#weaponName){visibility:hidden}
+body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
 </style></head>
 <body data-loading>
-<section id="intro" aria-label="Loading Algeciras Drive">
+<section id="intro" aria-label="Cargando Levante">
   <video id="tour" muted autoplay playsinline loop poster="/tour.jpg" aria-hidden="true">
     <source media="(prefers-reduced-motion: no-preference)" src="/tour.mp4" type="video/mp4">
   </video>
   <div id="landmark"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Faro de Punta Carnero</span></div>
-  <header><small>CÁDIZ · ESPAÑA</small><h1>Algeciras <em>Drive</em></h1></header>
-  <footer><b id="percent">4%</b><span role="status" id="stage">Loading streets…</span><div id="progress"><i></i></div></footer>
+  <header><small>ALGECIRAS · EL ESTRECHO</small><h1><em>Levante</em></h1></header>
+  <footer><b id="percent">4%</b><span role="status" id="stage">Cargando calles…</span><div id="progress"><i></i></div></footer>
 </section>
 <canvas id="game"></canvas><canvas id="flat" hidden></canvas>
-<div id="boardHint" hidden><b>F</b><span>Get in</span></div>
+<div id="boardHint" hidden><b>F</b><span>Subir</span></div>
 <div class="glass" id="flightHelp" hidden><strong>CÁMARA LIBRE</strong><span id="flightPosition"></span><br>
 WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el ratón · Esc para soltarlo<br>
 1 Reconquista · 2 Plaza Alta · 3 Mercado · M mapa y teletransporte · H ocultar · G conducir aquí</div>
-<div id="location" class="glass"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div><small>ALGECIRAS · CÁDIZ</small><div id="street">Paseo Juan Pérez Arriate</div><div id="grade" title="Elevation and grade"></div></div></div>
+<div id="location"><div id="street"></div><div id="grade" title="Altitud y pendiente"></div></div>
+<div id="pennants" role="img"></div>
+<div id="harbourClock" hidden><b id="time"></b><span><svg id="vane" viewBox="0 0 24 24"><path d="M12 3v18M12 3 7 9M12 3l5 6"/></svg><i id="wind"></i></span></div>
+<div id="condition" data-state="ok"><div class="draught"><i id="hull"></i></div><div class="side"><b id="cash">0 €</b><div id="tideLine"><i id="tide"></i></div></div></div>
 <nav>
 <button id="vehicle" title="Get out (F)" aria-label="Get out of car" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20V10l4-6h10a2 2 0 0 1 2 2v14H4ZM4 11h16M9 15h3M15 4v7"/></svg></button>
 <button id="sound"  title="Toggle sound (V)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="m16 10 5 5m0-5-5 5"/></svg></button>
@@ -127,29 +223,30 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button id="pause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path style="stroke-width:4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 <button id="radar" title="Abrir mapa · Clic derecho para teletransportarte"><canvas id="mini" width="420" height="420"></canvas></button>
-<div class="glass" id="turbo" hidden>TURBO<div><i id="pressure"></i></div></div>
-<div id="dial" class="glass"><canvas id="gauge" width="400" height="400"></canvas><div id="speed">0</div><small>KM/H</small><b id="gear">N</b></div>
-<button id="returnCar" class="glass" title="Return to car (R)"><svg id="carDirection" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4Z" fill="currentColor"/></svg><small>PARKED CAR</small><b id="carDistance"></b><span id="carAction">F · Get in</span></button>
-<div class="glass" id="keys"></div>
+<div id="turbo" hidden>TURBO<div><i id="pressure"></i></div></div>
+<div id="dial"><canvas id="gauge" width="400" height="400"></canvas><div id="speed">0</div><small>KM/H</small><b id="gear">N</b><div class="log"><i id="log"></i></div></div>
+<button id="returnCar" title="Volver al coche (R)"><svg id="carDirection" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4Z" fill="currentColor"/></svg><small>TU COCHE</small><b id="carDistance"></b><span id="carAction">F · Subir</span></button>
 <div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="shift">Run</button><button data-key="j">Jump</button><button id="cameraView" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button style="margin-left:auto" data-key="s">▼</button><button data-key="w">▲</button></div>
 <div id="cross" hidden></div>
 <div id="toast" class="glass" hidden></div>
 <a id="credit" href="https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign" target="_blank">Relieve y ortofoto derivados de MDT y PNOA © IGN · CC BY 4.0</a>
 <div id="overlay" hidden><section class="glass panel" id="menu">
-<small>ALGECIRAS DRIVE</small><h1>Paused</h1>
-<div class="bindings" id="bindings"></div>
-<div id="video"><small id="graphicsLabel">GRAPHICS</small>
+<small>LEVANTE</small><h1>Pausa</h1>
+<div id="video"><small id="graphicsLabel">GRÁFICOS</small>
 <div id="quality" role="group" aria-labelledby="graphicsLabel">
 <button data-quality="auto">Auto</button><button data-quality="lite">Lite</button><button data-quality="low">Low</button><button data-quality="high">High</button><button data-quality="2d">2D</button>
 </div><div id="qualityInfo" role="status"></div></div>
-<div id="controls"><small id="flyMouseLabel">MOUSE IN FLIGHT · UP</small>
+<div id="controls"><small id="flyMouseLabel">RATÓN EN VUELO · ARRIBA</small>
 <div id="flyMouse" role="group" aria-labelledby="flyMouseLabel">
-<button data-fly="gta">Nose down (GTA)</button><button data-fly="normal">Nose up</button>
+<button data-fly="down">Baja el morro</button><button data-fly="up">Sube el morro</button>
 </div></div>
-<button class="primary" id="resume">Resume drive</button>
-<button id="restart">Restart at the waterfront</button>
+<button class="primary" id="resume">Seguir</button>
+<button id="showControls">Controles</button>
+<button id="restart">Volver a empezar en el paseo</button>
+<button id="wipe">Borrar la partida guardada</button>
 <footer><a href="https://www.openstreetmap.org/copyright" target="_blank">Map data © OpenStreetMap contributors · ODbL</a>
 <a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a></footer>
 </section>
+<section class="glass panel" id="help" hidden><h1>Controles</h1><div id="bindings"></div><button class="primary" id="controlsBack">Volver</button></section>
 <section class="glass panel" id="atlas"><small>TELETRANSPORTE</small><h1>Algeciras</h1><div class="row"><div class="mapWrap"><canvas id="big" style="cursor:grab;touch-action:none" width="900" height="900"></canvas><span id="target" hidden></span><div id="mapCtl"><button id="zoomIn" title="Acercar (+)">+</button><button id="zoomOut" title="Alejar (−)">−</button><button id="mapMe" title="Centrar en el coche">◎</button><button id="mapHome" title="Ver toda Algeciras">⌂</button></div></div><div id="places"></div></div><div id="mapHint" style="margin:5px 0;color:#a8eada;font-size:14px"></div><button id="go" class="primary" disabled>Elige un destino en el mapa</button><button id="back">Volver a conducir</button><a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors · ODbL</a><br><a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a></section></div>
 <script type="module" src="./src/main.js"></script></body></html>

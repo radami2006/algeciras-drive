@@ -1,5 +1,6 @@
 // Load group: these modules evaluate in this order when boot.js imports it.
 import { register } from '../core/hub.js';
+import '../core/events.js';
 import * as cityData from '../data/city.js';
 import * as heightsData from '../data/heights.js';
 import '../core/network.js';

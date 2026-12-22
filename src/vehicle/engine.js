@@ -1,3 +1,4 @@
+import { getOption, setOption } from '../core/save.js';
 import { hub, register } from '../core/hub.js';
 import { $, abs, max, min } from '../core/network.js';
 import { flat } from '../core/graphics.js';
@@ -196,13 +197,13 @@ $('sound').onclick=()=>{
   updateSound();
   $('sound').setAttribute('aria-pressed',String(sound));
   $('waves').setAttribute('d',sound ? 'M16 9q3 3 0 6m3-9q6 6 0 12' : 'm16 10 5 5m0-5-5 5');
-  try { localStorage.setItem('sound',sound ? 'on' : 'off') } catch { /* private mode */ }
+  setOption('sound',sound ? 'on' : 'off');
 };
 
 // Sound is on by default. Browsers only start audio after a user gesture,
 // so switch it on at the first key press or click unless the player muted it.
 let soundAsked=false;
-try { soundAsked=localStorage.getItem('sound')==='off' } catch { /* private mode */ }
+soundAsked=getOption('sound')==='off';
 function autoSound(e) {
   if (soundAsked || !hub.keys) return;
   soundAsked=true;

@@ -48,10 +48,10 @@ const bootstrap = `<script>
 })();
 </script>`;
 
-const mime = { '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.svg': 'image/svg+xml' };
+const mime = { '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.svg': 'image/svg+xml' };
 const dataUrl = file => `data:${mime[path.extname(file)]};base64,` +
   fs.readFileSync(path.join(dist, file)).toString('base64');
-for (const font of ['barlow.ttf', 'display.ttf']) html = html.replaceAll(`url(${font})`, `url(${dataUrl(font)})`);
+for (const font of ['barlow.ttf', 'display.ttf', 'rotulo.woff2', 'texto.woff2']) html = html.replaceAll(`url(${font})`, `url(${dataUrl(font)})`);
 for (const file of ['tour.jpg', 'tour.mp4', 'favicon.svg']) html = html.replaceAll(`"./${file}"`, `"${dataUrl(file)}"`);
 
 const licenses = ['THREE-LICENSE.txt', 'OFL.txt', 'README.md']

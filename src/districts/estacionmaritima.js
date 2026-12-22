@@ -1,12 +1,12 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, atan2, buildings, hypot, max, min } from '../core/network.js';
+import { PI, atan2, buildings, floor, hypot, max, min } from '../core/network.js';
 import { insideRing, solids } from '../core/roam.js';
 import { T, add, box, cylinder, quad, tri } from '../scene/world.js';
 import { front } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { waterfrontLabel } from '../scene/waterfront.js';
-import { ferry, hull, settleBerth } from '../scene/harbour.js';
+import { hull, settleBerth } from '../scene/harbour.js';
 register({ get estacion() { return estacion } });
 
 // Estación Marítima of the Port of Algeciras (passenger and ferry terminal,
@@ -15,19 +15,14 @@ register({ get estacion() { return estacion } });
 // The outlines are the OpenStreetMap footprints already in city.js: the long
 // terminal building (first corner 2.8, -69.1), its taller south-west wing, two
 // stair/lift towers, and the narrow booth islands and the canopy that cover the
-// vehicle boarding lanes (roads named Transmediterránea, Ferrys Rápidos del Sur
-// and Baleària). The generic residential facade that facades.js gave them is
-// replaced here. The glazing cell is the one the entrance pavilion in
-// landmarks.js already uses, so both read as one building. Two storeys, flat
-// roof and a pedestrian walkway to a berthed ferry follow the Aferry and
-// Wikipedia descriptions of the terminal (two floors; Balearia, FRS and
-// Trasmediterránea serve Ceuta and Tangier) and a 2014 El Faro de Ceuta report
-// on the covered mobile walkway (pasarela) at berth 8. No photograph or texture
-// is bundled. Facade proportions, colours, the quay edge furniture, the vessels
-// and the company colours are interpretations.
+// vehicle boarding lanes. The generic residential facade that facades.js gave
+// them is replaced here. Two floors with a covered walkway to a berthed ferry
+// follow public descriptions of the terminal. Facade rhythm, colours, quay
+// furniture and vessels are interpretations; every ferry company is invented.
+// No photograph or texture is bundled.
 //
 // Everything is static, merged into the cell streaming of world.js and, for the
-// ships, into the harbour batches. Nothing runs per frame.
+// ships, into the harbour batches. The ferry that sails is in puertovivo.js.
 const estacion = (() => {
   const G = (x, z) => elevation(x, z);
   const N = [.581, .814];                       // from the quay towards the water
@@ -113,6 +108,40 @@ const estacion = (() => {
     quad(...top, c, 1.12)
   }
 
+  // Landward and side walls: a glazed ground floor between piers, then ribbon
+  // windows under a sun-shade on every floor, in the terminal's blue and ochre.
+  function land(pt, d, H, light, n, detail) {
+    const bay = d / max(1, Math.round(d / 7.1)), count = Math.round(d / bay), flip = n > 0;
+    const strip = (y, Y, r, c, f = 1) => quad(pt(0, y, r), pt(d, y, r), pt(d, Y, r), pt(0, Y, r), c, light * f);
+    front(pt(0, .5), pt(d, .5), pt(d, 4.1), pt(0, 4.1), 61, max(1, Math.round(d / 3.2)), 1, light, flip);
+    strip(4.1, 4.9, .06, 0x1f6f7a);
+    quad(pt(0, 4.1, 1.5), pt(d, 4.1, 1.5), pt(d, 4.1, 0), pt(0, 4.1, 0), 0xc9c8bd, .8);
+    quad(pt(0, 4.35, 1.5), pt(d, 4.35, 1.5), pt(d, 4.35, 0), pt(0, 4.35, 0), 0xe7e5da, 1.1);
+    strip(4.1, 4.35, 1.5, 0xf0eee4);
+    for (let y = 4.9; y < H - 2.4; y += 3.75) {
+      const Y = min(H - .1, y + 3.75), sill = y + 1, head = min(Y - .5, sill + 1.75);
+      strip(y, sill, .02, 0xe6e2d4);
+      strip(sill, head, -.12, 0x1d3540, 1.1);
+      strip(head, Y, .02, 0xe6e2d4);
+      quad(pt(0, head, .55), pt(d, head, .55), pt(d, head + .1, 0), pt(0, head + .1, 0), 0xc58a3a, light);
+      quad(pt(0, sill, .02), pt(d, sill, .02), pt(d, sill, -.12), pt(0, sill, -.12), 0xb9b6aa);
+      // Lighter panes here and there, blinds half down.
+      const panes = Math.round(d / 1.78);
+      for (let k = 0; k < panes; k++) {
+        const t = d * k / panes, e = (k * 7 + floor(y * 3)) % 5;
+        if (e < 2) quad(pt(t, sill + e * .8, -.1), pt(t + d / panes, sill + e * .8, -.1), pt(t + d / panes, head, -.1), pt(t, head, -.1), e ? 0xa8b4b2 : 0x3f6472, light);
+        if (detail) quad(pt(t - .05, sill, -.02), pt(t + .05, sill, -.02), pt(t + .05, head, -.02), pt(t - .05, head, -.02), 0xd9d8ce, light)
+      }
+    }
+    // Piers from the pavement to the parapet, and downpipes near the player.
+    for (let k = 0; k <= count; k++) {
+      const t = max(.35, min(d - .35, k * bay)), w = .35;
+      quad(pt(t - w, 0, .4), pt(t + w, 0, .4), pt(t + w, H, .4), pt(t - w, H, .4), 0xf0ede2, light);
+      for (const e of [-w, w]) quad(pt(t + e, 0, 0), pt(t + e, 0, .4), pt(t + e, H, .4), pt(t + e, H, 0), 0xcac6b8, light * .86);
+      if (detail && k % 3 === 1) quad(pt(t + .5, 0, .1), pt(t + .62, 0, .1), pt(t + .62, H, .1), pt(t + .5, H, .1), 0x7b8788, light)
+    }
+  }
+
   // ------------------------------------------------------- the extrusion --
   // Walls of one footprint: an anchored piece per edge so far cells stream with
   // the nearest edge. cell is the facade atlas tile, rows the storeys.
@@ -134,9 +163,9 @@ const estacion = (() => {
           front(pt(0, .5), pt(d, .5), pt(d, 5.9), pt(0, 5.9), 61, max(1, Math.round(d / 3.2)), 2, light, n > 0);
           quad(pt(0, 5.9), pt(d, 5.9), pt(d, 6.9), pt(0, 6.9), 0xd8d6cc, light);
           front(pt(0, 6.9), pt(d, 6.9), pt(d, H - .1), pt(0, H - .1), cell, cols, max(1, rows - 2), light, n > 0)
-        } else {
+        } else if (d < 6) {
           front(pt(0, .5), pt(d, .5), pt(d, H - .1), pt(0, H - .1), cell, cols, rows, light, n > 0)
-        }
+        } else land(pt, d, H, light, n, detail);
         quad(pt(0, H - .1), pt(d, H - .1), pt(d, H + .75, .12), pt(0, H + .75, .12), colour.white, light);
         quad(pt(0, H + .75, .12), pt(d, H + .75, .12), pt(d, H + .75), pt(0, H + .75), 0xcfd1cc, light);
         if (!detail || !opts.harbour || facing < .55 || d < 14) return;
@@ -208,6 +237,10 @@ const estacion = (() => {
     // On the parapet of the long water-side face (edge from -58.1,124.1 to -11.4,88.6).
     const mx = (-58.1 + -11.4) / 2, mz = (124.1 + 88.6) / 2;
     sign2(mx + N[0] * .45, mz + N[1] * .45, N[0], N[1], 12.4 + .9, 20, 2.3, 'ESTACIÓN MARÍTIMA', '#ffffff', '#0b5a73');
+    // The two halls on the landward face (edge from -6.4,19.0 to -35.4,-19.5).
+    const lx = -20.9, lz = -.3, nx = -.799, nz = .602;
+    for (const [k, text] of [[-12, 'SALIDAS'], [12, 'LLEGADAS']])
+      sign2(lx + nx * 1.75 + k * .602, lz + nz * 1.75 + k * .799, nx, nz, 4.75, 6.4, .9, text, '#ffffff', '#1f6f7a');
   }
 
   // ------------------------------------------------------ boarding lanes --
@@ -269,7 +302,7 @@ const estacion = (() => {
     laneCanopy(A2, B2, l2, 3.3, 0xc4571c);
     booths(A1, B1, l1, 17);
     booths(A2, B2, l2, 17);
-    // Baleària waiting lanes: the covered L-shaped area.
+    // Waiting lanes: the covered L-shaped area.
     const [A3, B3, l3] = axisOf(LANES_C);
     laneCanopy(A3, B3, l3, 5.2, 0x0a3f78);
     booths(A3, B3, l3, 22);
@@ -286,9 +319,9 @@ const estacion = (() => {
       const dx = (N0[0] - S0[0]) / l, dz = (N0[1] - S0[1]) / l;
       sign2(N0[0] + dx * 1.2, N0[1] + dz * 1.2, dx, dz, ROOF_Y + .75, w, 1.5, text, '#ffffff', back)
     };
-    place(A1, B1, 'TRASMEDITERRÁNEA', '#1b4f85', 13);
-    place(A2, B2, 'FRS', '#c4571c', 6);
-    place(A3, B3, 'BALEÀRIA', '#0a3f78', 8);
+    place(A1, B1, 'NAVES TRAFALUZ', '#1b4f85', 12);
+    place(A2, B2, 'VELOZSUR', '#c4571c', 8);
+    place(A3, B3, 'LÍNEA ALBORADA', '#0a3f78', 11);
   }
 
   // ---------------------------------------------- quay edge and the ships --
@@ -350,35 +383,19 @@ const estacion = (() => {
     const e = edgeFrom(rx, rz);
     if (!e) return;
     const i = edgeIndex(e[0], e[1]), t = sw(along(i));
-    const c = [e[0] + N[0] * (beam / 2 + 1.8), e[1] + N[1] * (beam / 2 + 1.8)];
+    const c = [e[0] + N[0] * (beam / 2 + 4), e[1] + N[1] * (beam / 2 + 4)];
     draw(c[0], c[1], shipAngle(t));
     BERTHS.push({ e, c, t, beam })
   }
   berth(-48, 108, 68, 15.4, (x, z, a) => fastFerry(x, z, a, 0x0a4f9c));
-  berth(12, 64, 68, 15.4, (x, z, a) => fastFerry(x, z, a, 0xd0541a));
-  // A conventional ro-ro ferry on the quay of the vehicle lanes.
-  {
-    const e = edgeFrom(-228, 218);
-    if (e) {
-      const i = edgeIndex(e[0], e[1]), t = sw(along(i));
-      ferry(e[0] + N[0] * 14.5 - t[0] * 12, e[1] + N[1] * 14.5 - t[1] * 12, shipAngle(t), 0x1c4f7c);
-      BERTHS.push({ e, c: [e[0], e[1]], t, beam: 24, big: true })
-    }
-  }
+  // The big ferry of the long berth sails: puertovivo.js draws it, and its
+  // home position is the one below.
+  BERTHS.push({ e: [90.5, 60.5], c: [99.7, 73], t: [-.804, .594], beam: 24 });
+  // Another fast ferry on the quay of the vehicle lanes.
+  berth(-166, 190, 68, 15.4, (x, z, a) => fastFerry(x, z, a, 0xd0541a));
   settleBerth();
 
-  // Mooring bollards and the fender line along the quay edge.
-  {
-    let acc = 0;
-    for (let i = 1; i < EDGE.length; i++) {
-      const a = EDGE[i - 1], b = EDGE[i], d = hypot(b[0] - a[0], b[1] - a[1]);
-      acc += d;
-      if (acc < 20) continue;
-      acc = 0;
-      const x = b[0] - N[0] * 1.6, z = b[1] - N[1] * 1.6;
-      add(x, z, () => { cylinder(x, z, 0, .32, .62, 0x2b2e30, 8); cylinder(x, z, .55, .42, .14, 0x2b2e30, 8) })
-    }
-  }
+  // Bollards, fenders and coping are in puertovivo.js.
 
   // --------------------------------------------- pedestrian walkways -------
   // From the hall wall, at first-floor level, over the road and apron to the
@@ -419,7 +436,7 @@ const estacion = (() => {
       for (const s of [-1, 1]) beam([s * 1.2, y0 - .25 + .5, e + 5.2], [s * 1.2, 1.65 + .5, L - .35], .12, 1.1, 0xe2e4e0)
     }))
   }
-  for (const B of BERTHS.filter(b => !b.big)) pasarela(B);
+  for (const B of BERTHS.slice(0, 2)) pasarela(B);
 
   // The two roundabouts on the approach (-177.7, 42.8 and -311.1, 109.7) are dressed
   // by roundabouts.js, which fits every unclaimed OSM ring.
@@ -438,12 +455,10 @@ const estacion = (() => {
         i ? c.lineTo(X, Z) : c.moveTo(X, Z)
       })
     };
-    c.strokeStyle = '#4a4d50'; c.lineWidth = .9; trace(.2); c.stroke();
-    c.strokeStyle = '#d6a91f'; c.lineWidth = .28; trace(1.7); c.stroke();
     if (detail) {
       // Bollard shadows and the white check marks of each berth.
       c.strokeStyle = '#f3f2ea'; c.lineWidth = .18;
-      trace(2.2); c.setLineDash([2, 6]); c.stroke(); c.setLineDash([])
+      trace(9); c.setLineDash([2, 6]); c.stroke(); c.setLineDash([])
     }
     c.restore()
   };

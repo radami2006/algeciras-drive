@@ -1,16 +1,17 @@
 import { hub, register } from '../core/hub.js';
 import { WEAPONS } from '../core/weapons.js';
-import { PI, abs, atan2, cos, max, min, sin } from '../core/network.js';
+import { PI, abs, atan2, cos, hypot, max, min, sin } from '../core/network.js';
 import { T, blob, box, mesh, quad, scene } from '../scene/world.js';
+import { ANKLE, BONE, HIP, HIPX, createNerea, cycleLength, dutyOf, legIK } from '../scene/people.js';
 register({ get driver() { return driver }, set driver(v) { driver = v }, get makeDriver() { return makeDriver }, set makeDriver(v) { makeDriver = v }, get poseDriver() { return poseDriver }, set poseDriver(v) { poseDriver = v }, get aimWindowArm() { return aimWindowArm } });
 
-// Local -Z is forward. Build the jointed figure only when the outside
-// walking camera is used. Each rigid part is a single indexed mesh.
+// Nerea Luque, the player on foot. Local -Z is forward. The figure is one
+// skinned mesh (scene/people.js) built when the outside walking camera is
+// first used; what she carries hangs from the right forearm bone.
 let driver;
 function makeDriver() {
-  const root=new T.Group();
-  const jacket=0x197e7b, trim=0xf2bc59, denim=0x273446, skin=0xc88660;
-  const sole=0xf2ebd8, hair=0x281e1a;
+  const root=new T.Group(), {mesh:figure,bones,triangles}=createNerea();
+  const chest=bones[BONE.chest], elbow=bones[BONE.foreR];
   function loft(rows,color,n=10) {
     let prev;
     for (const [y,w,d,z=0] of rows) {
@@ -32,163 +33,359 @@ function makeDriver() {
     parent.add(part);
     return part
   }
-  loft([[-.10,.12,.083],[.02,.16,.118],[.16,.154,.103]],denim);
-  loft([[.02,.17,.126],[.14,.167,.118],[.40,.204,.137,-.009],[.50,.205,.117],
-    [.545,.108,.096],[.55,.02,.02]],jacket);
-  loft([[.02,.172,.127],[.056,.171,.128]],0x185858);
-  loft([[.51,.116,.107],[.568,.092,.093]],0x135459);
-  loft([[.557,.067,.066],[.65,.063,.071]],skin);
-  box(0,.085,-.141,.012,.39,.01,0x144546);
-  box(-.085,.392,-.145,.052,.016,.009,trim);
-  blob(0,.44,.111,.149,.106,.057,0x166968,10);
-  const torso=joint(root,0,.91,0);
-  loft([[-.123,.042,.063,-.042],[-.086,.081,.099,-.026],[.026,.098,.105,-.015],
-    [.107,.089,.092],[.133,.033,.044]],skin,12);
-  loft([[-.011,.101,.099,.009],[.089,.106,.125,-.012],[.139,.086,.093,-.012],
-    [.151,.002,.003]],hair,12);
-  blob(0,-.013,-.118,.018,.022,.021,skin,6);
-  for (const s of [-1,1]) {
-    blob(s*.094,-.01,0,.018,.03,.021,skin,6);
-    box(s*.037,-.004,-.114,.012,.01,.007,hair)
-  }
-  const head=joint(torso,0,.724,-.017);
-  const limbs=[];
-  for (const side of [-1,1]) {
-    loft([[.038,.077,.089],[-.15,.079,.086],[-.394,.06,.062]],denim,8);
-    const hip=joint(root,side*.091,.886,0);
-    loft([[.024,.062,.063],[-.119,.061,.069,.009],[-.37,.043,.051]],0x202c40,8);
-    loft([[-.325,.056,.06],[-.365,.068,.102,-.019],[-.41,.072,.149,-.068]],0xe3d6b7,8);
-    loft([[-.409,.074,.15,-.068],[-.451,.074,.15,-.068],[-.452,.001,.001,-.05]],sole,8);
-    const knee=joint(hip,0,-.404,0);
-    loft([[.027,.007,.013],[-.011,.075,.084],[-.17,.071,.072],[-.303,.055,.061]],jacket,8);
-    loft([[-.13,.074,.078],[-.155,.074,.078]],trim,8);
-    const shoulder=joint(torso,side*.208,.477,0);
-    loft([[.028,.057,.063],[-.057,.061,.062],[-.243,.042,.043]],jacket,8);
-    loft([[-.222,.048,.048],[-.264,.043,.042]],0x174f50,8);
-    blob(0,-.321,0,.042,.084,.055,skin,8);
-    const elbow=joint(shoulder,0,-.285,0);
-    if (side===1) {
-      // Pistol in the hand: barrel along the forearm, grip hanging below.
-      box(0,-.2,0,.04,.24,.05,0x222428);
-      box(0,-.06,.03,.034,.1,.04,0x3a2a1c);
-      const gun=joint(elbow,0,-.3,0);
-      const mk=(parent,y)=>{ const o=new T.Object3D(); o.position.set(0,y,0); parent.add(o); return o };
-      const muzzle=mk(gun,-.2);
-      // Submachine gun: short body, stubby barrel, long magazine below.
-      box(0,-.26,0,.045,.4,.06,0x2b2d31);
-      box(0,-.52,0,.022,.14,.022,0x222428);
-      box(0,-.3,.1,.03,.06,.15,0x222428);
-      box(0,.02,0,.03,.18,.045,0x3a2a1c);
-      const smg=joint(elbow,0,-.3,0);
-      const sm=mk(smg,-.6);
-      // Shotgun: long barrel, wooden pump under it, wooden stock.
-      box(0,-.6,0,.04,.75,.04,0x222428);
-      box(0,-.48,.035,.06,.22,.045,0x3a2a1c);
-      box(0,-.1,0,.05,.3,.075,0x3a2a1c);
-      box(0,-.3,0,.055,.14,.06,0x2b2d31);
-      const shotgun=joint(elbow,0,-.3,0);
-      const gm=mk(shotgun,-.98);
-      // Rifle: long barrel along the forearm, stock back, magazine below.
-      box(0,-.62,0,.034,.7,.034,0x222428);
-      box(0,-.05,0,.05,.32,.07,0x3a2a1c);
-      box(0,-.3,.035,.04,.1,.06,0x2b2d31);
-      box(0,-.6,-.03,.014,.12,.014,0x111214);
-      const rifle=joint(elbow,0,-.3,0);
-      const rm=mk(rifle,-.97);
-      // Sniper: very long barrel, big scope on top, thick stock.
-      box(0,-.8,0,.03,.95,.03,0x222428);
-      box(0,-.4,-.065,.045,.3,.045,0x111214);
-      box(0,-.4,-.04,.015,.05,.03,0x2b2d31);
-      box(0,-.04,0,.055,.4,.08,0x2f3a26);
-      box(0,-.3,.03,.035,.08,.05,0x2b2d31);
-      const sniper=joint(elbow,0,-.3,0);
-      const sn=mk(sniper,-1.28);
-      // Grenade held in the hand.
-      blob(0,-.03,0,.055,.07,.055,0x4d5a3a,8);
-      box(0,-.1,0,.02,.03,.02,0x222428);
-      box(.05,-.03,0,.01,.07,.02,0x9a9a9a);
-      const nade=joint(elbow,0,-.3,0);
-      const nm=mk(nade,-.03);
-      // RPG: round tube resting on the right shoulder, aimed with the
-      // body; rear venturi behind, conical warhead in front, two grips below.
-      loft([[.5,.085,.085],[.42,.06,.06],[-.55,.06,.06]],0x4d5a3a,10);
-      loft([[-.55,.045,.045],[-.62,.075,.075],[-.78,.07,.07],[-.92,.012,.012]],0x6b3a2a,10);
-      box(0,-.2,.1,.03,.07,.1,0x222428);
-      box(0,-.42,.09,.03,.06,.08,0x222428);
-      box(-.07,-.1,-.04,.02,.12,.05,0x2b2d31);
-      const rpg=joint(torso,.17,.56,0);
-      const pm=mk(rpg,-.92);
-      const fist=mk(elbow,-.3);
-      const guns=[fist,gun,smg,shotgun,rifle,sniper,rpg,nade];
-      guns.forEach((g,i)=>g.visible=i===1);
-      root.userData.guns=guns;
-      root.userData.rpg=rpg;
-      root.userData.muzzles=[fist,muzzle,sm,gm,rm,sn,pm,nm];
-      root.userData.muzzle=muzzle
-    }
-    limbs.push({side,hip,knee,shoulder,elbow})
-  }
-  root.userData={...root.userData,torso,head,limbs};
+  // Pistol in the hand: barrel along the forearm, grip hanging below.
+  box(0,-.2,0,.04,.24,.05,0x222428);
+  box(0,-.06,.03,.034,.1,.04,0x3a2a1c);
+  const gun=joint(elbow,0,-.3,0);
+  const mk=(parent,y)=>{ const o=new T.Object3D(); o.position.set(0,y,0); parent.add(o); return o };
+  const muzzle=mk(gun,-.2);
+  // Submachine gun: short body, stubby barrel, long magazine below.
+  box(0,-.26,0,.045,.4,.06,0x2b2d31);
+  box(0,-.52,0,.022,.28,.022,0x222428);
+  box(0,-.3,.1,.03,.06,.15,0x222428);
+  box(0,.02,0,.03,.18,.045,0x3a2a1c);
+  const smg=joint(elbow,0,-.3,0);
+  const sm=mk(smg,-.6);
+  // Shotgun: long barrel, wooden pump under it, wooden stock.
+  box(0,-.6,0,.04,.75,.04,0x222428);
+  box(0,-.48,.035,.06,.22,.045,0x3a2a1c);
+  box(0,-.1,0,.05,.3,.075,0x3a2a1c);
+  box(0,-.3,0,.055,.14,.06,0x2b2d31);
+  const shotgun=joint(elbow,0,-.3,0);
+  const gm=mk(shotgun,-.98);
+  // Rifle: long barrel along the forearm, stock back, magazine below.
+  box(0,-.62,0,.034,.7,.034,0x222428);
+  box(0,-.05,0,.05,.32,.07,0x3a2a1c);
+  box(0,-.3,.035,.04,.1,.06,0x2b2d31);
+  box(0,-.6,-.03,.014,.12,.014,0x111214);
+  const rifle=joint(elbow,0,-.3,0);
+  const rm=mk(rifle,-.97);
+  // Sniper: very long barrel, big scope on top, thick stock.
+  box(0,-.8,0,.03,.95,.03,0x222428);
+  box(0,-.4,-.065,.045,.3,.045,0x111214);
+  box(0,-.4,-.04,.015,.05,.03,0x2b2d31);
+  box(0,-.04,0,.055,.4,.08,0x2f3a26);
+  box(0,-.3,.03,.035,.08,.05,0x2b2d31);
+  const sniper=joint(elbow,0,-.3,0);
+  const sn=mk(sniper,-1.28);
+  // Grenade held in the hand.
+  blob(0,-.03,0,.055,.07,.055,0x4d5a3a,8);
+  box(0,-.1,0,.02,.03,.02,0x222428);
+  box(.05,-.03,0,.01,.07,.02,0x9a9a9a);
+  const nade=joint(elbow,0,-.3,0);
+  const nm=mk(nade,-.03);
+  // RPG: round tube resting on the right shoulder, aimed with the
+  // body; rear venturi behind, conical warhead in front, two grips below.
+  loft([[.5,.085,.085],[.42,.06,.06],[-.55,.06,.06]],0x4d5a3a,10);
+  loft([[-.55,.045,.045],[-.62,.075,.075],[-.78,.07,.07],[-.92,.012,.012]],0x6b3a2a,10);
+  box(0,-.2,.1,.03,.07,.1,0x222428);
+  box(0,-.42,.09,.03,.06,.08,0x222428);
+  box(-.07,-.1,-.04,.02,.12,.05,0x2b2d31);
+  const rpg=joint(chest,.17,.47,0);
+  const pm=mk(rpg,-.92);
+  const fist=mk(elbow,-.3);
+  // Sticky bomb held in the hand.
+  box(0,-.06,0,.13,.05,.17,0x3a3d40);
+  box(0,-.01,0,.03,.015,.03,0xff2010);
+  const lapa=joint(elbow,0,-.3,0);
+  const lm=mk(lapa,-.04);
+  const guns=[fist,gun,smg,shotgun,rifle,sniper,rpg,nade,lapa];
+  guns.forEach((g,i)=>g.visible=i===1);
+  root.add(figure);
+  root.userData={guns,rpg,triangles,bones,torso:chest,head:bones[BONE.head],
+    muzzles:[fist,muzzle,sm,gm,rm,sn,pm,nm,lm], muzzle,
+    // Animation state: gait phase (0..1), smoothed speed, the pose on screen
+    // and the one being left behind.
+    anim:{phase:0,speed:0,now:0,x:null,z:0,act:'',kind:'',from:null,shown:null,blend:1,span:.16,idle:0,braid:[0,0,0,0],spin:0,lastH:0,lastY:0,vy:0,stamp:0,side:0,along:1}};
   scene.add(root);
   return root
+}
+
+// ---- poses ----
+// A pose is one array of angles and offsets. Positive x angles swing limbs
+// forward, spine and head x lean back; side z angles lift outwards.
+const PX=0,PY=1,PZ=2, RX=3,RY=4,RZ=5, SX=6,SY=7,SZ=8, NX=9,NY=10,NZ=11,
+  // Per side (right first): thigh x, thigh z, knee, ankle, arm x, arm z, elbow, arm twist.
+  LEG=[12,20], TX=0,TZ=1,KN=2,FT=3,AX=4,AZ=5,EL=6,AY=7, SIZE=28;
+const target=new Float32Array(SIZE), ik={hip:0,knee:0};
+const ease=t=>t*t*(3-2*t), clamp=(v,a=0,b=1)=>max(a,min(b,v)), mix=(a,b,t)=>a+(b-a)*t, step=(a,b,t)=>ease(clamp((t-a)/(b-a)));
+const wrap=a=>atan2(sin(a),cos(a));
+function arm(o,i,x,z,e,y=0) { const k=LEG[i]; o[k+AX]=x; o[k+AZ]=z; o[k+EL]=e; o[k+AY]=y }
+function thigh(o,i,x,knee,foot=null,z=.04) { const k=LEG[i]; o[k+TX]=x; o[k+TZ]=z; o[k+KN]=knee; o[k+FT]=foot ?? -(x+knee) }
+// Put a foot at (forward, up, out) metres from its place under the hip, its
+// sole pitched by sole, allowing for the pelvis offset, roll and lean.
+function plant(o,i,forward,up,sole,out=0) {
+  const side=i ? -1 : 1, k=LEG[i];
+  // Where turning and tilting the pelvis has carried this hip joint.
+  const hy=HIP+o[PY]+side*HIPX*sin(o[RZ]), hz=o[PZ]-side*HIPX*sin(o[RY]);
+  legIK(forward+hz,hy-ANKLE-up,ik);
+  o[k+TX]=ik.hip-o[RX]; o[k+KN]=ik.knee; o[k+FT]=sole-ik.hip-ik.knee;
+  o[k+TZ]=(out*side-o[PX])*side/.78-side*o[RZ]
+}
+// The path of one foot over a cycle. On the ground it travels back exactly
+// as fast as the body goes forward, so it stays where it was put down.
+const F={x:0,y:0,s:0};
+function footPath(u,v,C,D) {
+  const span=C*D, run=step(3,5,v);
+  if (u<D) {
+    const s=u/D, heel=step(.55,1,s);
+    F.x=mix(span*.46,-span*.54,s)+heel*.045; F.y=heel*heel*mix(.10,.13,run); F.s=mix(.26,-.05,run)*(1-step(0,.16,s))-heel*mix(.62,.8,run)
+  } else {
+    const t=(u-D)/(1-D), k=ease(t), lift=min(1,t*mix(1,1.12,run));
+    F.x=mix(-span*.54+.045,span*.46,k);
+    F.y=mix(.10,.13,run)*(1-t)**2+sin(PI*lift**.8)*mix(.075,.30+.05*step(6,8,v),run);
+    F.s=mix(mix(-.62,-.8,run),mix(.26,-.05,run),step(.12,.85,t))
+  }
+  return F
+}
+
+function gait(o,a,v,crouch) {
+  const C=cycleLength(v)*(crouch ? .8 : 1), D=dutyOf(v), run=step(3,5,v), fast=step(6.4,8.2,v), w=2*PI;
+  const c=cos(w*a.phase), stand=cos(w*(a.phase-D/2));
+  // Weight goes over the standing foot: hips shift, tilt and turn.
+  o[PX]=stand*mix(.026,.012,run);
+  o[PY]=mix(-.034-.016*cos(2*w*a.phase),-.062-.036*cos(2*w*(a.phase-D/2)),run);
+  o[RX]=mix(-.02,-.10-.05*fast,run); o[RY]=c*mix(.13,.20,run); o[RZ]=stand*mix(.055,.045,run);
+  o[SX]=mix(-.025,-.12-.13*fast,run)-.02*cos(2*w*a.phase); o[SY]=-c*mix(.24,.44,run); o[SZ]=-stand*mix(.065,.04,run);
+  o[NX]=-(o[RX]+o[SX])*.8; o[NY]=-(o[RY]+o[SY])*.9; o[NZ]=-(o[RZ]+o[SZ])*.6;
+  if (crouch) { o[PY]=-.27+.012*cos(2*w*a.phase); o[SX]-=.42; o[NX]+=.38 }
+  for (let i=0;i<2;i++) {
+    const u=(a.phase+(i ? .5 : 0))%1, f=footPath(u,v,C,D), sw=-cos(w*(u+.02));
+    plant(o,i,f.x*a.along,f.y,f.s*(a.along<0 ? -.4 : 1),(i ? -1 : 1)*mix(.012,-.03,run)+f.x*a.side);
+    // Arms answer the opposite leg; the elbow closes on the way forward.
+    arm(o,i,mix(.03+sw*.42,-.05+sw*(.82+.2*fast),run),mix(.10,.16,run),mix(.22+.16*max(0,sw),1.42+.22*sw+.1*fast,run),-run*.22*max(0,sw));
+    if (crouch) arm(o,i,.42+sw*.25,.14,.85)
+  }
+}
+function idle(o,a,t) {
+  // Breathing, weight moving from one leg to the other, a look around.
+  const b=sin(t*1.7), s=clamp(sin(t*.37)*2.2,-1,1);
+  o[PX]=s*.026; o[PY]=-.005-.003*abs(s); o[RZ]=s*.045; o[RY]=s*.05; o[SX]=-.015+b*.010; o[SZ]=-s*.055; o[SY]=-s*.04;
+  const look=sin(t*.23)*sin(t*.61);
+  o[NX]=.01+b*.008; o[NY]=look*.42*step(3,6,a.idle); o[NZ]=s*.02;
+  plant(o,0,.03+.02*s,0,0,.045); plant(o,1,-.03-.02*s,0,0,-.045);
+  arm(o,0,.02+b*.012,.115-s*.02,.20); arm(o,1,.04+b*.012,.115+s*.02,.24)
+}
+const cycle=(a,b,t)=>mix(a,b,.5-.5*cos(t*2*PI));
+
+// Fill o with the pose for an action. T is its progress, v the speed.
+function poseFor(o,act,k,v,a,p,t) {
+  o.fill(0);
+  switch (act) {
+  case 'walk': case 'run': case 'sprint': gait(o,a,max(v,.35),false); break;
+  case 'crouch':
+    if (v>.25) { gait(o,a,max(v,.5),true); break }
+    o[PY]=-.38+.006*sin(t*1.9); o[SX]=-.46; o[NX]=.40; o[RY]=-.18; o[SY]=.12;
+    plant(o,0,-.20,.085,-.55,.07); plant(o,1,.20,0,0,-.08);
+    arm(o,0,.72,.10,.75); arm(o,1,.95,.05,.95); break;
+  case 'jump': {
+    // Drive off one leg, the other knee up, arms thrown up.
+    const up=clamp((a.vy+1)/5);
+    o[RX]=-.10; o[SX]=mix(-.16,.05,up); o[NX]=.12; o[SY]=.10;
+    thigh(o,0,mix(.55,.95,up),mix(-.95,-1.35,up),-.25); thigh(o,1,mix(.25,-.22,up),mix(-.7,-.28,up),-.6);
+    arm(o,0,mix(.6,-.5,up),.35,.7); arm(o,1,mix(1.1,2.1,up),.25,.55); break
+  }
+  case 'fall': {
+    const w=sin(t*9), far=step(3,9,-a.vy);
+    o[RX]=-.06; o[SX]=-.14-.12*far; o[NX]=-.10;
+    thigh(o,0,.62+.12*w*far,-.85,-.15,.10); thigh(o,1,.12-.12*w*far,-.62,-.2,.12);
+    arm(o,0,.35+.45*w*far,1.15+.35*far,.45); arm(o,1,.35-.45*w*far,1.10+.35*far,.50); break
+  }
+  case 'land': {
+    const d=k<.3 ? step(0,.3,k) : 1-step(.3,1,k);
+    o[PY]=-.02-.36*d; o[PZ]=.05*d; o[SX]=-.62*d; o[NX]=.34*d;
+    plant(o,0,.06,0,0,.07); plant(o,1,-.12*d,.05*d,-.35*d,-.06);
+    arm(o,0,.35+.35*d,.30*d+.1,.35); arm(o,1,.15+.75*d,.12,.30); break
+  }
+  case 'roll': {
+    // Forward over one shoulder, tucked round the hips.
+    const tuck=step(0,.18,k)*(1-step(.80,1,k));
+    o[RX]=-2*PI*step(.04,.92,k); o[PY]=-.50*tuck-.10*sin(PI*k); o[RZ]=.22*sin(PI*k);
+    o[SX]=-1.05*tuck-.1; o[NX]=-.65*tuck;
+    thigh(o,0,.2+1.85*tuck,-.25-1.85*tuck,-.2); thigh(o,1,.1+1.70*tuck,-.2-1.65*tuck,-.2);
+    arm(o,0,.5+.55*tuck,.15,.4+1.2*tuck); arm(o,1,.5+.75*tuck,.10,.4+1.0*tuck); break
+  }
+  case 'vault': {
+    // One hand on the top, both legs swung past on the other side.
+    const m=sin(PI*clamp(k));
+    o[PY]=.02+.10*m; o[RZ]=-.72*m; o[RX]=-.22*m; o[SZ]=.50*m; o[SX]=-.30*m-.05; o[NZ]=.18*m; o[NX]=.15*m;
+    thigh(o,0,.35+1.15*m,-.35-.75*m,-.3,.18*m); thigh(o,1,.15+1.25*m,-.35-1.0*m,-.3,-.05*m);
+    arm(o,1,.55*m+.1,.42*m+.05,.10); arm(o,0,.5+.4*m,.75*m+.1,.7); break
+  }
+  case 'climb': {
+    // Reach, pull, press down with the hands and bring a knee over.
+    const pull=step(.05,.5,k), press=step(.4,.75,k), stand=step(.72,1,k), alt=sin(k*PI*3);
+    o[RX]=-.10-.25*press*(1-stand); o[SX]=.10-.65*press*(1-stand); o[NX]=mix(.42,.30,press)*(1-stand);
+    o[PY]=-.20*press*(1-stand);
+    const kn=step(.3,.62,k)*(1-stand);
+    thigh(o,0,.25+1.55*kn+.25*alt*(1-press),-.45-1.55*kn,-.3,.12*kn); thigh(o,1,.10-.25*alt*(1-press)+.35*press*(1-stand),-.35-.45*press*(1-stand),-.5);
+    const hands=mix(mix(2.92,1.65,pull),.35,press), bend=mix(mix(.12,1.35,pull),.15,press);
+    arm(o,0,mix(hands,.05,stand),.10,mix(bend,.2,stand)); arm(o,1,mix(hands+.12,.05,stand),.10,mix(bend,.2,stand)); break
+  }
+  case 'hang': {
+    const s=sin(t*1.5)*.05, shuffle=v>.05 ? sin(a.phase*2*PI) : 0;
+    o[RX]=.04+s*.4; o[SX]=.03; o[NX]=.36; o[PX]=shuffle*.05; o[RZ]=shuffle*.08+s*.4;
+    thigh(o,0,.10+s,-.30-s,-.75); thigh(o,1,-.02-s,-.45,-.75);
+    arm(o,0,3.06,.02+.12*max(0,shuffle),.08); arm(o,1,3.06,.02+.12*max(0,-shuffle),.08); break
+  }
+  case 'swim': {
+    const on=step(.25,.9,v), w=a.phase*2*PI, b=t*2.4;
+    // Upright and treading water at rest, a front crawl on the move.
+    for (let i=0;i<2;i++) {
+      const s=i ? PI : 0, tr=sin(b+s), sweep=(a.phase+(i ? .5 : 0))%1;
+      // The arm enters ahead, pulls under the body, comes back over the water.
+      const reach=sweep<.55 ? mix(3.0,.15,ease(sweep/.55)) : mix(.15,-3.28,ease((sweep-.55)/.45));
+      const over=sweep>.55 ? sin(PI*(sweep-.55)/.45) : 0;
+      thigh(o,i,mix(.55+.35*tr,.02+.24*sin(w*3+s),on),mix(-.85+.45*cos(b+s),-.16-.14*sin(w*3+s+.8),on),mix(-.5,-1.15,on),mix(.16,.05,on));
+      arm(o,i,mix(.72+.18*cos(b*1.1+s),reach,on),mix(.85+.25*sin(b*1.1+s),.12+.35*over,on),mix(.45,.15+1.05*over+.35*sin(PI*min(1,sweep/.55)),on))
+    }
+    o[RX]=mix(-.12,-1.42,on); o[SX]=mix(-.08,.02,on); o[SY]=on*.34*cos(w); o[RY]=on*.10*cos(w);
+    o[NX]=mix(.10,.62,on); o[NY]=on*.5*max(0,sin(w)); o[PY]=mix(.02*sin(b),.36,on); break
+  }
+  case 'dive': {
+    // Under water: breaststroke, glide between strokes, nose along the path.
+    const u=(t*.62*mix(.7,1.25,clamp(v/2.5)))%1, out=step(.0,.30,u)*(1-step(.55,.80,u)), kick=step(.45,.70,u)*(1-step(.72,.92,u));
+    const steep=clamp(atan2(a.vy,max(v,.4))*.8,-1.1,1.1);
+    o[RX]=-1.42+steep; o[SX]=.10*out; o[NX]=.42; o[PY]=.10;
+    for (let i=0;i<2;i++) {
+      thigh(o,i,.06+.95*kick,-.10-1.5*kick,-1.2+.6*kick,.05+.45*kick);
+      arm(o,i,mix(3.02,1.75,out),.06+1.0*out,.10+.75*out)
+    }
+    break
+  }
+  case 'enter': case 'exit': {
+    // Pull the door, fold at the hips and sit; getting out is the reverse.
+    const q=act==='exit' ? 1-k : k, open=step(0,.3,q)*(1-step(.35,.55,q)), sit=step(.35,.95,q);
+    o[PY]=-.02-.38*sit; o[PZ]=.16*sit; o[RX]=.10*sit; o[SX]=-.10*open-.42*sin(PI*sit)-.05; o[SY]=-.30*open; o[NX]=.18*sin(PI*sit);
+    if (sit<.02) { plant(o,0,.10,0,0,.05); plant(o,1,-.10,0,0,-.05) }
+    else { thigh(o,0,1.50*sit,-1.35*sit,-.12,.10); thigh(o,1,mix(.05,1.42,step(.25,1,sit)),mix(-.15,-1.30,step(.25,1,sit)),-.10,.06) }
+    arm(o,0,mix(.1,1.15,open)+.75*sit,.10,mix(.2,.55,open)+.35*sit); arm(o,1,.1+.95*sit,.16+.3*sin(PI*sit),.25+.4*sit); break
+  }
+  default: idle(o,a,t)
+  }
+}
+// Actions that need both hands: whatever she carries is out of sight.
+const HANDS={climb:1,hang:1,swim:1,dive:1,vault:1,roll:1,enter:1,exit:1};
+const GAITS={walk:1,run:1,sprint:1};
+
+// Hold the chosen weapon: overrides the arms (and turns the head) of a pose.
+// o's spine lean is taken back out so that the barrel follows the camera.
+function hold(o,p,kind,ud) {
+  const lean=o[RX]+o[SX], R=LEG[0], L=LEG[1], up=p.aim>0, pitch=p.pitch||0;
+  if (kind==='rpg') {
+    // Tube on the shoulder, hands on the grips under it.
+    ud.rpg.rotation.x=1.5+pitch*.3-lean;
+    arm(o,0,.25+pitch*.2-lean,.12,2.3); arm(o,1,1.15+pitch*.3-lean,-.42,.7)
+  } else if (kind==='fist') {
+    if (hub.punchT>0) {
+      // Straight punch behind the shoulder, guard up with the left.
+      const k=sin(PI*clamp(hub.punchT/.25)); o[SY]+=.45*k; o[NY]-=.40*k;
+      arm(o,0,mix(1.0,1.5,k)+pitch*.3-lean,.05,mix(1.7,0,k)); arm(o,1,.8-lean,-.3,1.9)
+    }
+  } else if (kind==='throw') {
+    // Hand raised beside the head; swings forward when thrown.
+    if (up || hub.throwT>0 || p.aiming) { const k=hub.throwT>0 ? 1-hub.throwT/.3 : 0; arm(o,0,2.5-k*1.5+pitch*.2-lean,.2,1.5-k*1.3) }
+  } else {
+    const long=kind==='long', ready=long && !up;
+    if (up || ready) { o[R+AX]=(ready ? .92 : 1.5)+pitch*.3-lean; o[R+AZ]=ready ? .02 : .04; o[R+EL]=0; o[R+AY]=0 }
+    if (kind==='pistol') {
+      // The left hand comes across to steady the pistol.
+      if (up) arm(o,1,1.38+pitch*.3-lean,-.42,.22)
+    } else if (ready) arm(o,1,.95+pitch*.3-lean,-.46,.55);
+    else if (up || kind==='smg') { arm(o,1,1.35+pitch*.3-lean,-.44,long ? .25 : .5); if (!up) arm(o,0,1.2+pitch*.3-lean,.04,.2) }
+  }
+  if (up) { o[SY]*=.35; o[SZ]*=.4; o[NX]=pitch*.55-lean*.8 }
 }
 
 function poseDriver(p,h,visible) {
   if (!visible) return;
   if (!driver) driver=makeDriver();
   driver.visible=true;
-  const {torso,head,limbs}=driver.userData;
-  const running=p.moving && hub.keys.shift;
-  const swing=p.moving ? sin(p.stride) : 0;
-  // Lower the hips as the legs spread to keep the planted foot on the road.
-  const drop=swing*swing*(running ? .147 : .057);
-  driver.position.set(p.x,h-.023-drop,p.z);
+  const ud=driver.userData, a=ud.anim, now=performance.now()/1000, dt=clamp(now-a.now,0,.1);
+  a.now=now;
+  // Distance really covered since the last pose drives the feet, so they
+  // match the ground at any speed. Teleports do not count.
+  let moved=0;
+  if (a.x!==null) { moved=hypot(p.x-a.x,p.z-a.z); if (moved>1.2) moved=0 }
+  const dx=p.x-(a.x??p.x), dz=p.z-a.z;
+  if (dt>0) {
+    a.speed+=((p.speed ?? moved/dt)-a.speed)*min(1,dt*12);
+    a.vy+=((h-a.lastY)/dt-a.vy)*min(1,dt*18);
+    if (abs(h-a.lastY)>2.5) a.vy=0
+  }
+  if (moved>.0005) {
+    // Which way she travels relative to the body: back or sideways when aiming.
+    // Otherwise the body turns to face the way she goes.
+    const aim=p.aiming || p.aim>0, k=min(1,dt*14);
+    const f=aim ? (dx*sin(p.heading)-dz*cos(p.heading))/moved : 1, s=aim ? (dx*cos(p.heading)+dz*sin(p.heading))/moved : 0;
+    const back=f<-.35 ? -1 : 1;
+    a.along+=((abs(f)<.3 ? .3*back : f)-a.along)*k; a.side+=((abs(f)>.94 ? 0 : s)-a.side)*k
+  }
+  a.x=p.x; a.z=p.z; a.lastY=h;
+  const v=a.speed;
+  const act=p.act || (p.air ? (p.vj>0 ? 'jump' : 'fall') : p.moving ? (hub.keys.shift ? 'run' : 'walk') : 'idle');
+  const crouch=act==='crouch';
+  a.phase=(a.phase+moved/(cycleLength(max(v,.35))*(crouch ? .8 : 1))*(act==='swim' ? .8 : act==='hang' ? 1.6 : 1))%1;
+  a.idle=act==='idle' ? a.idle+dt : 0;
+  const wi=hub.weapon|0, kind=HANDS[act] ? '' : WEAPONS[wi]?.pose||'pistol';
+  // Any change of action or grip starts a short blend from what is on screen.
+  const grip=kind+(p.aim>0 ? '+' : '')+(hub.punchT>0 ? '!' : '');
+  if (act!==a.act || grip!==a.kind) {
+    if (a.shown) { a.from=Float32Array.from(a.shown); a.blend=0 }
+    a.span=act==='land' || act==='roll' || act==='jump' || hub.punchT>0 ? .12 : GAITS[act] && GAITS[a.act] ? .2 : .16;
+    a.act=act; a.kind=grip; a.since=now
+  }
+  const o=target, T01=clamp(p.actT ?? (now-a.since)/.5);
+  poseFor(o,act,T01,v,a,p,now);
+  if (kind) hold(o,p,kind,ud);
+  a.blend=min(1,a.blend+dt/a.span);
+  if (!a.shown) a.shown=Float32Array.from(o);
+  else if (a.blend<1 && a.from) {
+    const k=ease(a.blend);
+    for (let i=0;i<SIZE;i++) a.shown[i]=a.from[i]+(o[i]-a.from[i])*k;
+    // A finished roll is a full turn: do not unwind it.
+    if (a.from[RX]<-4 && o[RX]>-2) a.shown[RX]=wrap(a.from[RX])+(o[RX]-wrap(a.from[RX]))*k
+  } else a.shown.set(o);
+  apply(ud,a.shown,p,act);
+  driver.position.set(p.x,h,p.z);
   driver.rotation.y=-p.heading;
-  torso.rotation.set(running ? -.19 : -.035,swing*.12,0);
-  head.rotation.y=max(-.68,min(.68,atan2(sin(p.heading-p.yaw),cos(p.heading-p.yaw))));
-  const wi=hub.weapon|0, ud=driver.userData, kind=WEAPONS[wi]?.pose||'pistol';
-  ud.guns.forEach((g,i)=>g.visible=i===wi);
-  ud.muzzle=ud.muzzles[wi];
-  for (const {side,hip,knee,shoulder,elbow} of limbs) {
-    const cycle=side*swing, bend=p.moving ? max(0,side*cos(p.stride)) : 0;
-    hip.rotation.x=(running ? .81 : .52)*cycle+.12;
-    knee.rotation.x=-.14-bend*(running ? 1.14 : .51);
-    shoulder.rotation.set(-cycle*(running ? .73 : .43)-.18,0,side*.095);
-    elbow.rotation.x=running ? 1.09 : .32+.16*abs(swing);
-    if (kind==='rpg') {
-      // RPG always on the shoulder, hands on the grips under the tube.
-      ud.rpg.rotation.x=1.5+p.pitch*.3;
-      if (side===1) { shoulder.rotation.set(.25+p.pitch*.2,0,.12); elbow.rotation.x=2.3 }
-      else { shoulder.rotation.set(1.15+p.pitch*.3,0,.42); elbow.rotation.x=.7 }
-      continue
+  // Hair: the braid lags behind turns, bounces with steps and lifts in a fall.
+  const turn=dt>0 ? wrap(p.heading-a.lastH)/dt : 0, q=a.braid, S=a.shown;
+  a.lastH=p.heading;
+  if (dt>0) {
+    const wantX=clamp(-.05*v+(act==='run'||act==='sprint' ? .10*sin(a.phase*4*PI) : .02*sin(a.phase*4*PI))+clamp(a.vy*.12,-1.1,.35),-1.4,.3)+(S[RX]<-1 && act==='swim' ? .3 : 0), wantZ=clamp(turn*.09,-.8,.8);
+    for (let n=0;n<2;n++) {
+      const want=n ? wantZ : -wantX;
+      q[n*2+1]+=((want-q[n*2])*90-q[n*2+1]*9)*dt; q[n*2]+=q[n*2+1]*dt
     }
-    if (kind==='fist') {
-      if (hub.punchT>0) {
-        // Straight punch with the right arm, guard up with the left.
-        if (side===1) { shoulder.rotation.set(1.5+p.pitch*.3,0,.05); elbow.rotation.x=0 }
-        else { shoulder.rotation.set(.8,0,-.3); elbow.rotation.x=1.9 }
-      }
-      continue
-    }
-    if (kind==='throw') {
-      // Hand raised beside the head; swings forward when thrown.
-      if (side===1) {
-        const k=hub.throwT>0 ? 1-hub.throwT/.3 : 0;
-        shoulder.rotation.set(2.5-k*1.5+p.pitch*.2,0,.2); elbow.rotation.x=1.5-k*1.3
-      }
-      continue
-    }
-    const up=p.aim>0, long=kind==='long', ready=long && !up;
-    if (side===1 && (up || ready)) {
-      shoulder.rotation.set((ready ? 1.05 : 1.5)+p.pitch*.3,0,.04);
-      elbow.rotation.x=0
-    }
-    if (side===-1 && kind!=='pistol') {
-      if (ready) { shoulder.rotation.set(.95+p.pitch*.3,0,-.28); elbow.rotation.x=.55; continue }
-      // Support hand forward along the weapon.
-      shoulder.rotation.set(1.45+p.pitch*.3,0,long ? -.2 : -.12);
-      elbow.rotation.x=long ? .15 : .5
-    }
+  }
+  const B=ud.bones, lean=S[RX]+S[SX]+S[NX];
+  B[BONE.braid1].rotation.set(clamp(-q[0]-lean*.6,-1.5,.12),0,q[2]*.6); B[BONE.braid2].rotation.set(clamp(-q[0]*.8,-1,.25),0,q[2]*.7);
+  // Blink every few seconds.
+  driver.children[0].material.uniforms.blink.value=(now*.31)%1<.035 || (now*.17+.4)%1<.02 ? 1 : 0;
+  ud.guns.forEach((g,i)=>g.visible=i===wi && (!HANDS[act] || i===0));
+  ud.muzzle=ud.muzzles[wi] || ud.muzzles[1]
+}
+// Write a pose to the skeleton.
+function apply(ud,o,p,act) {
+  const B=ud.bones, grounded=act==='idle' || act==='crouch' || act==='land' || GAITS[act];
+  B[BONE.pelvis].position.set(o[PX],HIP+o[PY],o[PZ]);
+  B[BONE.pelvis].rotation.set(o[RX],o[RY],o[RZ]);
+  B[BONE.chest].rotation.set(o[SX],o[SY],o[SZ]);
+  // The eyes follow the camera within what a neck can turn.
+  const free=act==='idle' || GAITS[act] || act==='crouch' || act==='fall' || act==='jump';
+  const look=free ? clamp(wrap(p.heading-p.yaw),-.85,.85)*(abs(wrap(p.heading-p.yaw))>2.4 ? .2 : 1) : 0;
+  ud.look=(ud.look||0)+(look-(ud.look||0))*.18;
+  B[BONE.head].rotation.set(o[NX],o[NY]+ud.look,o[NZ],'YXZ');
+  for (let i=0;i<2;i++) {
+    const k=LEG[i], side=i ? -1 : 1, t=i ? BONE.thighL : BONE.thighR, u=i ? BONE.upperL : BONE.upperR;
+    // The legs are planned for a pelvis that faces forward: undo its turn.
+    B[t].rotation.set(o[k+TX],-o[RY]*.7,side*o[k+TZ]);
+    B[t+1].rotation.x=o[k+KN];
+    // Soles stay level however far the legs are apart.
+    B[t+2].rotation.set(o[k+FT],0,(-side*o[k+TZ]-o[RZ])*(grounded ? 1 : 0));
+    B[u].rotation.set(o[k+AX],-side*o[k+AY],side*o[k+AZ]);
+    B[u+1].rotation.x=o[k+EL]
   }
 }
 
@@ -197,9 +394,8 @@ function poseDriver(p,h,visible) {
 // Each gun is a few boxes (box spans y..y+h, centred on x and z).
 let windowArm;
 function makeWindowArm() {
-  const root=new T.Group(), jacket=0x197e7b, skin=0xc88660, metal=0x222428, wood=0x3a2a1c;
-  box(0,-.05,-.12,.09,.1,.34,jacket);
-  box(0,-.045,-.3,.08,.09,.03,0x174f50);
+  const root=new T.Group(), sleeve=0xdba32c, skin=0xcf9470, metal=0x222428, wood=0x3a2a1c;
+  box(0,-.045,-.13,.075,.085,.36,skin);
   blob(0,-.01,-.34,.045,.05,.055,skin,8);
   root.add(mesh());
   const gun=(parts,tip)=>{
@@ -230,12 +426,12 @@ function makeWindowArm() {
   // The upper arm, fixed across the window sill on each side: from the
   // driver's shoulder out to the elbow, where the forearm turns to aim.
   root.userData.sleeves=[-1,1].map(side=>{
-    box(0,-.05,0,.1,.11,.5,jacket,PI/2);
-    const sleeve=mesh();
-    sleeve.position.set(side*.97,1.03,.05);
-    sleeve.visible=false;
-    hub.car.add(sleeve);
-    return sleeve
+    box(0,-.05,0,.1,.11,.5,sleeve,PI/2);
+    const upper=mesh();
+    upper.position.set(side*.97,1.03,.05);
+    upper.visible=false;
+    hub.car.add(upper);
+    return upper
   });
   return root
 }

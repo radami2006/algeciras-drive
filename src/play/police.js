@@ -9,7 +9,7 @@ import { pistol, rifle, launch } from '../scene/sfx.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-// The wanted level, GTA style: crimes raise the heat, the heat sets the
+// The search level: crimes raise the heat, the heat sets the
 // stars (0-7) and the stars set who comes after the player. Crimes against
 // civilians only go as far as three stars; past that the heat only rises by
 // fighting the police, and seven stars take a lot of dead units.
@@ -45,26 +45,11 @@ const player = () => hub.walker ? {x: hub.walker.x, z: hub.walker.z, y: (hub.wal
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const starsFor = h => { let s = 0; while (s < 7 && h >= NEED[s + 1]) s++; return s };
 
-// ---- HUD: seven stars and a health bar, top right ----
-const hud = document.createElement('div'), starRow = document.createElement('div'), bar = document.createElement('div'), fill = document.createElement('div');
+// ---- damage flash; play/hud.js draws the search level and the health ----
 const flash = document.createElement('div');
-hud.style.cssText = 'position:fixed;right:18px;top:76px;z-index:5;pointer-events:none;text-align:right;font:900 24px Barlow,sans-serif;letter-spacing:1px';
-bar.style.cssText = 'margin:4px 0 0 auto;width:150px;height:8px;border-radius:4px;background:#0008;border:1px solid #fff6;overflow:hidden';
-fill.style.cssText = 'height:100%;width:100%;background:#4cd964;transition:width .15s';
-flash.style.cssText = 'position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(transparent 55%,#c0101080);opacity:0;transition:opacity .25s';
-bar.append(fill); hud.append(starRow, bar); document.body.append(hud, flash);
-let shownStars = '';
+flash.style.cssText = 'position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(transparent 55%,#a8321880);opacity:0;transition:opacity .25s';
+document.body.append(flash);
 function drawHud() {
-  hud.hidden = hub.flat;
-  const blink = lost > 0 && stars && Math.floor(clock * 4) % 2;
-  let html = '';
-  for (let i = 1; i <= 7; i++) {
-    const on = i <= stars;
-    html += '<span style="color:' + (on ? (blink ? '#fff' : i === 7 ? '#7dff6a' : '#ffd23f') : '#0006') + ';-webkit-text-stroke:1px ' + (on ? '#5a3a00' : '#fff8') + '">★</span>'
-  }
-  if (html !== shownStars) { starRow.innerHTML = html; shownStars = html }
-  fill.style.width = Math.max(0, hp) + '%';
-  fill.style.background = hp > 50 ? '#4cd964' : hp > 25 ? '#ffb020' : '#ff3b30';
   flash.style.opacity = hurtT > 0 ? Math.min(1, hurtT * 3) : 0
 }
 
@@ -527,7 +512,7 @@ function crime(kind) {
   else heat += add;
   heat = Math.min(heat, NEED[7] + 40);
   const s = starsFor(heat);
-  if (s > stars) { stars = s; hub.teleportNotice?.(s === 7 ? '★★★★★★★ · Vienen los aliens' : s + ' ★') }
+  if (s > stars) { stars = s; hub.teleportNotice?.(s === 7 ? 'Búsqueda 7 · Algo baja del cielo' : 'Búsqueda ' + s) }
   lost = 0
 }
 // result: 'arrest', 'escape' or 'dead', passed on to play/action.js.
@@ -551,7 +536,7 @@ function setStars(n) {
 function robbery() { heat = Math.max(heat, NEED[2]); crime('shot') }
 
 function tick(dt) {
-  if (hub.flat) { hud.hidden = true; return false }
+  if (hub.flat) return false;
   clock += dt;
   const p = player();
   hurtT = Math.max(0, hurtT - dt);
@@ -639,5 +624,5 @@ function blastPlayer(x, y, z, R) {
 }
 
 hub.police = {units, tick, crime, robbery, destroyed, blastPlayer, status, clear, dispatch, loadModels, park, takeUnit, vehicleModel, setStars, beam, TYPES, god: false, blame: true,
-  get stars() { return stars }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
+  get stars() { return stars }, get lost() { return lost }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
 export { units, tick, crime, robbery, destroyed, blastPlayer, status };

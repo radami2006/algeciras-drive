@@ -4,6 +4,8 @@ import { elevation, orthophoto } from '../core/terrain.js';
 import { $, PI, abs, areas, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
 import { gl, lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
+import { atm, atmGLSL, skyU } from './skystate.js';
+import { landAt, landBase, landGLSL, landMask, paintTracks } from './landcover.js';
 register({ get T() { return T }, get renderer() { return renderer }, get scene() { return scene }, get camera() { return camera }, get material() { return material }, get seed() { return seed }, set seed(v) { seed = v }, get rand() { return rand }, set rand(v) { rand = v }, get pick() { return pick }, set pick(v) { pick = v }, get rgb() { return rgb }, get col() { return col }, set col(v) { col = v }, get pos() { return pos }, set pos(v) { pos = v }, get colors() { return colors }, set colors(v) { colors = v }, get meshIndices() { return meshIndices }, set meshIndices(v) { meshIndices = v }, get tri() { return tri }, set tri(v) { tri = v }, get quad() { return quad }, set quad(v) { quad = v }, get mesh() { return mesh }, set mesh(v) { mesh = v }, get box() { return box }, set box(v) { box = v }, get strip() { return strip }, set strip(v) { strip = v }, get disc() { return disc }, set disc(v) { disc = v }, get polygon() { return polygon }, set polygon(v) { polygon = v }, get blob() { return blob }, set blob(v) { blob = v }, get cells() { return cells }, get add() { return add }, set add(v) { add = v }, get pavement() { return pavement }, get cover() { return cover }, set cover(v) { cover = v }, get shadeWalls() { return shadeWalls }, set shadeWalls(v) { shadeWalls = v }, get grainBytes() { return grainBytes }, get grain() { return grain }, get roadShader() { return roadShader }, set roadShader(v) { roadShader = v }, get distantGround() { return distantGround }, set distantGround(v) { distantGround = v }, get surfaceTexture() { return surfaceTexture }, set surfaceTexture(v) { surfaceTexture = v }, get patchGrid() { return patchGrid }, get patchGeometry() { return patchGeometry }, set patchGeometry(v) { patchGeometry = v }, get ground() { return ground }, set ground(v) { ground = v }, get hills() { return hills }, set hills(v) { hills = v }, get hillGrid() { return hillGrid }, set hillGrid(v) { hillGrid = v }, get refreshHills() { return refreshHills }, set refreshHills(v) { refreshHills = v }, get chunks() { return chunks }, get lastChunk() { return lastChunk }, set lastChunk(v) { lastChunk = v }, get queue() { return queue }, set queue(v) { queue = v }, get chunkBytes() { return chunkBytes }, set chunkBytes(v) { chunkBytes = v }, get activeCells() { return activeCells }, get chunkKey() { return chunkKey }, set chunkKey(v) { chunkKey = v }, get staticBounds() { return staticBounds }, set staticBounds(v) { staticBounds = v }, get buildCell() { return buildCell }, set buildCell(v) { buildCell = v }, get evictCells() { return evictCells }, set evictCells(v) { evictCells = v }, get clearQueue() { return clearQueue }, set clearQueue(v) { clearQueue = v }, get refresh() { return refresh }, set refresh(v) { refresh = v }, get sky() { return sky }, get cylinder() { return cylinder }, set cylinder(v) { cylinder = v } });
 
 const T = THREE;
@@ -234,21 +236,24 @@ function roadShader(shader) {
   shader.uniforms.grassPhoto={value:surfaces.grass};
   shader.uniforms.roadPhoto={value:surfaces.asphalt};
   shader.uniforms.stonePhoto={value:surfaces.pavers};
-  shader.fragmentShader='uniform sampler2D roadPhoto,stonePhoto,grassPhoto,localAtlas;\n'+shader.fragmentShader.replace(
+  shader.uniforms.landMask={value:landMask};
+  shader.fragmentShader='uniform sampler2D roadPhoto,stonePhoto,grassPhoto,localAtlas;\n'+landGLSL+shader.fragmentShader.replace(
     '#include <map_fragment>', `
     #include <map_fragment>
     vec3 paint=diffuseColor.rgb;
     float asphalt=1.-smoothstep(.005,.032,abs(paint.r-paint.b));
     vec2 uv=vStreetPos.xz;
     vec3 aerial=texture2D(localAtlas,(uv+vec2(10563.,5643.))/vec2(13086.,15126.)).rgb;
-    float rural=1.-smoothstep(.005,.026,distance(paint,vec3(.314,.3005,.1384)));
-    float vacant=1.-smoothstep(.005,.026,distance(paint,vec3(.5841,.4969,.3763)));
-    float wild=max(rural,vacant*smoothstep(78.,138.,vStreetPos.y));
+    // Land without a mapped use takes its cover from landcover.js.
+    float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
+    vec4 land=landCover(uv,aerial,length(cameraPosition-vStreetPos));
+    float soil=vacant*(1.-land.w);
+    // Dirt tracks share the grain of the soil around them.
+    vec2 hue=paint.gb/max(paint.r,.01);
+    float dirt=smoothstep(.31,.35,hue.y)*(1.-smoothstep(.425,.45,hue.y))*smoothstep(.67,.7,hue.x)*step(hue.x,.9);
+    soil=max(soil,dirt);
     float dry=smoothstep(.22,.62,aerial.g);
-    vec3 scrub=mix(vec3(.095,.113,.055),vec3(.451,.36,.176),dry);
-    vec3 plain=mix(vec3(.51,.452,.377),aerial*aerial,.36);
-    diffuseColor.rgb=mix(diffuseColor.rgb,plain,vacant);
-    diffuseColor.rgb=mix(diffuseColor.rgb,scrub,wild);
+    diffuseColor.rgb=mix(diffuseColor.rgb,land.rgb,vacant);
     vec3 grit=texture2D(roadPhoto,uv*.14).rgb;
     float macro=texture2D(roadPhoto,uv*.047).r-.35;
     vec3 road=clamp(vec3(1.)+(grit-vec3(.355,.352,.332))*2.35+macro*.72,.38,1.96);
@@ -263,29 +268,44 @@ function roadShader(shader) {
       grain=grain*.9+vec3(.11+(fine-.36)*1.12);
       if(paint.r>.72) grain*=.92+.08*smoothstep(.18,.48,fine);
     }
-    if((paint.g>paint.b+.075 && paint.r<paint.g+.032)||wild>.5){
+    if(paint.g>paint.b+.075 && paint.r<paint.g+.032){
       float grass=texture2D(grassPhoto,uv*.27).g;
       float patches=texture2D(grassPhoto,uv*.032).r;
       grain=vec3(.91,.93,.8)*clamp(.85+(grass-.4)*2.3+(patches-.4)*1.5,.36,1.58);
       diffuseColor.rgb*=.79+.41*dry;
     }
+    if(soil>.01){
+      // Blades, clods and gravel around a mean of one, so the far tiles match.
+      float blades=texture2D(grassPhoto,uv*.31).g-.378;
+      float clods=texture2D(grassPhoto,mat2(.8,.6,-.6,.8)*uv*.083).r-.431;
+      grain=mix(grain,vec3(clamp(1.+blades*3.6+clods*2.2,.45,1.7)),soil);
+    }
     diffuseColor.rgb*=max(vec3(.24),grain);
+    // Rain darkens asphalt and pools in the low spots.
+    float puddle=smoothstep(.5,.66,texture2D(roadPhoto,uv*.021).r+.5*texture2D(grassPhoto,uv*.011).r-.18)*wetK*asphalt;
+    diffuseColor.rgb*=1.-.4*wetK*(.6+.4*asphalt)-.25*puddle;
   `)
 }
 function distantGround(shader) {
   shader.uniforms.localAtlas={value:orthophoto};
-  shader.fragmentShader='uniform sampler2D localAtlas;\n'+shader.fragmentShader.replace(
+  shader.uniforms.landMask={value:landMask};
+  shader.fragmentShader='uniform sampler2D localAtlas;\n'+landGLSL+shader.fragmentShader.replace(
     '#include <map_fragment>', `
       #include <map_fragment>
       vec3 paint=diffuseColor.rgb;
       vec3 aerial=texture2D(localAtlas,(vStreetPos.xz+vec2(10563.,5643.))/vec2(13086.,15126.)).rgb;
-      float fade=smoothstep(105.,365.,length(cameraPosition-vStreetPos));
-      float rural=1.-smoothstep(.005,.026,distance(paint,vec3(.314,.3005,.1384)));
-      float dry=smoothstep(.22,.62,aerial.g);
-      vec3 scrub=mix(vec3(.095,.113,.055),vec3(.451,.36,.176),dry);
-      vec3 base=mix(paint,scrub,rural);
-      float keepRoads=1.-smoothstep(.004,.028,abs(paint.r-paint.b));
-      diffuseColor.rgb=mix(base,aerial*aerial,.16+.52*fade-.15*keepRoads);
+      float d=length(cameraPosition-vStreetPos);
+      float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
+      vec4 land=landCover(vStreetPos.xz,aerial,d);
+      // Mean values of the near shader's grain, so a tile keeps its colour
+      // when the detailed version replaces it.
+      float asphalt=1.-smoothstep(.005,.032,abs(paint.r-paint.b));
+      float paved=smoothstep(.22,.37,paint.r)*(1.-smoothstep(.60,.78,paint.r));
+      float lawn=step(paint.b+.075,paint.g)*step(paint.r,paint.g+.032);
+      vec3 mean=vec3(mix(mix(.86,1.,paved),1.01,asphalt));
+      mean=mix(mean,vec3(.8,.82,.7)*(.79+.41*smoothstep(.22,.62,aerial.g)),lawn);
+      vec3 mapped=mix(paint*mean,aerial*aerial,(.3-.12*asphalt)*smoothstep(170.,420.,d));
+      diffuseColor.rgb=mix(mapped,land.rgb,vacant);
     `)
 }
 function surfaceTexture(x, z, detail) {
@@ -299,7 +319,7 @@ function surfaceTexture(x, z, detail) {
   const c = canvas.getContext('2d', {
     alpha: !!cuts
   });
-  c.fillStyle = z > 4800 || x < -4100 ? '#989568' : '#c9bba5';
+  c.fillStyle = landBase;
   c.fillRect(0, 0, size + 4, size + 4);
   const scale = size / 120;
   c.setTransform(scale, 0, 0, scale, 2 - x * scale, 2 - z * scale);
@@ -313,6 +333,7 @@ function surfaceTexture(x, z, detail) {
       c.fill(path)
     }
     hub.paintPaths(c, tile);
+    paintTracks(c, x, z);
     hub.groundDetails(c, x, z, detail);
     hub.paintRinconcillo(c, x, z, detail);
     hub.paintStreets(c, tile, x, z, detail);
@@ -484,10 +505,11 @@ function buildCell(job) {
     seed=id*179+i*2171;
     work[i](detail)
   }
-  hub.countryside(gx,gz,detail);
   const cell=new T.Object3D();
   cell.matrixAutoUpdate=false;
   cell.add(ground(gx,gz,detail,patch?.geometry));
+  // Wild plants grow only where the finished tile shows unmapped land.
+  hub.plantLand?.(gx,gz,detail,cell.children[0].material.map.image);
   if (pos.length) cell.add(mesh());
   hub.flushFronts(cell);
   hub.buildStructures(cell,id,detail);
@@ -589,20 +611,88 @@ function refresh(x,z) {
   evictCells()
 }
 
-// Distant scenery stays on the horizon as the player travels.
+// Distant scenery stays on the horizon as the player travels. The dome is
+// fully procedural: gradient, sun, moon, stars and cheap value-noise clouds.
+// atmosphere.js drives its uniforms; the Rock cap is a levante banner cloud.
 const sky = new T.Mesh(new T.SphereGeometry(2900, 36, 22), new T.ShaderMaterial({
   side: T.BackSide,
   depthWrite: false,
   vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
-  uniforms:{photo:{value:surfaces.skyMap}},
+  uniforms:{...atm, ...skyU},
   fragmentShader:`
     varying vec3 v;
-    uniform sampler2D photo;
+    uniform float cover,gloom,capK,time,wind,flash;
+    uniform vec3 rock;
+    ${atmGLSL}
+    // Integer hash: neighbouring cells must agree exactly on a shared corner.
+    float h21(vec2 p){
+      ivec2 q=ivec2(p);
+      uint h=uint(q.x)*374761393u+uint(q.y)*668265263u;
+      h=(h^(h>>13u))*1274126177u;
+      return float((h^(h>>16u))&65535u)/65535.;
+    }
+    vec2 slope2(vec2 i){float a=6.2832*h21(i);return vec2(cos(a),sin(a));}
+    // Gradient noise around .5: soft shapes, without the squares of value noise.
+    float vn(vec2 p){
+      vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+      return .5+.72*mix(mix(dot(slope2(i),f),dot(slope2(i+vec2(1.,0.)),f-vec2(1.,0.)),u.x),
+        mix(dot(slope2(i+vec2(0.,1.)),f-vec2(0.,1.)),dot(slope2(i+1.),f-1.),u.x),u.y);
+    }
+    float fbm(vec2 p){
+      float a=.5,s=0.;
+      for(int i=0;i<${lite ? 3 : 4};i++){s+=a*vn(p);p=mat2(1.62,1.21,-1.21,1.62)*p+vec2(17.1,9.2);a*=.5;}
+      return s;
+    }
     void main(){
-      vec3 ray=normalize(v);
-      vec2 uv=vec2(atan(ray.z,ray.x)*.15915494+.5,acos(max(ray.y,0.))*.63661977);
-      vec3 sky=texture2D(photo,uv).rgb;
-      gl_FragColor=vec4(mix(vec3(.85,.89,.92),sky,smoothstep(-.02,.16,ray.y)),1.);
+      vec3 r=normalize(v);
+      float y=max(r.y,0.);
+      vec3 col=skyEnv(r);
+      // Sun disc, then the moon with a soft halo.
+      float sd=dot(r,sunTrue);
+      col+=skyGlow*smoothstep(.99955,.99985,sd)*2.2*(1.-nightK*.8)*step(0.,r.y+.03);
+      float md=dot(r,moonTrue);
+      float moonDisc=smoothstep(.99968,.99985,md);
+      vec3 moonCol=vec3(.86,.9,1.)*(.86+.14*vn(r.xz*900.+r.y*400.));
+      col=mix(col,moonCol,moonDisc*nightK);
+      col+=vec3(.14,.2,.34)*(pow(max(md,0.),90.)*.5+pow(max(md,0.),9.)*.06)*nightK;
+      // Stars: one hashed point per cell of a 3D grid.
+      if(nightK>.03){
+        vec3 sp=r*115.;
+        vec3 id=floor(sp),f=fract(sp)-.5;
+        float hh=fract(sin(dot(id,vec3(12.9898,78.233,37.719)))*43758.5453);
+        float st=step(.955,hh)*smoothstep(.22,.0,length(f));
+        st*=.55+.45*sin(time*2.4+hh*80.);
+        col+=vec3(.85,.9,1.)*st*(.5+hh)*pow(nightK,2.)*smoothstep(.0,.2,r.y)*(1.-gloom);
+      }
+      // Cloud deck projected on a plane; lit by looking towards the sun.
+      if(r.y>-.02 && (cover>.02 || capK>.02)){
+        vec2 cuv=r.xz/(y+.2)*1.25+vec2(time*wind,time*wind*.35);
+        float n=fbm(cuv);
+        float edge=.67-cover*.45;
+        float c=smoothstep(edge,edge+.17,n);
+        vec2 toward=normalize(sunTrue.xz+1e-4)*.14;
+        float lit=clamp(.62+(n-fbm(cuv+toward))*5.,0.,1.);
+        // Levante cap over the Rock, across the bay.
+        vec2 hz=normalize(r.xz+1e-5);
+        float dAz=atan(hz.x*rock.y-hz.y*rock.x,dot(hz,rock.xy));
+        float ua=dAz/.2, ub=(r.y-rock.z)/.034;
+        float shape=exp(-ua*ua-ub*ub);
+        float nz=fbm(vec2(dAz*8.,r.y*55.)+time*.012);
+        float cap=smoothstep(.2,.65,nz+shape*.62)*shape*capK;
+        c=max(c,cap*.95);
+        lit=mix(lit,.78,cap);
+        vec3 bright=mix(vec3(1.),skyGlow*1.15+.1,.5*(1.-smoothstep(0.,.5,y)));
+        bright=mix(bright,hazeTint*1.18,.2);
+        vec3 dark=mix(hazeTint*.62,skyZenith*.7,.35)*(1.-.35*gloom);
+        vec3 cc=mix(dark,bright,lit);
+        cc=mix(cc,hazeTint*.7,gloom*.45);
+        // After dark the clouds only catch a little moon and town glow.
+        cc=mix(cc,mix(hazeTint*1.2+vec3(.02,.03,.05),vec3(.1,.13,.2),.5),nightK*.93)*mix(1.,.8,nightK);
+        c*=smoothstep(-.02,.2,r.y);
+        col=mix(col,cc,c*(.92-.08*gloom));
+      }
+      col+=vec3(.55,.62,.9)*flash*(.4+.6*smoothstep(0.,.5,y));
+      gl_FragColor=vec4(col,1.);
     }`
 }));
 // Shade the sky only where no opaque surface has written depth.
@@ -641,31 +731,40 @@ for (let i = 0; i < 90; i++) {
   if (X < -867 + (Z + 595) * .34 || X > -766 + (Z + 595) * .1) continue;
   add(X, Z, () => hub.grove(X, Z))
 }
+// Street trees stand in uneven groups and only along built-up streets. Open
+// land beside highways is planted by plantLand from what grows there.
+const scatter = (x, z) => { const v = sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - floor(v) };
 for (let s of segments) {
   if (s.name === 'N-350' && s.z > -890 && s.z < -475 && s.x < -450) continue;
   if (s.name === 'Avenida Virgen del Carmen' || s.d < 34 || s.w < 9 || s.name === 'Avenida Juan Pérez Arriete') continue;
   let u = (s.X - s.x) / s.d,
     v = (s.Z - s.z) / s.d;
+  // Each street keeps one species, as municipal planting does.
+  const kind = scatter(s.name ? s.name.length * 7.1 + s.name.charCodeAt(s.name.length >> 1) : s.route.id, 3.7);
   for (let j = 16; j < s.d; j += 32) {
-    let sign = rand() > .5 ? 1 : -1,
-      X = s.x + u * j + v * sign * (s.w / 2 + 1.35),
-      Z = s.z + v * j - u * sign * (s.w / 2 + 1.35);
-    if (nearest(X, Z)?.dist < s.w / 2 + 1) continue;
+    let sign = rand() > .5 ? 1 : -1;
+    const luck = scatter(s.x + j, s.z), t = min(s.d - 3, max(3, j + (luck - .5) * 25));
+    const X = s.x + u * t + v * sign * (s.w / 2 + 1.35),
+      Z = s.z + v * t - u * sign * (s.w / 2 + 1.35);
+    if (luck < .22 || nearest(X, Z)?.dist < s.w / 2 + 1) continue;
+    const land = landAt(X, Z);
+    if (land.hard + land.garden < .3) continue;
     add(X, Z, detail => {
+      if (s.route.highwayRef && !s.route.urban) return;
       if (typeof hub.principe !== 'undefined' && hub.principe.inZone(X, Z)) return; // principe.js plants its own streets.
       if (hub.keepClear?.(X, Z)) return;
-      if (detail) {
-        if (rand() < .25) hub.palm(X, Z, 7);
-        else hub.grove(X, Z)
-      }
+      if (kind < .3) hub.palm(X, Z, 5.6 + 2.6 * luck);
+      else if (kind < .52) (hub.oleander || hub.grove)(X, Z, 1.1 + luck * .5, 0, detail);
+      else hub.grove(X, Z, kind > .76, 0, detail)
     })
   }
 }
 for (let i = 0; i < 38; i++) {
-  let Z = 3190 + i * 22,
-    X = -370 + abs(Z - 3600) * .24;
-  if (nearest(X, Z)?.dist < 7) continue;
-  add(X, Z, () => hub.palm(X, Z, 8))
+  const luck = scatter(i * 3.1, 8.4);
+  let Z = 3190 + i * 22 + (luck - .5) * 15,
+    X = -370 + abs(Z - 3600) * .24 + (scatter(i, 2.2) - .5) * 9;
+  if (luck < .16 || nearest(X, Z)?.dist < 7) continue;
+  add(X, Z, () => hub.palm(X, Z, 6.4 + 2.6 * luck))
 }
 
 export { T, renderer, scene, camera, material, seed, rand, pick, rgb, col, pos, colors, meshIndices, tri, quad, mesh, box, strip, disc, polygon, blob, cells, add, pavement, cover, shadeWalls, grainBytes, grain, roadShader, distantGround, surfaceTexture, patchGrid, patchGeometry, ground, hills, hillGrid, refreshHills, chunks, lastChunk, queue, chunkBytes, activeCells, chunkKey, staticBounds, buildCell, evictCells, clearQueue, refresh, sky, cylinder };

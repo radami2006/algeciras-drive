@@ -1,0 +1,71 @@
+# Levante: contrato de diseño
+
+Mundo abierto original ambientado en Algeciras. Título de trabajo: **Levante**.
+
+## Identidad (obligatorio)
+
+Es un juego nuevo. Del estilo de su época toma solo ideas generales: ciudad
+abierta, pocos polígonos, texturas pequeñas, coches que se pueden coger.
+
+- No se usan nombres, personajes, misiones, diálogos, mapas, bandas, marcas,
+  logotipos, tipografías, música, sonidos ni composición de HUD de ningún
+  juego existente. Tampoco variaciones reconocibles de ellos.
+- Protagonista: **Nerea Luque**, 27 años, mecánica de barcos de El Saladillo.
+  Mono de trabajo azul petróleo anudado a la cintura, camiseta mostaza,
+  trenza oscura, botas claras.
+- Negocios, emisoras, rótulos, bandas y personajes: todos inventados.
+- Los textos del juego van en español de España. Nada de tópicos ofensivos
+  sobre vecinos, migrantes o barrios. Ningún personaje retrata a una persona real.
+
+## Aspecto
+
+- Geometría de pocos polígonos con volúmenes claros. Personajes de 500 a 900
+  triángulos; edificio singular, hasta 12.000; relleno, hasta 400.
+- Texturas generadas en código, de 64 a 256 px, con suciedad y sombra pintadas.
+- Paleta de la bahía: cal, ocre, azul petróleo, teja, óxido de contenedor.
+  Tarde dorada, noche azul con farolas de sodio, calima en el horizonte.
+- Debe leerse bien de lejos: silueta primero, detalle después.
+
+## Fidelidad
+
+- Plantas de Catastro/OSM (`src/data/city.js`), relieve del IGN
+  (`elevation(x,z)`), orientación comprobada con ortofoto PNOA.
+- Fotografías y Street View se consultan solo como referencia visual. No se
+  descargan, calcan ni incluyen. Las URL consultadas se anotan en el módulo.
+- Lo que no se pueda comprobar se marca como aproximado en el comentario.
+- Metros locales: +X este, +Z sur, origen 36.13 N, 5.44 O.
+
+## Interfaces compartidas
+
+Luz: `sunUniforms` y `lightGLSL` (`scene/daylight.js`) añaden
+`skyAmbient` vec3, `sunTint` vec3, `hazeTint` vec3 y `nightK` float (0 día, 1 noche).
+`lightGLSL` los declara. Todo sombreador usa esos valores, sin colores de luz fijos.
+`hub.clock = {hour, rate}` (0-24; 1 hora de juego = 60 s) y
+`hub.weather = {kind, k}` con kind `despejado|levante|poniente|lluvia`.
+
+Movimiento: `walking.js` escribe y `people.js` lee.
+`walker.act`: idle walk run sprint crouch jump fall land roll vault climb hang
+swim dive enter exit. `walker.actT`: progreso 0..1 de las acciones con duración.
+`walker.speed`: m/s reales. `walker.stamina`: 0..1.
+`poseDriver(p,h,visible)` y `driver.userData.{guns,muzzles,muzzle}` se conservan.
+
+Eventos: `hub.emit(nombre, datos)` y `hub.on(nombre, fn)` en `core/events.js`.
+Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
+
+## Reglas de trabajo
+
+- Cada agente edita solo sus archivos. Si necesita otro, lo pide en su informe.
+- No hacer commit, no cambiar de rama, no tocar `src/data/`.
+- Sin atribuciones de autoría automática en código ni commits.
+- Mantener 2D, Lite y el HTML portátil funcionando. Sin peticiones de red.
+- Presupuesto en High: +60 llamadas de dibujo como máximo por sistema.
+- Comprobar en Chrome sin ventana con Playwright, en un puerto propio, y mirar
+  las capturas antes de dar algo por terminado. Guardarlas fuera del repo.
+
+## Decisiones del usuario
+
+- Solo ordenador: no diseñar ni probar para móvil o táctil.
+- Sin controles en pantalla: van en el menú Controles (F1 o desde la pausa).
+- La partida y los ajustes se guardan en cookies (`src/core/save.js`).
+- Los subagentes no usan Sonnet 5.5; heredan el modelo de la sesión.
+- Commits y código sin atribución a Claude.

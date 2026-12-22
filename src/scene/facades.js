@@ -5,6 +5,7 @@ import { low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
 import { T, pick, polygon, quad, rand, tri } from './world.js';
 import { foliage, plantFaces } from './vegetation.js';
+import { backWall, barrioAtlas, barrioGLSL, house, inCentre, nameSigns, panes, planOf } from './barrios.js';
 import { districtMaterials, districtProbe, districtReflect } from './architecture.js';
 register({ get makeFronts() { return makeFronts }, set makeFronts(v) { makeFronts = v }, get facadeMaterial() { return facadeMaterial }, get rails() { return rails }, get solidFaces() { return solidFaces }, get railFaces() { return railFaces }, get fronts() { return fronts }, set fronts(v) { fronts = v }, get frontUV() { return frontUV }, set frontUV(v) { frontUV = v }, get frontTint() { return frontTint }, set frontTint(v) { frontTint = v }, get frontQuad() { return frontQuad }, set frontQuad(v) { frontQuad = v }, get front() { return front }, set front(v) { front = v }, get flushFronts() { return flushFronts }, set flushFronts(v) { flushFronts = v }, get building() { return building }, set building(v) { building = v } });
 // One locally drawn texture sheet for the entire municipality. Each 256 px
@@ -161,18 +162,25 @@ function makeFronts() {
         c.fillText(3 + i * 2, 211, 83)
       }
     } else if (id === 55) {
-      paint(0,0,256,256,'#ba1830');
-      c.fillStyle='#fffbef';c.font='bold 11px Arial';c.fillText('EL CORTE INGLÉS',12,17);
-      c.font='bold 27px Arial';c.fillText('Las',14,113);
-      c.font='bold 70px Arial';c.fillText('rebajas',11,167,233);
-      c.font='italic 16px Georgia';c.fillText('El Corte Inglés',122,237)
+      // Season poster of the invented department store.
+      paint(0, 0, 256, 256, '#174a58');
+      for (let k = 0; k < 5; k++) paint(18 + k * 46, 34, 34, 7, '#f0c25a');
+      c.fillStyle = '#f7eed8';
+      c.font = 'bold 60px Georgia';
+      c.fillText('ropa', 18, 120, 220);
+      c.fillStyle = '#f0c25a';
+      c.fillText('de mar', 18, 178, 220);
+      c.font = 'bold 20px Georgia';
+      c.fillText('ALMAZARÁN', 18, 230, 200)
     } else if (id === 57) {
-      paint(0,0,256,256,'#e4e3de');
-      c.scale(1,4.4);
-      c.fillStyle='#277758';c.font='bold 11px Arial';c.fillText('CENTRO COMERCIAL',9,15);
-      c.font='bold 24px Arial';
-      c.fillStyle='#647584';c.fillText('BAHÍA DE ALGECIRAS',10,45,238);
-      c.fillStyle='#17539a';c.fillText('BAHÍA DE ALGECIRAS',8,43,238)
+      paint(0, 0, 256, 256, '#e4e3de');
+      c.scale(1, 4.4);
+      c.fillStyle = '#a94c36';
+      c.font = 'bold 11px Verdana';
+      c.fillText('GALERÍA COMERCIAL', 9, 15);
+      c.font = 'bold 27px Verdana';
+      c.fillStyle = '#174a58';
+      c.fillText('LAS SALINAS', 9, 44, 236)
     } else if (row === 6) {
       paint(0, 0, 256, 256, '#e5e4dc');
       for (let y = 0; y < 256; y += 42) line(0, y, 256, y, '#aaa99f', 2);
@@ -263,16 +271,19 @@ function makeFronts() {
     side: T.DoubleSide,
     vertexColors: true
   });
-  const district = districtMaterials();
+  const district = districtMaterials(), barrio = barrioAtlas();
   mat.onBeforeCompile = shader => {
     shader.uniforms.streetSky = {
       value: surfaces.skyMap
     };
     shader.uniforms.districtAtlas = {value: district};
+    shader.uniforms.barrioSheet = {value: barrio};
+    shader.uniforms.panes = {value: panes};
     shader.uniforms.districtView = districtProbe;
     shader.uniforms.localGlass = districtReflect;
     shader.fragmentShader = `
-      uniform sampler2D streetSky,districtAtlas;
+      uniform sampler2D streetSky,districtAtlas,barrioSheet;
+      uniform vec4 panes[${panes.length}];
       uniform samplerCube districtView;
       uniform bool localGlass;
       vec3 reflectedStreet(vec3 dir) {
@@ -288,6 +299,7 @@ function makeFronts() {
       }
     ` + shader.fragmentShader.replace(
       '#include <map_fragment>', `
+      vec3 barrioGlow=vec3(0.);
       float cell=floor(vMapUv.x/128.);
       float bay=floor(mod(vMapUv.x,128.));
       if(cell>=24. && cell<32.){
@@ -304,7 +316,7 @@ function makeFronts() {
       vec3 normal=normalize(cross(dFdx(vStreetPos),dFdy(vStreetPos)));
       vec3 viewDir=normalize(vStreetPos-cameraPosition);
       float blur=max(length(dx),length(dy));
-      if(cell>=80.){
+${barrioGLSL}if(cell>=80.){
         vec2 scale=vec2(.125,.25);
         vec2 slot=vec2(mod(cell-80.,8.),floor((cell-80.)/8.));
         base=textureGrad(districtAtlas,(slot+.006+.988*p)*scale,dx*scale*.988,dy*scale*.988).rgb;
@@ -388,7 +400,7 @@ function makeFronts() {
         }
       }
       diffuseColor.rgb*=base;
-    `)
+    `).replace('#include <opaque_fragment>', '#include <opaque_fragment>\n      gl_FragColor.rgb+=barrioGlow;')
   };
   return mat
 }
@@ -456,6 +468,7 @@ function flushFronts(parent) {
 }
 
 function building(h, p, detail, style) {
+  nameSigns();
   if (p === hub.truchaFootprint) return;
   if (p[0] === 1247.8 && p[1] === 5870.4) return; // Punta Carnero
   if (hub.rinconcilloBuilding(p)) return;
@@ -477,8 +490,11 @@ function building(h, p, detail, style) {
       (p[0] === -534 && p[1] === -498.4) || (p[0] === -530.1 && p[1] === -501.5) ||
       (p[0] === -531.7 && p[1] === -487.8)) return;
   const avenueBlock = p[0]<-520 && p[0]>-557 && p[1]<-235 && p[1]>-465 && h>25;
+  if (!terminal && !avenueBlock && !inCentre(p[0], p[1])) return house(h, p, detail, style);
+  const plan = planOf(h, p, style);
   const color = avenueBlock ? (p[1]<-385?3:p[1]<-351?4:p[1]<-302?5:1) : floor(rand()*8);
   const lightWall = pick([0xd5c6b3, 0xe7d8c3, 0xe1cfb9, 0xcdbca9]);
+  plan.tint = lightWall;
   const roof = industrial ? 0xb5b7b1 : pick([0xc48968, 0xb86a4c, 0xd4c5b5, 0xd7bda0]);
   const level = elevation(p[0], p[1]);
   polygon(p, h, roof);
@@ -502,6 +518,16 @@ function building(h, p, detail, style) {
     const pt = (t, y, r = 0) => [x + u * t + v * n * r, y, z + v * t - u * n * r];
     const band = (y, H, k, r = 0) => quad(pt(0, y, r), pt(d, y, r), pt(d, y + H, r), pt(0, y + H, r), k,
       light);
+    // Walls against a neighbour, or away from every street, have their own finish.
+    const edge = plan.edges[i / 2];
+    if (!terminal && !avenueBlock && !industrial && d >= 2.1 && edge.kind !== 'front') {
+      const foot = min(elevation(x, z), elevation(X, Z)) - level - .6;
+      const y0 = edge.kind === 'hidden' ? h - .15 : edge.from > -1e9 ? max(foot, edge.from - .4) : foot;
+      if (y0 > foot) quad(pt(0, foot), pt(d, foot), pt(d, y0), pt(0, y0), 0xcfc6b4, light);
+      backWall(edge, plan, pt, y0, h, detail, light);
+      band(h - .18, .23, 0xeee4d3, .02);
+      continue
+    }
     const cols = max(1, Math.round(d / bay));
     const balcony = !industrial && (!retail || avenueBlock) && floors > 2 && (i % 4 === 0 || floors > 5);
     const commercial = retail || (!industrial && floors >= 4 && d > 5 && abs(x + 700) < 1050 && abs(z) <

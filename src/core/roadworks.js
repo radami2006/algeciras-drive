@@ -3,6 +3,7 @@ import { elevation, slope } from './terrain.js';
 import { abs, cos, floor, hypot, key, max, min, nearest, routes, sin } from './network.js';
 import { cameraClearance, localObstacle } from './roam.js';
 import { transport } from '../data/transport.js';
+import { SAME_RAMP, centredViaduct, clearWalls, sideStreets, spanInfo } from '../roads/repairs.js';
 register({ get passages() { return passages }, get passageIndex() { return passageIndex }, get carPassage() { return carPassage }, set carPassage(v) { carPassage = v }, get makePassage() { return makePassage }, set makePassage(v) { makePassage = v }, get portBranch() { return portBranch }, get southDeck() { return southDeck }, get forkNode() { return forkNode }, get projectRoad() { return projectRoad }, set projectRoad(v) { projectRoad = v }, get nearStructure() { return nearStructure }, set nearStructure(v) { nearStructure = v }, get deckHeight() { return deckHeight }, set deckHeight(v) { deckHeight = v }, get roadSlope() { return roadSlope }, set roadSlope(v) { roadSlope = v }, get roadMove() { return roadMove }, set roadMove(v) { roadMove = v }, get roadName() { return roadName }, set roadName(v) { roadName = v }, get trackClearance() { return trackClearance }, set trackClearance(v) { trackClearance = v } });
 
 // A road deck has its own metre profile. The IGN surface continues above
@@ -12,7 +13,14 @@ let carPassage=null;
 for (const [ref,ids] of Object.entries(transport.refs))
   for (const id of ids) routes[id].highwayRef=ref;
 
-function makePassage([ids,name,bridge,half,lanes,start,end,xy]) {
+// The La Menacha lane also passes under the A-7 slip road (OSM way 252, a
+// bridge), 26 m beyond the mapped tunnel: carry the cover on past it.
+// Calle Sagrado Corazón meets the next street five metres from the mapped
+// portal, so its cover ends at the edges of the motorway above.
+const COVER={1757:[0,28],2517:[-3,-4]};
+
+function makePassage(entry) {
+  const [ids,name,bridge,half,lanes,start,end,xy]=entry;
   const id=ids[0], nodes=[];
   const track={id,name,bridge,half,lanes,nodes,sections:[]};
   for (const k of ids) routes[k].structure=track;
@@ -30,6 +38,11 @@ function makePassage([ids,name,bridge,half,lanes,start,end,xy]) {
     if (i===2*end) track.end=nodes.at(-1).s
   }
   track.length=nodes.at(-1).s;
+  if (COVER[id]) {
+    const [before,after]=COVER[id];
+    track.start=nodes.find(p=>p.s>=track.start-before).s;
+    track.end=nodes.find(p=>p.s>=track.end+after).s
+  }
   for (let i=0;i<nodes.length-1;i++) {
     const a=nodes[i],b=nodes[i+1],d=b.s-a.s;
     const section={track,a,b,d,index:i,dx:(b.x-a.x)/d,dz:(b.z-a.z)/d,
@@ -65,23 +78,22 @@ function makePassage([ids,name,bridge,half,lanes,start,end,xy]) {
   for (let i=last-1;i>=first;i--)
     nodes[i].y=max(nodes[i].y,nodes[i+1].y-(nodes[i+1].s-nodes[i].s)*.066);
   for (const p of nodes) p.y*=sign;
-  for (const p of nodes) {
+  if (bridge) for (const p of nodes) {
     if (p.s>=track.start && p.s<=track.end) continue;
     const before=p.s<track.start,outer=before ? nodes[0] : nodes.at(-1);
     const inner=nodes[before ? first : last];
     const t=(p.s-outer.s)/(inner.s-outer.s);
     // Ease the grade at the point where wheels leave the terrain.
     const f=t*t*(3-2*t);
-    p.y=outer.h+(inner.y-outer.h)*(.56*t+.44*f);
-    p.mix=min(1,t*4);
-    if (bridge) p.y=max(p.y,p.h);
-    else p.y=min(p.y,p.h)
+    p.y=max(outer.h+(inner.y-outer.h)*(.56*t+.44*f),p.h);
+    p.mix=min(1,t*4)
   }
+  else for (const side of [-1,1]) cutRamp(entry,nodes,side<0 ? first : last,side);
   // The cuttings and embankments also bound surface traffic in 2D. Where the
   // ramp is still within a metre of the street it stays open, so junctions
   // and roundabouts at the foot of a ramp keep all their lanes.
   for (const {a,b,span} of track.sections)
-    if (!span && max(abs(a.y-a.h),abs(b.y-b.h))>1)
+    if (!span && (bridge ? max(a.y-a.h,b.y-b.h)>1 : min(a.h-a.y,b.h-b.y)>.8))
     for (const r of [-half,half]) {
       // The parapet stands 1.1 m above the raised ramp (a cutting's is 1.1 m
       // above the street), so a car in the air flies over it.
@@ -92,7 +104,38 @@ function makePassage([ids,name,bridge,half,lanes,start,end,xy]) {
     }
   passages.set(id,track)
 }
-for (const entry of transport.spans) makePassage(entry);
+for (const entry of transport.spans) makePassage(entry[0][0]===1620 ? centredViaduct(entry) : entry);
+for (const [id,track] of Object.entries(SAME_RAMP)) routes[id].structure=passages.get(track);
+// The second pass settles streets that turn along with the wall.
+globalThis.roadRepairs.moved=[...clearWalls(passages),...clearWalls(passages)];
+
+// An open cutting climbs from the portal at one gradient and ends where it
+// meets the street. Beyond that the road runs on the ground, with no walls,
+// so streets that join it there stay open. Choose the gentlest gradient that
+// comes out before the first of those streets.
+function cutRamp(entry,nodes,from,side) {
+  const portal=nodes[from],out=[];
+  for (let i=from+side;i>=0 && i<nodes.length;i+=side) out.push(nodes[i]);
+  if (!out.length) return;
+  const info=spanInfo(entry),edge=nodes[side<0 ? 0 : nodes.length-1].s;
+  let reach=abs(out.at(-1).s-portal.s);
+  for (const q of sideStreets(info,min(portal.s,edge),max(portal.s,edge))) {
+    const d=(q.s-portal.s)*side;
+    if (d>8) reach=min(reach,d-4.5)
+  }
+  const meet=g=>out.findIndex(p=>portal.y+g*abs(p.s-portal.s)>=p.h-.3 && abs(p.s-portal.s)<=reach+.1);
+  let g=.05,end=meet(g);
+  while (end<0 && g<.26) end=meet(g+=.01);
+  if (end<0) end=out.length-1;
+  out.forEach((p,i)=>{
+    if (i>=end) { p.y=p.h; p.mix=0; p.grade=true; return }
+    p.y=min(p.h,portal.y+g*abs(p.s-portal.s));
+    p.mix=1
+  });
+  // Round both ends of the gradient over three nodes.
+  const y=out.slice(0,end+1).map(p=>p.y);
+  for (let i=0;i<end;i++) out[i].y=min(out[i].h,(y[i-1] ?? portal.y)*.25+y[i]*.5+y[i+1]*.25)
+}
 
 // The Puerto Sur off-ramp and the northbound A-7 share the fork elevation.
 const portBranch=passages.get(4281),southDeck=passages.get(4760);
@@ -160,8 +203,11 @@ function roadMove(X,Z,a,placing,walking,current) {
   }
   const {track,s,part}=q;
   if (s<=0 || s>=track.length) return;
+  // Where an approach runs at street level it is an ordinary street.
+  const level=part.a.grade || part.b.grade;
+  if (part.a.grade && part.b.grade) return;
   if (!current && part.span && (!placing || !track.bridge)) return;
-  if (!current && !placing && min(s,track.length-s)>2.2) return;
+  if (!current && !placing && !level && min(s,track.length-s)>2.2) return;
   // Crossing a ramp mouth sideways (e.g. circling a roundabout) stays on the
   // street; only a car heading within 60° of the ramp drives onto it.
   if (!current && !placing && !walking && abs(part.dx*sin(a)-part.dz*cos(a))<.5) return;
@@ -171,7 +217,11 @@ function roadMove(X,Z,a,placing,walking,current) {
   // From the street, only a car already inside the ramp's lanes joins it.
   if (!current && !placing && !walking && abs(q.offset)>room) return;
   if (abs(q.offset)>room) {
-    if (placing) return null;
+    if (placing) {
+      // Beside the lanes of a deck there is still the street underneath it.
+      const ground=elevation(X,Z);
+      return (track.bridge ? q.y-ground>4.4 || q.y-ground<.7 : ground-q.y<.7) ? undefined : null
+    }
     const correction=q.offset-max(-room,min(room,q.offset));
     X-=part.dz*correction;
     Z+=part.dx*correction;

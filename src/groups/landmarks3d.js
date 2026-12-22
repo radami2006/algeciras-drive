@@ -1,12 +1,14 @@
 // Load group: these modules evaluate in this order when boot.js imports it.
 import '../districts/rinconcillo.js';
 import '../scene/daylight.js';
+import '../scene/atmosphere.js';
 import '../districts/punta.js';
 import '../districts/merinies.js';
 import '../districts/principe.js';
 import '../districts/centrohistorico.js';
 import '../districts/reconquista.js';
 import '../districts/caridad.js';
+import '../districts/centrovivo.js';
 import '../scene/motorworks.js';
 import '../scene/parking.js';
 import '../districts/camara.js';
@@ -17,6 +19,7 @@ import '../districts/reinacristina.js';
 import '../districts/centenario.js';
 import '../districts/estacionhospital.js';
 import '../districts/estacionmaritima.js';
+import '../districts/puertovivo.js';
 import '../districts/accesonorte.js';
 import '../districts/mirador.js';
 import '../districts/italia.js';

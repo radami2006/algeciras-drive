@@ -47,7 +47,7 @@ for (const track of passages.values()) {
     if (!roadCells.has(k)) roadCells.set(k,[]);
     roadCells.get(k).push(section);
     if (span) continue;
-    if (bridge) continue;
+    if (bridge || a.grade && b.grade) continue;
     const path=new Path2D();
     for (const [p,r] of [[a,-half],[b,-half],[b,half],[a,half]]) {
       const [x,,z]=roadPoint(p,r);
@@ -105,6 +105,7 @@ function roadPortal(p,half,detail,sideOfMouth) {
 }
 function tunnelWalls(section,detail,j) {
   const {a,b,track,span}=section,w=track.half;
+  if (a.grade && b.grade) return;
   if (span) {
     roadBand(a,b,-w,5.2,w,5.2,0x555f63);
     if (a.s===track.start) roadPortal(a,w,detail,-1);
@@ -122,12 +123,20 @@ function tunnelWalls(section,detail,j) {
         if (!(j%3)) roadBand(a,b,r*.64-side*.045,5.08,r*.64-side*.286,5.08,0xfff1bc,5.4)
       }
     } else {
-      const top=(p,h)=>wallTop(p,r,h);
+      // The parapet rises out of the ground where the cutting starts, and
+      // both of its faces close there instead of ending as an open shell.
+      const top=(p,h)=>wallTop(p,r,p.grade ? min(h,.02)-.12 : h);
       quad(roadPoint(a,r),roadPoint(b,r),top(b,.25),top(a,.25),j%2 ? 0xa2a39b : 0x989d99);
       quad(top(a,.25),top(b,.25),top(b,.82),top(a,.82),0xc4c3b9);
-      quad(top(a,.82),top(b,.82),wallTop(b,r+side*.32,.82),wallTop(a,r+side*.32,.82),0xdcd9cc);
-      quad(wallTop(a,r+side*.32,.82),wallTop(b,r+side*.32,.82),
-        wallTop(b,r+side*.32,-.4),wallTop(a,r+side*.32,-.4),0x959c99)
+      // One crest height across the wall: two heights sampled .3 m apart on
+      // a slope crossed each other and left the edge looking sawn.
+      const back=(p,h)=>{
+        const q=roadPoint(p,r+side*.32);
+        q[1]=h<0 ? min(top(p,0)[1],elevation(q[0],q[2]))+h : top(p,h)[1];
+        return q
+      };
+      quad(top(a,.82),top(b,.82),back(b,.82),back(a,.82),0xdcd9cc);
+      quad(back(a,.82),back(b,.82),back(b,-.4),back(a,-.4),0x959c99)
     }
     roadBand(a,b,r,0,r-side*.36,.16,0x777e81);
     roadBand(a,b,r-side*.36,.16,r-side*.36,0,0xeee7d2);
@@ -184,6 +193,7 @@ function buildStructures(cell,id,detail) {
   for (const section of parts) {
     const {track,a,b}=section, {half:w,lanes,bridge}=track;
     const j=section.index;
+    if (!bridge && a.grade && b.grade) continue;
     // The bevelled shoulders and the driving surface share cross sections.
     for (const side of [-1,1]) {
       roadBand(a,b,0,0,side*w,0,0x686868);

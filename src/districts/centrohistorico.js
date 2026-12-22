@@ -23,7 +23,7 @@ register({ get centro() { return centro } });
 // 270006376, Ayuntamiento 269500686, Plaza de la Merced 268572227, Plaza de la
 // Constitución Española 550960692, San Isidro 238986960, Plaza de San Isidro
 // 268417902 with its round garden 1428078043, Centro de Interpretación Paco
-// de Lucía 1333799066 / 269859022. Shop names are OSM nodes (ids below).
+// de Lucía 1333799066 / 269859022. Shops stand at OSM nodes, with invented names.
 // Descriptions: es.wikipedia "Plaza Alta (Algeciras)", "Iglesia de Nuestra
 // Señora de la Palma", "Capilla de Nuestra Señora de Europa", "Casa
 // consistorial de Algeciras"; EFE (20-12-2024) on the Paco de Lucía centre.
@@ -134,7 +134,7 @@ const centro = (() => {
   const CELL = {
     winOpen: 0, winHalf: 1, winShut: 2, oldOpen: 3, oldShut: 4, doorAlu: 5, doorOld: 6, doorShut: 7,
     cierre: 8, portal: 9, portalAlu: 10, shop: 11, cafe: 12, shutter: 13, bank: 14, pharmacy: 15,
-    reja: 16, garage: 17, triana: 18, cenefa: 19, quijote: 20, border: 21, ashlar: 22, brick: 23,
+    reja: 16, garage: 17, triana: 18, cenefa: 19, bench: 20, border: 21, ashlar: 22, brick: 23,
     tile: 24, clock: 25, churchDoor: 26, belfry: 27, awnGreen: 28, awnRed: 29, awnBeige: 30, shop2: 31,
     escudo: 32, niche: 33, shop3: 34, oculus: 35, louvre: 36, glassBlock: 37, slate: 38, shop4: 39,
     stucco: 40, grime: 41, concrete: 42, zocalo: 43, water: 44, bell: 45, marble: 46, frog: 47,
@@ -439,41 +439,43 @@ const centro = (() => {
         S.fill()
       }
     }));
-    draw(CELL.quijote, () => {
+    // Bench panel: waves, a sun and stars, a pattern of our own.
+    draw(CELL.bench, () => {
       fill(0, 0, 256, 256, '#f5f1e6');
-      fill(0, 0, 256, 18, '#1f4f8f');
-      fill(0, 238, 256, 18, '#1f4f8f');
-      S.strokeStyle = '#26508a';
-      S.fillStyle = '#26508a';
-      S.lineWidth = 3;
-      // Rider on a lean horse with a lance, a windmill behind.
+      S.fillStyle = '#e0a52e';
       S.beginPath();
-      S.moveTo(170, 200);
-      S.lineTo(186, 120);
-      S.lineTo(202, 200);
-      S.closePath();
-      S.stroke();
-      for (let k = 0; k < 4; k++) {
+      S.arc(128, 128, 40, 0, PI * 2);
+      S.fill();
+      for (let k = 0; k < 16; k++) {
         S.save();
-        S.translate(186, 120);
-        S.rotate(k * PI / 2 + .4);
-        S.fillRect(-3, -60, 6, 60);
+        S.translate(128, 128);
+        S.rotate(k * PI / 8);
+        S.fillStyle = k % 2 ? '#e0a52e' : '#b5522f';
+        S.beginPath();
+        S.moveTo(-7, -48);
+        S.lineTo(0, k % 2 ? -66 : -78);
+        S.lineTo(7, -48);
+        S.fill();
         S.restore()
       }
-      S.beginPath();
-      S.ellipse(90, 168, 38, 14, 0, 0, PI * 2);
-      S.fill();
-      for (const x of [62, 74, 106, 118]) S.fillRect(x, 175, 4, 34);
-      S.fillRect(118, 140, 9, 30);
-      S.fillRect(84, 118, 12, 40);
-      S.beginPath();
-      S.arc(90, 110, 8, 0, PI * 2);
-      S.fill();
-      S.beginPath();
-      S.moveTo(60, 128);
-      S.lineTo(156, 90);
-      S.stroke();
-      for (let x = 20; x < 236; x += 16) fill(x, 214, 9, 3, '#7a9ac0')
+      for (let row = 0; row < 4; row++) {
+        S.strokeStyle = ['#1f4f8f', '#2f7f86', '#4c93b8', '#1f4f8f'][row];
+        S.lineWidth = 11;
+        S.beginPath();
+        for (let x = -8; x <= 264; x += 4) S.lineTo(x, 152 + row * 22 + 8 * sin(x / 128 * PI * 4 + row * 1.6));
+        S.stroke()
+      }
+      for (const [x, y] of [[42, 58], [214, 58]]) for (let k = 0; k < 2; k++) {
+        S.save();
+        S.translate(x, y);
+        S.rotate(k * PI / 4);
+        fill(-13, -13, 26, 26, '#2f7f4f');
+        S.restore()
+      }
+      for (const y of [0, 238]) {
+        fill(0, y, 256, 18, '#1f4f8f');
+        for (let x = 8; x < 256; x += 32) fill(x, y + 5, 16, 8, '#e8c45a')
+      }
     });
     draw(CELL.border, () => {
       fill(0, 0, 256, 256, '#1f4f8f');
@@ -934,69 +936,69 @@ const centro = (() => {
         for (let x = 0; x < 256; x += 32) fill(x + 1, y + 1, 30, 30, pk(['#a9745f', '#b27d66', '#9f6e5b']))
     });
   }
-  // Fascias for businesses mapped in OpenStreetMap (node ids). Kind decides
-  // the colours and the window behind; banks use their usual livery colours.
+  // Fascias at the businesses mapped in OpenStreetMap (node ids), all with
+  // invented names. Kind decides the colours and the window behind.
   const SHOPS = [
     // Plaza Alta
-    [-661.9, -165.6, 'Bar Mercedes', 'cafe', 2749805160],
-    [-649.5, -170.8, 'La Eskina', 'cafe', 2749920208],
-    [-682.4, -157.5, 'MANGO', 'fashion', 2749920215],
-    [-686.8, -155.8, 'Le Petit Détail', 'fashion', 2749920220],
-    [-610.6, -125.3, 'General Óptica', 'optician', 2751039464],
-    [-602.2, -102.8, 'Aldía Inmobiliaria', 'office', 2751039486],
-    [-668.1, -82.4, 'Banco Santander', 'santander', 2751039497],
-    [-613.4, -139.5, 'Espacio Bitali', 'office', 7519796876],
-    [-613.4, -84.5, 'Correos', 'correos', 3072245357],
+    [-661.9, -165.6, 'Bar La Farola', 'cafe', 2749805160],
+    [-649.5, -170.8, 'La Esquina Dorada', 'cafe', 2749920208],
+    [-682.4, -157.5, 'Lino y Lona', 'fashion', 2749920215],
+    [-686.8, -155.8, 'Botón de Nácar', 'fashion', 2749920220],
+    [-610.6, -125.3, 'Óptica Catalejo', 'optician', 2751039464],
+    [-602.2, -102.8, 'Pisos Dársena', 'office', 2751039486],
+    [-668.1, -82.4, 'Banco Bahía Sur', 'bankRed', 2751039497],
+    [-613.4, -139.5, 'Estudio Marea Alta', 'office', 7519796876],
+    [-613.4, -84.5, 'Postas del Sur', 'post', 3072245357],
     // Calle Ancha (Regino Martínez) and General Primo de Rivera
-    [-733.6, -141.5, 'ONCE', 'once', 2751039415],
-    [-732.3, -148.6, 'movistar', 'movistar', 2751039449],
-    [-742.7, -134.9, 'Flying Tiger Copenhagen', 'tiger', 9706353517],
-    [-742.5, -156.9, 'CaixaBank', 'caixa', 2736471004],
-    [-762.5, -135.0, 'Librería Bahía de Letras', 'books', 14076138996],
-    [-768.7, -243.8, 'ZARA', 'zara', 2736470971],
-    [-774.5, -240.4, 'Unicaja Banco', 'unicaja', 2736470978],
-    [-763.7, -235.4, "Cabsy's", 'cafe', 2736470999],
-    [-759.1, -200.9, 'Granier', 'bakery', 5029301019],
-    [-787.0, -273.8, 'Okay Plaza Alta', 'cafe', 5029301008],
-    [-740.5, -129.0, 'Fernández Calderón Asesores', 'office', 2751039440],
+    [-733.6, -141.5, 'Suerte y Sal', 'lottery', 2751039415],
+    [-732.3, -148.6, 'Hilo Móvil', 'phone', 2751039449],
+    [-742.7, -134.9, 'Cachivaches', 'gifts', 9706353517],
+    [-742.5, -156.9, 'Banco Peñón Azul', 'bankBlue', 2736471004],
+    [-762.5, -135.0, 'Librería Papel Mojado', 'books', 14076138996],
+    [-768.7, -243.8, 'Modas Siroco', 'tailor', 2736470971],
+    [-774.5, -240.4, 'Caja del Estrecho', 'bankGreen', 2736470978],
+    [-763.7, -235.4, 'Café Bitácora', 'cafe', 2736470999],
+    [-759.1, -200.9, 'Horno La Espiga', 'bakery', 5029301019],
+    [-787.0, -273.8, 'Churrería La Rueda', 'cafe', 5029301008],
+    [-740.5, -129.0, 'Asesoría Timonel', 'office', 2751039440],
     [-741.5, -110.9, 'Juzgado de Menores', 'court', 2751039447],
     // San Antonio and Calle Sevilla
-    [-828.3, -212.2, 'Locotren', 'fashion', 2736470986],
-    [-835.7, -210.3, 'Navarrete', 'fashion', 2736470991],
-    [-827.1, -184.4, 'Maki Sushi-bar', 'cafe', 4392897590],
+    [-828.3, -212.2, 'Zapatos Andarín', 'fashion', 2736470986],
+    [-835.7, -210.3, 'Sombreros Barlovento', 'fashion', 2736470991],
+    [-827.1, -184.4, 'Taberna Alga', 'cafe', 4392897590],
     [-826.5, -233.8, 'Ayuntamiento · Edificio Escuela', 'municipal', 10940232765],
     // Alfonso XI, Plaza de la Merced, Trafalgar
-    [-677.2, -237.3, 'Carrefour Express', 'carrefour', 2749920204],
-    [-669.4, -183.2, 'La Brujidera', 'cafe', 10102014779],
-    [-668.8, -214.2, 'Bar Coruña', 'cafe', 10102014780],
-    [-694.1, -246.6, 'La Cata', 'cafe', 14038947513],
-    [-710.2, -260.9, 'Café Ópera', 'cafe', 2749805169],
-    [-708.8, -256.0, 'Santa Lucía Seguros', 'office', 2749805168],
-    [-687.4, -270.6, 'Mayoral', 'fashion', 2769109144],
-    [-670.9, -274.7, 'Boheme', 'fashion', 2749805159],
-    [-575.7, -107.9, 'La Carbonería', 'cafe', 2824927928],
+    [-677.2, -237.3, 'Súper Rompeolas', 'grocer', 2749920204],
+    [-669.4, -183.2, 'La Alacena', 'cafe', 10102014779],
+    [-668.8, -214.2, 'Bar Bajamar', 'cafe', 10102014780],
+    [-694.1, -246.6, 'El Tapeo', 'cafe', 14038947513],
+    [-710.2, -260.9, 'Café Candilejas', 'cafe', 2749805169],
+    [-708.8, -256.0, 'Seguros Faro Viejo', 'office', 2749805168],
+    [-687.4, -270.6, 'Peques', 'fashion', 2769109144],
+    [-670.9, -274.7, 'Telas Alborada', 'fashion', 2749805159],
+    [-575.7, -107.9, 'La Lumbre', 'cafe', 2824927928],
     // Plaza Neda
-    [-884.9, -255.2, 'La Gloria por Montera', 'cafe', 4347097392],
-    [-862.2, -253.5, 'La Trattoria di Paolo', 'cafe', 11550897600],
-    [-851.0, -259.0, '100 Montaditos', 'cafe', 2736470964],
-    [-890.2, -267.2, 'Calle 17', 'cafe', 2736427073],
-    [-887.7, -263.6, 'CaixaBank', 'caixa', 2736427088],
-    [-897.7, -231.0, 'Maridaje', 'cafe', 6125275686],
+    [-884.9, -255.2, 'La Buena Racha', 'cafe', 4347097392],
+    [-862.2, -253.5, 'Pasta y Mar', 'cafe', 11550897600],
+    [-851.0, -259.0, 'El Bocado', 'cafe', 2736470964],
+    [-890.2, -267.2, 'Bar Diecisiete', 'cafe', 2736427073],
+    [-887.7, -263.6, 'Banco Peñón Azul', 'bankBlue', 2736427088],
+    [-897.7, -231.0, 'Copa y Plato', 'cafe', 6125275686],
     // Towards the avenue and General Castaños
-    [-588.4, -18.3, 'Banco Sabadell', 'sabadell', 2769109111],
-    [-565.2, -28.8, 'Cajamar', 'cajamar', 2769109082],
-    [-565.5, -16.0, 'Pansur', 'bakery', 2769051951],
-    [-587.4, -60.0, 'Banco Santander', 'santander', 14038947506],
-    [-607.0, -20.8, 'La Villa de Dolly & Parton', 'cafe', 11786621666],
+    [-588.4, -18.3, 'Banco Marisma', 'bankSea', 2769109111],
+    [-565.2, -28.8, 'Caja Almadraba', 'bankTeal', 2769109082],
+    [-565.5, -16.0, 'Pan de Levante', 'bakery', 2769051951],
+    [-587.4, -60.0, 'Banco Bahía Sur', 'bankRed', 14038947506],
+    [-607.0, -20.8, 'La Villa Chica', 'cafe', 11786621666],
     [-537.3, -11.6, 'Escuela Superior de Bellas Artes', 'municipal', 2769051969],
     [-527.9, 2.2, 'Farmacia', 'pharmacy', 2769084929],
-    [-567.0, 18.5, 'Zoo Flor', 'shop', 2769051918],
-    [-588.9, 23.7, 'La Artística', 'jewel', 2769051919],
-    [-647.3, 15.1, 'Morales Phone', 'shop', 9015424129],
+    [-567.0, 18.5, 'Patas y Pétalos', 'shop', 2769051918],
+    [-588.9, 23.7, 'Joyería Alborán', 'jewel', 2769051919],
+    [-647.3, 15.1, 'Móviles Antena', 'shop', 9015424129],
     // San Isidro and Ruiz Zorrilla
-    [-926.4, -94.5, 'Bar Pepe Troya', 'cafe', 13128717996],
-    [-1082.9, -139.6, 'Policlínica Andrea Regina', 'clinic', 13630145624],
-    [-1089.2, -42.8, 'Correos', 'correos', 676942573]
+    [-926.4, -94.5, 'Bar El Brocal', 'cafe', 13128717996],
+    [-1082.9, -139.6, 'Policlínica Buen Aire', 'clinic', 13630145624],
+    [-1089.2, -42.8, 'Postas del Sur', 'post', 676942573]
   ];
   // Street-name tiles at a few corners (names from OSM ways).
   const PLAQUES = ['PLAZA ALTA', 'CALLE REGINO MARTÍNEZ', 'CALLE ALFONSO XI', 'PLAZA DE SAN ISIDRO', 'CALLE SEVILLA',
@@ -1005,23 +1007,23 @@ const centro = (() => {
   const LIVERY = {
     cafe: ['#5b3a26', '#f6e7c8', 'italic bold', CELL.cafe, CELL.awnBeige],
     fashion: ['#151515', '#f4f2ee', 'bold', CELL.shop2, null],
-    zara: ['#0d0d0d', '#ffffff', 'bold', CELL.shop2, null],
+    tailor: ['#5c4632', '#f3e6cf', 'bold', CELL.shop2, null],
     optician: ['#123d6b', '#ffffff', 'bold', CELL.shop4, null],
     office: ['#e9e6dd', '#28415c', 'bold', CELL.shop4, null],
-    santander: ['#d6111a', '#ffffff', 'bold', CELL.bank, null],
-    caixa: ['#0a6aa8', '#ffffff', 'bold', CELL.bank, null],
-    unicaja: ['#1f7a44', '#ffffff', 'bold', CELL.bank, null],
-    sabadell: ['#1a74b8', '#ffffff', 'bold', CELL.bank, null],
-    cajamar: ['#0f7d63', '#ffffff', 'bold', CELL.bank, null],
-    correos: ['#f7c600', '#1f3d7a', 'bold', CELL.shop4, null],
-    once: ['#0d8b52', '#ffffff', 'bold', CELL.shop4, null],
-    movistar: ['#1574c4', '#ffffff', 'bold', CELL.shop4, null],
-    tiger: ['#e2231a', '#ffffff', 'bold', CELL.shop3, null],
+    bankRed: ['#7c2233', '#f7ead0', 'bold', CELL.bank, null],
+    bankBlue: ['#23405e', '#f2d58a', 'bold', CELL.bank, null],
+    bankGreen: ['#5a6b2e', '#fbf3da', 'bold', CELL.bank, null],
+    bankSea: ['#2e6d78', '#fdf6e4', 'bold', CELL.bank, null],
+    bankTeal: ['#8a5a2a', '#fff3dc', 'bold', CELL.bank, null],
+    post: ['#c46a2d', '#fff4e0', 'bold', CELL.shop4, null],
+    lottery: ['#5b3f73', '#ffe9b0', 'bold', CELL.shop4, null],
+    phone: ['#2b2f3a', '#8fd6c4', 'bold', CELL.shop4, null],
+    gifts: ['#d9a441', '#3a2a18', 'bold', CELL.shop3, null],
     books: ['#2f4d3c', '#f3ead2', 'bold', CELL.shop3, CELL.awnGreen],
     bakery: ['#7a4a26', '#fff2d6', 'bold', CELL.cafe, CELL.awnRed],
     court: ['#e8e3d6', '#2a2a2a', 'bold', CELL.portalAlu, null],
     municipal: ['#e6ded0', '#1e3f73', 'bold', CELL.portalAlu, null],
-    carrefour: ['#1d4d9c', '#ffffff', 'bold', CELL.shop3, null],
+    grocer: ['#2f7a6b', '#fff1cf', 'bold', CELL.shop3, null],
     pharmacy: ['#1b8a4a', '#ffffff', 'bold', CELL.pharmacy, null],
     clinic: ['#e8eef0', '#1a6a8a', 'bold', CELL.shop4, null],
     paco: ['#262626', '#f2efe8', 'bold', CELL.glassBlock, null],
@@ -1284,6 +1286,29 @@ const centro = (() => {
   const railOn = (e, t0, t1, y0, y1, r) => front(e.pt(t0, y0, r), e.pt(t1, y0, r), e.pt(t1, y1, r), e.pt(t0, y1, r), 64,
     max(1, Math.round((t1 - t0) / 1.1)), 1, e.light);
 
+  // A party wall that stands clear of its neighbour gets a few light-well
+  // windows and bands at the floors, instead of a blank face.
+  function gable(rec, e, top) {
+    let y0 = -Infinity;
+    for (const k of [.15, .5, .85]) {
+      const p = e.pt(e.d * k, 0, 1), n = (probeIndex.get(floor(p[0] / 16) * 10000 + floor(p[2] / 16)) || []).find(r => r !== rec && insideRing(p[0], p[2], r.p));
+      y0 = max(y0, n ? G(n.p[0], n.p[1]) + n.h + .7 : G(p[0], p[2]))
+    }
+    const rows = floor((top - .3 - y0) / 3.05);
+    if (rows < 1 || e.d < 3.4) return;
+    const base = top - .3 - rows * 3.05, cols = max(1, Math.round(e.d / 3.8)), w = e.d / cols;
+    for (let j = 0; j < rows; j++) {
+      if (j % 2 === 0) slab(e, 0, e.d, base + j * 3.05 - .06, .12, 0, .06, rec.trim);
+      for (let k = 0; k < cols; k++) {
+        const q = hash(rec.cx + k * 4.1, rec.cz + e.i), v = hash(rec.cx + k, rec.cz + j * 3.3, e.i + 20);
+        if (q > .6 && cols > 1) continue;
+        const m = (k + .5) * w, y = base + j * 3.05 + 1.05;
+        panelOn(e, m - .5, m + .5, y, y + 1.35, .04, [CELL.winOpen, CELL.winHalf, CELL.winShut][floor(v * 3)]);
+        if (!low) slab(e, m - .6, m + .6, y - .1, .08, 0, .12, rec.trim)
+      }
+    }
+  }
+
   function house(rec, detail) {
     prepare(rec);
     const { h, p, floors, edges: list, level, wall, trim, plinth } = rec;
@@ -1297,7 +1322,10 @@ const centro = (() => {
       const g0 = G(e.x, e.z), g1 = G(e.X, e.Z), { pt, d } = e;
       if (!e.front || !detail) {
         quad(pt(0, g0 - .6), pt(d, g1 - .6), pt(d, top + parapet), pt(0, top + parapet), wall, e.light * (e.front ? 1 : .93));
-        if (!e.front) continue
+        if (!e.front) {
+          if (detail) gable(rec, e, top);
+          continue
+        }
       } else {
         // Rendered wall in bay columns: grimy ground storey, clean render above.
         const n = e.bays, c = tint(wall, e.light);
@@ -1493,7 +1521,7 @@ const centro = (() => {
   }
   const PALMS = [[-9, -30, 'w'], [9, -30, 'w'], [-9, 30, 'w'], [9, 30, 'w'], [19.5, -11, 'p'], [19.5, 11, 'p'],
     [-20, -11, 'p'], [-20, 11, 'p'], [-31, -24, 'w'], [-31, 24, 'w']];
-  const QUIJOTE = [[-17, -33.6, 0], [17, -33.6, 0], [-17, 32.7, PI], [17, 32.7, PI], [21.4, -16, -PI / 2], [20.4, 16, -PI / 2]];
+  const TILED = [[-17, -33.6, 0], [17, -33.6, 0], [-17, 32.7, PI], [17, 32.7, PI], [22.6, -16, PI / 2], [21.4, 16, PI / 2]];
   // Balustrade runs (local), with openings at the corners and mid-sides.
   const BAL = [[[-30, -35.3], [24.2, -35.3]], [[24.2, -35.3], [21.7, 34.4]], [[21.7, 34.4], [-30, 34.4]]];
   const OPEN = [[0, -35.3, 2.6], [23, 0, 2.6], [0, 34.4, 2.6], [24.2, -35.3, 3.2], [21.7, 34.4, 3.2]];
@@ -1734,6 +1762,16 @@ const centro = (() => {
     solidCircle(x, z, lamp ? 1.75 : 1.95)
   });
 
+  // Turned baluster: a square profile in four stages, blue at the neck.
+  function baluster(x, y, z, a) {
+    const c = cos(a), s = sin(a), at = (r, h, k) => {
+      const u = [-r, r, r, -r][k & 3], v = [-r, -r, r, r][k & 3];
+      return [x + u * c - v * s, y + h, z + u * s + v * c]
+    };
+    for (const [r0, h0, r1, h1, tone] of [[.05, 0, .095, .2, 0xf4efe4], [.095, .2, .05, .4, 0xf4efe4], [.05, .4, .06, .6, 0x2a5b94]])
+      for (let k = 0; k < 4; k++) quad(at(r0, h0, k), at(r0, h0, k + 1), at(r1, h1, k + 1), at(r1, h1, k), tone, [.7, .85, 1, .8][k])
+  }
+
   // Ceramic balustrade: tiled piers, glazed balusters and a tiled coping.
   function balustrade(detail) {
     for (const [A, B] of BAL) {
@@ -1752,7 +1790,7 @@ const centro = (() => {
             frame(x, z, ang, () => {
               for (let q = 0; q < 4; q++) localFrame(0, 0, q * PI / 2, () => tp(0, y + .2, .255, .42, .72, CELL.triana))
             });
-            blob(x, y + 1.36, z, .17, .17, .17, 0xe0b552, 6)
+            blob(x, y + 1.36, z, .17, .17, .17, 0xe0b552, 7)
           }
         }
         if (k === n) continue;
@@ -1769,14 +1807,12 @@ const centro = (() => {
         }
         quad([x0 + nx * 1.2, y0 + .98, z0 + nz * 1.2], [x1 + nx * 1.2, y1 + .98, z1 + nz * 1.2], [x1 - nx * 1.2, y1 + .98, z1 - nz * 1.2],
           [x0 - nx * 1.2, y0 + .98, z0 - nz * 1.2], 0xf1ece0, 1.1);
-        const count = detail ? 7 : 0;
+        const count = detail ? 6 : 0;
         for (let b = 0; b < count; b++) {
           const t = (b + .5) / count, bx = x0 + (x1 - x0) * t, bz = z0 + (z1 - z0) * t, by = y0 + (y1 - y0) * t;
           if (low) box(bx, by + .22, bz, .14, .6, .14, 0xf4efe4, ang);
           else {
-            cylinder(bx, bz, by + .22, .07, .12, 0xf4efe4, 6);
-            blob(bx, by + .48, bz, .1, .17, .1, 0xf4efe4, 6);
-            cylinder(bx, bz, by + .62, .06, .2, 0x2a5b94, 6)
+            baluster(bx, by + .22, bz, ang)
           }
         }
       }
@@ -1796,22 +1832,27 @@ const centro = (() => {
     }
   }
 
-  // Tiled benches with Quijote scenes against the balustrade.
-  function quijoteBench(u, v, r) {
+  // Tiled benches against the balustrade, facing the fountain.
+  function tiledBench(u, v, r) {
     const [x, z] = PW(u, v), y = G(x, z);
     frame(x, z, PA_A + r, () => {
       box(0, y - .3, 0, 3.4, .75, .62, 0xf1ece0);
       tp(0, y - .02, .315, 3.3, .42, CELL.cenefa);
       box(0, y + .44, -.02, 3.5, .06, .7, 0xe0b552);
       box(0, y + .44, -.3, 3.4, .78, .16, 0xf1ece0);
-      tp(-.85, y + .52, -.215, 1.6, .62, CELL.quijote);
-      tp(.85, y + .52, -.215, 1.6, .62, CELL.quijote);
-      for (const s of [-1, 1]) box(s * 1.75, y - .3, -.1, .2, 1.65, .9, 0xf1ece0)
+      tp(-.85, y + .52, -.215, 1.6, .62, CELL.bench);
+      tp(.85, y + .52, -.215, 1.6, .62, CELL.bench);
+      for (const s of [-1, 1]) {
+        box(s * 1.75, y - .3, -.1, .2, 1.5, .8, 0xf1ece0);
+        box(s * 1.75, y + 1.2, -.1, .26, .08, .86, 0x2a5b94)
+      }
+      box(0, y + 1.22, -.3, 3.3, .08, .24, 0x2a5b94);
+      tq([1.65, y + .5, -.385], [-1.65, y + .5, -.385], [-1.65, y + 1.18, -.385], [1.65, y + 1.18, -.385], CELL.cenefa, .9, 0, 4, 0, 1)
     })
   }
-  for (const [u, v, r] of QUIJOTE) {
+  for (const [u, v, r] of TILED) {
     const [x, z] = PW(u, v);
-    site(x, z, () => quijoteBench(u, v, r));
+    site(x, z, () => tiledBench(u, v, r));
     solidBox(x, z, 3.6, .9, PA_A + r)
   }
   for (const [u, v, k] of PALMS) {
@@ -2460,7 +2501,7 @@ const centro = (() => {
     c.restore()
   };
 
-  return { inZone, inPlaza, homes }
+  return { inZone, inPlaza, homes, prepare, hash, walkways, covered, onRoad, free, claim, terrace, PW, PA_A }
 })();
 
 export { centro };

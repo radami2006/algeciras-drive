@@ -103,17 +103,17 @@ function districtMaterials() {
       const red = id === 84 || id === 86;
       fade(0, 0, 256, 256, '#151c1f', '#3e5a62');
       // A window display has an interior light strip, glass, rail and a low sill.
-      fill(5, 11, 246, 224, red ? '#a71524' : '#8ca5a7');
+      fill(5, 11, 246, 224, red ? '#174a58' : '#8ca5a7');
       if (id === 84) {
-        fade(0, 16, 256, 159, '#6f011e97', '#e33e4818');
-        title('Las', 62, 114, 54, 29, '#ffffff');
-        title('rebajas', 128, 158, 234, 58, '#fffdf8');
-        title('El Corte Inglés', 203, 222, 75, 12, '#ffffff', 'italic bold')
+        fade(0, 16, 256, 159, '#0c2f3a97', '#2f7f9218');
+        title('ropa', 72, 112, 90, 40, '#f0c25a');
+        title('de mar', 128, 160, 220, 56, '#f7eed8');
+        title('ALMAZARÁN', 190, 220, 100, 13, '#f0c25a')
       } else if (id === 86) {
-        fade(3, 10, 248, 219, '#4e142980', '#f1454b49', true);
-        title('hasta', 70, 95, 55, 17, '#ffefeb');
-        title('−50%', 128, 164, 200, 74, '#fff5e8');
-        title('en una selección de artículos', 128, 182, 180, 10, '#fff2e1')
+        fade(3, 10, 248, 219, '#0c2f3a80', '#e0a93a49', true);
+        title('taller de', 82, 92, 90, 20, '#f7eed8');
+        title('velas', 128, 160, 200, 70, '#f0c25a');
+        title('telas y lonas a medida', 128, 184, 180, 12, '#f7eed8')
       } else {
         for (let k = 0; k < 10; k++) {
           const x = 20 + k * 23, y = 37 + random() * 40;
@@ -121,10 +121,10 @@ function districtMaterials() {
         }
         fade(6, 11, 244, 208, '#6899a947', '#ffffff35');
         if (id === 85) {
-          fill(88, 98, 80, 57, '#b21727');
-          title('rebajas', 128, 132, 70, 19, '#fff7eb')
+          fill(88, 98, 80, 57, '#e0a93a');
+          title('novedad', 128, 132, 70, 17, '#174a58')
         } else {
-          title('El Corte Inglés', 126, 149, 194, 28, '#edf0e7', 'italic bold')
+          title('ALMAZARÁN', 126, 149, 194, 28, '#f0c25a')
         }
         fill(6, 185, 244, 35, '#3452582f')
       }
@@ -155,7 +155,7 @@ function districtMaterials() {
         g.fill()
       }
       title(id === 89 ? 'MODA' : 'HOGAR', 127, 79, 163, 37, '#f4f0e5');
-      title('El Corte Inglés', 127, 216, 113, 15, '#faf8e9', 'italic bold')
+      title('ALMAZARÁN', 127, 216, 113, 15, '#f0c25a')
     } else if (id === 91) {
       fade(0, 0, 256, 256, '#849c9d', '#b6c3bd');
       for (let x = 0; x < 256; x += 128) {
@@ -210,7 +210,7 @@ function districtMaterials() {
           for (let j = 0; j < 6; j++)
             fill(x + 7 + 11 * j, 112 - 7 * j, 17, 44 + 7 * j, j % 3 === 1 ? '#175a5680' : '#102e5399')
         }
-        title('MEDIHAUS', 128, 199, 100, 19, '#ecf1e7')
+        title('TRESMAREAS', 128, 199, 100, 19, '#ecf1e7')
       } else {
         fill(0, 180, 256, 76, '#b93435');
         title('Servicios', 124, 80, 160, 29, '#a1333c');

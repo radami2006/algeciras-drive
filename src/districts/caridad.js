@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
-import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
+import { floorObstacle, insideRing, localObstacle, rampObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cover, cylinder, polygon, pos, quad, tri } from '../scene/world.js';
 import { fanPalm, grove, palm } from '../scene/vegetation.js';
@@ -51,11 +51,17 @@ const caridad = (() => {
   // ------------------------------------------------------------- texture --
   // Cells 0-31 are 256 px tiles that repeat once per bay and storey. Cells
   // 32-95 are 512 x 64 signs in the lower half of the same sheet.
-  const signNames = [], signStyles = [];
+  const signNames = [], signStyles = [], GLASS = 64;
 
   function sign(text, bg = '#f4f1e8', fg = '#23272b') {
     let i = signNames.indexOf(text);
     if (i < 0) {
+      // Slot 32 is plain glass. The shadow pass leaves out cell 64, so panes
+      // drawn with it let the sun into the market.
+      if (signNames.length === 32) {
+        signNames.push('');
+        signStyles.push(['#a9c9d2', '#a9c9d2'])
+      }
       i = signNames.push(text) - 1;
       signStyles.push([bg, fg]);
       if (i > 63) throw Error('Caridad sign sheet is full')
@@ -264,7 +270,7 @@ const caridad = (() => {
       // 19 green and white awning canvas
       () => {
         paint(0, 0, 256, 256, '#f0ede2');
-        for (let x = 0; x < 256; x += 64) paint(x, 0, 32, 256, '#2d6b43')
+        for (let x = 0; x < 256; x += 64) paint(x, 0, 32, 256, '#5a9f78')
       },
       // 20 plain canvas, tinted by the vertex colour
       () => {
@@ -687,6 +693,58 @@ const caridad = (() => {
     }
   }
 
+  // How high the neighbours reach against a party wall.
+  function leanTo(o, F) {
+    let y = -Infinity;
+    for (const k of [.12, .35, .5, .65, .88]) {
+      const p = F.pt(F.d * k, 0, .9), q = occupant(p[0], p[2]);
+      y = max(y, q && q !== o ? G(q.p[0], q.p[1]) + q.h + .9 : G(p[0], p[2]))
+    }
+    return y
+  }
+
+  // The part of a party wall that rises clear of its neighbour: light-well
+  // windows, a downpipe and bands at the floors. Approximate, by eye.
+  function gableWall(o, F, top, floors, tint, detail) {
+    const y0 = leanTo(o, F), st = top - .3 - y0;
+    if (st < 2.4 || F.d < 3.4) return;
+    if (o.mural === F) return mural(F, y0, top);
+    const rows = floor(st / 3.05), cols = max(1, Math.round(F.d / 3.7)), w = F.d / cols, base = top - .35 - rows * 3.05;
+    for (let k = 0; k < cols; k++) {
+      const q = hash(o.p[0] + k * 4.3 + F.a[0], o.p[1] + F.a[1]);
+      if (q > .62 && cols > 1) continue;
+      const m = (k + .5) * w, half = min(w, 3) / 2;
+      skinFace(F, m - half, m + half, base, base + rows * 3.05, q < .2 ? 7 : 0, 1, rows, .012, tint, floor(q * 60))
+    }
+    if (!detail) return;
+    for (let j = 0; j <= rows; j += 2) block(F, 0, F.d, base + j * 3.05 - .07, base + j * 3.05 + .07, 0, .06, 0xcfc4b0);
+    if (F.d > 6) block(F, w - .06, w + .06, y0, top, 0, .12, 0x8c8a82);
+    if (!low) for (let j = 0; j < rows; j++) {
+      const q = hash(o.p[0] + j * 3.7, F.b[1]);
+      if (q < .35) airUnit(F, min(F.d - 1, (floor(q * 20) % cols + .84) * w), base + j * 3.05 + .4)
+    }
+  }
+
+  // Wall painting of our own design: sun, bands of swell and a lateen sail.
+  function mural(F, y0, top) {
+    const d = F.d, H = top - .5 - y0, Y = t => y0 + .2 + H * t, bands = [0x17404c, 0x2c6470, 0x4b8c93, 0x8fbdb4];
+    face(F, 0, d, Y(0), Y(1), 0xe9b86a, .02, 1);
+    face(F, 0, d, Y(.62), Y(1), 0xf0d3a0, .025, 1);
+    rondel(F, d * .66, Y(.6), min(d * .2, H * .2), 0xc9542f, .035, 1, 0, 2 * PI, 24);
+    bands.slice().reverse().forEach((c, j) => {
+      const n = 28, y = s => Y(.5 - j * .13) + H * .035 * sin(s / d * PI * (4 + j) + j * 1.7);
+      for (let i = 0; i < n; i++) {
+        const a = d * i / n, b = d * (i + 1) / n;
+        quad(F.pt(a, Y(0), .04 + j * .008), F.pt(b, Y(0), .04 + j * .008), F.pt(b, y(b), .04 + j * .008), F.pt(a, y(a), .04 + j * .008), c, 1);
+        quad(F.pt(a, y(a) - .22, .044 + j * .008), F.pt(b, y(b) - .22, .044 + j * .008), F.pt(b, y(b), .044 + j * .008), F.pt(a, y(a), .044 + j * .008), 0xf4efe2, 1)
+      }
+    });
+    const x = d * .33, k = min(d * .16, H * .12), hull = Y(.4), T = .09;
+    quad(F.pt(x - k * .8, hull, T), F.pt(x + k * .7, hull, T), F.pt(x + k * 1.15, hull + k * .5, T), F.pt(x - k * 1.2, hull + k * .5, T), 0x7b2f24, 1);
+    tri(F.pt(x - k * .95, hull + k * .65, T), F.pt(x + k * .9, hull + k * .65, T), F.pt(x + k * .35, hull + k * 2.9, T), 0xf6f1e3, 1);
+    tri(F.pt(x - k * .2, hull + k * .65, T + .005), F.pt(x + k * .15, hull + k * .65, T + .005), F.pt(x + k * .35, hull + k * 2.9, T + .005), 0xe0a52e, 1)
+  }
+
   function fabric(o, detail) {
     const { h, p } = o;
     const level = G(p[0], p[1]), top = level + h;
@@ -709,6 +767,7 @@ const caridad = (() => {
         const [lo] = floorOf([F.a, F.b]);
         skinFace(F, 0, F.d, lo - .55, top + (kind === 'party' ? 0 : .7), kind === 'party' ? 10 : 11, max(1, F.d / 4),
           max(1, h / 4), 0, tint);
+        if (kind === 'party') gableWall(o, F, top, floors, tint, detail);
         continue
       }
       const street = kind === 'street';
@@ -794,27 +853,27 @@ const caridad = (() => {
     if (detail && !tiled && o.style !== 3) roofThings(o, top, rnd)
   }
 
-  // ------------------------------------------------- real establishments --
-  // Names and positions from OpenStreetMap. A sign goes on the nearest street
-  // wall of the block that holds the node; nothing else is named.
+  // ------------------------------------------------- shops with invented names --
+  // Positions of shops in OpenStreetMap, with invented names. A sign goes on
+  // the nearest street wall of the block that holds the node.
   const shopList = [
-    ['Zoo Flor', -567, 19, '#2f6b3b', '#fff'], ['La Artística · Joyería', -589, 24, '#20242a', '#e4c98d'],
-    ['Farmacia Argaiz y Rodríguez', -528, 2, '#f7faf6', '#177a3f'], ['Eco-Pintura', -551, 73, '#e9f1ea', '#1e6b45'],
-    ['Ferretería La Nueva', -545, 101, '#c8332b', '#fff'], ['Droguería La Plaza', -542, 107, '#f2e9d8', '#1f4f87'],
-    ['Din Don', -455, 12, '#e8b82e', '#512b12'], ['Cafetería La Tertulia', -463, 85, '#4b2e22', '#f3e5c8'],
-    ['Portillo', -439, 58, '#1d4a86', '#fff'], ['Viajes Alcandani', -443, 44, '#f4f4f0', '#c04a1c'],
-    ['Unicaja', -424, 123, '#f7f7f3', '#1d8a4a'], ['Santander', -432, 90, '#e2231a', '#fff'],
-    ['Farmacia Alcalá', -472, 139, '#f7faf6', '#177a3f'], ['Orenes', -456, 158, '#b3161d', '#ffe27a'],
-    ['Carrefour express', -459, 207, '#ffffff', '#1b4e9b'], ['Covirán', -476, 230, '#d8232a', '#fff'],
-    ['Hostal Algeciras', -503, 221, '#27476f', '#fff'], ['Hostal Fez', -505, 255, '#8b2e2a', '#f7ecd2'],
-    ['Pensión Gómez', -421, 194, '#f3efe4', '#2c3e58'], ['Hotel Al Mar', -407, 208, '#17395f', '#fff'],
-    ['Hotel Marina Victoria', -392, 256, '#f5f2ea', '#1f4770'], ['Goya', -394, 248, '#222', '#e8d9a8'],
-    ['Eurotras', -421, 169, '#f4f4f0', '#1a5aa0'], ['La Casita', -629, 203, '#6b3b24', '#f4e7cf'],
-    ['Farmacia Almagro', -589, 141, '#f7faf6', '#177a3f'], ['Farmacia Óptica García Alcalá', -668, 277, '#f7faf6', '#177a3f'],
-    ['Euro Bazar Algeciras', -677, 254, '#f1c531', '#9a1b14'], ['Los Cristales', -737, 304, '#1f2430', '#7fd1d6'],
-    ['Don Pollo', -725, 223, '#f2c12e', '#8a1f12'], ['Hospedaje Lisboa', -746, 136, '#f0ece0', '#284b63'],
-    ['Morales Phone', -647, 15, '#1b1d22', '#ff8a2a'], ['Avis', -408, 379, '#d4002a', '#fff'],
-    ['El Embajador', -397, 348, '#3c2a20', '#e9cf9b'], ['Mesón La Roja', -578, 400, '#9d1f1a', '#fff6e6']
+    ['Patas y Pétalos', -567, 19, '#2f6b3b', '#fff'], ['Joyería Alborán', -589, 24, '#20242a', '#e4c98d'],
+    ['Farmacia del Mercado', -528, 2, '#f7faf6', '#177a3f'], ['Pinturas Brocha Azul', -551, 73, '#e9f1ea', '#1e6b45'],
+    ['Ferretería Tuerca y Cabo', -545, 101, '#c8332b', '#fff'], ['Droguería Espuma', -542, 107, '#f2e9d8', '#1f4f87'],
+    ['Merienda Campana', -455, 12, '#e8b82e', '#512b12'], ['Cafetería Taza Honda', -463, 85, '#4b2e22', '#f3e5c8'],
+    ['Ultramarinos Barlovento', -439, 58, '#1d4a86', '#fff'], ['Viajes Dos Orillas', -443, 44, '#f4f4f0', '#c04a1c'],
+    ['Caja del Estrecho', -424, 123, '#f7f7f3', '#1d8a4a'], ['Banco Bahía Sur', -432, 90, '#e2231a', '#fff'],
+    ['Farmacia Poniente', -472, 139, '#f7faf6', '#177a3f'], ['Billares La Carambola', -456, 158, '#b3161d', '#ffe27a'],
+    ['Súper Rompeolas', -459, 207, '#ffffff', '#1b4e9b'], ['Autoservicio El Capazo', -476, 230, '#d8232a', '#fff'],
+    ['Hostal Las Dos Velas', -503, 221, '#27476f', '#fff'], ['Hostal Medina', -505, 255, '#8b2e2a', '#f7ecd2'],
+    ['Pensión Farola', -421, 194, '#f3efe4', '#2c3e58'], ['Hotel Bajamar', -407, 208, '#17395f', '#fff'],
+    ['Hotel Vigía del Puerto', -392, 256, '#f5f2ea', '#1f4770'], ['Bar Noray', -394, 248, '#222', '#e8d9a8'],
+    ['Billetes Estrecho Norte', -421, 169, '#f4f4f0', '#1a5aa0'], ['Mesón La Teja', -629, 203, '#6b3b24', '#f4e7cf'],
+    ['Farmacia Cuesta', -589, 141, '#f7faf6', '#177a3f'], ['Óptica Horizonte', -668, 277, '#f7faf6', '#177a3f'],
+    ['Bazar Mil Cosas', -677, 254, '#f1c531', '#9a1b14'], ['Bar Salitre', -737, 304, '#1f2430', '#7fd1d6'],
+    ['Asador La Brasa', -725, 223, '#f2c12e', '#8a1f12'], ['Hospedaje Estribor', -746, 136, '#f0ece0', '#284b63'],
+    ['Móviles Antena', -647, 15, '#1b1d22', '#ff8a2a'], ['Coches Siroco', -408, 379, '#d4002a', '#fff'],
+    ['Café Babor', -397, 348, '#3c2a20', '#e9cf9b'], ['Mesón El Ancla', -578, 400, '#9d1f1a', '#fff6e6']
   ];
   for (const [name, x, z, bg, fg] of shopList) {
     let best = null, dist = 15;
@@ -833,7 +892,7 @@ const caridad = (() => {
     }
     if (best) best.o.signs.push({
       name, F: best.F, s: best.s, w: min(4.4, best.F.d - .3), id: sign(name, bg, fg),
-      front: /Cafetería|Casita|Cristales|Pollo|Embajador|Mesón|Din Don/.test(name) ? 17 :
+      front: /Cafetería|Café|Bar |Asador|Mesón|Merienda/.test(name) ? 17 :
         /Hostal|Pensión|Hospedaje|Hotel/.test(name) ? 14 : 13
     })
   }
@@ -857,131 +916,388 @@ const caridad = (() => {
   })());
   const marketSign = sign('MERCADO INGENIERO TORROJA', '#f3f1ea', '#7b2d1f');
 
-  function market(detail) {
-    const [lo, hi] = floorOf(marketRing), y0 = hi + .12;
-    const sphere = r => MK.spring + Math.sqrt(MK.R * MK.R - r * r) - Math.sqrt(MK.R * MK.R - MK.rp * MK.rp);
-    const visor = s => MK.spring + MK.visor * (1 - (s / MK.half) ** 2);
-    const reach = tan => {
-      let t = MK.wall;
-      for (let i = 0; i < 12; i++) t = .5 * t + .5 * (MK.wall + 2.3 * max(0, 1 - (t * tan / MK.half) ** 2));
-      return t
-    };
-    const nu = detail && !low ? 16 : 8, nv = detail && !low ? 14 : 7;
-    for (let k = 0; k < 8; k++) {
-      const mid = (18.5 + 45 * k) * PI / 180;
-      const at = (i, j) => {
-        const phi = (i / nu * 2 - 1) * PI / 8, tan = Math.tan(phi);
-        const t = reach(tan) * j / nv, s = t * tan, r = hypot(s, t);
-        const y = j / nv < .42 ? sphere(r) : max(sphere(r), visor(s));
-        const b = mid + phi;
-        return [MK.x + r * sin(b), y0 + y, MK.z - r * cos(b)]
-      };
-      for (let i = 0; i < nu; i++)
-        for (let j = 0; j < nv; j++) {
-          const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
-          const ang = mid + ((i + .5) / nu * 2 - 1) * PI / 8;
-          const slope = (j + .5) / nv;
-          const f = .93 + .14 * slope * (sin(ang) * .6 + cos(ang + PI) * .7);
-          quad(a, b, c, d, 0xf4f2ea, f)
+  // 47.6 m span: Mercasa, https://www.mercasa.es/wp-content/uploads/2022/05/10_Mercado_Ingeniero_Torroja_de_Algeciras.pdf
+  // Octagonal skylight about ten metres across: https://www.ietcc.csic.es/wp-content/uploads/2019/05/4-algeciras.pdf
+  // Approximate: visor rise and projection, the stall plan and every colour.
+  // Each stretch of shell is cut exactly where the cap meets a visor vault, so
+  // the groin is a clean curve and the canopy a true cylinder.
+  const [marketLo, marketHi] = floorOf(marketRing);
+  MK.y = (() => {
+    let hi = marketHi;
+    for (let i = -20; i <= 20; i += 4) for (let j = -20; j <= 20; j += 4)
+      if (hypot(i, j) < 22) hi = max(hi, G(MK.x + i, MK.z + j));
+    return hi + .1
+  })();
+  const capY = r => MK.spring + Math.sqrt(MK.R * MK.R - r * r) - Math.sqrt(MK.R * MK.R - MK.rp * MK.rp);
+  const visorY = s => MK.spring + MK.visor * max(0, 1 - (s / MK.half) ** 2);
+  const lipOf = tan => {
+    let t = MK.wall;
+    for (let i = 0; i < 14; i++) t = .5 * t + .5 * (MK.wall + 2.6 * max(0, 1 - (t * tan / MK.half) ** 2));
+    return t
+  };
+  const groinOf = phi => {
+    const tan = Math.tan(phi), c = cos(phi);
+    let a = 14, b = MK.wall;
+    for (let i = 0; i < 24; i++) {
+      const t = (a + b) / 2;
+      if (capY(t / c) > visorY(t * tan)) a = t;
+      else b = t
+    }
+    return a
+  };
+  const LIGHT_R = 5.2, DOOR_W = 2.55;
+  // Signs for the stalls. All the names are invented.
+  const STALLS = [
+    ['Frutas La Marea', '#2f7a45', '#fff6d8', 'fruit'], ['Pescados Boquerón Azul', '#1b5f7c', '#ffffff', 'fish'],
+    ['Especias Luna de Zoco', '#8a3f1c', '#ffe3a3', 'spice'], ['Aceitunas Tía Remedios', '#5b6b22', '#fff7d6', 'olive'],
+    ['Panadería Miga y Sal', '#b5762b', '#fff7e6', 'bread'], ['Carnes Los Alcornoques', '#8f2730', '#fff0e4', 'meat'],
+    ['Flores Levantera', '#b23e6c', '#fff3f7', 'flower'], ['Verduras Huerta del Palmones', '#3d6d2c', '#f7ffe4', 'fruit'],
+    ['Mariscos Proa Norte', '#174a66', '#d9f4ff', 'fish'], ['Quesos Sierra Baja', '#c79a2a', '#3a2a12', 'cheese']
+  ].map(([name, bg, fg, kind]) => ({ id: sign(name, bg, fg), kind }));
+  const barSign = sign('BAR LA LINTERNA', '#143c47', '#ffd98a'), roofSign = sign('AZOTEA EL MIRADOR', '#c9542f', '#fff3dc');
+  const GOODS = {
+    fruit: [0xd8432f, 0xe99a22, 0x5f8f2f, 0xe9d24a, 0x8d3a5f, 0x3f6b2c], fish: [0xb7c4cc, 0x8ea2b0, 0xd98a74, 0xcfd6d8],
+    spice: [0xd9921e, 0xa8331c, 0xe0b52c, 0x6f7a2a, 0x7a4524], olive: [0x5f6b25, 0x3b3a24, 0x8a8a35, 0xa44a2b],
+    bread: [0xc98a45, 0xb87334, 0xe0b06c], meat: [0xa93a3a, 0xc25a50, 0x7c2a2c, 0xd9a59a],
+    flower: [0xe04a7a, 0xf2c230, 0xffffff, 0x9a5fc0, 0xe8632f], cheese: [0xe8c65a, 0xf1e3b4, 0xc98a3a]
+  };
+
+  // A heap of goods: a truncated pyramid without its base.
+  function heap(F, s0, s1, y, h, t0, t1, color) {
+    const i = min(.07, (s1 - s0) * .22), P = (s, r, e) => F.pt(s, y + e, r), l = F.light;
+    const A = P(s0, t1, 0), B = P(s1, t1, 0), C = P(s1, t0, 0), D = P(s0, t0, 0), a = P(s0 + i, t1 - i, h), b = P(s1 - i, t1 - i, h), c = P(s1 - i, t0 + i, h), d = P(s0 + i, t0 + i, h);
+    quad(A, B, b, a, color, l);
+    quad(B, C, c, b, color, l * .82);
+    quad(D, A, a, d, color, l * .82);
+    quad(a, b, c, d, color, 1.12)
+  }
+
+  // One stall. s runs along the counter, t is positive towards the customer.
+  function marketStall(F, s0, s1, y, stall, seed, detail) {
+    const rnd = generator(seed), goods = GOODS[stall.kind], fine = detail && !low;
+    block(F, s0, s1, y, y + .84, -.95, 0, 0xf1eee4);
+    face(F, s0, s1, y + .5, y + .62, goods[0], .012);
+    face(F, s0, s1, y, y + .1, 0x4c5355, .012);
+    // Sloping display.
+    const P = (s, h, t) => F.pt(s, y + h, t);
+    quad(P(s0, .86, 0), P(s1, .86, 0), P(s1, 1.1, -.9), P(s0, 1.1, -.9), stall.kind === 'fish' ? 0xe4f0f4 : 0x7a5836, 1.05);
+    const cols = detail ? low ? 3 : 4 : 2, w = (s1 - s0 - .12) / cols;
+    for (let c = 0; c < cols; c++) for (let r = 0; r < (detail ? 2 : 1); r++) {
+      const a = s0 + .06 + c * w + .04, b = a + w - .08, t1 = -.05 - r * .44, t0 = t1 - .38, h = .9 + r * .12;
+      const k = goods[floor(rnd() * goods.length)];
+      if (stall.kind === 'spice' && detail) {
+        const q = P((a + b) / 2, 0, (t0 + t1) / 2), R = min((b - a) / 2, .2), n = low ? 5 : 7;
+        for (let i = 0; i < n; i++) {
+          const u = i * 2 * PI / n, v = (i + 1) * 2 * PI / n;
+          tri([q[0] + R * cos(u), y + h, q[2] + R * sin(u)], [q[0] + R * cos(v), y + h, q[2] + R * sin(v)], [q[0], y + h + .3, q[2]], k, .86 + .2 * cos(u))
         }
-      // Fascia of the visor lip and its shaded soffit.
-      for (let i = 0; i < nu; i++) {
-        const a = at(i, nv), b = at(i + 1, nv);
-        quad(a, b, [b[0], b[1] - .3, b[2]], [a[0], a[1] - .3, a[2]], 0xdcdad2, .9)
+      } else {
+        face(F, a, b, y + h - .04, y + h + .06, stall.kind === 'fish' ? 0xdfeaee : 0x9a7446, t1);
+        heap(F, a, b, y + h + .05, (stall.kind === 'flower' ? .34 : .11) + .07 * rnd(), t0, t1, k)
       }
-      const F = marketSide(k);
+    }
+    // Uprights, sign and a warm lamp tube under it.
+    if (detail) for (const s of [s0 + .04, s1 - .04]) block(F, s - .03, s + .03, y + .84, y + 2.3, -.95, -.89, 0xb9bfbd);
+    const q = [s0 + .02, s1 - .02, y + 2.3, y + 2.3 + min(.5, (s1 - s0) / 7)];
+    block(F, q[0], q[1], q[2], q[3], -.98, -.9, 0xe9e6dc);
+    signFace(F, ...q, stall.id, -.88);
+    if (detail) face(F, s0 + .2, s1 - .2, y + 2.22, y + 2.27, 0xfff1c8, -.88, 1.7);
+    if (stall.kind === 'meat' && detail) for (let s = s0 + .4; s < s1 - .2; s += .55) {
+      heap(F, s - .09, s + .09, y + 1.7, .5, -.86, -.7, 0x9a4a35)
+    }
+    // The stallholder, in an apron.
+    if (detail && rnd() < .72) {
+      const s = s0 + (s1 - s0) * (.3 + .4 * rnd()), skinTone = [0xe0b08c, 0xb97f58, 0x8a5a3c][floor(rnd() * 3)];
+      const shirt = [0xf2f2ee, 0x2f5d7a, 0x7a2f3a, 0xd9b23a][floor(rnd() * 4)], hair = [0x2a1d16, 0x5a4636, 0x8c8780][floor(rnd() * 3)];
+      block(F, s - .2, s + .2, y, y + 1.42, -1.5, -1.27, shirt);
+      face(F, s - .17, s + .17, y + .6, y + 1.3, 0xf6f4ec, -1.255);
+      for (const e of [-.27, .27]) block(F, s + e - .06, s + e + .06, y + .85, y + 1.4, -1.46, -1.32, shirt);
+      block(F, s - .1, s + .1, y + 1.45, y + 1.72, -1.5, -1.28, skinTone);
+      block(F, s - .115, s + .115, y + 1.64, y + 1.76, -1.52, -1.3, hair)
+    }
+  }
+
+  // Counter runs: on the four sides without a door, and four islands between
+  // the radial aisles. [frame, first stall, number of stalls]
+  const chord = (k, t, half, inward) => {
+    const [dx, dz] = bearing(18.5 + 45 * k), h = inward ? -half : half;
+    return framer([MK.x + dx * t - dz * h, MK.z + dz * t + dx * h], [MK.x + dx * t + dz * h, MK.z + dz * t - dx * h])
+  };
+  const RUNS = [];
+  for (let i = 0; i < 4; i++) {
+    const k = 2 * i + 1;
+    RUNS.push([chord(k, 18.9, 7.2, true), i * 4, 4], [chord(k, 11.2, 3.75, true), i * 3 + 4, 2], [chord(k, 14.2, 5.1, false), i * 3 + 6, 3])
+  }
+
+  function market(detail) {
+    const lo = marketLo, y0 = MK.y, fine = detail && !low;
+    const nu = fine ? 12 : 8, n1 = fine ? 7 : 4, n2 = fine ? 2 : 1;
+    const white = 0xf4f2ea;
+    for (let k = 0; k < 8; k++) {
+      const mid = (18.5 + 45 * k) * PI / 180, F = marketSide(k), door = k % 2 === 0, m = F.d / 2;
+      const rows = [];
+      for (let i = 0; i <= nu; i++) {
+        const phi = (i / nu * 2 - 1) * PI / 8, tan = Math.tan(phi), b = mid + phi, c = cos(phi), row = [];
+        const put = (t, y) => row.push([MK.x + t / c * sin(b), y0 + y, MK.z - t / c * cos(b)]);
+        const groin = groinOf(phi), lip = max(groin, lipOf(tan)), r0 = LIGHT_R * cos(PI / 8);
+        for (let j = 0; j <= n1; j++) {
+          const t = r0 + (groin - r0) * j / n1;
+          put(t, capY(t / c))
+        }
+        for (let j = 1; j <= n2; j++) {
+          const t = groin + (lip - groin) * j / n2;
+          put(t, visorY(t * tan))
+        }
+        rows.push(row)
+      }
+      for (let i = 0; i < nu; i++) {
+        for (let j = 0; j < n1 + n2; j++) quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], white, 1);
+        const a = rows[i][n1 + n2], b = rows[i + 1][n1 + n2], down = (p, h) => [p[0], p[1] - h, p[2]];
+        quad(a, b, down(b, .2), down(a, .2), 0xe2dfd6, .95)
+      }
+      // Painted soffit just under the shell, brighter towards the skylight.
+      if (detail) for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
+        const P = (e, r) => {
+          const phi = (e / 3 - 1) * PI / 8, c = cos(phi), b = mid + phi, t0 = LIGHT_R * cos(PI / 8), t = t0 + (min(groinOf(phi), MK.wall - .3) - t0) * r / 5;
+          return [MK.x + t / c * sin(b), y0 + capY(t / c) - .12, MK.z - t / c * cos(b)]
+        };
+        quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), 0xf7f1e2, 1.75 - .13 * j)
+      }
+      // Glazed tympanum under the vault, clear from inside.
       const n = detail ? 10 : 4;
       for (let i = 0; i < n; i++) {
-        const s0 = F.d * i / n, s1 = F.d * (i + 1) / n;
-        const t0 = y0 + visor(s0 - F.d / 2) - .12, t1 = y0 + visor(s1 - F.d / 2) - .12;
-        tx(F.pt(s0, y0 + 4.2, 0), F.pt(s1, y0 + 4.2, 0), F.pt(s1, t1, 0), F.pt(s0, t0, 0), 23,
-          (s1 - s0) / 1.5, 1, F.light * .95)
+        const s0 = F.d * i / n, s1 = F.d * (i + 1) / n, t0 = y0 + visorY(s0 - m) - .02, t1 = y0 + visorY(s1 - m) - .02;
+        tx(F.pt(s0, y0 + 4.2, 0), F.pt(s1, y0 + 4.2, 0), F.pt(s1, t1, 0), F.pt(s0, t0, 0), 23, (s1 - s0) / 1.5, 1, F.light * .95);
+        tx(F.pt(s0, y0 + 4.2, -.1), F.pt(s1, y0 + 4.2, -.1), F.pt(s1, t1, -.1), F.pt(s0, t0, -.1), GLASS, 1, 1, 1.5);
+        if (fine) face(F, s1 - .04, s1 + .04, y0 + 4.2, t1, 0xe9e6dc, -.13, .9)
       }
-      face(F, 0, F.d, y0 + 3.55, y0 + 4.2, 0xf0eee6, .06);
-      skinFace(F, 0, F.d, y0, y0 + 3.55, 22, F.d / 1.7, 2.2);
+      block(F, 0, F.d, y0 + 3.55, y0 + 4.2, -.3, .06, 0xf0eee6);
+      for (const [a, b] of door ? [[0, m - DOOR_W], [m + DOOR_W, F.d]] : [[0, F.d]]) {
+        skinFace(F, a, b, y0, y0 + 3.55, 22, (b - a) / 1.7, 2.2);
+        face(F, a, b, y0 + 1.5, y0 + 3.55, 0xf3f0e6, -.3, 1.25);
+        face(F, a, b, y0, y0 + 1.5, 0x8fb7b2, -.3, 1.2);
+        face(F, a, b, y0 + 1.46, y0 + 1.56, 0x2c6470, -.31, 1)
+      }
       plinth(F, y0, 29);
-      const door = k % 2 === 0;
       if (door) {
-        const m = F.d / 2;
-        face(F, m - 2.9, m + 2.9, y0, y0 + 3.45, 0xe9e6dc, .05);
-        face(F, m - 2.55, m + 2.55, y0, y0 + 3.15, 0x1c2326, .08, 1);
-        for (const s of [-.85, .85]) face(F, m + s - .06, m + s + .06, y0, y0 + 3.15, 0xcfd2cc, .11);
-        face(F, m - 2.55, m + 2.55, y0 + 2.45, y0 + 2.57, 0xcfd2cc, .11);
-        if (k === 6 || k === 2) {
-          signFace(F, m - 3.6, m + 3.6, y0 + 3.6, y0 + 4.16, marketSign, .14)
+        // Open doorway: jambs, a glazed transom and the folded leaves.
+        for (const s of [-1, 1]) {
+          const e = m + s * DOOR_W;
+          block(F, min(e, e + s * .22), max(e, e + s * .22), y0, y0 + 3.55, -.3, .1, 0xe9e6dc);
+          block(F, min(e, e - s * .08), max(e, e - s * .08), y0, y0 + 2.7, .1, 1.25, 0x2c6470);
+          if (detail) face(F, e - s * .5, e - s * .08, y0 + .1, y0 + 2.6, 0x8fb0b6, .14, .9)
         }
-        // Steps down to the square.
-        for (let j = 0; j < 3; j++) block(F, m - 3.1, m + 3.1, lo - .5, y0 - .04 - j * .14, .1, .5 + j * .34, 0xbfb9ad)
-      }
-      const p = pillars[k];
-      cylinder(p[0], p[1], lo - .5, .56, y0 + MK.spring - lo + .25, 0xf1efe8, detail && !low ? 16 : 8);
-      cylinder(p[0], p[1], y0 + MK.spring - .48, .84, .34, 0xe6e3da, detail && !low ? 16 : 8);
-      // Outdoor stalls under striped awnings on the west and south sides.
-      if (k >= 4) {
-        const spans = door ? [[.5, F.d / 2 - 3.2], [F.d / 2 + 3.2, F.d - .5]] : [[.9, F.d - .9]];
-        for (const [a, b] of spans) {
-          const count = max(1, Math.round((b - a) / 2.45)), w = (b - a) / count;
-          const orange = k === 6;
-          for (let i = 0; i < count; i++) {
-            const s0 = a + i * w + .08, s1 = s0 + w - .16, q = F.pt((s0 + s1) / 2, 0, 1.6), g = G(q[0], q[2]);
-            const Y = g + 2.95, lit = orange && i === 0;
-            tx(F.pt(s0, Y - .62, 2.45), F.pt(s1, Y - .62, 2.45), F.pt(s1, Y, .1), F.pt(s0, Y, .1), lit ? 20 : 19,
-              2, 1, 1.06, lit ? 0xe2762a : 0xffffff);
-            tx(F.pt(s0, Y - .86, 2.45), F.pt(s1, Y - .86, 2.45), F.pt(s1, Y - .62, 2.45), F.pt(s0, Y - .62, 2.45),
-              lit ? 20 : 19, 2, 1, .92, lit ? 0xe2762a : 0xffffff);
-            if (!detail) continue;
-            block(F, s0 + .1, s1 - .1, g - .3, g + .86, .55, 1.65, 0xd9d6cc);
-            const goods = [0xd8432f, 0xe99a22, 0x5f8f2f, 0xe9d24a, 0x8d3a5f, 0x3f6b2c, 0xc9a06a];
-            const cols = low ? 2 : 4, cw = (s1 - s0 - .34) / cols;
-            for (let c = 0; c < cols; c++)
-              for (let d = 0; d < 2; d++) {
-                const x0 = s0 + .17 + c * cw;
-                block(F, x0 + .03, x0 + cw - .03, g + .86, g + 1.0 + d * .1, .62 + d * .5, 1.08 + d * .5,
-                  goods[floor(hash(k * 7 + i, c * 3 + d) * goods.length)])
-              }
-            if (!low) for (const s of [s0, s1]) block(F, s - .025, s + .025, g - .2, Y - .6, 2.36, 2.41, 0x8c9290)
-          }
-        }
-      } else if (detail && !door) {
+        block(F, m - DOOR_W, m + DOOR_W, y0 + 2.7, y0 + 2.82, -.2, .06, 0x2c6470);
+        tx(F.pt(m - DOOR_W, y0 + 2.82, -.06), F.pt(m + DOOR_W, y0 + 2.82, -.06), F.pt(m + DOOR_W, y0 + 3.55, -.06), F.pt(m - DOOR_W, y0 + 3.55, -.06), GLASS, 1, 1, 1.1);
+        signFace(F, m - 3.6, m + 3.6, y0 + 3.6, y0 + 4.16, marketSign, .1);
+        const q = F.pt(m, 0, 1), rise = y0 - G(q[0], q[2]), steps = max(1, Math.ceil(rise / .17));
+        for (let j = 0; j < steps; j++)
+          block(F, m - 3.1, m + 3.1, lo - .5, y0 - .01 - (j + .5) * rise / steps, 0, .55 + j * .32, 0xbfb9ad)
+      } else if (detail && k < 4) {
         for (let i = 1; i < 4; i++) {
           const s = F.d * i / 4;
-          face(F, s - 1.1, s + 1.1, y0 + 1.3, y0 + 3.05, 0x253036, .06, 1);
-          face(F, s - .05, s + .05, y0 + 1.3, y0 + 3.05, 0xd9ddd8, .09)
+          face(F, s - 1.1, s + 1.1, y0 + 1.3, y0 + 3.05, 0x253036, .03, 1);
+          face(F, s - .05, s + .05, y0 + 1.3, y0 + 3.05, 0xd9ddd8, .06)
+        }
+      }
+      const p = pillars[k], sides = fine ? 10 : 8;
+      cylinder(p[0], p[1], lo - .5, .52, y0 + MK.spring - lo + .35, 0xf1efe8, sides);
+      cylinder(p[0], p[1], lo - .5, .6, y0 - lo + .95, 0x9aa3a0, sides);
+      // Outdoor stalls under striped awnings on the west and south sides.
+      if (k >= 4) for (const [a, b] of outdoor(k, F)) {
+        const count = max(1, Math.round((b - a) / 2.45)), w = (b - a) / count;
+        for (let i = 0; i < count; i++) {
+          const s0 = a + i * w + .08, s1 = s0 + w - .16, q = F.pt((s0 + s1) / 2, 0, 1.6), g = G(q[0], q[2]);
+          const Y = g + 2.95, tint = [0xffffff, 0xffe2b8, 0xcfe6e2][(i + k) % 3], cell = (i + k) % 3 === 1 ? 20 : 19;
+          tx(F.pt(s0, Y - .62, 2.45), F.pt(s1, Y - .62, 2.45), F.pt(s1, Y, .1), F.pt(s0, Y, .1), cell, 2, 1, 1.06, tint);
+          tx(F.pt(s0, Y - .86, 2.45), F.pt(s1, Y - .86, 2.45), F.pt(s1, Y - .62, 2.45), F.pt(s0, Y - .62, 2.45), cell, 2, 1, .92, tint);
+          if (!detail) continue;
+          block(F, s0 + .1, s1 - .1, g - .3, g + .86, .75, 1.65, 0xd9d6cc);
+          const goods = [0xd8432f, 0xe99a22, 0x5f8f2f, 0xe9d24a, 0x8d3a5f, 0x3f6b2c, 0xc9a06a], cols = low ? 2 : 3, cw = (s1 - s0 - .34) / cols;
+          for (let c = 0; c < cols; c++) for (let d = 0; d < 2; d++)
+            heap(F, s0 + .19 + c * cw, s0 + .15 + (c + 1) * cw, g + .86, .24 - d * .08, .78 + d * .42, 1.18 + d * .42, goods[floor(hash(k * 7 + i, c * 3 + d) * goods.length)]);
+          if (!low) for (const s of [s0, s1]) block(F, s - .025, s + .025, g - .2, Y - .6, 2.36, 2.41, 0x8c9290)
         }
       }
     }
+    // Floor: terrazzo rings in two tones that open out from the skylight.
+    const seg = fine ? 24 : 16, rim = i => {
+      const a = i * 2 * PI / seg, rel = ((a * 180 / PI - 18.5 + 22.5) % 45 + 45) % 45 - 22.5;
+      return (MK.wall - .02) / cos(rel * PI / 180)
+    };
+    const radii = [0, 3.4, 5.2, 10, 15, 18.2, 99], tones = [0xc9b79a, 0x2f6d74, 0xd9cdb6, 0xc4a98a, 0xd9cdb6, 0xb99c7e];
+    for (let i = 0; i < seg; i++) for (let j = 0; j < 6; j++) {
+      const at = (e, r) => {
+        const a = e * 2 * PI / seg, R = min(r, rim(e));
+        return [MK.x + R * sin(a), y0, MK.z - R * cos(a)]
+      };
+      quad(at(i, radii[j]), at(i + 1, radii[j]), at(i + 1, radii[j + 1]), at(i, radii[j + 1]), tones[j], ((i + j) % 2 ? 1.3 : 1.2) - .03 * j)
+    }
+    for (const [F, first, count] of RUNS) for (let i = 0; i < count; i++) {
+      const w = F.d / count;
+      marketStall(F, i * w + .06, (i + 1) * w - .06, y0, STALLS[(first + i) % STALLS.length], first * 31 + i * 7 + 5, detail)
+    }
+    // The round bar under the skylight.
+    const at = (r, h, i, n) => [MK.x + r * sin(i * 2 * PI / n), y0 + h, MK.z - r * cos(i * 2 * PI / n)], n = fine ? 12 : 8;
+    for (let i = 0; i < n; i++) {
+      quad(at(2.1, 0, i, n), at(2.1, 0, i + 1, n), at(2.1, 1.02, i + 1, n), at(2.1, 1.02, i, n), i % 2 ? 0x1f5a66 : 0xf1ead8, .95);
+      quad(at(1.55, 1.05, i, n), at(1.55, 1.05, i + 1, n), at(2.28, 1.05, i + 1, n), at(2.28, 1.05, i, n), 0x7b4c2a, 1.1);
+      quad(at(2.28, .97, i, n), at(2.28, .97, i + 1, n), at(2.28, 1.05, i + 1, n), at(2.28, 1.05, i, n), 0x5e3920, 1);
+      quad(at(1.7, 2.55, i, n), at(1.7, 2.55, i + 1, n), at(1.7, 3.05, i + 1, n), at(1.7, 3.05, i, n), 0x143c47, 1)
+    }
+    for (let q = 0; q < 4; q++) {
+      const a = (18.5 + 90 * q) * PI / 180, u = sin(a), v = -cos(a);
+      const B = (e, h) => [MK.x + u * 1.72 + v * e, y0 + h, MK.z + v * 1.72 - u * e];
+      tx(B(-1.35, 2.62), B(1.35, 2.62), B(1.35, 2.98), B(-1.35, 2.98), barSign, 1, 1, 1.05);
+      cylinder(MK.x + 1.2 * sin(a + PI / 4), MK.z - 1.2 * cos(a + PI / 4), y0, .05, 2.6, 0xb8933c, 6)
+    }
+    if (detail) {
+      cylinder(MK.x, MK.z, y0, .5, 1.9, 0x7b4c2a, 8);
+      for (let i = 0; i < 12; i++) {
+        const b = at(.62, 1.3 + (i % 3) * .22, i, 12);
+        cylinder(b[0], b[2], b[1], .05, .2, [0x2f6b3b, 0xc98a2a, 0x8f2730][i % 3], 5);
+        if (i % 3 === 1) continue;
+        const s = at(2.75, 0, i, 12);
+        cylinder(s[0], s[2], s[1], .04, .68, 0x6c7477, 5);
+        cylinder(s[0], s[2], s[1] + .68, .18, .07, 0xa93a2f, 6)
+      }
+    }
     // Octagonal skylight: a concrete curb and a triangulated glass lattice.
-    const top = y0 + sphere(5), ring = (r, y) => Array.from({ length: 8 }, (_, i) => {
+    const top = y0 + capY(LIGHT_R), ring = (r, y) => Array.from({ length: 8 }, (_, i) => {
       const [dx, dz] = bearing(-4 + 45 * i);
       return [MK.x + dx * r, y, MK.z + dz * r]
     });
-    const c0 = ring(5.2, top - .3), c1 = ring(5.2, top + .75), c2 = ring(2.6, top + 1.55), c3 = ring(.15, top + 2.05);
+    const c0 = ring(LIGHT_R + .02, top - .32), c1 = ring(LIGHT_R + .02, top + .7), c2 = ring(2.6, top + 1.5), c3 = ring(.12, top + 1.95);
     for (let i = 0; i < 8; i++) {
       const j = (i + 1) % 8;
-      quad(c0[i], c0[j], c1[j], c1[i], 0xebe9e1, .86 + .14 * cos(i * PI / 4));
+      quad(c0[i], c0[j], c1[j], c1[i], 0xebe9e1, 1);
       for (const [A, B] of [[c1, c2], [c2, c3]]) {
-        quad(A[i], A[j], B[j], B[i], 0x8fa7ae, .82 + .25 * cos(i * PI / 4 + 1));
+        tx(A[i], A[j], B[j], B[i], GLASS, 1, 1, 1);
         if (!detail) continue;
-        const lift = q => [q[0], q[1] + .04, q[2]];
-        for (const [p, q] of [[A[i], B[i]], [A[i], B[j]], [A[i], A[j]]]) {
-          const a = lift(p), b = lift(q), l = hypot(b[0] - a[0], b[2] - a[2]) || 1;
-          const ox = -(b[2] - a[2]) / l * .045, oz = (b[0] - a[0]) / l * .045;
-          quad([a[0] - ox, a[1], a[2] - oz], [a[0] + ox, a[1], a[2] + oz], [b[0] + ox, b[1], b[2] + oz],
-            [b[0] - ox, b[1], b[2] - oz], 0xf4f4ef, 1.1)
+        for (const o of [.05, -.05]) for (const [p, q] of [[A[i], B[i]], [A[i], B[j]], [A[i], A[j]]]) {
+          const l = hypot(q[0] - p[0], q[2] - p[2]) || 1, ox = -(q[2] - p[2]) / l * .05, oz = (q[0] - p[0]) / l * .05;
+          quad([p[0] - ox, p[1] + o, p[2] - oz], [p[0] + ox, p[1] + o, p[2] + oz], [q[0] + ox, q[1] + o, q[2] + oz], [q[0] - ox, q[1] + o, q[2] - oz], 0xf4f4ef, 1.05)
         }
       }
     }
   }
+  function outdoor(k, F) {
+    return k % 2 === 0 ? [[.5, F.d / 2 - 3.2], [F.d / 2 + 3.2, F.d - .5]] : [[.9, F.d - .9]]
+  }
   site(MK.x, MK.z, market);
-  localObstacle(marketRing.flat());
+  // The mural takes the largest clear party wall that looks over the market.
+  {
+    let best = null, size = 60;
+    for (const o of own) {
+      if (o.h < 12 || hypot(o.x - MK.x, o.z - MK.z) > 85) continue;
+      if (!o.edges) o.edges = edges(o.ring).map(F => ({ F, kind: facing(F) }));
+      for (const { F, kind } of o.edges) {
+        if (kind !== 'party' || F.d < 7) continue;
+        const m = F.pt(F.d / 2, 0, 0), view = (MK.x - m[0]) * F.nx + (MK.z - m[2]) * F.nz;
+        const tall = G(o.p[0], o.p[1]) + o.h - leanTo(o, F), s = F.d * tall * max(0, view / hypot(MK.x - m[0], MK.z - m[2]));
+        // Nothing else may rise in front of its middle.
+        const mid = G(o.p[0], o.p[1]) + o.h - tall * .75;
+        let clearView = true;
+        for (let t = 1.5; t < 30 && clearView; t += 1.5) for (const k of [.2, .5, .8]) {
+          const q = F.pt(F.d * k, 0, t), n = occupant(q[0], q[2]);
+          if (n && G(n.p[0], n.p[1]) + n.h > mid) clearView = false
+        }
+        if (tall > 7 && clearView && s > size) {
+          size = s;
+          best = [o, F]
+        }
+      }
+    }
+    if (best) best[0].mural = best[1]
+  }
   // Contact shadow at the foot of the walls, as under the cadastral blocks.
   cover(MK.x - 25, MK.z - 25, MK.x + 25, MK.z + 25, 'shadows', marketRing.flat());
-  for (let k = 4; k < 8; k++) {
-    const F = marketSide(k), spans = k % 2 === 0 ? [[.5, F.d / 2 - 3.2], [F.d / 2 + 3.2, F.d - .5]] : [[.9, F.d - .9]];
-    for (const [a, b] of spans) {
-      const p = F.pt(a, 0, .3), q = F.pt(a, 0, 1.68), r = F.pt(b, 0, 1.68), s = F.pt(b, 0, .3);
-      localObstacle([p[0], p[2], q[0], q[2], r[0], r[2], s[0], s[2]])
+  const slab = (F, s0, s1, t0, t1) => [[s0, t0], [s0, t1], [s1, t1], [s1, t0]].flatMap(([s, t]) => {
+    const p = F.pt(s, 0, t);
+    return [p[0], p[2]]
+  });
+  const solidTo = (p, y) => localObstacle(p, 'building', y - G(p[0], p[1]));
+  floorObstacle(pillars.flat(), MK.y);
+  for (let k = 0; k < 8; k++) {
+    const F = marketSide(k), m = F.d / 2, door = k % 2 === 0;
+    for (const [a, b] of door ? [[-.4, m - DOOR_W], [m + DOOR_W, F.d + .4]] : [[-.4, F.d + .4]]) solidTo(slab(F, a, b, -.3, .05), MK.y + 4.9);
+    solidCircle(...pillars[k], .56);
+    if (door) {
+      const p = F.pt(m, 0, 1.6), q = F.pt(m, 0, .3), g = G(p[0], p[2]);
+      rampObstacle(slab(F, m - 3.1, m + 3.1, -.1, 1.7), { x0: p[0], z0: p[2], x1: q[0], z1: q[2], y0: g, y1: MK.y })
     }
+    if (k >= 4) for (const [a, b] of outdoor(k, F)) localObstacle(slab(F, a, b, .5, 1.68))
+  }
+  for (const [F] of RUNS) solidTo(slab(F, 0, F.d, -.95, 0), MK.y + 1.1);
+  {
+    const p = [];
+    for (let i = 0; i < 12; i++) p.push(MK.x + 2.2 * cos(i * PI / 6), MK.z + 2.2 * sin(i * PI / 6));
+    solidTo(p, MK.y + 1.05)
+  }
+  // The roof can be walked: ramps follow the cap in narrow sectors, and do not
+  // get in the way of anyone inside, well below them.
+  for (let i = 0; i < 24; i++) {
+    const a = i * 15 - 4, b = a + 15, [mx, mz] = bearing(a + 7.5);
+    const ys = r => MK.y + (r < LIGHT_R ? capY(LIGHT_R) + .7 + 1.25 * (1 - r / LIGHT_R) : capY(r));
+    for (const [r0, r1] of [[0, LIGHT_R - .2], [LIGHT_R - .25, LIGHT_R + .75], [LIGHT_R + .7, 11.5], [11.45, 17.6], [17.55, MK.rp]]) {
+      const P = [[a, r0], [a, r1], [b, r1], [b, r0]].flatMap(([d, r]) => { const [x, z] = bearing(d); return [MK.x + x * r, MK.z + z * r] });
+      rampObstacle(P, { x0: MK.x + mx * r0, z0: MK.z + mz * r0, x1: MK.x + mx * r1, z1: MK.z + mz * r1, y0: ys(r0), y1: ys(r1) })
+    }
+  }
+
+  // Rooftop bar beside the south-west pillar (invented). Its stair leads to a
+  // terrace 1.3 m below the springing, and from there onto the dome.
+  const ROOF = (() => {
+    const [dx, dz] = bearing(-4 + 45 * 5), x = MK.x + dx * 26.75, z = MK.z + dz * 26.75, a = atan2(-dx, dz);
+    const at = (u, w) => [x + u * cos(a) - w * sin(a), z + u * sin(a) + w * cos(a)];
+    return { x, z, a, at, y: MK.y + 3.5 }
+  })();
+  function roofBar(detail) {
+    const { a, at, y } = ROOF, g = min(...[[-2.6, -1.9], [2.6, -1.9], [2.6, 1.9], [-2.6, 1.9], [3.1, 4]].map(p => G(...at(...p)))) - .3;
+    const put = (u, w, h, W, H, D, c) => { const [X, Z] = at(u, w); box(X, h, Z, W, H, D, c, a) };
+    put(0, 0, g, 5, y - .16 - g, 3.6, 0xf0e8d6);
+    put(0, 0, g, 5.06, .75, 3.66, 0x2c6470);
+    put(0, 0, y - .16, 5.3, .16, 3.9, 0xd8d0be);
+    const f = at(-2.5, 1.8), h = at(2.5, 1.8), F = framer([f[0], f[1]], [h[0], h[1]]), b = G(...at(0, 2.2));
+    face(F, .5, 3.6, b + 1.05, b + 2.3, 0x18262b, .03, 1);
+    face(F, 3.9, 4.75, b, b + 2.15, 0x2c6470, .03);
+    block(F, .4, 3.7, b + .98, b + 1.06, 0, .42, 0x7b4c2a);
+    signFace(F, .5, 4.5, b + 2.5, b + 3, roofSign, .06);
+    tx(F.pt(.4, b + 2.05, 1.2), F.pt(3.7, b + 2.05, 1.2), F.pt(3.7, b + 2.45, .04), F.pt(.4, b + 2.45, .04), 20, 3, 1, 1.05);
+    // Stair with closed risers on the east flank.
+    const n = detail ? 18 : 6, s0 = G(...at(3.1, 3.7));
+    for (let i = 0; i < n; i++) {
+      const w = 3.7 - (i + .5) * 5.3 / n, H = s0 + (i + 1) * (y - s0) / n;
+      put(3.1, w, g, 1.15, H - g, 5.3 / n + .01, i % 2 ? 0xd9d2c2 : 0xcfc7b5)
+    }
+    if (!detail) return;
+    // Railings, open to the stair and to the market.
+    const rail = 0x2c6470, run = (u0, w0, u1, w1) => {
+      const l = hypot(u1 - u0, w1 - w0), c = Math.round(l / .8);
+      for (let i = 0; i <= c; i++) put(u0 + (u1 - u0) * i / c, w0 + (w1 - w0) * i / c, y, .05, .95, .05, rail);
+      const wide = abs(u1 - u0) > abs(w1 - w0);
+      for (const e of [.5, .92]) put((u0 + u1) / 2, (w0 + w1) / 2, y + e, wide ? l : .05, .05, wide ? .05 : l, rail)
+    };
+    run(-2.55, 1.85, 2.55, 1.85);
+    run(-2.55, -1.85, -2.55, 1.85);
+    run(2.55, -.4, 2.55, 1.85);
+    for (const [u, w, c] of [[-1.4, .5, 0xe2762a], [1, .6, 0xf2e6c8]]) {
+      const [X, Z] = at(u, w);
+      cylinder(X, Z, y, .04, 2.3, 0x4a4d4c, 5);
+      cylinder(X, Z, y + .7, .42, .05, 0xf1ead8, 10);
+      for (let q = 0; q < 8; q++) {
+        const t = q * PI / 4, e = t + PI / 4;
+        tri([X, y + 2.65, Z], [X + 1.25 * cos(t), y + 2.2, Z + 1.25 * sin(t)], [X + 1.25 * cos(e), y + 2.2, Z + 1.25 * sin(e)], c, q % 2 ? 1 : .88)
+      }
+      for (const s of [-.75, .75]) put(u + s, w, y, .36, .46, .36, 0x7b4c2a)
+    }
+  }
+  site(ROOF.x, ROOF.z, roofBar);
+  {
+    const { at, y } = ROOF, box4 = (u0, u1, w0, w1) => [[u0, w0], [u1, w0], [u1, w1], [u0, w1]].flatMap(p => at(...p));
+    solidTo(box4(-2.6, 2.6, -1.95, 1.95), y);
+    const p = at(3.1, 3.7), q = at(3.1, -1.6);
+    rampObstacle(box4(2.55, 3.7, -1.95, 3.8), { x0: p[0], z0: p[1], x1: q[0], z1: q[1], y0: G(...p), y1: y })
   }
 
   // ------------------------- Capilla de la Caridad (San Antón, 1754) --
@@ -1239,7 +1555,7 @@ const caridad = (() => {
   solidCircle(-396, 382.6, 3.15);
 
   // ------------------- Hotel Mir Octavio and Estación de San Bernardo --
-  const octavioSign = sign('HOTEL OCTAVIO', '#f3efe2', '#0f7a3c');
+  const octavioSign = sign('HOTEL LEVANTERA', '#f3efe2', '#0f7a3c');
   const busSign = sign('ESTACIÓN DE AUTOBUSES  SAN BERNARDO', '#efe7d3', '#3b3f42');
 
   function hotel(o, detail) {
@@ -1312,7 +1628,7 @@ const caridad = (() => {
   claim(find(-695.5, 419.8, o => o.h < 12), busStation);
 
   // --------------------------------------------- Estación de ferrocarril --
-  const trainSign = sign('ALGECIRAS', '#f2f1ec', '#2c3235'), adifSign = sign('adif', '#f2f1ec', '#0f7c5f');
+  const trainSign = sign('ALGECIRAS', '#f2f1ec', '#2c3235'), adifSign = sign('vía 0', '#f2f1ec', '#0f7c5f');
 
   function railway(o, detail) {
     const [lo] = floorOf(o.ring.filter(p => p[0] > -833)), y0 = lo + .2;
@@ -1816,7 +2132,8 @@ const caridad = (() => {
   for (let k = 0; k < 8; k++) {
     const [dx, dz] = bearing(-4 + 45 * k);
     const x = MK.x + dx * 29.5, z = MK.z + dz * 29.5;
-    if (free(x, z, .4, .8) && insideRing(x, z, PALMA.flat())) fernandino(x, z);
+    // The rooftop bar stands where the fifth lamp would be.
+    if (k !== 5 && free(x, z, .4, .8) && insideRing(x, z, PALMA.flat())) fernandino(x, z);
     const [ex, ez] = bearing(12 + 45 * k), bx = MK.x + ex * 28.6, bz = MK.z + ez * 28.6;
     if (free(bx, bz, 1.2, 1) && insideRing(bx, bz, PALMA.flat())) {
       if (k % 2) bench(bx, bz, atan2(ez, ex) + PI / 2);

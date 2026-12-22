@@ -5,7 +5,11 @@ import { add, cover, pavement, quad } from './world.js';
 import { crossingNear, roadWear } from './streets.js';
 import { markAvenueBays } from './waterfront.js';
 import { urbanData } from '../data/urban.js';
+import { layCarParks, paintLots } from '../roads/carpark.js';
+import { paintCorners, paintLines, placeLines, solveJunctions } from '../roads/junctions.js';
 register({ get laneInk() { return laneInk }, get roadWidth() { return roadWidth }, set roadWidth(v) { roadWidth = v }, get roadEnd() { return roadEnd }, set roadEnd(v) { roadEnd = v }, get nextPart() { return nextPart }, set nextPart(v) { nextPart = v }, get miter() { return miter }, set miter(v) { miter = v }, get prepareWays() { return prepareWays }, set prepareWays(v) { prepareWays = v }, get cutRoad() { return cutRoad }, set cutRoad(v) { cutRoad = v }, get nearbyStreets() { return nearbyStreets }, set nearbyStreets(v) { nearbyStreets = v }, get offsetLine() { return offsetLine }, set offsetLine(v) { offsetLine = v }, get visibleParts() { return visibleParts }, set visibleParts(v) { visibleParts = v }, get stripe() { return stripe }, set stripe(v) { stripe = v }, get parkingSide() { return parkingSide }, set parkingSide(v) { parkingSide = v }, get curb() { return curb }, set curb(v) { curb = v }, get placeMarkings() { return placeMarkings }, set placeMarkings(v) { placeMarkings = v }, get paintStreets() { return paintStreets }, set paintStreets(v) { paintStreets = v } });
+
+layCarParks();
 
 // A dash starts at a distance along a whole OSM way. The same geometry is
 // clipped into ground tiles, so bends, cell boundaries and LODs agree.
@@ -80,6 +84,20 @@ function prepareWays() {
     s.left = miter(s, s.before);
     s.right = miter(s, s.after)
   }
+  // How each end of a way closes: a disc fills the bend onto the next way, a
+  // dead end is cut square, and a way that enters a tunnel stops at its mouth.
+  for (const route of routes) {
+    route.ends = [];
+    if (route.structure || !route.parts.length) continue;
+    for (const end of [false, true]) {
+      const s = end ? route.parts.at(-1) : route.parts[0], links = roadEnd(s, end)?.links || [];
+      const x = end ? s.X : s.x, z = end ? s.Z : s.z, u = end ? s.dx : -s.dx, v = end ? s.dz : -s.dz;
+      if (links.some(n => n.route.structure)) continue;
+      if (links.length < 2) route.ends.push({x,z,u,v});
+      else route.ends.push({x,z,w:min(roadWidth(s),max(...links.map(n => n === s ? 0 : roadWidth(n))))})
+    }
+  }
+  solveJunctions(roadWidth);
   for (const cell of pavement.values())
     cell.paths = Array.from(new Set(cell.streets.map(s => s.route)))
 }
@@ -144,9 +162,17 @@ function visibleParts(line, emit) {
   show(1)
 }
 
+// Edge lines and kerbs stop where the kerb radius begins; lane lines of a
+// street that gives way stop at its line.
+function openGaps(line, s, offset) {
+  const side = abs(offset) > roadWidth(s)*.4 ? (offset > 0 ? 1 : -1) : 0;
+  for (const [k,a,b] of s.gaps || []) if (k === side) line.cuts.push([a,b])
+}
+
 function stripe(s, other, offset, dash, width) {
   const line = offsetLine(s, offset);
   for (const n of other) cutRoad(line, n, s.route.ring ? .33 : .54);
+  openGaps(line, s, offset);
   visibleParts(line, (x,z,X,Z,t) => {
     if (hypot(X-x,Z-z) < .12) return;
     const phase = s.route.phase + s.start + s.d*t;
@@ -164,6 +190,7 @@ function curb(s, other, side) {
   // Skip pavement ramps at each access from the Llano.
   if (parkingSide(s, side)) return;
   for (const n of other) cutRoad(line, n, .24);
+  openGaps(line, s, side*roadWidth(s)*.5);
   visibleParts(line, (x,z,X,Z) => {
     const length = hypot(X-x,Z-z);
     if (length < .6) return;
@@ -195,8 +222,9 @@ function curb(s, other, side) {
 }
 
 function placeMarkings() {
+  placeLines(roadWidth);
   for (const s of segments) {
-    if (s.route.structure) continue;
+    if (s.route.structure || s.route.lane) continue;
     if (s.w < 9 && !s.route.ring) continue;
     const other = nearbyStreets(s);
     const w = roadWidth(s);
@@ -215,30 +243,60 @@ function placeMarkings() {
 }
 
 function paintStreets(c, tile, x, z, detail) {
-  c.lineJoin = c.lineCap = 'round';
+  const id = key(x,z), roads = tile.paths.filter(p => !p.structure);
+  c.lineJoin = 'round';
+  c.lineCap = 'butt';
   for (const [extra, color] of [
     [3.8, '#c2b198'], [.67, '#aba79c'], [.48, '#d3cbbb'], [.16, '#414141'], [0, '#696969']
   ]) {
-    for (const path of tile.paths) {
-      if (path.structure) continue;
+    // Car parks lie over the pavements and under the carriageways.
+    if (!extra) paintLots(c,x,z,0);
+    for (const path of roads) {
+      // The lanes of a car park are part of its surface.
+      if (path.lane && extra) continue;
       const shoulder = path.country && extra>.17;
       c.strokeStyle = shoulder ? (extra>1?'#99896e':'#8c8171') : color;
-      c.lineWidth = roadWidth(path)+(shoulder ? extra*.52 : extra);
-      c.stroke(path.path)
+      const wide = shoulder ? extra*.52 : extra;
+      c.lineWidth = roadWidth(path)+wide;
+      c.stroke(path.path);
+      c.fillStyle = c.strokeStyle;
+      c.beginPath();
+      for (const e of path.ends) {
+        if (e.w) {
+          c.moveTo(e.x,e.z);
+          c.arc(e.x,e.z,(e.w+wide)/2,0,7)
+        } else if (extra) {
+          const h = (roadWidth(path)+wide)/2, t = wide/2;
+          c.moveTo(e.x-e.v*h,e.z+e.u*h);
+          c.lineTo(e.x+e.u*t-e.v*h,e.z+e.v*t+e.u*h);
+          c.lineTo(e.x+e.u*t+e.v*h,e.z+e.v*t-e.u*h);
+          c.lineTo(e.x+e.v*h,e.z-e.u*h)
+        }
+      }
+      c.fill()
     }
+    paintCorners(c,id,extra,color,extra>1?'#99896e':'#8c8171');
   }
+  paintLots(c,x,z,1);
   markAvenueBays(c,x,z);
   c.lineCap = 'butt';
+  // Gutters end with the kerb instead of running across the side street.
   function line(s, w, color, offset) {
-    const {x,z,u,v} = offsetLine(s,offset);
+    const edge = abs(offset) > roadWidth(s)*.4, q = offsetLine(s,offset);
+    if (edge) {
+      for (const n of (s.others ||= nearbyStreets(s))) cutRoad(q,n,.1);
+      openGaps(q,s,offset)
+    }
     c.beginPath();
-    c.moveTo(x,z);
-    c.lineTo(x+u,z+v);
+    visibleParts(q,(x,z,X,Z) => {
+      c.moveTo(x,z);
+      c.lineTo(X,Z)
+    });
     c.lineWidth = w;
     c.strokeStyle = color;
     c.stroke()
   }
-  if (detail) for (const s of tile.streets) if (!s.route.structure) roadWear(c,s,line);
+  if (detail) for (const s of tile.streets) if (!s.route.structure && !s.route.lane) roadWear(c,s,line);
   c.strokeStyle = laneInk;
   for (const m of tile.markings) {
     if (m.dash) {
@@ -273,6 +331,7 @@ function paintStreets(c, tile, x, z, detail) {
     }
     c.restore()
   }
+  paintLines(c,id);
   for (const entry of tile.yields) hub.paintYield(c,entry);
 }
 

@@ -12,7 +12,7 @@ register({ get mirador() { return mirador } });
 
 // El Mirador: the coastal plateau between the end of El Rinconcillo and the
 // Acceso Norte junction (Algeciras, about 36.153 N 5.447 W). Beside the N-357
-// stands the Hotel Mirador del Estrecho on its cadastral footprint, with a pool
+// stands a hotel, under an invented name, on its cadastral footprint, with a pool
 // terrace and a car park; behind it terraced rows of three and four storey
 // flats with red tile roofs, courtyard lanes, gardens and parked cars; the
 // plateau ends in a belvedere, a stair down the slope and a boardwalk along the
@@ -341,12 +341,12 @@ const mirador = (() => {
     const sign = document.createElement('canvas');
     sign.width = 1024; sign.height = 160;
     const g = sign.getContext('2d');
-    g.fillStyle = '#16355f'; g.fillRect(0, 0, 1024, 160);
+    g.fillStyle = '#7a3a2a'; g.fillRect(0, 0, 1024, 160);
     g.fillStyle = '#f2f0e8';
     g.font = '600 62px "Barlow","Segoe UI",Arial'; g.textAlign = 'center';
-    g.fillText('HOTEL MIRADOR', 512, 78);
+    g.fillText('HOTEL CALIMA', 512, 78);
     g.font = '500 40px "Barlow","Segoe UI",Arial';
-    g.fillText('DEL ESTRECHO', 512, 130);
+    g.fillText('habitaciones con terraza', 512, 130);
     g.strokeStyle = '#f2f0e8'; g.lineWidth = 5; g.strokeRect(10, 10, 1004, 140);
     const texture = new T.CanvasTexture(sign);
     texture.colorSpace = T.SRGBColorSpace;

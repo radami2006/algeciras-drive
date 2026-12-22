@@ -1,6 +1,7 @@
 import { hub, register } from './hub.js';
 import { load3D } from '../boot.js';
 import { $, PI, floor, hypot, max, min } from './network.js';
+import { getOption, setOption } from './save.js';
 import { freeSpot } from './roam.js';
 register({ get graphicsKey() { return graphicsKey }, get levels() { return levels }, get presets() { return presets }, get cores() { return cores }, get ram() { return ram }, get initialLevel() { return initialLevel }, set initialLevel(v) { initialLevel = v }, get quality() { return quality }, set quality(v) { quality = v }, get level() { return level }, set level(v) { level = v }, get low() { return low }, set low(v) { low = v }, get lite() { return lite }, set lite(v) { lite = v }, get flat() { return flat }, set flat(v) { flat = v }, get gl() { return gl }, set gl(v) { gl = v }, get ready3D() { return ready3D }, set ready3D(v) { ready3D = v }, get unavailable() { return unavailable }, set unavailable(v) { unavailable = v }, get loading3D() { return loading3D }, set loading3D(v) { loading3D = v }, get sampleTime() { return sampleTime }, set sampleTime(v) { sampleTime = v }, get sampleCount() { return sampleCount }, set sampleCount(v) { sampleCount = v }, get slowFrames() { return slowFrames }, set slowFrames(v) { slowFrames = v }, get headroom() { return headroom }, set headroom(v) { headroom = v }, get cooldown() { return cooldown }, set cooldown(v) { cooldown = v }, get openGraphics() { return openGraphics }, set openGraphics(v) { openGraphics = v }, get resetSamples() { return resetSamples }, set resetSamples(v) { resetSamples = v }, get sampleFrame() { return sampleFrame }, set sampleFrame(v) { sampleFrame = v }, get setLevel() { return setLevel }, set setLevel(v) { setLevel = v }, get resize() { return resize }, set resize(v) { resize = v }, get qualityButtons() { return qualityButtons }, get showQuality() { return showQuality }, set showQuality(v) { showQuality = v }, get graphics() { return graphics }, set graphics(v) { graphics = v }, get applyGraphics() { return applyGraphics }, set applyGraphics(v) { applyGraphics = v }, get releaseSceneCache() { return releaseSceneCache }, set releaseSceneCache(v) { releaseSceneCache = v } });
 
@@ -18,7 +19,7 @@ let initialLevel = cores <= 2 || ram <= 2 ? presets.lite :
   cores <= 4 || ram <= 4 || matchMedia('(pointer:coarse)').matches ? presets.low : presets.high;
 let quality = 'auto';
 try {
-  const saved = localStorage.getItem(graphicsKey);
+  const saved = getOption('graphics');
   if (Object.prototype.hasOwnProperty.call(presets,saved) || saved === '2d') quality = saved
 } catch {} // Private or sandboxed file URLs can disable storage.
 
@@ -159,7 +160,7 @@ async function graphics(choice) {
   }
   quality=choice;
   flat=choice==='2d';
-  try { localStorage.setItem(graphicsKey,choice) } catch {}
+  setOption('graphics',choice);
   applyGraphics()
 }
 

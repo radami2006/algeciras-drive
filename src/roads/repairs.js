@@ -1,0 +1,402 @@
+import { abs, floor, hypot, index, junctions, key, max, min, routes, segments } from '../core/network.js';
+import { elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js';
+import { insideBuilding } from '../core/roam.js';
+import { transport } from '../data/transport.js';
+
+// Corrections applied to the loaded map before any road is built. src/data
+// stays as extracted: everything here is worked out from it at load time, so
+// the ground mesh, the wheels and the pedestrians all read the same surface.
+//
+// The IGN grid has six-metre nodes. Next to underpasses and where streets of
+// different level cross it leaves short steps that no street has: Calle de
+// Gerona climbs 19 % on average, but in steps of 0 % and 30 %. Those are
+// spread along the street. A gradient that holds for fifty metres is the real
+// relief (Calle Erizos, Sendero de Los Prisioneros...) and is left alone.
+const LIMIT = .195,       // steepest short step left where the mean gradient is lower
+  BASE = 8;               // metres between the two points of each constraint
+
+// Bridges the terrain model removed. OSM way 252 is the A-7 slip road, a
+// bridge (layer 1) over the La Menacha lane: at the level of the motorway
+// beside it. Calle Sagrado Corazón crosses under the A-7 at street level; the
+// IGN raster has the motorway at 21.7 m and the street at 16-17 m, which the
+// smoothing of the grid had levelled out. Points are [x, z, height, radius].
+const FIXED = [[-1735.5, -3460, 6.3, 9], [-1726, -3468, 6.1, 7], [-1745, -3451, 6.4, 8],
+  [-2140, -263, 21.9, 5], [-2145, -265.6, 21.9, 6], [-2151, -268.5, 21.9, 6], [-2155.5, -270.6, 21.9, 4.8], [-2152, -293, 14.8, 4.5], [-2156, -287, 14.8, 4],
+  // A street under the A-7 viaduct south of Los Pastores, over a 5 m hump
+  // left where the embankment was filtered (raster: 22-26 m, falling evenly).
+  [-1859, 1030, 26.2, 9]];
+// Carriageways brought back to the height above, [way, x, z, height, metres].
+const PROFILES = [[69, -2154, -271, 21.8, 75], [4566, -2143, -264, 21.8, 75]];
+
+// Ways that OSM draws twice where the model has a single carriageway: 2415 is
+// the other lane of the garage ramp at Paso de José Román (ways 2412-2414).
+const SAME_RAMP = { 2415: 2413 };
+
+const node = (i, j) => i + j * gridWidth;
+// The three grid nodes and weights elevation() uses at a point.
+function weights(x, z) {
+  const u = (x + 10560) / 6, v = (z + 5640) / 6, i = floor(u), j = floor(v), a = u - i, b = v - j, k = node(i, j);
+  return a + b <= 1 ? [k, 1 - a - b, k + 1, a, k + gridWidth, b] :
+    [k + 1, 1 - b, k + gridWidth, 1 - a, k + gridWidth + 1, a + b - 1]
+}
+const inGrid = (x, z) => x > -10500 && z > -5580 && x < -10560 + (gridWidth - 10) * 6 && z < -5640 + (gridDepth - 10) * 6;
+
+// Position at distance t along a route.
+function pointAt(route, t) {
+  const p = route.parts;
+  let i = 0;
+  while (i < p.length - 1 && p[i].start + p[i].d < t) i++;
+  const s = p[i], a = (t - s.start) / s.d;
+  return [s.x + (s.X - s.x) * a, s.z + (s.Z - s.z) * a, (s.X - s.x) / s.d, (s.Z - s.z) / s.d]
+}
+
+function spanInfo([ids, , bridge, half, , start, end, xy]) {
+  const s = [0], pts = [];
+  for (let i = 0; i < xy.length; i += 2) {
+    pts.push([xy[i], xy[i + 1]]);
+    if (i) s.push(s.at(-1) + hypot(xy[i] - xy[i - 2], xy[i + 1] - xy[i - 1]))
+  }
+  return { ids, bridge, half, start, end, pts, s }
+}
+
+// Streets that meet a ramp part-way, from distance `from` to `to` along the
+// track, leaving out the approach itself. A few join between two vertices of
+// the simplified track, so look at every junction near its axis.
+function sideStreets(track, from, to) {
+  const { pts, s, ids } = track, out = [];
+  const project = (x, z) => {
+    let best = { d: Infinity };
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = pts[i - 1], [c, d] = pts[i], u = c - a, v = d - b, l = u * u + v * v;
+      if (!l) continue;
+      const t = max(0, min(1, ((x - a) * u + (z - b) * v) / l)), e = hypot(x - a - u * t, z - b - v * t);
+      if (e < best.d) best = { d: e, s: s[i - 1] + t * Math.sqrt(l) }
+    }
+    return best
+  };
+  const seen = new Set();
+  for (const [x, z] of pts) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
+    for (const l of index.get(key(x, z, 48) + i * 10000 + j) || []) seen.add(l);
+  for (const l of seen) {
+    if (ids.includes(l.route.id) || SAME_RAMP[l.route.id]) continue;
+    for (const [x, z, X, Z] of [[l.x, l.z, l.X, l.Z], [l.X, l.Z, l.x, l.z]]) {
+      const p = project(x, z), t = min(1, 4 / l.d);
+      if (p.d > .8 || p.s < from || p.s > to) continue;
+      // The approach leaves the junction along the ramp.
+      if (project(x + (X - x) * t, z + (Z - z) * t).d > .9) out.push({ s: p.s, x, z })
+    }
+  }
+  return out
+}
+
+function repairGround() {
+  if (!elevations) return { moved: 0 };
+  const H = new Map(), pinned = new Set(), anchors = [];
+  const h = k => H.has(k) ? H.get(k) : elevations[k] * .05;
+  const at = w => h(w[0]) * w[1] + h(w[2]) * w[3] + h(w[4]) * w[5];
+  // Nodes roofing a tunnel keep the mapped height: the bore hangs from them.
+  for (const entry of transport.spans) {
+    const T = spanInfo(entry);
+    if (T.bridge) continue;
+    for (let i = T.start + 1; i <= T.end; i++) {
+      const [a, b] = T.pts[i - 1], [c, d] = T.pts[i], n = Math.ceil((T.s[i] - T.s[i - 1]) / 3);
+      for (let k = 0; k <= n; k++) for (const r of [-T.half, 0, T.half]) {
+        const u = (c - a) / (T.s[i] - T.s[i - 1]), v = (d - b) / (T.s[i] - T.s[i - 1]);
+        const w = weights(a + (c - a) * k / n - v * r, b + (d - b) * k / n + u * r);
+        pinned.add(w[0]).add(w[2]).add(w[4])
+      }
+    }
+  }
+  const fixed = new Set();
+  const set = (x, z, y, r, strong) => {
+    for (let i = floor((x - r + 10560) / 6); i <= (x + r + 10560) / 6; i++)
+      for (let j = floor((z - r + 5640) / 6); j <= (z + r + 5640) / 6; j++) {
+        const k = node(i, j), d = hypot(i * 6 - 10560 - x, j * 6 - 5640 - z);
+        if (d > r || fixed.has(k) || !strong && pinned.has(k)) continue;
+        H.set(k, y);
+        fixed.add(k)
+      }
+    anchors.push([x, z, y, r])
+  };
+  const ground = (x, z) => at(weights(x, z));
+  for (const a of FIXED) set(...a, true);
+  for (const [id, x, z, y, reach] of PROFILES) for (let t = 0; t < routes[id].length; t += 3) {
+    const [X, Z] = pointAt(routes[id], t), d = hypot(X - x, Z - z);
+    if (d < reach) set(X, Z, elevation(X, Z) + (y - elevation(X, Z)) * min(1, (1 - d / reach) * 1.6), 4.3)
+  }
+  // A ramp too short for its drop, or a street that joins it below ground:
+  // the terrain model filled the cutting in. Lower the street to the ramp.
+  for (const entry of transport.spans) {
+    const T = spanInfo(entry);
+    if (T.bridge) continue;
+    // The N-357 may drop faster than a street before it is lowered.
+    const most = T.ids[0] === 1 ? .21 : .17;
+    for (const [inner, outer] of [[T.start, 0], [T.end, T.pts.length - 1]]) {
+      const [px, pz] = T.pts[inner], y = ground(px, pz) - 6.1, L = abs(T.s[outer] - T.s[inner]);
+      const [ox, oz] = T.pts[outer];
+      if (ground(ox, oz) > y + .19 * L) set(ox, oz, y + .17 * L, T.half + 3);
+      for (const q of sideStreets(T, min(T.s[inner], T.s[outer]), max(T.s[inner], T.s[outer]))) {
+        // Let the ramp come out some five metres before the junction, and
+        // clear a hump of ground between the two.
+        const d = abs(q.s - T.s[inner]), y1 = min(ground(q.x, q.z), y + most * max(1, d - 5) + .2);
+        if (d < 3) continue;
+        if (y1 < ground(q.x, q.z) - .05) set(q.x, q.z, y1, 5, true);
+        const f = 5 / d, hx = q.x + (px - q.x) * f, hz = q.z + (pz - q.z) * f;
+        if (d > 12 && ground(hx, hz) > y1 + .3) set(hx, hz, y1, 4.5)
+      }
+    }
+  }
+  // ---- short steps along every street ----
+  const ramps = transport.spans.filter(e => !e[2]).map(spanInfo);
+  const onRamp = (x, z) => ramps.some(T => {
+    for (let i = 1; i < T.pts.length; i++) {
+      if (i > T.start && i <= T.end) continue;
+      const [a, b] = T.pts[i - 1], [c, d] = T.pts[i], u = c - a, v = d - b, l = u * u + v * v;
+      if (!l || abs(x - a) > 100 || abs(z - b) > 100) continue;
+      const t = max(0, min(1, ((x - a) * u + (z - b) * v) / l));
+      if (hypot(x - a - u * t, z - b - v * t) < 1.5) return true
+    }
+    return false
+  });
+  const pairs = [], nearAnchor = (x, z) => anchors.some(a => hypot(x - a[0], z - a[1]) < 75);
+  for (const route of routes) {
+    if (route.structure || !route.parts.length || route.length < 5) continue;
+    if (transport.spans.some(e => e[0].includes(route.id))) continue;
+    const n = floor(route.length / 3), row = [];
+    let used = false;
+    for (let i = 0; i <= n; i++) {
+      const t = i * route.length / n, [x, z, u, v] = pointAt(route, t);
+      row.push({ t, x, z, u, v, y: inGrid(x, z) ? ground(x, z) : 0 })
+    }
+    if (!row.every(p => inGrid(p.x, p.z))) continue;
+    const step = route.length / n, gap = max(1, Math.round(BASE / step)), far = Math.round(25 / step);
+    for (let i = 0; i + 1 <= n; i++) {
+      const j = min(n, i + gap), a = row[i], b = row[j];
+      if (j - i < 1) continue;
+      const g = abs(b.y - a.y) / (b.t - a.t), hot = nearAnchor(a.x, a.z);
+      if (g > LIMIT || hot) used = true;
+      const lo = max(0, i - far), hi = min(n, j + far);
+      const mean = abs(row[hi].y - row[lo].y) / (row[hi].t - row[lo].t);
+      // On the ramp of an underpass the wheels are on the ramp, not the ground.
+      a.pair = { a, b, skip: onRamp(a.x, a.z) && onRamp(b.x, b.z), limit: hot ? max(.15, min(LIMIT, mean)) : max(LIMIT, mean * 1.03) }
+    }
+    if (!used) continue;
+    const half = min(3, route.w * .36);
+    for (const p of row) if (p.pair && !p.pair.skip) for (const r of [-half, 0, half]) {
+      const { a, b, limit } = p.pair;
+      pairs.push([weights(a.x - a.v * r, a.z + a.u * r), weights(b.x - b.v * r, b.z + b.u * r), limit * (b.t - a.t)])
+    }
+  }
+  const touched = new Set(fixed);
+  for (let pass = 0; pass < 220; pass++) {
+    let worst = 0;
+    for (const [A, B, most] of pairs) {
+      const d = at(A) - at(B), over = abs(d) - most;
+      if (over < .01) continue;
+      worst = max(worst, over);
+      let sum = 0;
+      for (const w of [A, B]) for (let i = 0; i < 6; i += 2) if (!pinned.has(w[i]) && !fixed.has(w[i])) sum += w[i + 1] ** 2;
+      if (sum < .02) continue;
+      const f = (d > 0 ? over : -over) * .9 / max(sum, .35);
+      for (const [w, sign] of [[A, -1], [B, 1]]) for (let i = 0; i < 6; i += 2) {
+        if (pinned.has(w[i]) || fixed.has(w[i])) continue;
+        H.set(w[i], h(w[i]) + sign * f * w[i + 1]);
+        touched.add(w[i])
+      }
+    }
+    if (worst < .02) break
+  }
+  // Ease the correction into the verge, so that no street sits in a trench.
+  const edge = new Map();
+  for (let ring = 0; ring < 2; ring++) {
+    const next = new Map();
+    for (const k of ring ? edge.keys() : touched) for (const d of [1, -1, gridWidth, -gridWidth]) {
+      const q = k + d;
+      if (touched.has(q) || edge.has(q) || pinned.has(q) || next.has(q)) continue;
+      let t = 0, n = 0;
+      for (const e of [1, -1, gridWidth, -gridWidth]) {
+        const o = q + e, v = touched.has(o) ? h(o) - elevations[o] * .05 : edge.get(o) ?? null;
+        if (v !== null) { t += v; n++ }
+      }
+      next.set(q, t / n * .55)
+    }
+    for (const [k, v] of next) edge.set(k, v)
+  }
+  let moved = 0, most = 0, where;
+  const write = (k, y) => {
+    const v = Math.round((elevations[k] < 6 ? min(y, elevations[k] * .05 + 3) : max(.3, y)) * 20);
+    if (v === elevations[k]) return;
+    moved++;
+    if (abs(v - elevations[k]) * .05 > most) {
+      most = abs(v - elevations[k]) * .05;
+      where = [k % gridWidth * 6 - 10560, floor(k / gridWidth) * 6 - 5640]
+    }
+    elevations[k] = v
+  };
+  for (const [k, v] of edge) if (elevations[k] > 6) write(k, elevations[k] * .05 + v);
+  for (const k of touched) write(k, h(k));
+  return { moved, most, where, anchors, pairs: pairs.length }
+}
+
+// ---- alignments --------------------------------------------------------
+// Replace the geometry of one street, keeping both ends, in every index.
+function reroute(route, pts) {
+  const { name, w } = route;
+  for (const s of route.parts) {
+    segments.splice(segments.indexOf(s), 1);
+    for (const [a, b] of [[s.x, s.z], [s.X, s.Z]]) {
+      const k = a + ',' + b, j = junctions.get(k);
+      if (!j) continue;
+      j.links = j.links.filter(l => l !== s);
+      j.count = j.links.length;
+      if (!j.count) junctions.delete(k)
+    }
+  }
+  for (const [k, list] of index) if (list.some(s => s.route === route)) index.set(k, list.filter(s => s.route !== route));
+  route.parts = [];
+  route.length = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x, z] = pts[i - 1], [X, Z] = pts[i], d = hypot(X - x, Z - z);
+    if (!d) continue;
+    const s = { x, z, X, Z, w, d, name, route, start: route.length };
+    route.length += d;
+    route.parts.push(s);
+    segments.push(s);
+    for (const [a, b] of [[x, z], [X, Z]]) {
+      const k = a + ',' + b, j = junctions.get(k) || { count: 0, a, b, width: 0, links: [] };
+      j.links.push(s);
+      j.count++;
+      j.width = max(j.width, w);
+      junctions.set(k, j)
+    }
+    let previous;
+    for (let t = 0; t <= d; t += 40) {
+      const k = key(x + (X - x) * t / d, z + (Z - z) * t / d, 48);
+      if (k === previous) continue;
+      previous = k;
+      if (!index.has(k)) index.set(k, []);
+      index.get(k).push(s)
+    }
+  }
+}
+
+// Streets are drawn at a nominal width, so one that runs beside a ramp can
+// have its centre against the retaining wall. Move it over, tapering back to
+// the mapped line, as far as a car and a walking strip need.
+const ROOM = 1.45;
+function clearWalls(passages) {
+  const near = new Map(), done = [];
+  for (const track of passages.values()) for (const wall of track.walls || []) {
+    const { p } = wall, q = { p, track };
+    for (let i = floor((min(p[0], p[2]) - 4) / 12); i <= (max(p[0], p[2]) + 4) / 12; i++)
+      for (let j = floor((min(p[1], p[3]) - 4) / 12); j <= (max(p[1], p[3]) + 4) / 12; j++) {
+        const k = i * 10000 + j;
+        if (!near.has(k)) near.set(k, []);
+        near.get(k).push(q)
+      }
+  }
+  // Signed distance out of the ramp from its wall, and the way out.
+  function clearance(x, z) {
+    let best;
+    for (const { p, track } of near.get(key(x, z, 12)) || []) {
+      const u = p[2] - p[0], v = p[3] - p[1], l = u * u + v * v;
+      if (!l) continue;
+      const t = ((x - p[0]) * u + (z - p[1]) * v) / l;
+      if (t < -.15 || t > 1.15) continue;
+      const len = Math.sqrt(l), mx = (p[0] + p[2]) / 2, mz = (p[1] + p[3]) / 2;
+      let nx = -v / len, nz = u / len, axis, d2 = Infinity;
+      for (const s of track.sections) {
+        const d = (s.a.x + s.b.x - 2 * mx) ** 2 + (s.a.z + s.b.z - 2 * mz) ** 2;
+        if (d < d2) { d2 = d; axis = s }
+      }
+      if ((mx - axis.a.x) * nx + (mz - axis.a.z) * nz < 0) { nx = -nx; nz = -nz }
+      const d = (x - p[0]) * nx + (z - p[1]) * nz;
+      // The approach of the ramp itself runs down its middle.
+      if (d > ROOM || d < .6 - track.half) continue;
+      if (!best || d < best.d) best = { d, nx, nz }
+    }
+    return best
+  }
+  for (const route of routes) {
+    if (route.structure || !route.parts.length) continue;
+    if (!route.parts.some(s => near.has(key((s.x + s.X) / 2, (s.z + s.Z) / 2, 12)) || near.has(key(s.x, s.z, 12)) ||
+      near.has(key(s.X, s.Z, 12)) || s.d > 20)) continue;
+    const n = max(1, Math.ceil(route.length / 4)), push = [];
+    let any = false;
+    for (let i = 0; i <= n; i++) {
+      const [x, z] = pointAt(route, i * route.length / n), c = clearance(x, z);
+      push.push(c ? { x, z, k: ROOM - c.d, nx: c.nx, nz: c.nz } : { x, z, k: 0 });
+      any ||= !!c
+    }
+    if (!any) continue;
+    // Spread each displacement at one metre in 2.5 along the street. The
+    // ends stay on their junctions, which other streets share.
+    const step = route.length / n, out = push.map(() => ({ k: 0 }));
+    push.forEach((p, i) => {
+      if (p.k) for (let j = 1; j < n; j++) {
+        const k = p.k - max(0, abs(j - i) * step - 3) / 2.5;
+        if (k > out[j].k) out[j] = { k, nx: p.nx, nz: p.nz }
+      }
+    });
+    const pts = push.map((p, i) => {
+      const o = out[i];
+      const x = o.k ? +(p.x + o.nx * o.k).toFixed(2) : p.x, z = o.k ? +(p.z + o.nz * o.k).toFixed(2) : p.z;
+      return o.k && !insideBuilding(x, z, elevation(x, z) + .5) ? [x, z] : i === 0 || i === n ? null : [p.x, p.z]
+    });
+    const first = route.parts[0], last = route.parts.at(-1), keep = [[first.x, first.z]];
+    // Keep mapped vertices outside the corrected stretch: side streets join there.
+    const moved = t => { const i = Math.round(t / step); return out[i]?.k || out[i - 1]?.k || out[i + 1]?.k };
+    const stations = [];
+    for (let i = 1; i < n; i++) if (out[i].k) stations.push([i * step, pts[i]]);
+    for (const s of route.parts.slice(1)) {
+      const shared = junctions.get(s.x + ',' + s.z)?.links.some(l => l.route !== route);
+      if (shared) {
+        for (let i = stations.length - 1; i >= 0; i--) if (abs(stations[i][0] - s.start) < 3) stations.splice(i, 1);
+        stations.push([s.start, [s.x, s.z]])
+      } else if (!moved(s.start)) stations.push([s.start, [s.x, s.z]])
+    }
+    stations.sort((a, b) => a[0] - b[0]);
+    for (const [, p] of stations) keep.push(p);
+    keep.push([last.X, last.Z]);
+    reroute(route, keep);
+    done.push([route.id, max(...out.map(o => o.k)).toFixed(2)])
+  }
+  return done
+}
+
+// The Acceso Norte deck lands between the port streets. OSM maps its two
+// carriageways (ways 22690114 and 22690115); transport.js follows only the
+// western one down the ramp. Centre the deck between both, back to the quay
+// road where it lands.
+const EAST = [-165.8, -2000.1, -150.1, -1979.5, -135.7, -1958.5, -118.8, -1927.6, -110.8, -1912.4, -100.5, -1888.6,
+  -92.6, -1864.5, -85.8, -1840.7, -80.7, -1816.3, -76.8, -1791.1, -74.6, -1766.6, -73.7, -1741.5];
+function centredViaduct(entry) {
+  const xy = entry[7], out = xy.slice(), total = xy.length;
+  for (let i = 0; i < total; i += 2) {
+    const x = xy[i], z = xy[i + 1];
+    if (z < -1990 || x < -170) continue;
+    let best = Infinity, X, Z;
+    for (let k = 2; k < EAST.length; k += 2) {
+      const a = EAST[k - 2], b = EAST[k - 1], u = EAST[k] - a, v = EAST[k + 1] - b;
+      const t = max(0, min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))), d = hypot(x - a - u * t, z - b - v * t);
+      if (d < best) { best = d; X = a + u * t; Z = b + v * t }
+    }
+    const f = .5 * max(0, min(1, (z + 1990) / 60)) * max(0, min(1, (-1757 - z) / 32));
+    out[i] = +(x + (X - x) * f).toFixed(2);
+    out[i + 1] = +(z + (Z - z) * f).toFixed(2)
+  }
+  return Object.assign(entry.slice(), { 7: out })
+}
+
+// Way 205 begins with the same western carriageway, on the ground under the
+// deck: it is the quay road only from the landing on.
+function trimQuayRoad() {
+  const route = routes[205], i = route.parts.findIndex(s => s.x === -85.8 && s.z === -1757);
+  if (i > 0) reroute(route, [[-85.8, -1757], ...route.parts.slice(i).map(s => [s.X, s.Z])])
+}
+
+const groundRepairs = repairGround();
+trimQuayRoad();
+globalThis.roadRepairs = { ground: groundRepairs };
+
+export { clearWalls, centredViaduct, sideStreets, spanInfo, SAME_RAMP, groundRepairs };

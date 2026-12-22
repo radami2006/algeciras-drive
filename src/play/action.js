@@ -6,15 +6,12 @@ import './admin.js';
 
 const prompt=document.createElement('button'), status=document.createElement('div');
 for(const el of [prompt,status]) {
-  el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:5;background:#0b2433ed;color:white;border:1px solid #ffffff44;padding:9px 16px;border-radius:12px;font:700 15px Barlow,sans-serif;text-align:center;max-width:70vw';
+  el.className='notice';
   el.hidden=true;
   document.body.append(el);
 }
-prompt.style.bottom='17%';
-prompt.style.width='max-content';
-prompt.style.height='auto';
-status.style.top='12%';
-status.style.pointerEvents='none';
+prompt.id='prompt';
+status.id='status';
 let till=null, elapsed=0, cash=0, loot=0;
 const patrols=police.units;
 const player=()=>hub.walker||hub;
@@ -77,10 +74,10 @@ function tick(dt) {
   const wanted=police.status() && police.status()+(loot?' · Botín '+loot+' €':'');
   const floor=interior.position;
   text(status,till?'Atraco · '+Math.floor(elapsed/3*100)+' % · Quédate junto al mostrador':
-    wanted || (floor?(floor.y>1.6?'Planta alta · Escalera al fondo':'Planta baja · Escalera a la derecha'):cash?'Saldo '+cash+' €':''));
+    wanted || (floor?(floor.y>1.6?'Planta alta · Escalera al fondo':'Planta baja · Escalera a la derecha'):''));
   text(prompt,choice()[0]||'');
   return !!(till || active || home.busy);
 }
-hub.action={interact,tick,interior,home,shops,patrols,get cash(){return cash},
+hub.action={interact,tick,interior,home,shops,patrols,get cash(){return cash}, set cash(v){cash=v},
   reportShot(){ if(!interior.position) police.crime('shot') },
   get locked(){return !!(till || police.units.length || interior.position)}};

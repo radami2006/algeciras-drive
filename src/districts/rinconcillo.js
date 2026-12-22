@@ -4,6 +4,7 @@ import { PI, abs, atan2, buildings, cos, floor, hypot, index, key, max, min, seg
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cylinder, disc, pavement, polygon, quad, tri } from '../scene/world.js';
+import { partySkin } from '../scene/barrios.js';
 import { grove, palm, shrub, tuft } from '../scene/vegetation.js';
 import { urbanData } from '../data/urban.js';
 import { paintPaths } from '../scene/streetlife.js';
@@ -440,7 +441,7 @@ const rinconcillo = (() => {
       fill(0, 0, 256, 256, '#f3f0e6');
       for (let x = 0; x < 256; x += 64) fill(x, 0, 32, 256, '#3c6f9c')
     };
-    // Signs for establishments that are really there. A board is about five
+    // Signs for invented businesses. A board is about five
     // times wider than tall, so lettering is drawn flattened in the square cell.
     const board = (id, text, ink, back, over) => {
       art[id] = () => {
@@ -461,23 +462,23 @@ const rinconcillo = (() => {
         fill(0, 249, 256, 7, ink + '88')
       }
     };
-    board(24, 'TIERRA Y MAR', '#fdf9ec', '#1d5a72', 'CHIRINGUITO');
-    board(25, 'BOTAVARA', '#f7f3e6', '#243a5c');
+    board(24, 'LA RESACA', '#fff0c2', '#1f6a78', 'CHIRINGUITO');
+    board(25, 'EL CABESTANTE', '#f3d9a0', '#5a2f3a');
     board(26, '✚ FARMACIA ✚', '#ffffff', '#16784a');
-    board(27, 'PANADERÍA SAN NICOLÁS', '#5a3418', '#f0dfb4');
-    board(28, 'DULCE PAN', '#fff4dd', '#9a5a2c', 'PANADERÍA');
-    board(29, 'LA ESQUINITA', '#fdf6e3', '#8c2f28');
-    board(30, 'BAR LA ALGAIDA', '#f9f4e4', '#35583f');
-    board(31, 'BAR RAÚL', '#ffffff', '#a32c25');
-    board(32, 'CAFETERÍA BULEVAR', '#f4ead2', '#4a3226');
-    board(33, 'BIENESTAR CAFÉ', '#2f4b41', '#dfe7d4');
-    board(34, 'ASADOR DE POLLOS', '#fff1c9', '#b23a1d', 'EL RINCONCILLO');
-    board(35, 'LA VARIADA', '#f6f1e2', '#2b4f80');
-    board(36, 'COVIRÁN', '#ffffff', '#c8192e');
-    board(37, 'MERCADONA', '#1c6b43', '#f4f2ea');
-    board(38, 'HOTEL BAHÍA', '#1f3f6d', '#f6f4ec');
-    board(39, 'MIRADOR DEL ESTRECHO', '#f6f1df', '#3b4a57', 'HOTEL');
-    board(40, 'TAMARINDO', '#f6d9e8', '#3a2440', 'PUB');
+    board(27, 'OBRADOR TAMIZ', '#f6ead0', '#7a4a2a');
+    board(28, 'MIGA Y MIEL', '#4a2f1a', '#e9b85a', 'PANADERÍA');
+    board(29, 'EL RECODO', '#f7e6b8', '#3f5a34');
+    board(30, 'BAR JARAMAGO', '#2c2a20', '#d9c43f');
+    board(31, 'BAR TRASMALLO', '#e8f0ea', '#1c4a55');
+    board(32, 'CAFÉ BARLOA', '#5a2a1c', '#e6cfae');
+    board(33, 'CAFÉ HINOJO', '#f4f0dc', '#6a7f3c');
+    board(34, 'EL PAVO REAL', '#ffd98a', '#2a4a6a', 'ASADOR');
+    board(35, 'LA ZARANDA', '#f8e8d8', '#9a4a5a');
+    board(36, 'DESPENSA LEBECHE', '#f0c25a', '#174a58');
+    board(37, 'ABASTOS GARUM', '#f7eed8', '#a94c36');
+    board(38, 'HOTEL ESTORNINO', '#f7eed8', '#43586a');
+    board(39, 'CALIMA', '#f2f0e8', '#7a3a2a', 'HOTEL');
+    board(40, 'LA GAMUZA AZUL', '#bfe0ea', '#22304a', 'PUB');
     board(41, 'CENTRO DE SALUD', '#0b5d3b', '#f3f5f0', 'EL RINCONCILLO');
     board(42, 'NTRA. SRA. DE LOS MILAGROS', '#3f2c1a', '#efe6d0', 'COLEGIO');
     // 43: ceramic street names, four to a cell.
@@ -720,6 +721,11 @@ const rinconcillo = (() => {
         wallBand(s, top - .02, top + .5, 0, coast ? trim : 0xd9b070, .045);
         if (h.floors > 1) wallBand(s, floor0 + storey - .08, floor0 + storey + .14, 0, 0xe8e5dc, .05)
       } else if (h.floors > 1 && !s.party && r() < .45) wallBand(s, floor0 + storey - .1, floor0 + storey + .08, 0, trim, .045);
+      if (s.party && s.d > 2.4) {
+        // Above a lower neighbour the party wall shows its own patches and pipes.
+        const from = s.party.level + s.party.floors * 3.1;
+        if (top - from > 2) partySkin(s, max(foot, from - .3), top + .1, tint, h.floors, detail)
+      }
       if (s.party || s.d < 1.9) continue;
 
       const spacing = block ? 3.3 : 3.05;
@@ -845,26 +851,26 @@ const rinconcillo = (() => {
   }
 
   // ------------------------------------------------------------ establishments
-  // [name, x, z, sheet cell, kind]. Real places only, from OpenStreetMap.
+  // [name, x, z, sheet cell, kind]. Positions follow OpenStreetMap; businesses are invented.
   const places = [
-    ['Botavara', 126, -3948, 25, 'bar'],
-    ['Tamarindo', -705, -3057, 40, 'bar'],
-    ['La Esquinita', -536, -2932, 29, 'bar'],
-    ['Bar La Algaida', -552, -2905, 30, 'bar'],
-    ['Bar Raúl', -726, -3031, 31, 'bar'],
-    ['Cafetería Bulevar', -620, -3030, 32, 'bar'],
-    ['Bienestar Café', -734, -3013, 33, 'bar'],
-    ['Asador de Pollos El Rinconcillo', -809, -3037, 34, 'shop'],
-    ['Farmacia Rinconcillo', -570, -3028, 26, 'pharmacy'],
-    ['Panadería San Nicolás', -598, -3029, 27, 'shop'],
-    ['Dulce Pan', -768, -3035, 28, 'shop'],
-    ['La Variada', -381, -3377, 35, 'bar'],
-    ['Covirán', -266, -3586, 36, 'shop'],
-    ['Mercadona', -880, -2796, 37, 'store'],
+    ['El Cabestante', 126, -3948, 25, 'bar'],
+    ['La Gamuza Azul', -705, -3057, 40, 'bar'],
+    ['El Recodo', -536, -2932, 29, 'bar'],
+    ['Bar Jaramago', -552, -2905, 30, 'bar'],
+    ['Bar Trasmallo', -726, -3031, 31, 'bar'],
+    ['Café Barloa', -620, -3030, 32, 'bar'],
+    ['Café Hinojo', -734, -3013, 33, 'bar'],
+    ['Asador El Pavo Real', -809, -3037, 34, 'shop'],
+    ['Farmacia de la Playa', -570, -3028, 26, 'pharmacy'],
+    ['Obrador Tamiz', -598, -3029, 27, 'shop'],
+    ['Miga y Miel', -768, -3035, 28, 'shop'],
+    ['La Zaranda', -381, -3377, 35, 'bar'],
+    ['Despensa Lebeche', -266, -3586, 36, 'shop'],
+    ['Abastos Garum', -880, -2796, 37, 'store'],
     ['Centro de Salud', -708, -3247, 41, 'public'],
     ['Colegio Nuestra Señora de los Milagros', -576, -3058, 42, 'public'],
-    ['Hotel Bahía', -240, -3338, 38, 'hotel'],
-    ['Hotel Mirador del Estrecho', -590, -2650, 39, 'hotel']
+    ['Hotel Estornino', -240, -3338, 38, 'hotel'],
+    ['Hotel Calima', -590, -2650, 39, 'hotel']
   ];
   function footprintDistance(h, x, z) {
     if (insideRing(x, z, h.p)) return 0;
@@ -887,7 +893,7 @@ const rinconcillo = (() => {
     }
     if (!best) continue;
     best.signs.push({ name, x, z, cell, kind });
-    if (name === 'Botavara') best.special = 'solar'
+    if (name === 'El Cabestante') best.special = 'solar'
   }
 
   // The outward wall nearest the mapped point, preferring one on a street.
@@ -1521,7 +1527,7 @@ const rinconcillo = (() => {
       })
     }
   }
-  // Chiringuito Tierra y Mar: a timber and white beach bar with its terrace.
+  // Beach bar: a timber and white beach bar with its terrace.
   {
     const ring = chiringuito;
     let level = 0;
@@ -1687,7 +1693,7 @@ const rinconcillo = (() => {
 
   // ------------------------------------------------------------------ houses
   for (const h of houses) {
-    // The Tierra y Mar footprint is drawn as the beach bar above.
+    // The beach bar footprint is drawn as the beach bar above.
     if (insideRing(h.cx, h.cz, chiringuito)) continue;
     site(h.p[0], h.p[1], detail => house(h, detail))
   }

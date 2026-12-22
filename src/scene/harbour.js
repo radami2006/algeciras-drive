@@ -1,16 +1,20 @@
 import { hub, register } from '../core/hub.js';
-import { PI, abs, cos, floor, hypot, min, sin } from '../core/network.js';
+import { PI, abs, cos, floor, hypot, max, min, sea, sin } from '../core/network.js';
+import { gridWidth } from '../core/terrain.js';
+import { insideRing } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
 import { T, box, camera, cylinder, grain, mesh, pick, quad, rand, renderer, scene, sky } from './world.js';
 import { horizon, partitionScenery } from './panorama.js';
 import { localFrame } from './landmarks.js';
-register({ get portFinish() { return portFinish }, get harbour() { return harbour }, get settleBerth() { return settleBerth }, set settleBerth(v) { settleBerth = v }, get girder() { return girder }, set girder(v) { girder = v }, get shipCrane() { return shipCrane }, set shipCrane(v) { shipCrane = v }, get freightColours() { return freightColours }, get cargoRow() { return cargoRow }, set cargoRow(v) { cargoRow = v }, get freightTerminal() { return freightTerminal }, set freightTerminal(v) { freightTerminal = v }, get hull() { return hull }, set hull(v) { hull = v }, get containership() { return containership }, set containership(v) { containership = v }, get ferry() { return ferry }, set ferry(v) { ferry = v }, get marina() { return marina }, set marina(v) { marina = v }, get oldSeed() { return oldSeed }, get mirrorCamera() { return mirrorCamera }, get reflectionVP() { return reflectionVP }, get reflectedDir() { return reflectedDir }, get lastBayEye() { return lastBayEye }, get bayTarget() { return bayTarget }, set bayTarget(v) { bayTarget = v }, get lastBayYaw() { return lastBayYaw }, set lastBayYaw(v) { lastBayYaw = v }, get lastBayAspect() { return lastBayAspect }, set lastBayAspect(v) { lastBayAspect = v }, get lastBayFov() { return lastBayFov }, set lastBayFov(v) { lastBayFov = v }, get seaUniforms() { return seaUniforms }, get waterGrid() { return waterGrid }, get ocean() { return ocean }, get lastBayPitch() { return lastBayPitch }, set lastBayPitch(v) { lastBayPitch = v }, get updateBay() { return updateBay }, set updateBay(v) { updateBay = v } });
+import { atm, atmGLSL } from './skystate.js';
+register({ get portFinish() { return portFinish }, get harbour() { return harbour }, get settleBerth() { return settleBerth }, set settleBerth(v) { settleBerth = v }, get girder() { return girder }, set girder(v) { girder = v }, get shipCrane() { return shipCrane }, set shipCrane(v) { shipCrane = v }, get freightColours() { return freightColours }, get cargoRow() { return cargoRow }, set cargoRow(v) { cargoRow = v }, get freightTerminal() { return freightTerminal }, set freightTerminal(v) { freightTerminal = v }, get hull() { return hull }, set hull(v) { hull = v }, get containership() { return containership }, set containership(v) { containership = v }, get marina() { return marina }, set marina(v) { marina = v }, get oldSeed() { return oldSeed }, get mirrorCamera() { return mirrorCamera }, get reflectionVP() { return reflectionVP }, get reflectedDir() { return reflectedDir }, get lastBayEye() { return lastBayEye }, get bayTarget() { return bayTarget }, set bayTarget(v) { bayTarget = v }, get lastBayYaw() { return lastBayYaw }, set lastBayYaw(v) { lastBayYaw = v }, get lastBayAspect() { return lastBayAspect }, set lastBayAspect(v) { lastBayAspect = v }, get lastBayFov() { return lastBayFov }, set lastBayFov(v) { lastBayFov = v }, get seaUniforms() { return seaUniforms }, get waterGrid() { return waterGrid }, get ocean() { return ocean }, get lastBayPitch() { return lastBayPitch }, set lastBayPitch(v) { lastBayPitch = v }, get updateBay() { return updateBay }, set updateBay(v) { updateBay = v } });
 
 // Quays are visible from most of the waterfront, well beyond the building
 // streaming radius. Batch whole berths into a small number of static meshes.
 const portFinish = new T.ShaderMaterial({
   vertexColors:true,
+  uniforms:{...atm},
   side:T.DoubleSide,
   vertexShader:`
     varying vec3 pigment,w;
@@ -23,17 +27,48 @@ const portFinish = new T.ShaderMaterial({
     }`,
   fragmentShader:`
     varying vec3 pigment,w;
+    ${atmGLSL}
     void main(){
       vec3 n=normalize(cross(dFdx(w),dFdy(w)));
       float d=distance(w,cameraPosition);
-      vec3 sky=vec3(.73,.82,.89);
-      float sun=max(0.,dot(n,normalize(vec3(.82,1.,.48))));
-      vec3 rgb=sqrt(pigment*(.49+.72*sun));
+      vec3 sky=hazeTint*vec3(1.01,1.02,1.03);
+      float sun=max(0.,dot(n,sunVec));
+      vec3 rgb=sqrt(pigment*(skyLightRaw(sun)+vec3(.5,.3,.12)*lampK*(1.-smoothstep(4.,46.,w.y))));
       float air=1.-exp(-d*.000193);
       gl_FragColor=vec4(mix(rgb,sky,air),1.);
     }`
 });
 const harbour = new T.Group();
+
+// The six-metre relief grid steps along every quay. Square its nodes to the
+// surveyed coastline (OpenStreetMap ring in city.js): level ground up to the
+// edge, deep water outside. puertovivo.js covers the last metres with the
+// coping. Vertices 330-404 are Isla Verde and El Saladillo, 422-478 the
+// terminals, the fingers and Llano Amarillo. Edge height is approximate.
+const QUAY = 2.7;
+const quayRuns = [[327,336],[356,404],[422,478]];
+(() => {
+  const h = hub.elevations, edges = [];
+  if (!h) return;
+  for (const [a,b] of quayRuns) for (let i=a;i<b;i++) edges.push([sea[2*i],sea[2*i+1],sea[2*i+2],sea[2*i+3]]);
+  const nodes = new Map();
+  for (const [x,z,X,Z] of edges) {
+    const u=X-x, v=Z-z, l=u*u+v*v || 1;
+    for (let i=floor((min(x,X)-24+10560)/6); i<=(max(x,X)+24+10560)/6; i++)
+      for (let j=floor((min(z,Z)-24+5640)/6); j<=(max(z,Z)+24+5640)/6; j++) {
+        const a=i*6-10560, b=j*6-5640, t=max(0,min(1,((a-x)*u+(b-z)*v)/l));
+        const d=hypot(a-x-u*t,b-z-v*t), k=i+j*gridWidth;
+        if (d<24 && d<(nodes.get(k)?.[2] ?? Infinity)) nodes.set(k,[a,b,d])
+      }
+  }
+  for (const [k,[a,b,d]] of nodes) {
+    if (insideRing(a,b,sea)) { if (d<16) h[k]=-100 }
+    else {
+      const t=max(0,min(1,(d-11)/12)), land=max(h[k]*.05,1.6);
+      h[k]=Math.round((QUAY*(1-t)+land*t)*20)
+    }
+  }
+})();
 function settleBerth() {
   const part=mesh(portFinish);
   partitionScenery(part,part.geometry,310);
@@ -62,41 +97,61 @@ function girder(x,y,z,X,Y,Z,r,c) {
   }
 }
 
-function shipCrane(x,z,a,raised,k) {
+// Ship-to-shore gantry, local +x over the water. Proportions follow the class
+// of crane that serves 24-row ships: 30 m rail gauge (24 m on the short
+// diagonal quay, both from OpenStreetMap rails), boom deck at 47 m, outreach
+// about 62 m, backreach about 20 m. Heights and outreach are approximate.
+// puertovivo.js moves the trolleys, so none is drawn here.
+const cranes = [];
+const CRANE = { deck:47, portal:13, tip:g => g/2+62, back:g => -g/2-24, beam:8 };
+function shipCrane(x,z,a,raised,k,gauge=30) {
+  cranes.push({x,z,a,raised,k,gauge});
   localFrame(x,z,a,()=>{
-    const steel=k%5===1 ? 0x4288a2 : 0x579ab5;
-    const dark=0x345d72, frost=0xe6e5d9;
-    const lift=raised?1.066:0;
+    const steel=[0x3f7f97,0x4d8ea6,0x2f6f88][k%3], dark=0x24485a, frost=0xe6e5d9, rail=0xd9a427;
+    const g=gauge/2, b=QUAY, D=CRANE.deck, lift=raised ? 1.22 : 0;
+    const tip=[g+62*cos(lift),D-1.6+62*sin(lift)];
     for (const t of [-1,1]) {
       for (const s of [-1,1]) {
-        box(15*s,2.4,11*t,3.8,3.1,10.7,dark);
-        girder(15*s,4.7,11*t,12*s,53,8*t,1.22,steel);
-        girder(15*s,11.8,11*t,12*s,45,-8*t,.36,steel);
-        girder(15*s,11.8,11*t,0,45,8*t,.49,steel)
+        // Bogies: a balance beam over two trucks of wheels.
+        box(g*s,b+1.5,11*t,1.7,1.5,10.6,dark);
+        for (const q of [-3.4,3.4]) {
+          box(g*s,b+.35,11*t+q,1.35,1.2,3.4,0x39434a);
+          if (!low) for (const w of [-1.1,1.1]) cylinder(g*s,11*t+q+w,b,.42,.5,0x1d2225,6)
+        }
+        girder(g*s,b+2.6,11*t,g*s,D-3,8.6*t,.95,steel);
+        girder(g*s,b+12,11*t*.99,0,D-4,8.5*t,.36,steel)
       }
-      box(0,12,11*t,32,1.78,1.55,steel);
-      box(-12,46,8*t,92,3.52,2.34,steel);
-      girder(-10,48,8*t,6,83,4.15*t,1.11,steel);
-      girder(13,48,8*t,6,83,4.15*t,.95,steel);
-      box(6,82,4.15*t,2.5,2.8,2.3,0xba5645);
-      const end=80*cos(lift)+13, top=80*sin(lift)+48;
-      girder(13,48,8*t,end,top,5.6*t,1.37,steel);
-      for (const [X,Y] of [[-57,49],[-38,49],[end,top],[.57*end,48+(top-48)*.57]])
-        girder(6,83,4.15*t,X,Y,7*t,.174,dark);
-      girder(13,49,8*t,end,top+1.6,5.6*t,.17,frost);
-      box(end,top,5.6*t,1.8,1.6,1.97,0xcd6143)
+      box(0,b+10.9,10.9*t,2*g,2,1.7,steel);
+      girder(-g,b+13,10.6*t,g,D-6,8.7*t,.3,steel);
+      // Main girder and hinged boom.
+      const from=CRANE.back(gauge);
+      box((from+g)*.5,D-3,8*t,g-from,3,2.2,steel);
+      girder(g,D-1.6,8*t,tip[0],tip[1],8*t,1.1,steel);
+      girder(g,D-.35,8*t,tip[0],tip[1]+1.25,8*t,.1,rail);
+      // A-frame, forestays and backstays.
+      girder(-3,D,9.1*t,g-4,D+33,4*t,.62,steel);
+      girder(g,D,9.1*t,g-4,D+33,4*t,.62,steel);
+      for (const f of [.45,.92]) girder(g-4,D+33,4*t,g+(tip[0]-g)*f,D-1.6+(tip[1]-D+1.6)*f,8.6*t,.15,dark);
+      girder(g-4,D+33,4*t,from+3,D,8.6*t,.15,dark);
+      box(tip[0],tip[1]-1,8*t,1.4,1.7,2.4,0xc05a35)
     }
-    for (let i=0; i<10; i++) box(-50+i*7,46.94,0,.81,.94,16,steel);
-    box(-31,49,0,22.26,7.3,15.95,frost);
-    box(-30,56.35,0,23,.42,16.23,dark);
-    box(-31,49,8,18,1.79,.16,0x45829f);
-    box(6,82,0,2.9,1.7,10.6,steel);
-    box(12,42.7,0,5.52,3.4,4.56,0xe9ece7);
-    box(12,43.3,0,5.69,1.75,4.73,0x345462);
-    const trolley=raised?4:22+16*(k%3);
-    const load=raised ? 38 : 17+3.1*(k%6);
-    for(const dir of [-1,1]) girder(trolley,load,dir*4.4,trolley,46,dir*4.4,.15,dark);
-    box(trolley,load,0,3.3,1.44,11.3,0xd18c2d)
+    for (const s of [-1,1]) {
+      box(g*s,b+10.9,0,1.7,2,20.5,steel);
+      box(g*s,D-3,0,1.6,2.4,15,steel)
+    }
+    for (let i=0;i<(low ? 3 : 6);i++) {
+      const f=(i+.7)/6.2*(low ? 2 : 1);
+      if (f<1) girder(g+(tip[0]-g)*f,D-2+(tip[1]-D+1.6)*f,-7,g+(tip[0]-g)*f,D-2+(tip[1]-D+1.6)*f,7,.3,steel)
+    }
+    box(g-4,D+32.4,0,2,1.3,9.6,steel);
+    // Machinery house over the backreach, with doors, vents and a red band.
+    const m=CRANE.back(gauge)+8.5;
+    box(m,D+.2,0,15,5.6,13.4,frost);
+    box(m,D+5.8,0,15.6,.4,14,dark);
+    box(m,D+1,0,15.1,.7,13.5,0xb8562f);
+    if (!low) for (const t of [-1,1]) for (let i=-2;i<=2;i++) box(m+i*2.7,D+2.7,6.75*t,1.5,1.5,.1,0x51636c);
+    box(g+1.2,D-7,-10.4,3,2.6,2.6,frost);
+    box(g+1.2,D-6.2,-10.4,3.06,1.2,2.66,0x223640)
   })
 }
 
@@ -118,104 +173,175 @@ function cargoRow(x,z,a,n,levels,base=3.1) {
 }
 
 function freightTerminal() {
-  // Two rails offset by 30 m on Muelle Juan Carlos I and the north quay.
+  // Muelle Juan Carlos I: crane axis from the rails mapped in OpenStreetMap,
+  // (312,-558)-(367,-2018) and (342,-556)-(397,-2018). How the cranes are
+  // spread along it was compared with the PNOA orthophoto, not surveyed.
   for (const [i,z] of [-1960,-1883,-1816,-1645,-1568,-1382,-1310,-1198,-1063,-962,-859,-744,-638].entries())
-    shipCrane(327.1-(z+556)*.0375,z,.0375,i%6===1 || i%6===0,i);
-  for (let j=0; j<4; j++) shipCrane(8+95*j,-2031+j*3.65,-PI*.5+.039,j===2,j);
+    shipCrane(327.1-(z+556)*.0375,z,.0375,i%6===1,i);
+  for (let j=0; j<3; j++) shipCrane(100+75*j,-2028+j*3,-PI*.5+.039,j===2,j);
   settleBerth();
-  for (let j=0; j<2; j++) shipCrane(202+j*72,-469-j*53,.93,j===1,j);
-  for (let j=0; j<3; j++) shipCrane(1095+j*134,-297+4.1*j,-PI*.5+.03,j===2,j);
-  for (let j=0; j<5; j++) shipCrane(1520+4.31*j,-191+133*j,-.03,j<2,j);
-  settleBerth();
-
-  // Western apron and view along the lines of stacked containers.
-  localFrame(-85,-1260,.0375,()=>{
-    box(0,-1.7,0,11,5,1310,0x8c897e);
-    box(2,3.21,0,6,.41,1310,0xa9a594)
-  });
-  for (let i=0; i<10; i++) {
-    const z=-1864+128*i;
-    const x=-51-(z+1760)*.0375;
-    for (let j=0; j<2; j++) cargoRow(x+46*j,z,.0375,9,j?5:3);
-    box(x+15,3.42,z+75,.68,29,.68,0x546269);
-    box(x+15,32.43,z+75,3.42,.84,3.45,0xd9d8d1)
-  }
-  for (let i=0;i<4;i++) cargoRow(72+68*i,-1934,.0375,106,4);
-  for (let i=0;i<5;i++) cargoRow(1086+88*i,-245,-.03,39,4);
+  // Diagonal quay: rails (152,-432)-(310,-549) and (167,-414)-(324,-530).
+  shipCrane(201.5,-454.6,.932,false,1,24);
+  shipCrane(273.9,-508.2,.932,true,2,24);
+  // Isla Verde, east quay. The orthophoto shows no gantries on the north one.
+  for (let j=0; j<7; j++) shipCrane(1525.8+4.3*(j*1.02),-172+82*j,-.0304,j===6,j);
   settleBerth()
 }
 
 // Ships are static scenery in the water. Their hulls taper towards the bows
 // and have a dark boot stripe, cabin windows, deck equipment and a funnel.
-function hull(L,beam,base,height,color) {
+function hull(L,beam,base,height,color,boot=0x8c3f31) {
   let prev;
-  for (const [v,r,h] of [[-.5,.04,.94],[-.44,.68,.78],[-.35,.96,.58],[-.24,1,.56],[.34,1,.58],[.48,.93,.6],[.5,.76,.62]]) {
-    const z=L*v, w=beam*r*.5;
-    const row=[[-w,base+height,z],[-.96*w,base+height*h,z],[-.84*w,base-.5,z],[.84*w,base-.5,z],[.96*w,base+height*h,z],[w,base+height,z]];
+  // Stations from the raked bow (-) to the transom (+): length, breadth at
+  // the deck, breadth at the waterline and sheer.
+  const stations=low ? [[-.5,.05,.02,1.12],[-.36,.86,.6,1.04],[-.24,1,.96,1],[.36,1,1,1],[.5,.86,.7,1]] :
+    [[-.5,.05,.02,1.14],[-.46,.42,.16,1.11],[-.4,.72,.4,1.07],[-.32,.93,.72,1.03],[-.22,1,.96,1],[.34,1,1,1],[.45,.97,.92,1],[.5,.88,.72,1]];
+  for (const [v,r,q,h] of stations) {
+    // The bow rakes: the waterline starts a little behind the deck.
+    const z=L*v, w=beam*r*.5, f=beam*q*.5, y=L*(v<-.3 ? v+.045*(-v-.3)*5 : v), m=(w+f)*.5;
+    const row=[[-w,base+height*h,z],[-m,base+height*.5,(z+y)*.5],[-f,base+height*.13,y],[-f*.96,base-.6,y],
+      [f*.96,base-.6,y],[f,base+height*.13,y],[m,base+height*.5,(z+y)*.5],[w,base+height*h,z]];
     if(prev) {
-      for(let j=0;j<5;j++) quad(prev[j],row[j],row[j+1],prev[j+1],j===2?0x9b4838:color,.75+.05*j);
-      quad(prev[0],prev[5],row[5],row[0],0x758087)
-    } else quad(row[0],row[2],row[3],row[5],color);
+      for(let j=0;j<7;j++) if (j!==3) quad(prev[j],row[j],row[j+1],prev[j+1],j===2||j===4?boot:color,j<3?.8+.06*j:.9);
+      quad(prev[0],prev[7],row[7],row[0],0x6d7a7c)
+    } else for (let j=0;j<3;j++) quad(row[j],row[j+1],row[6-j],row[7-j],color);
     prev=row
   }
-  quad(prev[0],prev[5],prev[3],prev[2],color)
+  for (let j=0;j<3;j++) quad(prev[j],prev[j+1],prev[6-j],prev[7-j],j===2?boot:color,.9)
 }
 
-function containership(x,z,a) {
+// Where puertovivo.js stacks containers on board: bay rows per ship.
+const shipDecks = [];
+function containership(x,z,a,colour=0x25445e) {
+  shipDecks.push({x,z,a});
   localFrame(x,z,a,()=>{
-    hull(324,43,0,14.4,0x25445e);
-    for (let i=-3;i<=3;i++) cargoRow(i*5.26,-119,0,15,5,14.4);
-    for (let j=0;j<6;j++) {
-      box(0,14.4+3.1*j,87,28,2.82,19,0xeaddc9);
-      box(0,16.2+3.1*j,87,28.28,.91,19.1,0x344c56)
+    hull(324,43,0,14.4,colour);
+    // Hatch coamings and lashing bridges between the bays.
+    box(0,14.4,-22,38,1.3,206,0x5d6a6e);
+    for (let j=0;j<16;j++) for (const s of low ? [0] : [-1,0,1])
+      box(s*14,14.4,-126+j*13.6,s ? 1 : .8,9.5,.6,0x8f4a30);
+    for (let j=0;j<16;j++) box(0,23.4,-126+j*13.6,41,.5,.7,0x8f4a30);
+    for (const [q,w,n] of [[92,30,7]]) {
+      for (let j=0;j<n;j++) {
+        box(0,14.4+3.1*j,q,w,2.86,13,0xeaddc9);
+        box(0,15.7+3.1*j,q,w+.2,1,13.15,0x2b434e);
+        box(0,17.2+3.1*j,q,w+1.6,.2,14.6,0xcfd2cc)
+      }
+      box(0,36.2,q,44,3.4,8,0xe3e6e2);
+      box(0,37.4,q,44.2,1.3,8.2,0x203842);
+      cylinder(0,q,39.6,.4,9,0xe5e2ce,6);
+      box(0,45,q,7,.4,.5,0xe5e2ce)
     }
-    box(0,33,87,43,4,19,0xe3e6e2);
-    box(0,35,87,43.31,1.27,19.22,0x263e48);
-    box(0,33,106,7.55,10,7.2,0xce5834);
-    box(0,43,106,7.59,2,7.34,0x252731);
-    cylinder(2,84,37,.365,11,0xe5e2ce,6)
+    // Engine casing and funnel aft, mooring deck with windlasses at the bow.
+    box(0,14.4,118,20,12,14,0xe3dccb);
+    box(0,26.4,118,8,9,10,0xb8562f);
+    box(0,35.4,118,8.2,1.8,10.2,0x23292d);
+    for (const s of [-1,1]) {
+      box(s*5,16,-147,3,1.6,3,0x3c4a4e);
+      box(s*16.5,20,103,3.4,2.6,8.5,0xd9772f)
+    }
+    cylinder(0,-153,16,.35,10,0xe5e2ce,6)
   })
 }
 
+// Passenger and vehicle ferry of an invented company. The after deck stays
+// open: puertovivo.js lets the player stand there on the one that sails.
+const FERRY = { length:131, beam:24, deck:9.7, aft:[50,63] };
 function ferry(x,z,a,colour) {
   localFrame(x,z,a,()=>{
-    hull(131,24,0,8.35,0xe7e5df);
-    box(0,8.36,1.6,22.4,1.32,107,colour);
+    hull(131,24,0,8.35,0xe7e5df,colour);
+    box(0,8.3,2.5,22.6,1.36,121,colour);
     for (let i=0;i<4;i++) {
-      const h=9.68+i*3.1;
-      box(0,h,2,22-i*.51,3.19,102-i*4,0xe7e6df);
+      const h=9.68+i*3.1, l=92-i*7, c=-1-i*1.6;
+      box(0,h,c,22-i*.6,3.12,l,0xe7e6df);
       for (const s of [-1,1]) {
-        const x=s*(11.11-i*.255);
-        box(x,h+1.33,1,.086,1.13,90-i*3.9,0x203742);
-        for (let k=-10; k<=10; k++) box(x+s*.053,h+1.28,k*3.54,.088,1.29,.35,0xd4d8d3);
-        if (i===2) for(const t of [8,19,30]) box(s*11.54,h,t,2.17,2.2,8.7,0xdb823a)
+        const e=s*(11-i*.3);
+        box(e,h+1.2,c,.12,1.2,l-5,0x1b3440);
+        if (!low) for (let q=-11;q<=11;q++) box(e+s*.05,h+1.1,c+q*l/25,.12,1.4,.5,0xd4d8d3)
       }
+      // Raked front of each deck.
+      quad([-10.6+i*.3,h,c-l*.5],[10.6-i*.3,h,c-l*.5],[10-i*.3,h+3.1,c-l*.5+2.6],[-10+i*.3,h+3.1,c-l*.5+2.6],0xe7e6df)
     }
-    box(0,21.98,-31,24,2.98,12.5,0xf2eee6);
-    box(0,22.88,-31,24.25,1.34,12.88,0x24414b);
-    box(0,22,18,8.15,8.7,11.47,colour);
-    box(0,30.68,18,8.3,1.48,11.6,0x293741);
-    for (const t of [-24,30]) {
-      cylinder(0,t,22,.29,10.4,0xe6e8df,7);
-      box(0,30,t,6.52,.38,.48,0xbec5bf)
+    for (const s of [-1,1]) {
+      for (const t of [-14,-2,10,22]) box(s*12.1,15.9,t,2,1.9,7.4,0xd9772f);
+      // Rails around the open after deck.
+      for (const y of [10.2,10.8]) box(s*11.1,y,56.5,.08,.07,13,0xf0eee6);
+      for (let q=0;q<6;q++) box(s*11.1,9.66,50.5+q*2.5,.09,1.2,.09,0xf0eee6)
+    }
+    for (const y of [10.2,10.8]) box(0,y,63,22.2,.07,.08,0xf0eee6);
+    // Bridge with wings, twin funnels and masts.
+    box(0,22,-32,25.5,3,9,0xf2eee6);
+    box(0,23,-32,25.7,1.3,9.2,0x1b3440);
+    for (const s of [-1,1]) {
+      box(s*6,22,20,4.2,8,9,colour);
+      box(s*6,30,20,4.4,1.3,9.2,0x293741);
+      box(s*6,25.5,20,4.3,1.5,9.1,0xe9c558)
+    }
+    cylinder(0,-28,25,.3,8,0xe6e8df,6);
+    box(0,30.5,-28,6.5,.35,.5,0xbec5bf);
+    // Stern ramp and its frame.
+    box(0,1.4,65.4,14,6.2,.5,0x7c868a);
+    for (const s of [-1,1]) box(s*7.6,1.2,65.5,.7,7,.9,0xd9a427)
+  })
+}
+
+// A small working boat: hull, wheelhouse, gallows. kind 0 fishing, 1 tug,
+// 2 pilot. All colours are invented.
+function workboat(x,z,a,kind,shade=0) {
+  localFrame(x,z,a,()=>{
+    if (kind===1) {
+      hull(29,10.5,0,3.1,0x1f3d4a,0x7e2f26);
+      box(0,3.1,-1,6.4,2.8,9,0xe8e0cc);
+      box(0,5.9,-2.5,4.6,2.6,4.6,0xe8e0cc);
+      box(0,6.7,-2.5,4.7,1.2,4.7,0x1c333d);
+      for (const s of [-1,1]) box(s*1.7,5.9,2.2,1.1,3.4,1.4,0xb8562f);
+      cylinder(0,-2.5,8.5,.13,4.6,0xdad7c8,5);
+      box(0,3.1,6.5,2.2,1.4,2,0x3b464a);
+      for (let i=-3;i<=3;i++) for (const s of [-1,1]) box(s*5.2,1.9,i*3.2,.5,.9,1.2,0x191c1e);
+      for (const s of [-1,1]) box(s*1.6,2.2,-13.6,2.2,1.2,.9,0x191c1e)
+    } else if (kind===2) {
+      hull(15,4.4,0,1.7,0x20485a,0xc9602e);
+      box(0,1.7,.4,3,1.9,5.4,0xe9b13a);
+      box(0,2.5,.4,3.1,.8,5.5,0x1c333d);
+      cylinder(0,1.4,3.6,.07,2.6,0xe6e5dc,5);
+      box(0,4.6,1.4,1.5,.12,.3,0xe6e5dc)
+    } else {
+      const paint=[0x2d6f8f,0x3c7a5c,0xa5452f,0xe4dcc6,0x2b4862][shade%5];
+      hull(16,5,0,1.9,paint,0x6d2b22);
+      box(0,1.9,-1.8,2.9,2.4,3.4,0xece6d4);
+      box(0,3,-1.8,3,.8,3.5,0x1f343d);
+      box(0,4.3,-1.8,3.3,.15,3.9,paint);
+      for (const s of [-1,1]) girder(s*1.9,1.9,5.6,s*1.3,5.4,6.2,.09,0xc9ccc4);
+      box(0,5.3,6.2,2.8,.16,.18,0xc9ccc4);
+      girder(0,4.4,-1,0,7.6,3.5,.07,0xc9ccc4);
+      box(0,1.9,3.4,1.5,.9,1.3,0x4c8f86);
+      if (!low) for (const s of [-1,1]) box(s*1.4,1.9,1.2,.8,.5,1.1,0xd9772f)
     }
   })
 }
 
 function marina() {
-  for (const [i,x] of [-104,-70,-42,-12,28,78,115].entries()) {
-    const z = i < 4 ? 1065 : 1291;
-    const a = i<4 ? .02 : -.04;
-    localFrame(x,z,a,()=>{
-      box(0,0,0,2,.64,111,0xa48d6e);
-      for (let j=-6;j<=6;j++) for(const side of [-1,1]) {
-        if (rand()<.31) continue;
-        localFrame(side*7.7,j*7,PI*.5,()=>{
-          hull(8+rand()*2.2,3.14,0,1.25,0xf4f3ec);
-          box(0,1.25,0,2.38,.67,3.64,0xdde1da);
-          box(0,1.68,0,2.47,.52,3.13,0x384e61);
-          box(0,2.21,0,2.56,.096,3.72,0xf2f1e9);
-          if (rand()>.42) box(0,1.8,0,.095,6+rand()*7,.1,0xcfd4d9)
+  // Pontoon axes at El Saladillo, from the OpenStreetMap piers.
+  const piers=[[47,964,49,1055],[15,965,17,1039],[79,964,81,1055],[111,964,113,1054],[141,964,143,1056],
+    [175,963,177,1054],[212,963,214,1039],[-23,994,-131,998],[-23,1025,-131,1029],[-21,1057,-130,1061],
+    [-23,1100,-129,1105],[-42,1319,-45,1234],[-103,1290,-105,1235],[-8,1330,-12,1232],[-76,1302,-79,1234],
+    [63,1364,57,1229],[27,1346,22,1231],[111,1369,105,1229]];
+  for (const [x,z,X,Z] of piers) {
+    const L=hypot(X-x,Z-z);
+    localFrame((x+X)*.5,(z+Z)*.5,Math.atan2(x-X,Z-z),()=>{
+      box(0,0,0,2,.64,L,0xa48d6e);
+      for (let v=-L*.5+5;v<L*.5-3;v+=low ? 9 : 4.6) for(const side of [-1,1]) {
+        if (rand()<.28) continue;
+        const l=7+rand()*3;
+        localFrame(side*(l*.5+1.4),v,side*PI*.5,()=>{
+          hull(l,2.9,0,1.15,rand()<.8 ? 0xf4f3ec : 0x2c4d63,0x35586b);
+          box(0,1.15,.5,2.1,.6,l*.4,0xdde1da);
+          if (low) return;
+          box(0,1.5,.3,2.2,.42,l*.3,0x384e61);
+          if (rand()>.45) {
+            box(0,1.6,-.6,.1,8+rand()*5,.1,0xcfd4d9);
+            box(0,2.6,.9,.09,.16,l*.36,0x3a6d86)
+          }
         })
       }
     })
@@ -226,10 +352,21 @@ function marina() {
 const oldSeed=hub.seed;
 hub.seed=5719;
 freightTerminal();
-containership(421,-1805,.0375);
-containership(1685,234,-.025);
-ferry(90,178,PI-.08,0x256492);
-ferry(278,-117,-.1,0xb84d35);
+// Berths: hulls lie clear of the coping, two metres outside the surveyed edge.
+containership(410.6,-1620,.0375);
+containership(1588.2,60,-.0304,0x5b2e2a);
+// Ferries on the north side of the second and third fingers.
+ferry(218,-196.5,.935,0x1f6f7a);
+ferry(281,-104,.935,0xb8562f);
+// Working boats: tugs and the pilot at the north quay of Isla Verde, the
+// fishing fleet opposite Llano Amarillo (positions are approximate).
+workboat(300,262,-1.44,1);
+workboat(342,256.5,-1.44,1);
+workboat(384,252,-1.44,2);
+for (let i=0;i<(low ? 7 : 13);i++) {
+  const z=-640+i*(low ? 38 : 20.5), x=-166-(z+803)*.1312;
+  workboat(x-5.6-(i%4===2 ? 5.6 : 0),z,-3.01+(i%3-1)*.03+(i%2)*PI,0,i)
+}
 settleBerth();
 marina();
 hub.seed=oldSeed;
@@ -247,7 +384,7 @@ let bayTarget, lastBayYaw=Infinity, lastBayAspect=0, lastBayFov=0;
 const seaUniforms = {
   clouds: {value:surfaces.skyMap},grain: {value:grain},
   mirror: {value:null},mirrorVP:{value:reflectionVP},
-  useMirror:{value:false},swell:{value:0}
+  useMirror:{value:false},swell:{value:0},...atm
 };
 // Concentrate geometry near the viewer. Distant sea level needs the same
 // curvature as the terrain so the water does not cover the port from a hill.
@@ -275,6 +412,7 @@ const ocean = new T.Mesh(waterGrid,new T.ShaderMaterial({
     uniform sampler2D clouds,grain,mirror;
     uniform bool useMirror;
     uniform float swell;
+    ${atmGLSL}
     void main(){
       vec3 ray=w-cameraPosition;
       float d=length(ray);
@@ -291,22 +429,24 @@ const ocean = new T.Mesh(waterGrid,new T.ShaderMaterial({
       vec3 R=reflect(V,n);
       float fresnel=pow(1.-clamp(-dot(V,n),0.,1.),4.);
       vec2 skyUV=vec2(atan(R.z,R.x)*.15915494+.5,acos(max(R.y,0.))*.63661977);
-      vec3 env=texture2D(clouds,skyUV).rgb;
-      vec3 blue=mix(vec3(.073,.283,.339),vec3(.195,.37,.474),smoothstep(.15,.83,wash));
+      vec3 env=skyEnv(R)*(1.-.12*wetK);
+      vec3 rel=dayRel();
+      vec3 blue=mix(vec3(.073,.283,.339),vec3(.195,.37,.474),smoothstep(.15,.83,wash))*rel;
       float offshore=smoothstep(200.,5900.,d);
-      blue=mix(blue,vec3(.159,.321,.442),offshore);
-      vec3 water=mix(blue,env*vec3(.72,.875,.986),.088+.395*fresnel);
+      blue=mix(blue,vec3(.159,.321,.442)*rel,offshore);
+      vec3 water=mix(blue,env*vec3(.88,.96,1.),.088+.395*fresnel);
       if (useMirror && reflected.w>0.){
         vec2 face=.5+.5*reflected.xy/reflected.w;
         float mask=min(min(face.x,1.-face.x),min(face.y,1.-face.y));
         vec2 shift=vec2(wave.y*.034,wave.x*.065);
         vec3 port=texture2D(mirror,face+shift).rgb;
         float blend=smoothstep(.01,.08,mask)*(.08+.36*fresnel)*(1.-.7*offshore);
-        water=mix(water,port*vec3(.73,.82,.92),blend);
+        water=mix(water,port*vec3(.73,.82,.92)*rel,blend);
       }
-      float glitter=pow(max(0.,dot(R,normalize(vec3(.82,1.,.48)))),310.);
-      water+=vec3(.92,.85,.67)*glitter+(a*.11+b*.096+c*.072);
-      vec3 haze=mix(vec3(.438,.592,.707),vec3(.757,.835,.89),smoothstep(6000.,33000.,d));
+      float glitter=pow(max(0.,dot(R,sunTrue)),310.)*step(0.,sunTrue.y);
+      float moonGlint=pow(max(0.,dot(R,moonTrue)),140.)*step(0.,moonTrue.y);
+      water+=skyGlow*glitter*(1.-nightK)+vec3(.55,.68,1.)*moonGlint*.7*nightK+(a*.11+b*.096+c*.072)*rel;
+      vec3 haze=mix(hazeTint*vec3(.62,.74,.82),hazeTint*vec3(1.05,1.04,1.03),smoothstep(6000.,33000.,d));
       gl_FragColor=vec4(mix(water,haze,1.-exp(-d*.000112)),1.);
     }`
 }));
@@ -360,4 +500,4 @@ function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
   renderer.setRenderTarget(target)
 }
 
-export { portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, marina, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };
+export { QUAY, quayRuns, CRANE, cranes, shipDecks, FERRY, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, marina, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };

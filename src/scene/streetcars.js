@@ -111,10 +111,14 @@ const SHADE = lightGLSL + `
         vec3 t=mix(vTint,min(painted,vec3(1.)),vFlag*(1.-burnt));
         t=mix(t,vec3(.05,.045,.04)+t*.08,burnt);
         float lit=1.-shelter(vWorld,N);
-        vec3 ambient=vec3(.34,.4,.47)*(.62+.17*N.y);
-        vec3 sun=vec3(1.,.92,.76)*max(0.,dot(N,sunVector))*lit;
+        vec3 ambient=skyAmbient*1.04*(.62+.17*N.y);
+        vec3 sun=sunTint*.82*sunFacing(N)*lit;
+        sun+=lampLight(vWorld)*1.5+headLight(vWorld)*(.25+.75*max(0.,dot(N,vec3(-carHeading.x,0.,carHeading.y))));
         float away=length(cameraPosition-vWorld);
-        gl_FragColor=vec4(mix(t*(ambient+sun),vec3(.5,.635,.726),smoothstep(72.,eco?286.:514.,away)),1.);
+        gl_FragColor=vec4(mix(t*(ambient+sun),pow(hazeTint,vec3(2.2)),smoothstep(72.,eco?286.:514.,away)),1.);
+        // Red lenses are never body paint: they glow once the lamps are on.
+        float lens=(1.-vFlag)*(1.-burnt)*smoothstep(.12,.3,vTint.r-2.2*max(vTint.g,vTint.b));
+        gl_FragColor.rgb+=vec3(.75,.03,.015)*lens*lampK;
         #include <colorspace_fragment>
       }`;
 // instanced: street batches take each car's paint from instanceColor;

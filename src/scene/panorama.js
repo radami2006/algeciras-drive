@@ -3,6 +3,7 @@ import { elevation, orthophoto } from '../core/terrain.js';
 import { buildings, hypot, key, max, min, sin } from '../core/network.js';
 import { low } from '../core/graphics.js';
 import { T, grain, scene } from './world.js';
+import { atm, atmGLSL } from './skystate.js';
 register({ get skyRegion() { return skyRegion }, get panoramaLevels() { return panoramaLevels }, get unpackSkyline() { return unpackSkyline }, set unpackSkyline(v) { unpackSkyline = v }, get landscape() { return landscape }, set landscape(v) { landscape = v }, get hillMaterial() { return hillMaterial }, get horizon() { return horizon }, get setPanorama() { return setPanorama }, set setPanorama(v) { setPanorama = v }, get makeOutline() { return makeOutline }, set makeOutline(v) { makeOutline = v }, get cityOutline() { return cityOutline }, get partitionScenery() { return partitionScenery }, set partitionScenery(v) { partitionScenery = v }, get selectScenery() { return selectScenery }, set selectScenery(v) { selectScenery = v } });
 
 // A single georeferenced triangular surface covers the visible horizon.
@@ -39,7 +40,7 @@ unpackSkyline();
 function landscape(far) {
   return new T.ShaderMaterial({
     side:T.DoubleSide,
-    uniforms:{region:{value:skyRegion}, localAtlas:{value:orthophoto},grain:{value:grain}},
+    uniforms:{region:{value:skyRegion}, localAtlas:{value:orthophoto},grain:{value:grain},...atm},
     vertexShader:`
       varying vec3 p, slope;
       uniform vec3 region;
@@ -57,6 +58,7 @@ function landscape(far) {
       varying vec3 p, slope;
       uniform sampler2D localAtlas,grain;
       uniform vec3 region;
+      ${atmGLSL}
       void main(){
         vec2 cell = abs(p.xz-region.xy);
         float span = max(cell.x,cell.y);
@@ -72,19 +74,19 @@ function landscape(far) {
         float rock=smoothstep(.2,.48,1.-N.y);
         float cliff=smoothstep(130.,280.,p.y)*(1.-smoothstep(750.,1900.,abs(p.x-8800.)))*
           (1.-smoothstep(1800.,2600.,abs(p.z)));
-        float sun=max(0.,dot(N,normalize(vec3(.82,1.,.48))));
+        float sun=max(0.,dot(N,sunVec));
         vec3 scrub=mix(vec3(.26,.32,.20),vec3(.49,.43,.32),.58*detail+.24*grainy);
         vec3 stone=vec3(.55,.53,.49)*(.86+.24*grainy);
         vec3 pigment=mix(scrub,stone,max(rock,cliff*(.4+.3*detail)));
         pigment=mix(pigment,vec3(.53,.52,.45),.45*(1.-smoothstep(0.,66.,p.y)));
         pigment=mix(pigment,photo*.83+vec3(.084,.092,.073),coverage);
-        vec3 land=pigment*(.63+.52*sun+.13*grainy);
+        vec3 land=pigment*(skyLightRaw(sun)*1.02+.13*grainy*dayRel());
         // Haze is weaker above the bay, denser near the sea-level horizon.
         float depth = 1.-exp(-d*(.000085-.000024*smoothstep(70.,940.,p.y)));
-        vec3 distant=mix(vec3(.48,.62,.70),vec3(.832,.874,.908),smoothstep(.15,.99,depth));
+        vec3 distant=mix(hazeTint*vec3(.66,.78,.82),hazeTint*vec3(1.16,1.09,1.06),smoothstep(.15,.99,depth));
         vec3 rgb=mix(land,distant,.09+.895*depth);
-        rgb=mix(rgb,vec3(.626,.715,.761),.14*smoothstep(400.,1120.,d)*(1.-depth));
-        rgb=mix(rgb,vec3(.758,.808,.848),smoothstep(33500.,49000.,d)*.65);
+        rgb=mix(rgb,hazeTint*vec3(.87,.89,.88),.14*smoothstep(400.,1120.,d)*(1.-depth));
+        rgb=mix(rgb,hazeTint*vec3(1.05,1.01,.99),smoothstep(33500.,49000.,d)*.65);
         gl_FragColor=vec4(rgb,1.);
       }`
   })
@@ -154,7 +156,7 @@ function makeOutline() {
   g.setIndex(indices);
   const m=new T.ShaderMaterial({
     side:T.DoubleSide,
-    uniforms:{region:{value:skyRegion}},
+    uniforms:{region:{value:skyRegion},...atm},
     vertexShader:`
       attribute vec4 anchor;
       uniform vec3 region;
@@ -176,6 +178,7 @@ function makeOutline() {
     fragmentShader:`
       varying vec3 w;
       varying vec2 info;
+      ${atmGLSL}
       void main(){
         vec3 N=normalize(cross(dFdx(w),dFdy(w)));
         float d=distance(w,cameraPosition);
@@ -184,9 +187,14 @@ function makeOutline() {
         float window=step(.49,fract((w.y-info.y)/3.08))*step(.27,fract((w.x+w.z)*.26));
         wall*=1.-.42*window*(1.-smoothstep(425.,1190.,d));
         wall=mix(wall,vec3(.605,.523,.462),abs(N.y));
-        wall*=.693+.373*max(0.,dot(N,normalize(vec3(.82,1.,.48))));
-        vec3 air=vec3(.65,.746,.807);
-        gl_FragColor=vec4(mix(wall,air,.215+.71*(1.-exp(-d*.00021))),1.);
+        wall*=skyLightRaw(max(0.,dot(N,sunVec)))*1.1;
+        vec3 air=hazeTint*vec3(.9,.93,.94);
+        float mist=.215+.71*(1.-exp(-d*.00021));
+        // Lit windows across the bay after dusk.
+        vec2 cellId=floor(vec2((w.x+w.z)*.26,(w.y-info.y)/3.08));
+        float hh=fract(sin(dot(cellId,vec2(12.9898,78.233))+info.x*40.)*43758.5453);
+        float lit=window*step(hh,litK*.9)*lampK*(1.-.6*smoothstep(1500.,9000.,d));
+        gl_FragColor=vec4(mix(wall,air,mist)+vec3(1.,.66,.33)*lit*(1.-mist*.6)*.9,1.);
       }`
   });
   const result=new T.Mesh(g,m);

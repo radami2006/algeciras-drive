@@ -1,10 +1,12 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, cos, floor, hypot, key, nearest, sin } from '../core/network.js';
+import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
 import { insideTown, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, cover, pavement, pick, rand, scene } from './world.js';
 import { grove, shrub, tuft } from './vegetation.js';
+import { arrow } from '../roads/carpark.js';
+import { exits } from '../roads/junctions.js';
 register({ get parkedCars() { return parkedCars }, get parkedLengths() { return parkedLengths }, get parked() { return parked }, set parked(v) { parked = v }, get parkingColors() { return parkingColors }, get parkingLots() { return parkingLots }, get parkingRow() { return parkingRow }, set parkingRow(v) { parkingRow = v }, get roadWear() { return roadWear }, set roadWear(v) { roadWear = v }, get groundDetails() { return groundDetails }, set groundDetails(v) { groundDetails = v }, get paintParkedShadows() { return paintParkedShadows }, set paintParkedShadows(v) { paintParkedShadows = v }, get crossings() { return crossings }, get zebra() { return zebra }, set zebra(v) { zebra = v }, get crossingNear() { return crossingNear }, set crossingNear(v) { crossingNear = v }, get crossingSign() { return crossingSign }, set crossingSign(v) { crossingSign = v }, get countryside() { return countryside }, set countryside(v) { countryside = v } });
 // Repeated quay furniture and parked vehicles, batched into nearby cells.
 const parkedCars = [];
@@ -15,6 +17,9 @@ function parked(x, z, a, paint) {
   if ((Math.abs(x+166)<4 && Math.abs(z-2500.4)<6) ||
       (Math.abs(x+160)<4 && Math.abs(z-2350)<6) ||
       (Math.abs(x+175)<4 && Math.abs(z-2590)<6)) return;
+  // Never across the middle of a street or an access lane.
+  const lane = nearest(x, z);
+  if (lane && lane.dist < (lane.s.w <= 5 ? 3.3 : 2)) return;
   const choice = floor(abs(sin(x * 13.97 + z * 2.7)) * 1234);
   const model = [0, 0, 1, 2, 4, 1, 2, 3, 0, 4, 2][choice%11];
   const length = parkedLengths[model];
@@ -113,19 +118,31 @@ function roadWear(c, s, line) {
     for (let t = s.d > 180 ? 42 : 23; t < s.d - 6; t += 57) {
       const Z = s.z + (s.Z - s.z) * t / s.d;
       const X = s.x + (s.X - s.x) * t / s.d;
-      if (crossingNear(X, Z, 7) || s.route.lanes > 2) continue;
-      for (const sign of s.route.lanes === 1 ? [0] : [-1, 1]) {
-        const y = sign * half * .5;
-        c.fillRect(t - 2.36, y - .14, 3.2, .28);
-        c.beginPath();
-        c.moveTo(t + .3, y - .54);
-        c.lineTo(t + 2.42, y);
-        c.lineTo(t + .3, y + .54);
-        c.fill()
+      if (crossingNear(X, Z, 7)) continue;
+      // Never inside a junction or across a street that joins at an angle.
+      if ((s.gaps || []).some(([, a, b]) => t > a * s.d - 4 && t < b * s.d + 4)) continue;
+      if ((s.others ||= hub.nearbyStreets(s)).size && inOther(s, X, Z)) continue;
+      const n = min(4, s.route.lanes), last = t + 57 > s.d - 6 && s.d - t < 60, turns = last ? exits(s) : 2;
+      for (let lane = 0; lane < n; lane++) {
+        const y = ((lane + .5) / n - .5) * w;
+        // Outer lanes also carry the turn on their side, where there is one.
+        const turn = n > 1 && lane === 0 && turns & 1 ? -1 : lane === n - 1 && turns & 4 ? 1 : n === 1 && turns & 1 ? -1 : 0;
+        c.save();
+        c.translate(t, y);
+        arrow(c, 1.05, turn && !(turns & 2) ? turn * 2 : turn);
+        c.restore()
       }
     }
   }
   c.restore()
+}
+
+function inOther(s, X, Z) {
+  for (const n of s.others) {
+    const t = max(0, min(n.d, (X - n.x) * n.dx + (Z - n.z) * n.dz));
+    if (hypot(X - n.x - n.dx * t, Z - n.z - n.dz * t) < hub.roadWidth(n) * .5 + 2) return true
+  }
+  return false
 }
 
 function groundDetails(c, x, z, detail) {
