@@ -11,17 +11,17 @@ register({ get barrios() { return barrios } });
 // Neighbourhood architecture. Every cadastral footprint keeps its outline and
 // height; its position, storeys, area and neighbours choose one of ten families
 // of building, and each wall is read as street front, rear, party wall, blind
-// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 10 panels.
+// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 16 panels.
 // The character of each quarter is an interpretation of its period and building
 // type. No particular house is copied, and no photograph or map tile is used.
 // Shops, murals and the stadium name are inventions of this game.
-const FIRST = 112, ROWS = 12;
+const FIRST = 112, ROWS = 16;
 const ID = {
   render: 0, patch: 1, vents: 2, ghost: 3, rear: 4, gallery: 5, foam: 6, kitchen: 7,
   pesca: 8, chalet: 12, bloque: 16, ladrillo: 20, reciente: 24, adosado: 28, obra: 32, nave: 36,
   civic: 40, panel: 42, hedge: 45, seats: 46, name: 47,
   tile: 48, azotea: 49, bitumen: 50, deck: 51, shop: 52, cloth: 58, boards: 59,
-  stand: 60, gate: 61, concrete: 62, lamps: 63, mural: 64, souk: 80, pub: 88
+  stand: 60, gate: 61, concrete: 62, lamps: 63, mural: 64, souk: 80, pub: 88, mural2: 96, uralita: 112, citara: 113, advert: 114, piece: 118, slit: 124
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -157,7 +157,9 @@ function barrioAtlas() {
   const art = {};
 
   // Party walls: seamless at the borders, so any two bays join.
-  art[0] = () => { plaster('#e6dfd0', 1.6); fill(0, 0, 256, 2, '#6b5f4e2a') };
+  // The edge of each floor slab shows through the render as a stained line.
+  const slab = () => { fill(0, 0, 256, 7, '#d3cab8'); fill(0, 7, 256, 3, '#6b5f4e55'); fade(0, 10, 256, 26, '#6b5f4e30', '#6b5f4e00') };
+  art[0] = () => { plaster('#e6dfd0', 1.6); slab() };
   art[1] = () => {
     plaster('#e6dfd0', 1.4);
     const ring = (g, k) => shape(Array.from({ length: 13 }, (_, i) => {
@@ -181,7 +183,8 @@ function barrioAtlas() {
     }
     fill(222, 0, 9, 256, '#a5a69e'); fill(222, 0, 2, 256, '#dedfd7'); fill(231, 0, 5, 256, '#00000030');
     for (const y of [40, 170]) fill(219, y, 15, 6, '#6f736f');
-    curve([[8, 210], [80, 214], [150, 205], [222, 214]], '#33302c', 3)
+    curve([[8, 210], [80, 214], [150, 205], [222, 214]], '#33302c', 3);
+    slab(); fill(222, 0, 9, 40, '#a5a69e'); fill(222, 0, 2, 40, '#dedfd7')
   };
   // The rooms of a demolished neighbour, still painted on the wall.
   art[3] = () => {
@@ -508,6 +511,82 @@ function barrioAtlas() {
     for (let y = 32; y < 256; y += 64) for (let x = 32; x < 256; x += 64) { oval(x, y, 27, 27, '#c9cdc9'); oval(x, y, 22, 22, '#fdf6d8') }
   };
 
+  // More finishes for walls without a street: corrugated fibre cement, bare
+  // brick between concrete slabs, faded advertisements, painted pieces and a
+  // column of bathroom windows. Every brand and signature is invented.
+  art[112] = () => {
+    fill(0, 0, 256, 256, '#cfd0c9');
+    for (let x = 0; x < 256; x += 16) { fade(x, 0, 8, 256, '#8f938f', '#e6e7e1', true); fade(x + 8, 0, 8, 256, '#e6e7e1', '#a2a6a1', true) }
+    for (const y of [0, 128]) { fill(0, y, 256, 5, '#5e625f70'); fill(0, y + 5, 256, 3, '#ffffff50') }
+    for (let i = 0; i < 16; i++) fade(floor(r() * 16) * 16, r() * 150, 14, 60 + r() * 90, '#6a6048' + (r() < .4 ? '55' : '30'), '#6a604800');
+    for (let x = 8; x < 256; x += 64) for (const y of [14, 142]) oval(x, y, 3, 3, '#7a4a30')
+  };
+  art[113] = () => {
+    brick(['#b3714f', '#a86446', '#bd7f5c', '#9d5a3e']);
+    for (let i = 0; i < 26; i++) oval(r() * 256, r() * 256, 8 + r() * 26, 4 + r() * 8, r() < .5 ? '#cbbfae38' : '#3d271c26');
+    fill(0, 0, 256, 24, '#b9b3a6'); fill(0, 24, 256, 4, '#33221966'); fill(0, 0, 18, 256, '#b9b3a6'); fill(18, 28, 3, 228, '#33221950');
+    for (let i = 0; i < 5; i++) fade(30 + r() * 210, 24, 5 + r() * 8, 70 + r() * 90, '#e4ddd050', '#e4ddd000')
+  };
+  const advert = (n, back, draw) => {
+    art[n] = () => {
+      fill(0, 0, 256, 256, back); draw();
+      // Forty summers of sun and levante.
+      for (let i = 0; i < 46; i++) fade(r() * 256, r() * 200, 3 + r() * 14, 40 + r() * 90, '#e6dfd0' + (r() < .5 ? '60' : '38'), '#e6dfd000');
+      for (let i = 0; i < 10; i++) { const x = r() * 240, y = r() * 230; shape([[x, y], [x + 8 + r() * 26, y + 3], [x + 6 + r() * 22, y + 9 + r() * 20], [x - 4, y + 7 + r() * 14]], '#e0d8c8') }
+      fill(0, 0, 256, 2, '#6b5f4e50'); fill(0, 254, 256, 2, '#6b5f4e50')
+    }
+  };
+  advert(114, '#8f3d2c', () => {
+    fill(12, 12, 232, 232, '#7c3224'); write('ANÍS', 128, 58, 200, 56, '#ecd9a8', '700', 'Georgia, serif');
+    write('EL VIGÍA', 128, 116, 210, 46, '#ecd9a8', 'italic 700', 'Georgia, serif'); fill(40, 146, 176, 4, '#ecd9a8');
+    write('dulce y seco', 128, 172, 200, 24, '#d9b978', '400', 'Georgia, serif');
+    shape([[108, 236], [108, 206], [118, 194], [138, 194], [148, 206], [148, 236]], '#d9b978')
+  });
+  advert(115, '#2f5f78', () => {
+    fill(0, 176, 256, 80, '#d8c288'); oval(196, 92, 40, 40, '#e0b34f');
+    write('Muebles', 96, 46, 170, 34, '#f0e6cf', '400', 'Georgia, serif'); write('LA BALLENERA', 128, 214, 236, 32, '#2a4654', '800');
+    shape([[24, 150], [24, 104], [44, 90], [120, 90], [138, 104], [138, 150]], '#c4604a'); fill(16, 128, 130, 26, '#a84c38')
+  });
+  advert(116, '#d9b64c', () => {
+    write('TRANSPORTES', 128, 40, 220, 28, '#2d3f3c', '800'); write('CAMARINAL', 128, 86, 226, 42, '#8c3526', '800');
+    fill(40, 138, 104, 58, '#2f6a66'); shape([[150, 196], [150, 152], [186, 152], [208, 174], [208, 196]], '#8c3526');
+    for (const x of [66, 120, 184]) { oval(x, 198, 15, 15, '#252a29'); oval(x, 198, 6, 6, '#c9c3b2') }
+    write('mudanzas · portes', 128, 236, 220, 18, '#2d3f3c', '700')
+  });
+  advert(117, '#e4dcc6', () => {
+    for (let x = 0; x < 256; x += 32) fill(x, 0, 16, 74, '#5f8f86');
+    write('Helados', 128, 118, 220, 48, '#b0462f', 'italic 700', 'Georgia, serif'); write('POLO SUR', 128, 172, 220, 44, '#2f5f78', '800');
+    shape([[108, 200], [148, 200], [128, 250]], '#c99a56'); oval(128, 200, 22, 15, '#e7a9a0')
+  });
+  // Painted pieces two and a half metres high, over a coat of roller paint.
+  const piece = (n, word, back, body, edge, glow) => {
+    art[n] = () => {
+      fill(0, 0, 256, 256, back);
+      for (let i = 0; i < 9; i++) oval(r() * 256, 60 + r() * 150, 24 + r() * 34, 18 + r() * 30, glow + '55');
+      const w = 236 / word.length;
+      for (const [k, W, dx, dy] of [[edge, 44, 9, 9], [edge, 32, 0, 0], [body, 0, 0, 0]]) [...word].forEach((l, i) => {
+        c.save(); c.translate(12 + w * (i + .5) + dx, 134 + (i % 2 ? 9 : -9) + dy); c.rotate((i % 3 - 1) * .1); c.scale(w / 84, 1.75);
+        c.font = '900 116px "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+        if (W) { c.strokeStyle = k; c.lineWidth = W; c.strokeText(l, 0, 0) } else { c.fillStyle = k; c.fillText(l, 0, 0) }
+        c.restore()
+      });
+      for (let i = 0; i < 5; i++) { const x = 20 + r() * 216; fade(x, 150, 4, 60 + r() * 40, body, body + '00') }
+      for (let i = 0; i < 26; i++) oval(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 4, glow)
+    }
+  };
+  piece(118, 'NUDO', '#8fa9a4', '#e8b23a', '#1f2a30', '#f3eddb');
+  piece(119, 'MARO', '#c9bfae', '#2f8f8b', '#20242a', '#e58a63');
+  piece(120, 'KALIMA', '#d9cbb0', '#c4513a', '#27313a', '#f0c25a');
+  piece(121, 'BITA', '#5d6f74', '#e9e4d5', '#1b2126', '#d9704a');
+  piece(122, 'LEVA', '#b8b2a4', '#7a5a9a', '#23202c', '#8fd0c4');
+  piece(123, 'SALITRE', '#a9b7b4', '#30586a', '#f1ede0', '#d29a34');
+  art[124] = () => {
+    plaster('#e6dfd0', 1.5); slab();
+    win(100, 74, 52, 62, '#c9cac3', 1); bars(98, 72, 56, 66, '#4a4d4c', 14);
+    fill(172, 92, 18, 18, '#8c8d87'); fade(174, 111, 14, 70, '#44382a50', '#44382a00'); fill(30, 0, 8, 256, '#a5a69e'); fill(38, 0, 4, 256, '#0000002c');
+    for (const y of [60, 200]) fill(27, y, 14, 6, '#6f736f'); curve([[34, 180], [70, 182], [90, 170], [126, 172]], '#9c9d96', 6)
+  };
+
   // Murals, 2 x 2 panels each, drawn for this town.
   const murals = [
     () => { // An octopus juggling harbour lanterns.
@@ -553,17 +632,61 @@ function barrioAtlas() {
         for (let k = 0; k < 7; k++) oval(x + (k % 3 - 1) * w * .45, y + (floor(k / 3) - 1) * h * .45, 3, 3, '#e8e2cf');
         oval(x + w * .3, y - h * .94, 9, 13, '#c9452f')
       })
+    },
+    () => { // A cat asleep along the roofs, under a paper moon.
+      fade(0, 0, 512, 512, '#1c2c44', '#3d5f78'); oval(372, 116, 66, 66, '#f0e3bd'); oval(350, 100, 12, 10, '#ddcba0'); oval(392, 138, 16, 12, '#ddcba0');
+      for (let i = 0; i < 34; i++) oval(r() * 512, r() * 250, 2 + r() * 2, 2 + r() * 2, '#f0e3bd');
+      oval(236, 320, 158, 66, '#d98a4b'); oval(380, 306, 58, 50, '#d98a4b');
+      shape([[338, 280], [342, 234], [376, 262]], '#d98a4b'); shape([[392, 260], [426, 236], [428, 286]], '#d98a4b');
+      curve([[90, 330], [30, 330], [34, 392], [110, 396], [210, 388]], '#d98a4b', 30);
+      for (let i = 0; i < 6; i++) curve([[150 + i * 34, 262], [160 + i * 34, 300], [150 + i * 34, 336]], '#a95f2e', 13);
+      curve([[350, 308], [360, 316], [370, 308]], '#3a2416', 5); curve([[390, 308], [400, 316], [410, 308]], '#3a2416', 5); oval(381, 324, 7, 5, '#3a2416');
+      [['#e9e4d5', 0, 90], ['#c4604a', 90, 70], ['#e0c489', 160, 110], ['#8fb4b0', 270, 84], ['#e9e4d5', 354, 158]].forEach(([k, x, w], i) => {
+        const y = 392 + (i % 2) * 26; fill(x, y, w, 120, k); shape([[x - 6, y], [x + w / 2, y - 30], [x + w + 6, y]], '#a94c36');
+        for (let j = 14; j + 16 < w; j += 30) fill(x + j, y + 34, 16, 24, (i + j) % 3 ? '#26333e' : '#f0c25a')
+      })
+    },
+    () => { // Port cranes that turned into giraffes.
+      fade(0, 0, 512, 512, '#f1dcae', '#e9a27c'); oval(256, 210, 90, 90, '#f7efd8');
+      for (let i = 0; i < 6; i++) curve(Array.from({ length: 9 }, (_, k) => [k * 66 - 8, 440 + i * 14 + (k % 2 ? 9 : -9)]), i % 2 ? '#2f6f86' : '#1f5266', 13);
+      [[120, 1, '#c9502f'], [392, -1, '#1f5a68']].forEach(([x, q, k]) => {
+        for (const d of [-44, -14, 22, 52]) fill(x + d, 300, 13, 140, k);
+        shape([[x - 52, 306], [x - 50, 246], [x + 62, 246], [x + 66, 306]], k);
+        shape([[x + q * 26, 262], [x + q * 60, 262], [x + q * 106, 92], [x + q * 80, 92]], k);
+        shape([[x + q * 74, 98], [x + q * 80, 62], [x + q * 112, 60], [x + q * 158, 92], [x + q * 150, 112], [x + q * 104, 108]], k);
+        fill(x + q * 86 - 3, 40, 6, 26, k); fill(x + q * 104 - 3, 40, 6, 26, k); oval(x + q * 112, 80, 5, 5, '#f7efd8');
+        for (let i = 0; i < 9; i++) { const a = i / 9; shape([[x - 40 + i * 11, 262 + i % 3 * 14], [x - 28 + i * 11, 258 + i % 3 * 14], [x - 30 + i * 11, 272 + i % 3 * 14]], '#f7efd8'); fill(x + q * (46 + 48 * a) - 6, 240 - a * 130, 12, 8, '#f7efd8') }
+      })
+    },
+    () => { // Kites over striped awnings.
+      fill(0, 0, 512, 512, '#7fb6ba');
+      for (let i = 0; i < 8; i++) shape([[i * 64, 512], [i * 64, 410], [i * 64 + 32, 386], [i * 64 + 64, 410], [i * 64 + 64, 512]], i % 2 ? '#f1ead6' : '#c4604a');
+      [[110, 110, 74, .3, '#e0a93a', '#a94c36'], [310, 90, 58, -.35, '#f1ead6', '#174a58'], [420, 230, 66, .2, '#a94c36', '#f0c25a'], [226, 262, 52, -.15, '#174a58', '#8fd0c4']].forEach(([x, y, q, a, k, j]) => {
+        curve([[x, y + q], [x + 40, y + q + 50], [x - 20, y + q + 96], [x + 26, 400]], '#f7f1df', 4);
+        for (let i = 1; i < 4; i++) shape([[x + 12 - i * 6, y + q + i * 26], [x + 34 - i * 6, y + q - 8 + i * 26], [x + 34 - i * 6, y + q + 10 + i * 26]], i % 2 ? k : j);
+        c.save(); c.translate(x, y); c.rotate(a);
+        shape([[0, -q], [q * .72, 0], [0, q], [-q * .72, 0]], k); shape([[0, -q], [q * .72, 0], [0, 0]], j); shape([[0, q], [-q * .72, 0], [0, 0]], j);
+        c.restore()
+      })
+    },
+    () => { // A trawler head-on, breaking a wave of tiles.
+      for (let y = 0; y < 512; y += 32) for (let x = 0; x < 512; x += 32) fill(x, y, 31, 31, y < 300 ? choose(r(), ['#e9dfc4', '#e4d7b6', '#eee6cf']) : choose(r(), ['#2f6f86', '#3a8296', '#255a70', '#5fa3ac']));
+      shape([[256, 470], [104, 300], [88, 206], [424, 206], [408, 300]], '#c4513a'); shape([[256, 470], [256, 206], [424, 206], [408, 300]], '#a23f2c');
+      fill(84, 196, 344, 16, '#f1ead6'); fill(176, 104, 160, 92, '#f1ead6'); fill(190, 122, 132, 34, '#23323c'); fill(164, 92, 184, 14, '#174a58');
+      fill(251, 20, 10, 74, '#23323c'); shape([[261, 24], [318, 38], [261, 54]], '#e0a93a');
+      for (const x of [176, 336]) { oval(x, 258, 26, 18, '#f1ead6'); oval(x, 258, 11, 14, '#23323c') }
+      for (let i = 0; i < 7; i++) for (const q of [-1, 1]) curve([[256 + q * 18, 486 - i * 8], [256 + q * (90 + i * 16), 440 - i * 18], [256 + q * (150 + i * 18), 462 - i * 12]], '#f7f4e8', 7)
     }
   ];
-  for (id = 0; id < ID.pub + 6; id++) {
-    if (id >= ID.mural && id < ID.souk || !art[id]) continue;
+  for (id = 0; id < ROWS * 8; id++) {
+    if (!art[id]) continue;
     c.save(); c.translate(id % 8 * 256, floor(id / 8) * 256);
     c.beginPath(); c.rect(0, 0, 256, 256); c.clip();
     art[id]();
     c.restore()
   }
   murals.forEach((paint, i) => {
-    c.save(); c.translate(i * 512, 2048);
+    c.save(); c.translate(i % 4 * 512, i < 4 ? 2048 : 3072);
     c.beginPath(); c.rect(0, 0, 512, 512); c.clip();
     paint();
     for (let k = 0; k < 90; k++) fade(r() * 512, r() * 400, 3 + r() * 8, 90, '#e9e2d02a', '#e9e2d000');
@@ -586,8 +709,9 @@ const barrioGLSL = `
         die=fract((die.xxy+die.yzz)*die.zyx);
         float column=fract(sin(bay*12.9898+id*3.1)*43758.5453);
         if(id<3.){
-          id=die.x<.66?0.:die.x<.8?1.:2.;
-          if(die.y>.5)p.x=1.-p.x;
+          // Down-pipes and bathroom windows keep to their own column.
+          id=column<.17?2.:column>.85?124.:die.x<.93?0.:1.;
+          if(id<2. && die.y>.5)p.x=1.-p.x;
           float streak=.5+.5*sin(vMapUv.x*7.+sin(vMapUv.x*2.3)*4.);
           diffuseColor.rgb*=1.-.3*streak*streak*exp(-vMapUv.y*.55);
         }else if(id==4.)id=column<.42?4.:column<.78?7.:5.;
@@ -620,7 +744,7 @@ const barrioGLSL = `
               barrioGlow=bulb*on*dark*nightK*(.5+.45*die.x)*(.65+.35*q.y);
             }
           }
-        }else if((id>=52. && id<58. || id>=80.) && p.y>.27 && p.y<.88 && nightK>.02){
+        }else if((id>=52. && id<58. || id>=80. && id<96.) && p.y>.27 && p.y<.88 && nightK>.02){
           barrioGlow=vec3(1.,.78,.46)*step(die.x,shopK)*nightK*(.12+.8*base);
         }else if(id==63.)barrioGlow=vec3(1.,.95,.8)*base*nightK*1.6;
       }else `;
@@ -864,7 +988,10 @@ function backWall(e, plan, pt, y0, h, detail, light) {
     sheet(pt(t0, a, r), pt(t1, a, r), pt(t1, b, r), pt(t0, b, r), id, C, R, tint, light, flip, own);
   if (e.kind === 'rear' && e.d > 2.4) {
     at(0, e.d, y0, h - .15, ID.rear, cols, rows, wall);
-    if (!detail || low) return;
+    if (!detail) return;
+    const tag = own * 7919 % 1;
+    if (e.d > 6 && tag < .1) at(.7, min(e.d - .7, 5.6), y0 + .7, y0 + 2.6, ID.piece + floor(tag * 6130) % 6, 1, 1, 0xffffff, .02);
+    if (low) return;
     const step = H / rows, w = e.d / cols;
     // A few washing lines and condensers stand clear of the wall.
     for (let j = plan.floors > 2 ? 1 : 0; j < rows; j++) for (let k = 0; k < cols; k++) {
@@ -878,21 +1005,37 @@ function backWall(e, plan, pt, y0, h, detail, light) {
     return
   }
   // Party walls and blind gables.
-  const mural = e.d > 8 && H > 8.5 && own < (e.kind === 'gable' ? .2 : .12);
-  const id = own < .3 && H < 13 && e.from > -1e9 ? ID.ghost : own > .84 ? ID.foam : ID.render;
+  const free = e.d > 7.5 && H > 8, luck = own * 7919 % 1, mural = free && e.d > 8 && H > 8.5 && luck < (e.kind === 'gable' ? .13 : .07);
+  const low3 = e.from > -1e9 && H < 20;
+  const id = own < .26 && low3 ? ID.ghost : own > .93 ? ID.foam : own > .83 ? ID.uralita : own > .74 ? ID.citara : ID.render;
   if (mural) {
-    const size = min(e.d - 1, H - 1.4, 14), t = (e.d - size) / 2, Y = y0 + min(1.2, H - size - .2), m = floor(own * 997) % 4, s = size / 2;
+    // Neighbouring squares of the town never share a design.
+    const size = min(e.d - 1, H - 1.4, 14), t = (e.d - size) / 2, Y = y0 + min(1.2, H - size - .2), s = size / 2;
+    const m = ((floor(e.mx / 110) * 3 + floor(e.mz / 110) * 5) % 8 + 8) % 8, first = m < 4 ? ID.mural + m * 2 : ID.mural2 + (m - 4) * 2;
     at(0, e.d, y0, h - .15, ID.render, cols, rows, wall);
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
       const x0 = t + (flip ? 1 - a : a) * s, yy = Y + (1 - b) * s;
-      at(x0, x0 + s, yy, yy + s, ID.mural + m * 2 + a + b * 8, 1, 1, 0xffffff, .03)
+      at(x0, x0 + s, yy, yy + s, first + a + b * 8, 1, 1, 0xffffff, .03)
     }
   } else if (id === ID.ghost) {
     // The trace covers the storeys of a normal house, with plain wall above.
     const top = min(h - .15, y0 + 6.1);
     at(0, e.d, y0, top, ID.ghost, max(1, Math.round(e.d / 5)), max(1, Math.round((top - y0) / 3.05)), 0xffffff);
     if (top < h - .4) at(0, e.d, top, h - .15, ID.render, cols, max(1, Math.round((h - top) / 3.05)), wall)
-  } else at(0, e.d, y0, h - .15, id, cols, rows, id === ID.foam ? choose(own * 7 % 1, [0xffffff, 0xd8c9b8, 0xc9d0cc]) : wall);
+  } else at(0, e.d, y0, h - .15, id, cols, rows, id === ID.foam ? choose(own * 97 % 1, [0xffffff, 0xd8c9b8, 0xc9d0cc]) : id === ID.uralita ? choose(own * 97 % 1, [0xffffff, 0xdfe6e0, 0xe8dcc8]) : id === ID.citara ? 0xffffff : wall);
+  if (detail && !mural) {
+    const w = min(5.4, e.d - 1.6);
+    // A faded trade advertisement high on the wall.
+    if (free && e.kind !== 'gable' && luck > .8) {
+      const t = e.d * (.5 + (luck - .9) * 2.2), T = max(w / 2 + .5, min(e.d - w / 2 - .5, t)), Y = h - 1.1 - w * .66;
+      at(T - w / 2, T + w / 2, Y, Y + w * .66, ID.advert + floor(luck * 991) % 4, 1, 1, 0xffffff, .02)
+    }
+    // A painted piece where the wall reaches the ground.
+    if (e.from < -1e9 && e.d > 5 && luck > .12 && luck < .42) {
+      const W = min(5.6, e.d - 1.2), t = .6 + (e.d - 1.2 - W) * (luck * 37 % 1), Y = y0 + .75;
+      at(t, t + W, Y, Y + 2.05, ID.piece + floor(luck * 613) % 6, 1, 1, 0xffffff, .02)
+    }
+  }
   if (e.kind === 'gable' && !mural && e.d > 7) {
     const t = e.d / 2;
     at(t - 1.4, t + 1.4, y0 + 3.3, h - .3, ID.kitchen, 1, max(1, plan.floors - 1), wall, .02)
