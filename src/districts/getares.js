@@ -1,5 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
+import { PASEO } from '../core/shores.js';
 import { PI, areas, atan2, cos, hypot, key, max, min, nearest, sin } from '../core/network.js';
 import { insideRing, localObstacle, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
 import { add, blob, box, cells, cylinder, quad, tri } from '../scene/world.js';
@@ -10,7 +11,7 @@ register({ get getares() { return getares } });
 // two roundabouts of the Getares approach and the ruined Torre de San García.
 // The promenade follows OpenStreetMap footway 7 of urban.js (the 5 m wide path
 // beside the sand), extended north along the inland edge of the beach polygon
-// in city.js. Beach, roads and roundabout rings also come from that extract
+// in city.js; the line and its levels are in core/shores.js. Beach, roads and roundabout rings also come from that extract
 // (OSM contributors, ODbL). The tower position is OSM node 4922544460.
 // Tower: circular plan, 13 m at the base, truncated cone, blown up in 1898 and
 // consolidated in 2006 (es.wikipedia "Torre de San García" / "Fuerte de San
@@ -36,8 +37,6 @@ const getares = (() => {
   }
 
   // ------------------------------------------------------------ line --
-  const RAW = [-322, 3635, -323, 3626, -313, 3586, -301, 3581, -289, 3548, -293, 3514, -291, 3480, -271, 3434,
-    -225, 3396, -195, 3348, -168, 3314, -142, 3243, -136, 3225, -139, 3175, -127, 3163, -112, 3147, -97, 3131, -88, 3116];
   function chaikin(a) {
     const out = [a[0], a[1]];
     for (let i = 2; i < a.length; i += 2) {
@@ -48,7 +47,7 @@ const getares = (() => {
     return out
   }
   const STEP = 2.5, HALF = 3.2, EDGE = 3.55;
-  const line = chaikin(chaikin(RAW));
+  const line = chaikin(chaikin(PASEO));
   const P = [];
   let L = 0;
   {
@@ -105,12 +104,49 @@ const getares = (() => {
   const bb = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
   for (const p of P) { bb.x0 = min(bb.x0, p.x - 8); bb.x1 = max(bb.x1, p.x + 8); bb.z0 = min(bb.z0, p.z - 8); bb.z1 = max(bb.z1, p.z + 8) }
   const trace = (c, off) => { c.beginPath(); P.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p.x + p.nx * off, p.z + p.nz * off)) };
+  // A hue that the ground shader draws with the grain of loose soil, not with
+  // paving slabs, and a darker band where the waves reach.
+  const SAND = '#dcc795', WET = '#c9b083';
+  const SHORE = [];
+  for (let z = 2976; z < 4604; z += 6) {
+    let x = 90;
+    while (x > -480 && elevation(x, z) < .25) x -= 1.5;
+    if (inBeach(x - 5, z)) SHORE.push([x, z])
+  }
+  const sands = BEACHES.filter(r => r[1] > 2600 && r[1] < 4700 && r[0] > -700 && r[0] < 900).map(r => {
+    const path = new Path2D();
+    for (let i = 0; i < r.length; i += 2) path.lineTo(r[i], r[i + 1]);
+    path.closePath();
+    return path
+  });
+  function paintSand(c, x, z, detail) {
+    if (x > 900 || x + 120 < -700 || z > 4700 || z + 120 < 2600) return;
+    c.save();
+    c.lineJoin = 'round'; c.fillStyle = c.strokeStyle = SAND; c.lineWidth = 9;
+    for (const p of sands) { c.fill(p); c.stroke(p) }
+    c.strokeStyle = WET; c.lineWidth = 5.5;
+    c.beginPath(); SHORE.forEach(([X, Z], i) => c[i ? 'lineTo' : 'moveTo'](X - .4, Z)); c.stroke();
+    if (detail) {
+      // The line of the last high tide.
+      c.strokeStyle = '#8c7a5470'; c.lineWidth = .35;
+      c.beginPath(); SHORE.forEach(([X, Z], i) => c[i ? 'lineTo' : 'moveTo'](X - 7 - 1.6 * hash(i, 4), Z)); c.stroke()
+    }
+    c.restore()
+  }
   const baseGround = hub.groundDetails;
   hub.groundDetails = (c, x, z, detail) => {
     baseGround(c, x, z, detail);
+    paintSand(c, x, z, detail);
     if (x > bb.x1 || x + 120 < bb.x0 || z > bb.z1 || z + 120 < bb.z0) return;
     c.save();
-    c.lineCap = c.lineJoin = 'round';
+    c.lineCap = 'butt'; c.lineJoin = 'round';
+    // The sand reaches the foot of the wall.
+    c.lineWidth = 9; c.strokeStyle = SAND; trace(c, EDGE + 4); c.stroke();
+    // Paved strip and small square where the street turns at the sand.
+    c.lineWidth = 7.5; c.strokeStyle = c.fillStyle = '#c9bca6';
+    c.beginPath(); P.forEach(p => { if (p.s > 470 && p.s < 585) c.lineTo(p.x - p.nx * 6.4, p.z - p.nz * 6.4) }); c.stroke();
+    c.beginPath(); c.moveTo(-136, 3187); c.lineTo(-124, 3187); c.lineTo(-115, 3173); c.lineTo(-114, 3149); c.lineTo(-122, 3149); c.fill();
+    c.lineCap = 'round';
     for (const [w, color] of [[HALF * 2 + .7, '#8d887c'], [HALF * 2 + .1, '#cbc3b1']]) {
       c.lineWidth = w; c.strokeStyle = color; trace(c, 0); c.stroke()
     }
@@ -196,8 +232,13 @@ const getares = (() => {
   function bin(x, z) { add(x, z, () => cylinder(x, z, 0, .26, .85, 0x4d6a58, 8)) }
   function shower(x, z, a) {
     add(x, z, () => {
-      cylinder(x, z, 0, .06, 2.3, 0xaeb4b2, 6);
-      box(x + cos(a) * .2, 2.2, z + sin(a) * .2, .5, .1, .1, 0xaeb4b2, a)
+      box(x, .01, z, 1.9, .12, 1.9, 0xc9c4b6, a);
+      cylinder(x, z, .1, .09, 2.35, 0x3f7f9a, 8);
+      for (const s of [-1, 1]) {
+        box(x + cos(a) * .24 * s, 2.3, z + sin(a) * .24 * s, .5, .06, .06, 0xc8cdcb, a);
+        box(x + cos(a) * .46 * s, 2.2, z + sin(a) * .46 * s, .16, .1, .16, 0xc8cdcb, a)
+      }
+      box(x, .75, z, .3, .05, .3, 0xc8cdcb, a)
     })
   }
   const trunk = [];
@@ -220,14 +261,14 @@ const getares = (() => {
 
   // --------------------------------------------------------- boardwalks --
   const WOOD = 0x9b7a50, WOODD = 0x7f6140;
-  function boardwalk(s) {
-    const c = at(s, 0), p = c.p, wd = 1.15;
+  function boardwalk(c) {
+    const p = c.p, wd = 1.15;
     const nodes = [];
     let y = elevation(c.x + p.nx * (EDGE - 1), c.z + p.nz * (EDGE - 1)) + .06;
-    for (let d = EDGE - 1.4; d < 30; d += .9) {
+    for (let d = EDGE - .5; d < 30; d += .9) {
       const x = c.x + p.nx * d, z = c.z + p.nz * d, g = elevation(x, z);
       if (g < .75) break;
-      y = max(g + .16, y - .1);
+      y = max(g + .1, y - .17);
       nodes.push([x, y, z, g])
     }
     if (nodes.length < 3) return;
@@ -235,7 +276,7 @@ const getares = (() => {
       for (let i = 0; i < nodes.length - 1; i++) {
         const [x, y, z, g] = nodes[i], [X, Y, Z, G] = nodes[i + 1];
         const f = detail ? (i & 1 ? .93 : 1.05) : 1;
-        const lx = -p.tz * wd, lz = p.tx * wd;
+        const lx = p.tx * wd, lz = p.tz * wd;
         quad([x - lx, y, z - lz], [x + lx, y, z + lz], [X + lx, Y, Z + lz], [X - lx, Y, Z - lz], i & 1 ? WOOD : 0xa5835a, f);
         if (detail) for (const sd of [-1, 1]) {
           quad([x + lx * sd, y, z + lz * sd], [X + lx * sd, Y, Z + lz * sd], [X + lx * sd, Y - .28, Z + lz * sd], [x + lx * sd, y - .28, z + lz * sd], WOODD, .85)
@@ -246,16 +287,18 @@ const getares = (() => {
         }
       }
     });
-    shower(c.x - p.nx * 1 + p.tx * 4, c.z - p.nz * 1 + p.tz * 4, atan2(p.tz, p.tx))
+    // Shower on its slab, on the sand beside the boards.
+    const q = nodes[min(nodes.length - 1, 11)], X = q[0] + p.tx * 2.7, Z = q[2] + p.tz * 2.7;
+    shower(X, Z, atan2(-p.tz, -p.tx))
   }
-  for (const s of WALK) boardwalk(s);
+  for (const s of WALK) boardwalk(at(s));
 
   // ------------------------------------------------------ chiringuitos --
   // Wooden beach bars on the sand: deck on posts, thatched pitched roof, bar
   // counter, striped awning and parasols. Facing the sea (+v), width u.
   const AWN = [0x2f6f8f, 0xf2efe6];
-  function chiringuito(s, k) {
-    const c = at(s, 0), p = c.p;
+  function chiringuito(c, k) {
+    const p = c.p, s = c.x + c.z;
     // Seaward offset: where the sand is about 1.3 m below the promenade.
     const top = elevation(c.x, c.z);
     let d = 12;
@@ -342,16 +385,16 @@ const getares = (() => {
       }
     })
   }
-  SHOPS.forEach((s, k) => chiringuito(s, k));
+  SHOPS.forEach((s, k) => chiringuito(at(s), k));
 
   // --------------------------------------------------- lifeguard towers --
-  function lifeguard(s, k) {
-    const c = at(s, 0), p = c.p;
+  function lifeguard(c) {
+    const p = c.p;
     let d = 14;
     for (let o = 12; o < 40; o += .5) { d = o; if (elevation(c.x + p.nx * o, c.z + p.nz * o) < 1.7) break }
     d -= 1;
     const x = c.x + p.nx * d, z = c.z + p.nz * d, g = elevation(x, z);
-    if (g < .6) return;
+    if (g < 1.1) return;
     solidBox(x, z, 1.8, 1.8, atan2(p.tz, p.tx), 'wall');
     const ang = atan2(p.tz, p.tx);
     site(x, z, () => {
@@ -375,7 +418,7 @@ const getares = (() => {
       quad([fx, g + 5.0, fz], [fx + p.tx * .8 + p.nx * .1, g + 4.95, fz + p.tz * .8 + p.nz * .1], [fx + p.tx * .8 + p.nx * .1, g + 4.5, fz + p.tz * .8 + p.nz * .1], [fx, g + 4.55, fz], 0xcf2e22, 1)
     })
   }
-  [75, 160, 255, 345, 440, 530].filter(s => s < L - 15).forEach(lifeguard);
+  [75, 160, 255, 345, 440].filter(s => s < L - 15).forEach(s => lifeguard(at(s)));
 
   // ---------------------------------------------------- roundabouts --
   // Raised kerb ring and planted island on the mapped Avenida Algetares one (roundabouts.js leaves it to this module).
@@ -466,7 +509,7 @@ const getares = (() => {
   }
   ruinTower();
 
-  return { P, L, WALK, SHOPS, TOWER: { x: TX, z: TZ } }
+  return { P, L, WALK, SHOPS, SHORE, at, inBeach, clear, boardwalk, chiringuito, lifeguard, shower, bin, bench, TOWER: { x: TX, z: TZ } }
 })();
 
 export { getares };

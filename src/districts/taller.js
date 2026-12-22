@@ -394,7 +394,7 @@ const taller = (() => {
     }
     c.restore()
   };
-  return { x: X, z: Z }
+  return { x: X, z: Z, boat, trolley }
 })();
 
 export { taller };
