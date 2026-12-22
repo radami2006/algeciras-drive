@@ -69,3 +69,11 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
 - La partida y los ajustes se guardan en cookies (`src/core/save.js`).
 - Los subagentes no usan Sonnet 5.5; heredan el modelo de la sesión.
 - Commits y código sin atribución a Claude.
+- Los coches ni vuelan ni navegan ni saltan ni llevan turbo. Cada modelo tiene su
+  peso, potencia, frenos y agarre en `src/vehicle/kinds.js`.
+- Policía Local, Policía Nacional, Guardia Civil, ambulancias y taxis van con sus
+  colores y rótulos reales (`src/scene/liveries.js`). Es la única excepción a los
+  nombres inventados. Taxi de Algeciras: blanco, diagonal azul en las puertas
+  delanteras y escudo (una sola fuente: radiotaxis.org). Los escudos son
+  esquemáticos y la distribución de las libreas es aproximada.
+- En el tráfico siempre va alguien dentro; los coches aparcados están vacíos.

@@ -5,7 +5,7 @@ import { surfaces } from '../scene/photography.js';
 import { T, col, queue, renderer, scene } from '../scene/world.js';
 import { districtProbe, districtReflect } from '../scene/architecture.js';
 import { lightGLSL, sunUniforms } from '../scene/daylight.js';
-register({ get car() { return car }, get reflectionTarget() { return reflectionTarget }, get probe() { return probe }, get carPaint() { return carPaint }, get lampStrength() { return lampStrength }, get reversing() { return reversing }, get finish() { return finish }, get probeX() { return probeX }, set probeX(v) { probeX = v }, get probeZ() { return probeZ }, set probeZ(v) { probeZ = v }, get face() { return face }, set face(v) { face = v }, get probeReady() { return probeReady }, set probeReady(v) { probeReady = v }, get resetProbe() { return resetProbe }, set resetProbe(v) { resetProbe = v }, get reflectSurroundings() { return reflectSurroundings }, set reflectSurroundings(v) { reflectSurroundings = v }, get gold() { return gold }, get carbon() { return carbon }, get glazing() { return glazing }, get bright() { return bright }, get alloy() { return alloy }, get ivoryLamp() { return ivoryLamp }, get ledRed() { return ledRed }, get slices() { return slices }, get tyre() { return tyre }, get rotor() { return rotor }, get grille() { return grille }, get mirror() { return mirror }, get reverseLens() { return reverseLens }, get kinds() { return kinds }, get shells() { return shells }, get panelGrid() { return panelGrid }, set panelGrid(v) { panelGrid = v }, get carPanels() { return carPanels }, set carPanels(v) { carPanels = v }, get section() { return section }, set section(v) { section = v }, get axle() { return axle }, get wheelY() { return wheelY }, get lipRadius() { return lipRadius }, get endStation() { return endStation }, get stations() { return stations }, get deck() { return deck }, get shoulderU() { return shoulderU }, get drop() { return drop }, get rise() { return rise }, get shoulder() { return shoulder }, set shoulder(v) { shoulder = v }, get crown() { return crown }, set crown(v) { crown = v }, get contour() { return contour }, get flank() { return flank }, set flank(v) { flank = v }, get archCuts() { return archCuts }, get body() { return body }, get bumperShapes() { return bumperShapes }, get endPoint() { return endPoint }, set endPoint(v) { endPoint = v }, get hood() { return hood }, set hood(v) { hood = v }, get exterior() { return exterior }, get bonnet() { return bonnet }, get roof() { return roof }, get canopy() { return canopy }, set canopy(v) { canopy = v }, get sideGlass() { return sideGlass }, set sideGlass(v) { sideGlass = v }, get greenhouse() { return greenhouse }, get alloyWheel() { return alloyWheel }, set alloyWheel(v) { alloyWheel = v }, get wheelDesign() { return wheelDesign }, get wheels() { return wheels }, get registration() { return registration }, set registration(v) { registration = v }, get tag() { return tag }, get makeExhaustFlames() { return makeExhaustFlames }, set makeExhaustFlames(v) { makeExhaustFlames = v }, get exhaustFlames() { return exhaustFlames }, get makeTurboJet() { return makeTurboJet }, set makeTurboJet(v) { makeTurboJet = v }, get turboJet() { return turboJet } });
+register({ get car() { return car }, get reflectionTarget() { return reflectionTarget }, get probe() { return probe }, get carPaint() { return carPaint }, get lampStrength() { return lampStrength }, get reversing() { return reversing }, get finish() { return finish }, get probeX() { return probeX }, set probeX(v) { probeX = v }, get probeZ() { return probeZ }, set probeZ(v) { probeZ = v }, get face() { return face }, set face(v) { face = v }, get probeReady() { return probeReady }, set probeReady(v) { probeReady = v }, get resetProbe() { return resetProbe }, set resetProbe(v) { resetProbe = v }, get reflectSurroundings() { return reflectSurroundings }, set reflectSurroundings(v) { reflectSurroundings = v }, get gold() { return gold }, get carbon() { return carbon }, get glazing() { return glazing }, get bright() { return bright }, get alloy() { return alloy }, get ivoryLamp() { return ivoryLamp }, get ledRed() { return ledRed }, get slices() { return slices }, get tyre() { return tyre }, get rotor() { return rotor }, get grille() { return grille }, get mirror() { return mirror }, get reverseLens() { return reverseLens }, get kinds() { return kinds }, get shells() { return shells }, get panelGrid() { return panelGrid }, set panelGrid(v) { panelGrid = v }, get carPanels() { return carPanels }, set carPanels(v) { carPanels = v }, get section() { return section }, set section(v) { section = v }, get axle() { return axle }, get wheelY() { return wheelY }, get lipRadius() { return lipRadius }, get endStation() { return endStation }, get stations() { return stations }, get deck() { return deck }, get shoulderU() { return shoulderU }, get drop() { return drop }, get rise() { return rise }, get shoulder() { return shoulder }, set shoulder(v) { shoulder = v }, get crown() { return crown }, set crown(v) { crown = v }, get contour() { return contour }, get flank() { return flank }, set flank(v) { flank = v }, get archCuts() { return archCuts }, get body() { return body }, get bumperShapes() { return bumperShapes }, get endPoint() { return endPoint }, set endPoint(v) { endPoint = v }, get hood() { return hood }, set hood(v) { hood = v }, get exterior() { return exterior }, get bonnet() { return bonnet }, get roof() { return roof }, get canopy() { return canopy }, set canopy(v) { canopy = v }, get sideGlass() { return sideGlass }, set sideGlass(v) { sideGlass = v }, get greenhouse() { return greenhouse }, get alloyWheel() { return alloyWheel }, set alloyWheel(v) { alloyWheel = v }, get wheelDesign() { return wheelDesign }, get wheels() { return wheels }, get registration() { return registration }, set registration(v) { registration = v }, get tag() { return tag }, get turboJet() { return turboJet } });
 
 // Local axes: +Z is the rear bumper, +Y is up. Body and glazing share
 // longitudinal sections to keep the pillars flush with the glass.
@@ -400,18 +400,6 @@ for (const end of [-1,1]) {
         pipe(t*2*PI,.91,2.229),pipe(t*2*PI,.78,2.218)]),alloy);
       panelGrid(slices(30,t=>[pipe(t*2*PI,.79,2.22),pipe(t*2*PI,0,2.183)]),0x070b0e)
     }
-    // Centre turbo thruster in place of the middle strake: a deep flared
-    // nozzle with a ribbed lip. Its jet is drawn by makeTurboJet().
-    const nozzle=(a,r,d)=>[.086*r*cos(a),.214+.063*r*sin(a),d];
-    panelGrid(slices(32,t=>[nozzle(t*2*PI,1.16,2.12),nozzle(t*2*PI,1.08,2.252),
-      nozzle(t*2*PI,.97,2.262),nozzle(t*2*PI,.86,2.25)]),alloy);
-    panelGrid(slices(32,t=>[nozzle(t*2*PI,.86,2.25),nozzle(t*2*PI,.72,2.2),
-      nozzle(t*2*PI,.4,2.17),nozzle(t*2*PI,0,2.165)]),0x070b0e);
-    for (let i=0;i<8;i++) {
-      const a=i*PI/4;
-      panelGrid([[nozzle(a-.07,.99,2.264),nozzle(a+.07,.99,2.264)],
-        [nozzle(a-.07,.76,2.206),nozzle(a+.07,.76,2.206)]],carbon)
-    }
   } else {
     const lower=t=>.176+.02*(2*t-1)**2, upper=t=>.415-.047*(2*t-1)**4;
     band(-.64,.64,lower,upper,carbon,.045,30);
@@ -617,185 +605,9 @@ function registration() {
 }
 const tag=registration();
 
-// Two jets share one mesh and one draw call. Nested tapered shells follow
-// the oval pipes in car coordinates, including when the car banks or climbs.
-function makeExhaustFlames() {
-  const points=[],params=[],indices=[];
-  for (const side of [-1,1]) for (const core of [0,1]) {
-    for (let j=0;j<=10;j++) for (let i=0;i<=12;i++) {
-      const a=i*PI/6,t=j/10,k=points.length/3;
-      points.push(cos(a),sin(a),t);
-      params.push(side,core);
-      if (i && j) indices.push(k-14,k-13,k,k-14,k,k-1)
-    }
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(params,2));
-  g.setIndex(indices);
-  const mat=new T.ShaderMaterial({
-    transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
-    uniforms:{burst:{value:new T.Vector2()}},
-    vertexShader:`
-      uniform vec2 burst;
-      varying vec3 fire;
-      void main(){
-        float side=uv.x,core=uv.y,t=position.z;
-        float clock=burst.x*115.;
-        float pulse=smoothstep(0.,.065,burst.x)*(.84+.16*sin(clock+side));
-        float flicker=sin(clock*2.+t*13.+position.x*4.+position.y*7.+side);
-        float radius=(.84+.54*sin(t*4.))*(1.-t*t)*(1.+flicker*.14)*(1.-core*.46);
-        float length=(1.34+.22*flicker)*pulse*burst.y*(1.-core*.52);
-        vec3 p=vec3(.672*side,.227,2.214);
-        p.xy+=position.xy*vec2(.122,.091)*radius;
-        p.x+=t*.039*sin(clock+t*12.+side);
-        p.y+=t*t*(.135+.052*sin(clock*1.5+side));
-        p.z+=t*length;
-        fire=vec3(t,core,pulse);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,
-    fragmentShader:`
-      varying vec3 fire;
-      void main(){
-        float t=fire.x;
-        vec3 jet=mix(vec3(.12,.31,1.),vec3(1.,.51,.045),smoothstep(.05,.4,t));
-        jet=mix(jet,vec3(1.,.09,.008),smoothstep(.42,.85,t));
-        vec3 rgb=mix(jet,vec3(.78,.93,1.),fire.y);
-        gl_FragColor=vec4(rgb,fire.z*(1.-smoothstep(.48,1.,t))*(.46+.33*fire.y));
-      }`
-  });
-  mat.forceSinglePass=true;
-  const jets=new T.Mesh(g,mat);
-  jets.frustumCulled=jets.visible=false;
-  car.add(jets);
-  return jets
-}
-const exhaustFlames=makeExhaustFlames();
-
-// The turbo jet: a blue-white core with shock diamonds and a violet sheath,
-// plus a glowing disc that lights the nozzle throat while the turbo spools.
-function makeTurboJet() {
-  const points=[],params=[],indices=[];
-  for (const layer of [0,1]) for (let j=0;j<=14;j++) for (let i=0;i<=12;i++) {
-    const k=points.length/3;
-    points.push(cos(i*PI/6),sin(i*PI/6),j/14);
-    params.push(layer,0);
-    if (i && j) indices.push(k-14,k-13,k,k-14,k,k-1)
-  }
-  const disc=points.length/3;
-  points.push(0,0,0);
-  params.push(0,1);
-  for (let i=0;i<=12;i++) {
-    points.push(cos(i*PI/6),sin(i*PI/6),0);
-    params.push(0,1);
-    if (i) indices.push(disc,disc+i,disc+i+1)
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(params,2));
-  g.setIndex(indices);
-  const mat=new T.ShaderMaterial({
-    transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
-    uniforms:{charge:{value:0},clock:{value:0}},
-    vertexShader:`
-      uniform float charge,clock;
-      varying vec3 jet;
-      void main(){
-        float sheath=uv.x,throat=uv.y,t=position.z;
-        float flicker=sin(clock*61.+t*17.+position.x*5.)*.5+sin(clock*37.+position.y*9.)*.5;
-        float radius=throat>.5 ? .72 :
-          (1.-t*.82)*(1.+sheath*.55)*(.82+.18*sin(t*25.-clock*40.))*(1.+flicker*.08);
-        float length=charge*(1.5+.8*charge+.15*flicker)*(1.+sheath*.3);
-        vec3 p=vec3(0.,.214,2.205+throat*.01);
-        p.xy+=position.xy*vec2(.088,.064)*radius;
-        p.z+=t*length;
-        p.y+=t*t*.03*sin(clock*23.);
-        jet=vec3(t,sheath,throat);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,
-    fragmentShader:`
-      uniform float charge,clock;
-      varying vec3 jet;
-      void main(){
-        float t=jet.x;
-        if (jet.z>.5) {
-          gl_FragColor=vec4(vec3(.35,.7,1.)*charge*(.9+.1*sin(clock*90.)),1.);
-          return;
-        }
-        float diamonds=.55+.45*pow(abs(cos(t*16.-clock*8.)),6.);
-        vec3 core=mix(vec3(.85,.95,1.),vec3(.2,.55,1.),smoothstep(0.,.5,t));
-        vec3 rgb=mix(core*diamonds,vec3(.55,.2,1.),jet.y);
-        float a=charge*(1.-smoothstep(.35,1.,t))*mix(.85,.32,jet.y);
-        gl_FragColor=vec4(rgb,a);
-      }`
-  });
-  mat.forceSinglePass=true;
-  const mesh=new T.Mesh(g,mat);
-  mesh.frustumCulled=mesh.visible=false;
-  car.add(mesh);
-  return mesh
-}
-const turboJet=makeTurboJet();
-// The detailed car's own body parts, hidden while the player drives a
-// street car's model instead (the jets stay: they are the car's turbo).
-const coupeParts=car.children.filter(o=>o!==exhaustFlames && o!==turboJet);
+// The detailed car's own parts, hidden while the outside view shows the
+// model of whatever the player drives.
+const coupeParts=[...car.children];
 register({ get coupeParts() { return coupeParts } });
 
-export { car, reflectionTarget, probe, carPaint, lampStrength, reversing, finish, probeX, probeZ, face, probeReady, resetProbe, reflectSurroundings, gold, carbon, glazing, bright, alloy, ivoryLamp, ledRed, slices, tyre, rotor, grille, mirror, reverseLens, kinds, shells, panelGrid, carPanels, section, axle, wheelY, lipRadius, endStation, stations, deck, shoulderU, drop, rise, shoulder, crown, contour, flank, archCuts, body, bumperShapes, endPoint, hood, exterior, bonnet, roof, canopy, sideGlass, greenhouse, alloyWheel, wheelDesign, wheels, registration, tag, makeExhaustFlames, exhaustFlames, makeTurboJet, turboJet };
-
-// Folding glider wings, opened with P. Each wing hangs from a pivot on the
-// sill and unfolds sideways; the top is painted, the underside is carbon.
-function makeWings() {
-  const group=new T.Group(), steps=8;
-  const at=(s,c,side,under)=>{
-    // s: 0 root to 1 tip; c: 0 leading to 1 trailing edge.
-    const lead=-.62+s*1.15, trail=.95+s*.3, chord=trail-lead;
-    const camber=(1-s*.7)*.055*Math.sin(PI*min(1,c*1.15));
-    const y=s*.16+(under ? -camber*.35 : camber);
-    return [side*s*2.75,y,lead+c*chord]
-  };
-  for (const side of [1,-1]) {
-    const pivot=new T.Group();
-    pivot.position.set(side*.9,.6,.15);
-    const chord=[0,.12,.3,.55,.8,1];
-    const order=c=>side>0 ? c : [...c].reverse();
-    panelGrid(slices(steps,s=>order(chord).map(c=>at(s,c,side,false))),gold);
-    panelGrid(slices(steps,s=>order([...chord].reverse()).map(c=>at(s,c,side,true))),carbon);
-    // Tip fin and a root fairing in carbon.
-    const tip=(h,c)=>{const [px,py,pz]=at(1,c,side,false);return [px,py+h,pz]};
-    panelGrid([0,.33].map(h=>order([.35,.7,1]).map(c=>tip(h,c))),carbon);
-    panelGrid([0,.33].map(h=>order([1,.7,.35]).map(c=>tip(h,c))),carbon);
-    carPanels(pivot);
-    group.add(pivot)
-  }
-  group.visible=false;
-  car.add(group);
-  return group
-}
-const wings=makeWings();
-register({ get wings() { return wings } });
-
-// Amphibious hull, fitted with B: a white V hull with a pointed bow that
-// wraps the wheels, so the car floats and sails on the sea.
-function makeHull() {
-  const group=new T.Group();
-  const section=(t)=>{
-    // t: 0 bow to 1 stern.
-    const z=-2.95+t*5.35;
-    const w=t<.32 ? .18+.82*Math.sin(t/.32*PI/2) : 1;
-    const keel=-.3+.55*Math.max(0,1-t/.3)**2;
-    return [[-1.14*w,.46,z],[-1.07*w,-.04+(keel+.3)*.4,z],[0,keel,z],[1.07*w,-.04+(keel+.3)*.4,z],[1.14*w,.46,z]]
-  };
-  panelGrid(slices(14,t=>section(t)),bright);
-  // Stern transom and an orange rubbing strake along the gunwale.
-  const stern=section(1);
-  panelGrid([stern.map(([px,,pz])=>[px,.46,pz]),stern],bright);
-  panelGrid(slices(14,t=>{const s=section(t);return [[s[0][0]*1.02,.46,s[0][2]],[s[0][0]*1.03,.36,s[0][2]]]}),gold);
-  panelGrid(slices(14,t=>{const s=section(t);return [[s[4][0]*1.03,.36,s[4][2]],[s[4][0]*1.02,.46,s[4][2]]]}),gold);
-  carPanels(group);
-  group.visible=false;
-  car.add(group);
-  return group
-}
-const boatHull=makeHull();
-register({ get boatHull() { return boatHull } });
+export { car, reflectionTarget, probe, carPaint, lampStrength, reversing, finish, probeX, probeZ, face, probeReady, resetProbe, reflectSurroundings, gold, carbon, glazing, bright, alloy, ivoryLamp, ledRed, slices, tyre, rotor, grille, mirror, reverseLens, kinds, shells, panelGrid, carPanels, section, axle, wheelY, lipRadius, endStation, stations, deck, shoulderU, drop, rise, shoulder, crown, contour, flank, archCuts, body, bumperShapes, endPoint, hood, exterior, bonnet, roof, canopy, sideGlass, greenhouse, alloyWheel, wheelDesign, wheels, registration, tag };

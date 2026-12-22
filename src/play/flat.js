@@ -191,28 +191,6 @@ function drawFlat() {
     panel(1.05*s-.12,-.88,.24,.18,'#ffba26',.08)
   }
   panel(-.78,1.65,1.56,.105,'#40352d');
-  if (hub.flameTime>0) for (const s of [-1,1]) {
-    const length=hub.flameStrength*min(1,hub.flameTime*15)*(1.55+.28*sin(hub.flameTime*115+s));
-    for (const [factor,color] of [[1,'#ff6420'],[.7,'#ffdb54'],[.35,'#c7ebff']]) {
-      c.fillStyle=color;
-      c.beginPath();
-      c.moveTo(s*.68-.2*factor,2.2);
-      c.lineTo(s*.68,2.2+length*factor);
-      c.lineTo(s*.68+.2*factor,2.2);
-      c.fill()
-    }
-  }
-  if (hub.boost>.01) {
-    const length=hub.boost*(1.5+.25*sin(performance.now()*.06));
-    for (const [factor,color] of [[1,'#7a3cff'],[.75,'#3f8cff'],[.4,'#e6f4ff']]) {
-      c.fillStyle=color;
-      c.beginPath();
-      c.moveTo(-.13*factor,2.22);
-      c.lineTo(0,2.22+length*factor);
-      c.lineTo(.13*factor,2.22);
-      c.fill()
-    }
-  }
   c.restore();
   if (hub.walker) {
     c.translate(X,Z);

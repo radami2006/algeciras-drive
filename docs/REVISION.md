@@ -32,3 +32,13 @@ Hecha sobre `main` (8363c5f): 20 zonas con captura a pie de calle y aérea, y
 
 Sin comprobar todavía: interiores, túneles por dentro, 2D, Lite y zonas fuera
 de los 20 puntos, salvo el análisis automático de calles.
+
+## Después de las correcciones (22-12-2026, misma prueba)
+
+- Puntos bloqueados: de 102 a 55; quedan sobre todo isletas y bordillos.
+- Pendiente superior al 22 %: de 98 a 21. Dentro de edificios: 0.
+- Tráfico amontonado en Plaza Alta: de 22,2 % a 1,4 % de coches solapados.
+- Arreglados: 7 (borde dentado), 10 (borde del muelle) y 14 (rótulos).
+- Coches: modelos propios con interior y ocupantes, libreas oficiales y física por modelo.
+- Siguen pendientes: 1 a 4, 9, 11 a 13, el transbordador, la nube rota sobre el
+  puerto y los puestos del mercado.

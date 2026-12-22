@@ -4,7 +4,7 @@
 // the same text falls back to localStorage.
 const YEAR = 31536000;
 const path = location.pathname.replace(/[^/]*$/, '') || '/';
-const OLD = {graphics: 'algeciras-drive.graphics', flyMouse: 'flyMouse', sound: 'sound'};
+const OLD = {graphics: 'algeciras-drive.graphics', sound: 'sound'};
 
 function readRaw(name) {
   try {

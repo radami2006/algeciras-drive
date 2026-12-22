@@ -198,7 +198,7 @@ function coast(dt) {
   hub.x=hit.x; hub.z=hit.z;
   hub.carPassage=hit.track || null;
   if (!hub.airborne) hub.cy=null;
-  if (!hub.flat) for (const wheel of hub.wheels) wheel.userData.spin.rotation.x-=v*dt/.36
+  hub.rollWheels?.(v*dt)
 }
 
 // Walk round the car to its nearest free door, then get in. Returns where to

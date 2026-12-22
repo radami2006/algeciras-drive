@@ -35,9 +35,9 @@ body.flying #game{cursor:grab}body.flying #game:active{cursor:grabbing}
 .bindings b{font-weight:600;color:white}
 #video{border-block:1px solid #ffffff24;padding:15px 0 13px;margin:0 0 15px}
 #controls{border-bottom:1px solid #ffffff24;padding:0 0 13px;margin:0 0 15px}
-#quality,#flyMouse{display:flex;gap:4px;padding-top:5px}
-#quality button,#flyMouse button{height:36px;margin:0;flex:1;font-size:15px;border-radius:8px;box-shadow:none}
-#quality button[aria-pressed=true],#flyMouse button[aria-pressed=true]{color:var(--mint);background:#144642;border-color:#57f2ccbf}
+#quality{display:flex;gap:4px;padding-top:5px}
+#quality button{height:36px;margin:0;flex:1;font-size:15px;border-radius:8px;box-shadow:none}
+#quality button[aria-pressed=true]{color:var(--mint);background:#144642;border-color:#57f2ccbf}
 #quality button:disabled{opacity:.42;cursor:default}
 #qualityInfo{font-size:14px;color:#c5d5e0;margin-top:8px;line-height:1.3}
 #menu footer{margin-top:16px;line-height:1.1;color:#acc3d2}
@@ -46,13 +46,10 @@ body.flying #game{cursor:grab}body.flying #game:active{cursor:grabbing}
 #returnCar svg{color:var(--mint);margin-bottom:2px}
 #returnCar small{margin:0;letter-spacing:1px}
 #returnCar b{font:600 22px Rotulo}
-.walking #dial,.walking #turbo,body:not(.walking) #returnCar{display:none!important}
-#turbo{position:absolute;right:var(--pad);bottom:calc(var(--pad) + clamp(148px,14vw,200px) + 10px);width:clamp(148px,14vw,200px);padding:9px 16px;border-radius:12px;font:italic 600 14px Rotulo;letter-spacing:2px;color:#ffbe4a;text-align:center;pointer-events:none}
-#turbo div{margin-top:5px;height:5px;background:#3d4753;border-radius:3px;overflow:hidden}
-#pressure{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#ff9a25,#ffe580)}
-@media(max-width:850px){#turbo{width:120px;bottom:calc(var(--pad) + 128px)}}
-@media(pointer:coarse){#turbo{width:108px;bottom:196px}}
-@media(max-height:500px){#turbo{width:92px;bottom:172px;padding:5px 9px}}
+.walking #dial,body:not(.walking) #returnCar{display:none!important}
+
+
+
 #vehicle[aria-pressed=true]{color:var(--mint)}
 #touch button{flex-shrink:1}
 #touch [data-key=shift],#touch [data-key=j]{font-size:16px}
@@ -126,8 +123,8 @@ nav svg{width:19px;height:19px}
 #dial .log{grid-column:1/3;height:5px;margin-top:9px;background:#0c2a31b8}
 .log i,#tideLine i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:var(--cal);transition:transform .12s linear}
 #dial.fast .log i{background:var(--tile)}
-#turbo{right:calc(var(--pad) + var(--chart) + 22px);bottom:calc(var(--pad) + clamp(52px,5.2vw,78px) + 22px);width:auto;padding:0;text-align:right;font:600 15px Rotulo;letter-spacing:1px;color:var(--mint);text-shadow:var(--edge2)}
-#turbo div{width:92px;height:4px;border-radius:0;background:#0c2a31b8;margin-top:4px}#pressure{background:var(--mint)}
+
+
 #returnCar{right:calc(var(--pad) + var(--chart) + 20px);bottom:var(--pad);min-width:0;padding:0;display:grid;grid-template-columns:auto auto;gap:0 9px;align-items:center;text-align:left;background:none;border:0;box-shadow:none;border-radius:0;color:var(--cal);text-shadow:var(--edge2)}
 #returnCar svg{grid-row:1/4;width:26px;height:26px;margin:0;color:var(--mint)}
 #returnCar small{color:var(--cal);opacity:.85;font-size:11px}#returnCar b{font:600 24px/1 Rotulo}#carAction{font-size:13px}
@@ -159,12 +156,12 @@ nav svg{width:19px;height:19px}
 #weaponName.bare{display:none}
 #boardHint b{border-radius:3px;background:#0c2a31de;box-shadow:none;animation:none;color:var(--cal)}#boardHint span{border-radius:2px;background:#0c2a31de}
 .panel{border-radius:3px;border:0;border-top:6px solid var(--tile);background:#0c2a31f5;color:var(--cal);box-shadow:none}.panel button{border-radius:2px;background:#17424b}
-#quality button[aria-pressed=true],#flyMouse button[aria-pressed=true]{color:#0c2a31;background:var(--mint);border-color:var(--mint)}
+#quality button[aria-pressed=true]{color:#0c2a31;background:var(--mint);border-color:var(--mint)}
 #credit{opacity:.7;background:none;left:50%;right:auto;transform:translateX(-50%)}
 .cockpit #harbourClock{opacity:.8}
 @media(max-width:1100px){#keys{display:none}}
-@media(max-width:850px),(pointer:coarse){body{--chart:104px}#radar,#dial{width:auto}#radar{width:var(--chart);height:var(--chart)}#turbo{bottom:calc(var(--pad) + 78px);width:auto}nav{opacity:1;pointer-events:auto;top:calc(var(--pad) + 58px);bottom:auto;flex-direction:column}#street{font-size:20px}#returnCar{padding:0;min-width:0}}
-@media(pointer:coarse){#radar,#dial,#returnCar,#condition{bottom:84px}#turbo{bottom:160px}#weaponName{bottom:132px}}
+@media(max-width:850px),(pointer:coarse){body{--chart:104px}#radar,#dial{width:auto}#radar{width:var(--chart);height:var(--chart)}nav{opacity:1;pointer-events:auto;top:calc(var(--pad) + 58px);bottom:auto;flex-direction:column}#street{font-size:20px}#returnCar{padding:0;min-width:0}}
+@media(pointer:coarse){#radar,#dial,#returnCar,#condition{bottom:84px}#weaponName{bottom:132px}}
 @media(max-height:500px){body{--chart:84px}#radar{width:var(--chart)}#dial{width:auto}.draught{height:70px}nav{flex-direction:row;top:calc(var(--pad) + 54px)}}
 @media(prefers-reduced-motion:reduce){#pennants svg.up{animation:none}}
 #harbourClock,#location,#dial,#condition,#keys{--edge2:0 1px 1px #06191e,0 0 3px #06191ed0,0 0 12px #06191ea0}
@@ -195,8 +192,8 @@ nav svg{width:19px;height:19px}
 #bindings p span{display:flex;gap:3px}#bindings kbd{font:700 14px Texto;padding:3px 7px;min-width:25px;background:var(--cal);color:#0c2a31;border:0;border-bottom:2px solid #b8a981;border-radius:3px;text-align:center}
 #controlsBack{width:200px!important}
 #flightHelp{display:none!important}
-body:has(#overlay:not([hidden])) :is(#boardHint,#cross,.notice,#weaponName,#radar,#dial,#turbo,#returnCar,#condition,#pennants,#harbourClock,#location,#toast){visibility:hidden}
-#mapCtl button{border-radius:2px;background:#0c2a31e6;color:var(--cal)}#quality button,#flyMouse button{border-radius:2px}#places{scrollbar-width:thin;scrollbar-color:var(--mint) #17424b;padding-right:6px}#places button{justify-items:start;padding:0 12px}#mapHint{color:var(--cal)!important;opacity:.85}
+body:has(#overlay:not([hidden])) :is(#boardHint,#cross,.notice,#weaponName,#radar,#dial,#returnCar,#condition,#pennants,#harbourClock,#location,#toast){visibility:hidden}
+#mapCtl button{border-radius:2px;background:#0c2a31e6;color:var(--cal)}#quality button{border-radius:2px}#places{scrollbar-width:thin;scrollbar-color:var(--mint) #17424b;padding-right:6px}#places button{justify-items:start;padding:0 12px}#mapHint{color:var(--cal)!important;opacity:.85}
 body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
 </style></head>
 <body data-loading>
@@ -224,10 +221,9 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button id="pause" title="Pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor"><path style="stroke-width:4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 <button id="radar" title="Abrir mapa · Clic derecho para teletransportarte"><canvas id="mini" width="420" height="420"></canvas></button>
-<div id="turbo" hidden>TURBO<div><i id="pressure"></i></div></div>
 <div id="dial"><canvas id="gauge" width="400" height="400"></canvas><div id="speed">0</div><small>KM/H</small><b id="gear">N</b><div class="log"><i id="log"></i></div></div>
 <button id="returnCar" title="Volver al coche"><svg id="carDirection" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4Z" fill="currentColor"/></svg><small>TU COCHE</small><b id="carDistance"></b></button>
-<div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="shift">Run</button><button data-key="j">Jump</button><button id="cameraView" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button style="margin-left:auto" data-key="s">▼</button><button data-key="w">▲</button></div>
+<div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="shift">Run</button><button data-key="j">Saltar</button><button id="cameraView" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button style="margin-left:auto" data-key="s">▼</button><button data-key="w">▲</button></div>
 <div id="cross" hidden></div>
 <div id="toast" class="glass" hidden></div>
 <a id="credit" href="https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign" target="_blank">Relieve y ortofoto derivados de MDT y PNOA © IGN · CC BY 4.0</a>
@@ -237,10 +233,6 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <div id="quality" role="group" aria-labelledby="graphicsLabel">
 <button data-quality="auto">Auto</button><button data-quality="lite">Ligero</button><button data-quality="low">Medio</button><button data-quality="high">Alto</button><button data-quality="2d">2D</button>
 </div><div id="qualityInfo" role="status"></div></div>
-<div id="controls"><small id="flyMouseLabel">RATÓN EN VUELO · ARRIBA</small>
-<div id="flyMouse" role="group" aria-labelledby="flyMouseLabel">
-<button data-fly="down">Baja el morro</button><button data-fly="up">Sube el morro</button>
-</div></div>
 <button class="primary" id="resume">Seguir</button>
 <button id="showControls">Controles</button>
 <button id="restart">Volver a empezar en el paseo</button>

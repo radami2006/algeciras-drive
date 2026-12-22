@@ -1,5 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { WEAPONS } from '../core/weapons.js';
+import { streetKinds } from './kinds.js';
 import { PI, abs, atan2, cos, hypot, max, min, sin } from '../core/network.js';
 import { T, blob, box, mesh, quad, scene } from '../scene/world.js';
 import { ANKLE, BONE, HIP, HIPX, createNerea, cycleLength, dutyOf, legIK } from '../scene/people.js';
@@ -446,7 +447,10 @@ function aimWindowArm(dir,weapon) {
   if (!windowArm) windowArm=makeWindowArm();
   armDir.copy(dir).applyQuaternion(armQ.copy(hub.car.quaternion).invert());
   const right=armDir.x>.2;
-  windowArm.position.set(right ? 1.2 : -1.2,1.03,.05);
+  // On the sill of the front window of whatever she drives.
+  const kind=streetKinds[hub.carKind ?? 0], sill=kind.body.belt+.05, half=kind.wide/2, seat=kind.body.seats[0][2];
+  windowArm.position.set((right ? 1 : -1)*(half+.3),sill,seat-.12);
+  windowArm.userData.sleeves.forEach((s,i)=>s.position.set((i ? 1 : -1)*(half+.07),sill,seat-.12));
   windowArm.userData.sleeves.forEach((s,i)=>s.visible=(i===1)===right);
   windowArm.rotation.set(Math.asin(max(-1,min(1,armDir.y))),atan2(-armDir.x,-armDir.z),0);
   windowArm.userData.guns.forEach((g,i)=>g && (g.visible=i===weapon));

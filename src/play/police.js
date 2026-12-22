@@ -5,6 +5,7 @@ import { elevation } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
 import { scene } from '../scene/world.js';
 import { streetKinds, makeSkin } from '../scene/streetcars.js';
+import { randomCrew } from '../scene/crew.js';
 import { pistol, rifle, launch } from '../scene/sfx.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -81,9 +82,15 @@ function lightBar(group, y, w = .62) {
 // Every model faces local -Z, like the street cars.
 const BUILD = {
   patrol(g) {
-    if (streetKinds[7].skin) g.add(makeSkin(streetKinds[7]));
-    else { part(g, 1.9, .78, 4.4, 0, .66, 0, 0xf6f7fa); part(g, 1.73, .58, 2.4, 0, 1.28, .16, 0x263e50) }
-    return {lamps: lightBar(g, 1.62)}
+    // Policía Local, Policía Nacional or Guardia Civil.
+    const street = [7, 11, 12][Math.floor(Math.random() * 3)], kind = streetKinds[street];
+    const skin = makeSkin(kind, randomCrew(kind));
+    skin.userData.paint.set(0xffffff);
+    g.add(skin);
+    // The beacons sit over the unlit bar of the model.
+    const lamps = lightBar(g, kind.high + .085, .46);
+    for (const m of lamps) m.position.z = kind.shape.glass[1] + .42;
+    return {lamps, skin, street}
   },
   swat(g) {
     if (fromFile('swat', g)) return {lamps: lightBar(g, 2.45, .5)};
@@ -349,7 +356,7 @@ function dispatch(type, at = null, idle = false) {
   const u = {type, T, ...m, idle, x: at.x, z: at.z, y: T.air && !idle ? elevation(at.x, at.z) + T.air + 20 : elevation(at.x, at.z),
     a: at.a ?? Math.atan2(p.x - at.x, -(p.z - at.z)),
     v: 0, hp: T.hp, fuse: null, path: [], plan: Math.random(), cool: 1 + Math.random() * 2, orbit: Math.random() * 6, armour: !!T.armour,
-    hw: T.hw, hl: T.hl, h: T.h, kind: type === 'patrol' ? 7 : -1, matrix: m.group.matrix, vx: 0, vz: 0, dying: 0};
+    hw: T.hw, hl: T.hl, h: T.h, kind: m.street ?? -1, matrix: m.group.matrix, vx: 0, vz: 0, dying: 0};
   units.push(u);
   return u
 }
@@ -573,6 +580,14 @@ function tick(dt) {
       if (u.T.arrests) nearestCop = Math.min(nearestCop, d)
     }
     animateModel(u.group, u.idle || u.dying ? 0 : u.v, dt, u.T.air && !u.idle && !u.dying);
+    if (u.skin) {
+      const s = u.skin.userData, off = u.idle || u.dying;
+      s.drive.x -= off ? 0 : u.v * dt / streetKinds[u.street].shape.r;
+      s.drive.z = !off && u.v < (u.was ?? 0) - .02 ? 1 : 0;
+      s.drive.w = off ? 0 : hub.sunUniforms.lampK.value;
+      s.crew.visible = !off;
+      u.was = u.v
+    }
     u.group.position.set(u.x, u.y, u.z);
     u.group.rotation.y = -u.a;
     u.group.updateMatrix();

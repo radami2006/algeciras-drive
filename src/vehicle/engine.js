@@ -3,93 +3,67 @@ import { hub, register } from '../core/hub.js';
 import { $, abs, max, min } from '../core/network.js';
 import { flat } from '../core/graphics.js';
 import { walker } from '../play/walking.js';
-register({ get ratios() { return ratios }, get topSpeed() { return topSpeed }, get turboSpeed() { return turboSpeed }, get maxKmh() { return maxKmh }, get gearIndex() { return gearIndex }, set gearIndex(v) { gearIndex = v }, get shiftTime() { return shiftTime }, set shiftTime(v) { shiftTime = v }, get rpm() { return rpm }, set rpm(v) { rpm = v }, get load() { return load }, set load(v) { load = v }, get deceleration() { return deceleration }, set deceleration(v) { deceleration = v }, get boost() { return boost }, set boost(v) { boost = v }, get flameTime() { return flameTime }, set flameTime(v) { flameTime = v }, get flameStrength() { return flameStrength }, set flameStrength(v) { flameStrength = v }, get onThrottle() { return onThrottle }, set onThrottle(v) { onThrottle = v }, get wasBoosting() { return wasBoosting }, set wasBoosting(v) { wasBoosting = v }, get resetEngine() { return resetEngine }, set resetEngine(v) { resetEngine = v }, get backfire() { return backfire }, set backfire(v) { backfire = v }, get downshift() { return downshift }, set downshift(v) { downshift = v }, get gearLabel() { return gearLabel }, set gearLabel(v) { gearLabel = v }, get powertrain() { return powertrain }, set powertrain(v) { powertrain = v }, get audio() { return audio }, set audio(v) { audio = v }, get motor() { return motor }, set motor(v) { motor = v }, get sound() { return sound }, set sound(v) { sound = v }, get engineAudio() { return engineAudio }, set engineAudio(v) { engineAudio = v }, get updateSound() { return updateSound }, set updateSound(v) { updateSound = v } });
+register({ get ratios() { return ratios }, get maxKmh() { return maxKmh }, get gearIndex() { return gearIndex }, set gearIndex(v) { gearIndex = v }, get shiftTime() { return shiftTime }, set shiftTime(v) { shiftTime = v }, get rpm() { return rpm }, set rpm(v) { rpm = v }, get load() { return load }, set load(v) { load = v }, get deceleration() { return deceleration }, set deceleration(v) { deceleration = v }, get resetEngine() { return resetEngine }, set resetEngine(v) { resetEngine = v }, get downshift() { return downshift }, set downshift(v) { downshift = v }, get gearLabel() { return gearLabel }, set gearLabel(v) { gearLabel = v }, get powertrain() { return powertrain }, set powertrain(v) { powertrain = v }, get audio() { return audio }, set audio(v) { audio = v }, get motor() { return motor }, set motor(v) { motor = v }, get sound() { return sound }, set sound(v) { sound = v }, get engineAudio() { return engineAudio }, set engineAudio(v) { engineAudio = v }, get updateSound() { return updateSound }, set updateSound(v) { updateSound = v } });
 
-// Redline road speeds (m/s). The same gearbox drives acceleration, the
-// dashboard and both banks of the engine sound.
-const ratios=[17.4,27.8,39.6,51,61.4,85];
-const topSpeed=68, turboSpeed=84, maxKmh=310;
+// Each gear runs out at a share of the car's top speed. The same gearbox
+// drives acceleration, the dashboard and both banks of the engine sound.
+const SHARE=[.21,.36,.54,.75,1.06], maxKmh=240;
+let ratios=SHARE.map(k=>k*54);
 let gearIndex=0, shiftTime=0, rpm=850, load=0, deceleration=0;
 let burning=false, slipAmt=0;
 const setTyres=(burn,slip)=>{ burning=burn; slipAmt=slip };
-let boost=0, flameTime=0, flameStrength=0, onThrottle=false, wasBoosting=false;
 function resetEngine() {
-  gearIndex=shiftTime=boost=flameTime=flameStrength=load=deceleration=0;
-  rpm=850;
-  onThrottle=wasBoosting=false
-}
-
-function backfire(strength) {
-  flameTime=.245;
-  flameStrength=strength;
-  if (!audio || !sound || hub.mode || walker) return;
-  const t=audio.currentTime, pop=motor.pop;
-  pop.cancelScheduledValues(t);
-  for (const delay of [0,.084]) {
-    pop.setValueAtTime(strength*(delay ? .38 : .95),t+delay);
-    pop.exponentialRampToValueAtTime(.0001,t+delay+.077)
-  }
+  gearIndex=shiftTime=load=deceleration=0;
+  rpm=850
 }
 
 function downshift() {
   if (gearIndex===0 || hub.speed<=0) return;
-  if (hub.speed>ratios[gearIndex-1]*.96) return hub.teleportNotice('RPM too high to downshift');
+  if (hub.speed>ratios[gearIndex-1]*.96) return hub.teleportNotice('Demasiado rápido para reducir');
   gearIndex--;
-  shiftTime=.135;
-  backfire(1);
+  shiftTime=.24;
   hub.invalidate()
 }
 function gearLabel() {
-  return abs(hub.speed)<.14 ? 'N' : hub.speed<0 ? 'R' : 'D'+(gearIndex+1)
+  return abs(hub.speed)<.14 ? 'N' : hub.speed<0 ? 'R' : String(gearIndex+1)
 }
 
-function powertrain(dt,grade,gas,brake,hand,turbo=false) {
+// D is the car's drive entry in vehicle/kinds.js.
+function powertrain(dt,grade,gas,brake,hand,D) {
   const start=hub.speed, v=abs(hub.speed);
-  const accelerating=!!(gas && !brake && !hand && hub.speed>=0);
-  const charging=turbo && accelerating;
-  flameTime=max(0,flameTime-dt);
-  if (start>6 && (onThrottle && !accelerating && rpm>3900 || wasBoosting && !charging && boost>.45))
-    backfire(.7+.3*boost);
-  onThrottle=accelerating;
-  wasBoosting=charging;
-  boost=charging ? min(1,boost+dt*2.35) : max(0,boost-dt*3.8);
+  ratios=SHARE.map(k=>k*D.top);
   if (v<.05) {
     gearIndex=0;
     shiftTime=0
   }
   shiftTime=max(0,shiftTime-dt);
   const previous=gearIndex;
-  while (gearIndex<ratios.length-1 && hub.speed>ratios[gearIndex]*.963) gearIndex++;
-  while (gearIndex>0 && hub.speed<ratios[gearIndex-1]*.78) gearIndex--;
-  if (previous!==gearIndex) {
-    shiftTime=.135;
-    if (start>5 && (previous>gearIndex || boost>.55)) backfire(previous>gearIndex ? 1 : .73)
-  }
-  const torque=shiftTime>0 ? .27 : 1;
+  while (gearIndex<ratios.length-1 && hub.speed>ratios[gearIndex]*.95) gearIndex++;
+  while (gearIndex>0 && hub.speed<ratios[gearIndex-1]*.72) gearIndex--;
+  if (previous!==gearIndex) shiftTime=.24;
+  // The clutch is down for a moment while the gear goes in.
+  const torque=shiftTime>.05 && gas ? .22 : 1;
   const pushing=!hand && ((gas && !brake && hub.speed>=0) || (brake && !gas && hub.speed<=0));
   load=pushing ? torque : 0;
-  const roll=gas || brake ? .23 : 1.05;
-  const drag=roll+.00096*v*v;
+  // Air drag is set so that the engine's power runs out at the top speed.
+  const roll=gas || brake ? .2 : .9;
+  const drag=roll+(D.power/D.top-.2)/D.top**2*v*v;
   const gravity=9.81*grade/Math.sqrt(1+grade*grade);
   if (v>.12 || gas || brake) hub.speed-=gravity*dt;
   if (hand || gas && brake) {
-    hub.speed=Math.sign(hub.speed)*max(0,abs(hub.speed)-18*dt)
+    hub.speed=Math.sign(hub.speed)*max(0,abs(hub.speed)-D.brake*.8*dt)
   } else if (gas && start<0 || brake && start>0) {
-    hub.speed=Math.sign(start)*max(0,abs(hub.speed)-14.6*dt)
+    hub.speed=Math.sign(start)*max(0,abs(hub.speed)-D.brake*dt)
   } else if (gas) {
-    // Traction limits the launch. At road speed the available wheel
-    // power and aerodynamic drag progressively limit acceleration.
-    const power=charging ? boost : 0;
-    hub.speed+=torque*min(8.35+power*5.25,(343+power*450)/max(1,v))*dt
-  } else if (brake) hub.speed-=5.4*dt;
+    // Traction limits the launch, power everything after it.
+    hub.speed+=torque*min(D.pull,D.power/max(1,v))*dt
+  } else if (brake) hub.speed-=D.pull*.62*dt;
   hub.speed=Math.sign(hub.speed)*max(0,abs(hub.speed)-drag*dt);
-  // Bleed off extra speed progressively when Shift is released.
-  const limit=charging ? turboSpeed : max(topSpeed,start-2.8*dt);
-  hub.speed=min(limit,max(-11,hub.speed));
+  hub.speed=max(-9,hub.speed);
   deceleration=(start-hub.speed)/dt;
-  const revs=v/(start<0 ? 13 : ratios[gearIndex])*7350;
-  rpm=min(7550,max(850+load*min(1540,v*500),revs));
-  if (burning) { rpm=7150+Math.sin(performance.now()*.05)*250; load=1 }
+  const revs=v/(start<0 ? 10 : ratios[gearIndex])*6400;
+  rpm=min(6700,max(850+load*min(1100,v*420),revs));
+  if (burning) { rpm=5900+Math.sin(performance.now()*.05)*250; load=1 }
 }
 
 // Build the graph only on the first sound gesture. PeriodicWave supplies
@@ -133,15 +107,8 @@ function engineAudio(ctx) {
   squealFilter.Q.value=4.5;
   squeal.gain.value=0;
   noise.connect(squealFilter).connect(squeal).connect(output);
-  const turbo=voice([0,1,.22,.07],'bandpass',1800);
-  const crack=ctx.createBiquadFilter(), pop=ctx.createGain();
-  crack.type='lowpass';
-  crack.frequency.value=1350;
-  crack.Q.value=1.6;
-  pop.gain.value=0;
-  noise.connect(crack).connect(pop).connect(output);
   noise.start();
-  return {squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain,turbo,pop:pop.gain}
+  return {squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain}
 }
 
 function updateSound() {
@@ -163,9 +130,8 @@ function updateSound() {
   }
   if (!active) return;
   const ramp=(param,value,time=.045)=>param.setTargetAtTime(value,t,time);
-  const {exhaust,intake,wind,road,turbo}=motor;
-  // Flights pass any top speed; keep the wind and road noise in range.
-  const v=min(1.3,abs(hub.speed)/turboSpeed), rev=rpm/7500;
+  const {exhaust,intake,wind,road}=motor;
+  const v=min(1.3,abs(hub.speed)/60), rev=rpm/7500;
   const cabin=!flat && hub.view===2;
   const pitch=rpm/120;
   ramp(exhaust.oscillator.frequency,pitch,.052);
@@ -173,23 +139,20 @@ function updateSound() {
   ramp(exhaust.filter.frequency,(cabin ? 370 : 510)+rev*890+load*525);
   ramp(intake.filter.frequency,520+rev*1280);
   // The engine is only heard while driving it (accelerating or reversing);
-  // coasting, or flying on the turbo alone, leaves just turbo, wind and road.
+  // coasting leaves just wind and road.
   const k=hub.keys, driving=k.w || k.s || k.arrowup || k.arrowdown ? 1 : 0;
   ramp(exhaust.gain,(.19+rev*.1+load*.18)*driving,driving ? .045 : .12);
   ramp(intake.gain,(.035+load*.21)*(.45+rev)*driving,driving ? .045 : .12);
-  const release=hub.keys.shift && onThrottle ? 0 : boost;
-  ramp(turbo.oscillator.frequency,690+boost*740+rev*790,.085);
-  ramp(turbo.gain,boost*(.021+.037*load));
-  ramp(wind.frequency,450+v*1160+release*2600);
+  ramp(wind.frequency,450+v*1160);
   const tm=performance.now()/1000;
   ramp(motor.squealFilter.frequency,1500+slipAmt*1300+Math.sin(tm*13)*160+Math.sin(tm*5.3)*220,.04);
   ramp(motor.squeal,slipAmt*.55*(.8+.2*Math.sin(tm*9)),.05);
-  ramp(road,(cabin ? .34 : .52)*v+.49*release+(shiftTime>0 ? .135 : 0)+(hub.keys[' '] ? min(.46,v*2) : 0))
+  ramp(road,(cabin ? .34 : .52)*v+(shiftTime>0 ? .135 : 0)+(hub.keys[' '] ? min(.46,v*2) : 0))
 }
 
 $('sound').onclick=()=>{
   if (!audio) {
-    if (!window.AudioContext) return hub.teleportNotice('Engine audio unavailable in this browser');
+    if (!window.AudioContext) return hub.teleportNotice('Este navegador no puede reproducir el sonido');
     audio=new AudioContext();
     motor=engineAudio(audio)
   }
@@ -213,7 +176,7 @@ function autoSound(e) {
 document.addEventListener('keydown',autoSound,true);
 document.addEventListener('pointerdown',autoSound,true);
 
-export { setTyres, ratios, topSpeed, turboSpeed, maxKmh, gearIndex, shiftTime, rpm, load, deceleration, boost, flameTime, flameStrength, onThrottle, wasBoosting, resetEngine, backfire, downshift, gearLabel, powertrain, audio, motor, sound, engineAudio, updateSound };
+export { setTyres, ratios, maxKmh, gearIndex, shiftTime, rpm, load, deceleration, resetEngine, downshift, gearLabel, powertrain, audio, motor, sound, engineAudio, updateSound };
 
 // Shared AudioContext for effects; null while the sound toggle is off.
 function sfxContext() {

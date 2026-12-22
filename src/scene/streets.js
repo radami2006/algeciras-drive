@@ -7,10 +7,10 @@ import { T, cover, pavement, pick, rand, scene } from './world.js';
 import { grove, shrub, tuft } from './vegetation.js';
 import { arrow } from '../roads/carpark.js';
 import { exits } from '../roads/junctions.js';
-register({ get parkedCars() { return parkedCars }, get parkedLengths() { return parkedLengths }, get parked() { return parked }, set parked(v) { parked = v }, get parkingColors() { return parkingColors }, get parkingLots() { return parkingLots }, get parkingRow() { return parkingRow }, set parkingRow(v) { parkingRow = v }, get roadWear() { return roadWear }, set roadWear(v) { roadWear = v }, get groundDetails() { return groundDetails }, set groundDetails(v) { groundDetails = v }, get paintParkedShadows() { return paintParkedShadows }, set paintParkedShadows(v) { paintParkedShadows = v }, get crossings() { return crossings }, get zebra() { return zebra }, set zebra(v) { zebra = v }, get crossingNear() { return crossingNear }, set crossingNear(v) { crossingNear = v }, get crossingSign() { return crossingSign }, set crossingSign(v) { crossingSign = v }, get countryside() { return countryside }, set countryside(v) { countryside = v } });
+import { streetKinds, pickKind } from '../vehicle/kinds.js';
+register({ get parkedCars() { return parkedCars }, get parked() { return parked }, set parked(v) { parked = v }, get parkingColors() { return parkingColors }, get parkingLots() { return parkingLots }, get parkingRow() { return parkingRow }, set parkingRow(v) { parkingRow = v }, get roadWear() { return roadWear }, set roadWear(v) { roadWear = v }, get groundDetails() { return groundDetails }, set groundDetails(v) { groundDetails = v }, get paintParkedShadows() { return paintParkedShadows }, set paintParkedShadows(v) { paintParkedShadows = v }, get crossings() { return crossings }, get zebra() { return zebra }, set zebra(v) { zebra = v }, get crossingNear() { return crossingNear }, set crossingNear(v) { crossingNear = v }, get crossingSign() { return crossingSign }, set crossingSign(v) { crossingSign = v }, get countryside() { return countryside }, set countryside(v) { countryside = v } });
 // Repeated quay furniture and parked vehicles, batched into nearby cells.
 const parkedCars = [];
-const parkedLengths = [3.92, 4.52, 4.32, 4.39, 3.55];
 
 function parked(x, z, a, paint) {
   // Keep the driveway and both kiosk counters accessible.
@@ -20,17 +20,15 @@ function parked(x, z, a, paint) {
   // Never across the middle of a street or an access lane.
   const lane = nearest(x, z);
   if (lane && lane.dist < (lane.s.w <= 5 ? 3.3 : 2)) return;
-  const choice = floor(abs(sin(x * 13.97 + z * 2.7)) * 1234);
-  const model = [0, 0, 1, 2, 4, 1, 2, 3, 0, 4, 2][choice%11];
-  const length = parkedLengths[model];
-  const solid = solidBox(x, z, 1.82, length, a, 'vehicle');
+  const kind = pickKind(x, z), {length, wide} = streetKinds[kind];
+  const solid = solidBox(x, z, wide, length, a, 'vehicle');
   const car = {
     solid,
     x,
     z,
     a,
     paint,
-    model,
+    kind,
     length
   };
   parkedCars.push(car);
@@ -271,4 +269,4 @@ function countryside(gx, gz, detail) {
   }
 }
 
-export { parkedCars, parkedLengths, parked, parkingColors, parkingLots, parkingRow, roadWear, groundDetails, paintParkedShadows, crossings, zebra, crossingNear, crossingSign, countryside };
+export { parkedCars, parked, parkingColors, parkingLots, parkingRow, roadWear, groundDetails, paintParkedShadows, crossings, zebra, crossingNear, crossingSign, countryside };

@@ -3,18 +3,20 @@ import { hub } from '../core/hub.js';
 import { abs, atan2, cos, hypot, index, junctions, max, min, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideBuilding, overWater, standHeight } from '../core/roam.js';
-import { streetKinds } from './streetcars.js';
+import { streetKinds } from '../vehicle/kinds.js';
+import { sunUniforms } from './daylight.js';
+import { randomCrew } from './crew.js';
 import { crash } from './sfx.js';
 
 // Moving traffic around the player. Each car follows the road network in
 // the right-hand lane, picks an exit at every junction and slows behind the
-// car ahead. The player's car is far heavier: ramming one knocks it away
-// sliding and spinning, and costs the player only a little speed. A car
+// car ahead. Two cars that meet share the blow by their weight: the one
+// rammed is knocked away sliding and spinning, and the player loses speed. A car
 // that has been knocked about rejoins the nearest road once it stops. A hit
 // also throws it up, pitching and rolling; one that lands on its roof, or
 // a parked car shoved off its spot (loose), stays where it ends up.
 const COUNT = 26, NEAR = 70, FAR = 230, GONE = 280;
-const EVERYDAY = [0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 9];
+const EVERYDAY = [0, 0, 0, 1, 1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 6, 8, 9, 9, 10, 7, 11, 12, 0, 1, 5];
 const PAINTS = [0xf2f2ef, 0xf2f2ef, 0xb9bec4, 0x8d939a, 0x1c1f24, 0x1c1f24, 0xb3191f, 0x1f4e9a, 0x2d6e9e, 0x2f5d3a, 0xe0b21a, 0xd46a1c, 0x6d2433];
 const cars = [];
 hub.trafficCars = cars;
@@ -54,7 +56,9 @@ function lanePoint(c) {
 
 function body(kind) {
   return {kind, color: new THREE.Color(), matrix: new THREE.Matrix4(), bounds: new THREE.Sphere(new THREE.Vector3(), 3),
-    knocked: 0, held: 0, vx: 0, vz: 0, spin: 0, hitT: 0, y: 0, vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, loose: false}
+    knocked: 0, held: 0, slow: 0, vx: 0, vz: 0, spin: 0, hitT: 0, y: 0, vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, loose: false,
+    // Wheel angle, steering, brake lights and lights for the shader, and who rides inside.
+    drive: {x: 0, y: 0, z: 0, w: 0}, crew: null}
 }
 // A parked car hit by the player joins the moving cars as a loose body.
 function loosen(kind, paint, x, z, a) {
@@ -69,12 +73,15 @@ function bang(v, x, z) {
   const far = hypot(x - hub.x, z - hub.z);
   if (far < 120) crash(min(1, v / 30) * max(.15, 1 - far / 120))
 }
+hub.bang = bang;
 
 function spawnCar(px, pz, rMin) {
   const s = roadNear(px, pz, rMin, FAR);
   if (!s) return null;
   const c = body(EVERYDAY[Math.floor(Math.random() * EVERYDAY.length)]);
-  c.color.setHex(PAINTS[Math.floor(Math.random() * PAINTS.length)]);
+  const kind = streetKinds[c.kind];
+  c.color.setHex(kind.fixed ? kind.coat : PAINTS[Math.floor(Math.random() * PAINTS.length)]);
+  c.crew = randomCrew(kind);
   place(c, s, Math.random() < .5 ? 1 : -1, Math.random() * s.d);
   // Never on top of another car.
   if (hypot(c.x - hub.x, c.z - hub.z) < 14 || cars.some(o => hypot(o.x - c.x, o.z - c.z) < 11)) return null;
@@ -121,6 +128,14 @@ function knock(c, vx, vz, spin, lift = 0, side = 0) {
   }
 }
 
+// Nobody stays in a car on its roof: they climb out and run, and it is left
+// where it lies.
+function abandon(c) {
+  if (!c.crew) return;
+  c.crew.forEach((who, i) => hub.ejectDriver?.(c.x + cos(c.a) * (i % 2 ? 1.7 : -1.7), c.z + sin(c.a) * (i % 2 ? 1.7 : -1.7)));
+  c.crew = null; c.loose = true
+}
+
 // Back on the road after a knock: the nearest segment, facing the way the
 // car points, in its lane.
 function rejoin(c) {
@@ -158,7 +173,8 @@ function updateTraffic(dt) {
   cars.spawned = true;
 
   // The player's car as an obstacle and a battering ram.
-  const kind = streetKinds[hub.carKind ?? 0], half = (hub.carSkin ? kind?.length ?? 4.46 : 4.46) / 2;
+  const kind = streetKinds[hub.carKind ?? 0], half = kind.length / 2, mine = kind.wide / 2 + .04;
+  const weight = hub.vehicleType ? 6000 : kind.drive.mass, night = sunUniforms.lampK.value;
   const airborne = hub.car.position.y - elevation(hub.x, hub.z) > 1.3;
   const pvx = sin(hub.angle) * hub.speed, pvz = -cos(hub.angle) * hub.speed;
 
@@ -166,7 +182,7 @@ function updateTraffic(dt) {
   if (!airborne && !hub.walker && hub.parkedNear)
     for (const p of hub.parkedNear()) {
       if (abs(p.x - hub.x) > 7 || abs(p.z - hub.z) > 7) continue;
-      if (overlap(hub.x, hub.z, hub.angle, .98, half, p.x, p.z, p.a, .95, (streetKinds[p.kind]?.length ?? 4.4) / 2)) hub.unpark(p)
+      if (overlap(hub.x, hub.z, hub.angle, mine, half, p.x, p.z, p.a, streetKinds[p.kind].wide / 2, (streetKinds[p.kind]?.length ?? 4.4) / 2)) hub.unpark(p)
     }
   for (const c of cars) {
     const len = (streetKinds[c.kind]?.length ?? 4.4) / 2;
@@ -198,7 +214,10 @@ function updateTraffic(dt) {
       }
       c.a += c.spin * dt; c.spin *= Math.exp(-(c.y > 0 ? .3 : 1.8) * dt);
       const upright = abs(wrap(c.roll)) < .3;
-      if (!upright && c.knocked < 1 && c.knocked > 0) c.knocked = 1e9;
+      if (!upright && c.knocked < 1 && c.knocked > 0) {
+        c.knocked = 1e9;
+        abandon(c)
+      }
       if (c.knocked <= 0 && c.y === 0 && hypot(c.vx, c.vz) < 1 && !rejoin(c)) c.knocked = .5
       if (c.knocked <= 0) { c.roll = c.pitch = 0 }
     } else {
@@ -222,7 +241,9 @@ function updateTraffic(dt) {
       }
       ahead(hub.x, hub.z, half, 2.1, hub);
       if (hub.walker) ahead(hub.walker.x, hub.walker.z, .5, 1.9, hub);
+      const before = c.v;
       c.v = max(0, c.v + max(-11 * dt, min(2.6 * dt, limit - c.v)));
+      c.slow = c.slow * Math.exp(-dt * 6) + (before - c.v);
       c.held = c.v < .3 && blocker && blocker !== hub ? c.held + dt : c.v > 2 ? 0 : c.held;
       // Offset from the lane (a turn, a knock) fades out by itself, so the
       // body never trails behind the distance it has really covered.
@@ -234,23 +255,30 @@ function updateTraffic(dt) {
       if (c.s !== s0 || c.dir !== d0) { ox = c.x + fx * c.v * dt - p.x; oz = c.z + fz * c.v * dt - p.z }
       const keep = Math.exp(-dt * min(4, .4 + c.v * .5));
       c.x = p.x + ox * keep; c.z = p.z + oz * keep;
-      c.a += wrap(p.a - c.a) * min(1, dt * min(5, c.v))
+      const turn = wrap(p.a - c.a) * min(1, dt * min(5, c.v));
+      c.a += turn;
+      c.drive.x -= c.v * dt / streetKinds[c.kind].shape.r;
+      c.drive.y += (max(-.5, min(.5, -turn / dt * 2.6 / max(2, c.v))) - c.drive.y) * min(1, dt * 7);
+      c.drive.z = c.v < .4 && blocker || c.slow > .12 ? 1 : 0
     }
 
     // Rammed by the player: the traffic car flies off, the player barely slows.
     if (!airborne && !hub.walker && c.y < 1.2) {
-      const hit = overlap(hub.x, hub.z, hub.angle, .98, half, c.x, c.z, c.a, .95, len);
+      const hit = overlap(hub.x, hub.z, hub.angle, mine, half, c.x, c.z, c.a, streetKinds[c.kind].wide / 2, len);
       if (hit) {
         c.x += hit.nx * hit.depth; c.z += hit.nz * hit.depth;
         const into = pvx * hit.nx + pvz * hit.nz;
         if (into > 1 && c.hitT <= 0) {
-          const push = into * 1.35 + 2;
+          // An inelastic blow, a fifth of it bouncing back.
+          const share = weight / (weight + (c.dead ? .7 : 1) * streetKinds[c.kind].drive.mass);
+          const push = into * share * 1.2 + .6;
           const turn = (hit.nx * pvz - hit.nz * pvx) / max(1, abs(hub.speed));
           // Hit from the side it rolls away; head-on it rears up.
           const side = (hit.nx * cos(c.a) + hit.nz * sin(c.a));
-          knock(c, hit.nx * push + pvx * .35, hit.nz * push + pvz * .35, turn * (2 + into * .12) + (Math.random() - .5),
-            into > 6 ? (into - 6) * .3 + 1 : 0, side);
-          hub.speed *= into > 12 ? .93 : .96;
+          knock(c, hit.nx * push + pvx * .12, hit.nz * push + pvz * .12, turn * (1 + into * .1) + (Math.random() - .5) * min(1, into * .1),
+            into > 13 ? (into - 13) * .16 + .6 : 0, side);
+          const lost = into * (1 - share) * 1.2 * abs(hit.nx * sin(hub.angle) - hit.nz * cos(hub.angle));
+          hub.speed = Math.sign(hub.speed) * max(0, abs(hub.speed) - lost * .8);
           c.hitT = .25;
           bang(into, c.x, c.z)
         }
@@ -265,12 +293,12 @@ function updateTraffic(dt) {
     if (sp < 2) continue;
     for (const o of cars) {
       if (o === c || abs(o.x - c.x) > 6 || abs(o.z - c.z) > 6) continue;
-      const hit = overlap(c.x, c.z, c.a, .95, (streetKinds[c.kind]?.length ?? 4.4) / 2, o.x, o.z, o.a, .95, (streetKinds[o.kind]?.length ?? 4.4) / 2);
+      const hit = overlap(c.x, c.z, c.a, streetKinds[c.kind].wide / 2, (streetKinds[c.kind]?.length ?? 4.4) / 2, o.x, o.z, o.a, streetKinds[o.kind].wide / 2, (streetKinds[o.kind]?.length ?? 4.4) / 2);
       if (!hit) continue;
       o.x += hit.nx * hit.depth; o.z += hit.nz * hit.depth;
       const into = c.vx * hit.nx + c.vz * hit.nz;
       if (into > 1) {
-        knock(o, o.vx + hit.nx * into * .7, o.vz + hit.nz * into * .7, (Math.random() - .5) * 2, into > 8 ? (into - 8) * .2 : 0, (Math.random() - .5) * 2);
+        knock(o, o.vx + hit.nx * into * .7, o.vz + hit.nz * into * .7, (Math.random() - .5) * min(2, into * .2), into > 13 ? (into - 13) * .14 : 0, (Math.random() - .5) * 2);
         c.vx -= hit.nx * into * .5; c.vz -= hit.nz * into * .5;
         if (o.hitT <= 0) { bang(into, o.x, o.z); o.hitT = .3 }
       }
@@ -278,10 +306,10 @@ function updateTraffic(dt) {
     // And the parked cars they slide into come loose too.
     if (hub.parkedNear) for (const p of hub.parkedNear()) {
       if (abs(p.x - c.x) > 6 || abs(p.z - c.z) > 6) continue;
-      const hit = overlap(c.x, c.z, c.a, .95, (streetKinds[c.kind]?.length ?? 4.4) / 2, p.x, p.z, p.a, .95, (streetKinds[p.kind]?.length ?? 4.4) / 2);
+      const hit = overlap(c.x, c.z, c.a, streetKinds[c.kind].wide / 2, (streetKinds[c.kind]?.length ?? 4.4) / 2, p.x, p.z, p.a, streetKinds[p.kind].wide / 2, (streetKinds[p.kind]?.length ?? 4.4) / 2);
       if (!hit) continue;
       const o = hub.unpark(p), into = max(0, c.vx * hit.nx + c.vz * hit.nz);
-      knock(o, hit.nx * into * .7, hit.nz * into * .7, (Math.random() - .5) * 2, into > 8 ? (into - 8) * .2 : 0, (Math.random() - .5) * 2);
+      knock(o, hit.nx * into * .7, hit.nz * into * .7, (Math.random() - .5) * min(2, into * .2), into > 13 ? (into - 13) * .14 : 0, (Math.random() - .5) * 2);
       c.vx -= hit.nx * into * .5; c.vz -= hit.nz * into * .5;
       bang(into, o.x, o.z); o.hitT = .3
     }
@@ -294,7 +322,17 @@ function updateTraffic(dt) {
       tumble.setFromEuler(euler.set(c.pitch, -c.a, c.roll, 'YXZ'));
       lift.set(0, .7, 0).applyQuaternion(tumble);
       c.matrix.compose(spot.set(c.x - lift.x, y + .7 - lift.y, c.z - lift.z), tumble, unit)
-    } else c.matrix.makeRotationY(-c.a).setPosition(c.x, y, c.z);
+    } else {
+      // On its wheels the body follows the slope of the street.
+      const u = cos(c.a), v = sin(c.a), e = 1.2, m = c.matrix.makeRotationY(-c.a).setPosition(c.x, y, c.z).elements;
+      if (!c.y) {
+        const across = (elevation(c.x + u * e, c.z + v * e) - elevation(c.x - u * e, c.z - v * e)) / (2 * e), along = (elevation(c.x - v * e, c.z + u * e) - elevation(c.x + v * e, c.z - u * e)) / (2 * e);
+        if (abs(across) < .4) m[1] = across;
+        if (abs(along) < .4) m[9] = along
+      }
+    }
+    c.drive.w = c.loose || c.dead || !c.crew ? 0 : night;
+    if (c.loose || c.knocked > 0) c.drive.z = 0;
     c.bounds.center.set(c.x, y + .84, c.z)
   }
   return cars.length > 0

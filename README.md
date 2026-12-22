@@ -9,7 +9,8 @@ Browsers without DecompressionStream can play in 2D on level ground with elevati
 ## Driving
 
 - W/S or ↑/↓ to accelerate, brake and reverse. A/D or ←/→ to steer.
-- Hold Shift to accelerate with turbo. The boost gauge shows pressure. The six-speed automatic gearbox downshifts under braking. X requests an earlier downshift when it is safe for the engine. Hard shifts and lifting off at high revs can produce a pop and flames at both tailpipes. V toggles the engine, turbo and road sound.
+- The five-speed gearbox shifts by itself. X requests an earlier downshift when it is safe for the engine. V toggles the sound.
+- Each vehicle has its own weight, power, brakes and grip (`src/vehicle/kinds.js`). Cars stay on the ground: a crest can lift them, and one that ends up in the sea sinks.
 - Space applies the handbrake. R centers the car on the nearest street.
 - Click the scene to capture the mouse. Move it to look around without dragging. Click again to center the driving camera. Esc releases the cursor. Dragging, Q/E and touch controls also work. C cycles through four driving views or changes zoom in 2D.
 - M opens the map with 22 fast-travel stops. Drag to pan, scroll to zoom, then select a destination and confirm it with Enter or the travel button. Right-click the minimap for a nearby jump. Opening the map releases the cursor.
@@ -150,6 +151,6 @@ The tests need Python, Playwright and Google Chrome. Run `npm run build`, then `
 
 ## Credits
 
-Everyday street cars are CC0 models from Poly Pizza: [Car](https://poly.pizza/m/Cz6yDaUcM9), [Car](https://poly.pizza/m/unqqkULtRU), [Sports Car](https://poly.pizza/m/1mkmFkAz5v), [SUV](https://poly.pizza/m/xsMtZhBkxL) and [Pickup Truck](https://poly.pizza/m/qn4grQgHm8) by Quaternius, and [Car Hatchback](https://poly.pizza/m/BG0KAhmGDt) by Kay Lousberg. The taxi, police car and service vans use the CC0 [Kenney Car Kit](https://kenney.nl/assets/car-kit). Each spawn puts you in a random everyday model and paint. On foot, F or Enter next to a street car puts you at the wheel of that model and leaves your previous car parked there.
+The street cars, their liveries and the people inside are built in code (`src/scene/carbodies.js`, `liveries.js`, `crew.js`). Each spawn puts you in a random everyday model and paint. On foot, F or Enter next to a street car puts you at the wheel of that model and leaves your previous car parked there.
 
 The wanted level's vehicles are from Poly Pizza: [Truck Armored](https://poly.pizza/m/VvX8nmoCN5) (SWAT), [Pickup Truck Armored](https://poly.pizza/m/RUwMItmU4B) (army) and [Tank](https://poly.pizza/m/FA5daiyZQq) by Quaternius and [Helicopter](https://poly.pizza/m/EQJ2MECUbx) by kazuma, all CC0, and [Flying saucer](https://poly.pizza/m/6hu2h8v78mO) by Poly by Google under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { hub } from '../core/hub.js';
 import { cos, hypot, sin } from '../core/network.js';
 import { scene } from './world.js';
-import { streetKinds } from './streetcars.js';
+import { streetKinds } from '../vehicle/kinds.js';
 import { trafficCars, knock, loosen } from './traffic.js';
 
 // Car damage. Every street car, parked or in traffic, has hit points. Shots
@@ -68,18 +68,18 @@ function destroyCar(c) {
     damaged.delete(c);
     // A patrol car leaves a wreck; the rest burn where they are (police.js).
     if (!hub.police.destroyed(c)?.wreck) { hub.explode?.(c.x, baseY(c) + .8, c.z, 7, null, 90); return }
-    o = loosen(7, streetKinds[7].livery?.getHex() ?? 0xffffff, c.x, c.z, c.a)
+    o = loosen(c.kind, 0xffffff, c.x, c.z, c.a)
   } else {
     if (!trafficCars.includes(c)) o = hub.unpark(c);
     blame('car')
   }
-  o.dead = true; o.hp = 0; o.fuse = null; o.loose = true; o.knocked = 1e9;
+  o.dead = true; o.crew = null; o.hp = 0; o.fuse = null; o.loose = true; o.knocked = 1e9;
   o.burn = BURN;
   // Negative paint marks the instance as burnt in the street car shader.
   o.color.setRGB(-1, -1, -1);
   damaged.add(o);
   const y = baseY(o) + .8;
-  knock(o, o.vx * .5 + (Math.random() - .5) * 3, o.vz * .5 + (Math.random() - .5) * 3, (Math.random() - .5) * 3, 7 + Math.random() * 3, (Math.random() - .5) * 2);
+  knock(o, o.vx * .5 + (Math.random() - .5) * 3, o.vz * .5 + (Math.random() - .5) * 3, (Math.random() - .5) * 3, 4.5 + Math.random() * 2, (Math.random() - .5) * 2);
   hub.explode?.(o.x, y, o.z, 7, null, 90)
 }
 

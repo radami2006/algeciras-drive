@@ -64,7 +64,8 @@ let shadowTarget, lastSunX = Infinity,
   lastSunZ = Infinity;
 
 function updateLight(x, z, h) {
-  sunUniforms.tailGlow.value=hub.flameStrength*min(1,hub.flameTime*12);
+  // Tail and brake lamps on the asphalt behind the car after dark.
+  sunUniforms.tailGlow.value=hub.walker ? 0 : atm.lampK.value*(hub.braking ? 1 : .3);
   sunUniforms.pedestrian.value.set(x,z,hub.driver?.visible ? 1 : 0);
   sunUniforms.carOrigin.value.copy(hub.car.position);
   sunUniforms.carHeading.value.set(sin(hub.angle), cos(hub.angle));
@@ -260,8 +261,8 @@ function lightMaterial(mat, kind) {
         outgoingLight*=1.-.65*(1.-smoothstep(.04,.221,projected))*(1.-shade);
         outgoingLight*=(.19+.81*smoothstep(.05,.69,ao))*(.23+.77*smoothstep(0.,.26,wheel));
         if(tailGlow>0.){
-          vec2 offset=(vec2(abs(local.x),local.y)-vec2(.672,2.76))*vec2(1.7,1.08);
-          outgoingLight+=vec3(.52,.127,.013)*tailGlow*max(0.,1.-length(offset));
+          vec2 offset=(vec2(abs(local.x)*.8,local.y)-vec2(.42,2.35))*vec2(.95,.62);
+          outgoingLight+=vec3(.2,.008,.005)*tailGlow*pow(max(0.,1.-length(offset)),2.);
         }
         vec3 viewRay=normalize(vStreetPos-cameraPosition);
         float sparkle=max(0.,dot(reflect(viewRay,normalW),sunVector));

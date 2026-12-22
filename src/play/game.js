@@ -1,4 +1,3 @@
-import { Euler, Quaternion, Vector3 } from 'three';
 import { hub, register } from '../core/hub.js';
 import { finishOpening, loadStage, opening } from '../loading.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
@@ -11,7 +10,8 @@ import { drawFlat, landPaths, localRoutes, outlinePath, routePath, seaPath } fro
 import { updatePeds, trigger, cycleWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/pedestrians.js';
 import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
-import { setTyres, boost, deceleration, downshift, flameStrength, flameTime, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
+import { setTyres, deceleration, downshift, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
+import { streetKinds } from '../vehicle/kinds.js';
 register({ get x() { return x }, set x(v) { x = v }, get z() { return z }, set z(v) { z = v }, get angle() { return angle }, set angle(v) { angle = v }, get camAngle() { return camAngle }, set camAngle(v) { camAngle = v }, get speed() { return speed }, set speed(v) { speed = v }, get steer() { return steer }, set steer(v) { steer = v }, get near() { return near }, set near(v) { near = v }, get mode() { return mode }, set mode(v) { mode = v }, get view() { return view }, set view(v) { view = v }, get keys() { return keys }, set keys(v) { keys = v }, get overview() { return overview }, set overview(v) { overview = v }, get spawn() { return spawn }, set spawn(v) { spawn = v }, get reset() { return reset }, set reset(v) { reset = v }, get moved() { return moved }, set moved(v) { moved = v }, get drag() { return drag }, set drag(v) { drag = v }, get orbit() { return orbit }, set orbit(v) { orbit = v }, get flight() { return flight }, set flight(v) { flight = v }, get playerPosition() { return playerPosition }, set playerPosition(v) { playerPosition = v }, get playerHeading() { return playerHeading }, set playerHeading(v) { playerHeading = v }, get playing() { return playing }, set playing(v) { playing = v }, get toggleFlight() { return toggleFlight }, set toggleFlight(v) { toggleFlight = v }, get fly() { return fly }, set fly(v) { fly = v }, get clickOrigin() { return clickOrigin }, set clickOrigin(v) { clickOrigin = v }, get lookAround() { return lookAround }, set lookAround(v) { lookAround = v }, get releaseMouse() { return releaseMouse }, set releaseMouse(v) { releaseMouse = v }, get braking() { return braking }, set braking(v) { braking = v }, get turningCamera() { return turningCamera }, set turningCamera(v) { turningCamera = v }, get setBrake() { return setBrake }, set setBrake(v) { setBrake = v }, get drive() { return drive }, set drive(v) { drive = v }, get render() { return render }, set render(v) { render = v }, get chaseCamera() { return chaseCamera }, set chaseCamera(v) { chaseCamera = v }, get mapCanvas() { return mapCanvas }, get mapX() { return mapX }, set mapX(v) { mapX = v }, get mapZ() { return mapZ }, set mapZ(v) { mapZ = v }, get contours() { return contours }, set contours(v) { contours = v }, get getContours() { return getContours }, set getContours(v) { getContours = v }, get drawMap() { return drawMap }, set drawMap(v) { drawMap = v }, get mapHome() { return mapHome }, get atlasView() { return atlasView }, set atlasView(v) { atlasView = v }, get pins() { return pins }, set pins(v) { pins = v }, get gps() { return gps }, set gps(v) { gps = v }, get gaugeSpeed() { return gaugeSpeed }, set gaugeSpeed(v) { gaugeSpeed = v }, get miniX() { return miniX }, set miniX(v) { miniX = v }, get miniZ() { return miniZ }, set miniZ(v) { miniZ = v }, get miniAngle() { return miniAngle }, set miniAngle(v) { miniAngle = v }, get setText() { return setText }, set setText(v) { setText = v }, get hud() { return hud }, set hud(v) { hud = v }, get updateMini() { return updateMini }, set updateMini(v) { updateMini = v }, get updateControls() { return updateControls }, set updateControls(v) { updateControls = v }, get closeMenu() { return closeMenu }, set closeMenu(v) { closeMenu = v }, get menu() { return menu }, set menu(v) { menu = v }, get changeCamera() { return changeCamera }, set changeCamera(v) { changeCamera = v }, get frameId() { return frameId }, set frameId(v) { frameId = v }, get last() { return last }, set last(v) { last = v }, get hudTime() { return hudTime }, set hudTime(v) { hudTime = v }, get dirty() { return dirty }, set dirty(v) { dirty = v }, get stopFrames() { return stopFrames }, set stopFrames(v) { stopFrames = v }, get wake() { return wake }, set wake(v) { wake = v }, get invalidate() { return invalidate }, set invalidate(v) { invalidate = v }, get frame() { return frame }, set frame(v) { frame = v }, get places() { return places }, get mapPosition() { return mapPosition }, set mapPosition(v) { mapPosition = v }, get chosen() { return chosen }, set chosen(v) { chosen = v }, get mapDrag() { return mapDrag }, set mapDrag(v) { mapDrag = v }, get mapHelp() { return mapHelp }, get zoomAtlas() { return zoomAtlas }, set zoomAtlas(v) { zoomAtlas = v }, get toastTimer() { return toastTimer }, set toastTimer(v) { toastTimer = v }, get teleportNotice() { return teleportNotice }, set teleportNotice(v) { teleportNotice = v }, get clearTarget() { return clearTarget }, set clearTarget(v) { clearTarget = v }, get targetAt() { return targetAt }, set targetAt(v) { targetAt = v }, get placeMarker() { return placeMarker }, set placeMarker(v) { placeMarker = v }, get chooseTarget() { return chooseTarget }, set chooseTarget(v) { chooseTarget = v }, get teleport() { return teleport }, set teleport(v) { teleport = v } });
 
 // Vertical state: the car's height, its vertical speed and whether it is in
@@ -22,25 +22,17 @@ let vAng = 0, burnT = 0, launch = 0, burning = false, burnLevel = 0, slipNow = 0
 // The rear grip and the handbrake's extra yaw ease in and out, so a drift
 // starts and ends progressively instead of snapping.
 let gripNow = 30, handK = 0;
-let cy = null, vy = 0, airborne = false, jumpHeld = false, thrust = 0, airPitch = 0;
-// Glider wings: P toggles wingsOn, wingOpen eases the unfolding from 0 to 1.
-let wingsOn = false, wingOpen = 0;
-// Boat mode: B fits the hull (boatOn, boatOpen eases it in); afloat is true
-// while the hull sits on open water, sunk while the plain car is under it.
-let boatOn = false, boatOpen = 0, afloat = false, sunk = false;
-register({ get boatOn() { return boatOn } });
+let cy = null, vy = 0, airborne = false, airPitch = 0, sunk = false;
 register({ get cy() { return cy }, set cy(v) { cy = v }, get vy() { return vy }, set vy(v) { vy = v }, get airborne() { return airborne }, set airborne(v) { airborne = v } });
-// Winged flight: a full 3D attitude and velocity while the car flies with
-// the wings out, so it can roll, loop and fly upside down. Null otherwise.
-let aero = null;
-const spin = new Quaternion(), axis = new Vector3(), nose = new Vector3(), lift3 = new Vector3(), side = new Vector3();
-const IDENTITY = new Quaternion(), X_AXIS = new Vector3(1,0,0), Y_AXIS = new Vector3(0,1,0), Z_AXIS = new Vector3(0,0,1);
-// What the screen shows, eased so a flight never jitters: the body's pitch,
-// the camera's ground slope and the time of the last frame drawn.
+// The body on its springs: roll, pitch and heave, each with its speed. The
+// wheels stay on the road while the body leans, dips and settles.
+const body = {roll: 0, pitch: 0, heave: 0, vr: 0, vp: 0, vh: 0};
+let sideways = 0, wheelTurn = 0, spinRear = 0, spinFront = 0;
+// What the player drives now (vehicle/kinds.js).
+const car = () => streetKinds[hub.carKind ?? 0];
+// What the screen shows, eased: the slope under the car and the camera's.
 let shownPitch = 0, shownBank = 0, shownGrade = 0, shownTime = 0, shownStep = 0, shoulderShift = 0;
-// Air drag grows with the square of the speed, so the turbo jet tops out at
-// about 350 km/h in level flight, above the 300 km/h it reaches on the road.
-const GRAVITY = 14, JUMP = 6.4, THRUST = 12, TAKEOFF = 42, AIR_TOP = 101, DRAG = THRUST/AIR_TOP**2;
+const GRAVITY = 14;
 let x, z, angle, camAngle, speed, steer, near, mode = '',
   view = 0,
   keys = {};
@@ -59,8 +51,8 @@ function spawn(X = -660, Z = -1050, a, look, keep = false) {
   speed = steer = 0;
   cy = null;
   airborne = false;
-  wingsOn = boatOn = false;
-  aero = null;
+  sunk = false;
+  for (const k in body) body[k] = 0;
   hub.carPassage=null;
   resetEngine();
   if (X === -660) x += 1.95;
@@ -191,13 +183,6 @@ function lookAround(dx,dy) {
     const zoom=flight ? 1 : min(1,Math.tan(hub.camera.fov*PI/360)/Math.tan(31.5*PI/180));
     p.yaw+=dx*(flight ? -.004 : .005*zoom);
     p.pitch=max(-limit,min(limit,p.pitch-dy*.004*zoom))
-  } else if (aero && stickHeld) {
-    // Flying with the wings, holding the left button makes the mouse the
-    // control stick: sideways rolls, forward and back pitch. It springs back
-    // to centre (see aerobatics). Without the button it looks around.
-    overview=null;
-    stick.x=max(-1,min(1,stick.x+dx*.006));
-    stick.y=max(-1,min(1,stick.y+dy*.006))
   } else {
     overview=null;
     orbit+=dx*.008;
@@ -205,30 +190,6 @@ function lookAround(dx,dy) {
   }
   invalidate()
 }
-const stick={x:0,y:0};
-let stickHeld=false;
-// Mouse up in flight: nose down like a flight stick (the default), or nose
-// up like aiming. Chosen in the pause menu and remembered. Older versions
-// stored and labelled the same two choices with other names.
-const FLY_LABELS={down:'Baja el morro',up:'Sube el morro'};
-const flyChoice=v=>v==='up' || v==='normal' ? 'up' : 'down';
-let flyMouse='down';
-try { flyMouse=flyChoice(getOption('flyMouse')) } catch { /* private mode */ }
-function showFlyMouse() {
-  for (const b of document.querySelectorAll('#flyMouse button')) b.setAttribute('aria-pressed',String(b.dataset.fly===flyMouse))
-}
-$('flyMouseLabel').textContent='RATÓN HACIA ARRIBA AL VOLAR';
-for (const b of document.querySelectorAll('#flyMouse button')) {
-  b.dataset.fly=flyChoice(b.dataset.fly);
-  b.textContent=FLY_LABELS[b.dataset.fly]
-}
-for (const b of document.querySelectorAll('#flyMouse button')) b.onclick=()=>{
-  flyMouse=b.dataset.fly;
-  setOption('flyMouse',flyMouse);
-  showFlyMouse()
-};
-showFlyMouse();
-
 function releaseMouse() {
   clickOrigin=drag=null;
   orbit=carPitch=0;
@@ -276,15 +237,12 @@ const setAim = on => {
 document.addEventListener('mousedown',e=>{
   if (!playing() || hub.action?.interior.position) return;
   if (e.button===2) setAim(true);
-  // Flying with the wings the left button holds the control stick and
-  // does not shoot.
-  else if (e.button===0 && aero) stickHeld=true;
   // Shoot on mousedown: while the right button aims, a left press is a
   // chorded button and fires no pointerdown.
   else if (e.button===0 && document.pointerLockElement && !flight && !hub.flat) trigger(true)
 },true);
-document.addEventListener('mouseup',e=>{ if (e.button===2) setAim(false); else if (e.button===0) { stickHeld=false; trigger(false) } },true);
-window.addEventListener('blur',()=>{ setAim(false); stickHeld=false; trigger(false); wheelKey(false) });
+document.addEventListener('mouseup',e=>{ if (e.button===2) setAim(false); else if (e.button===0) trigger(false) },true);
+window.addEventListener('blur',()=>{ setAim(false); trigger(false); wheelKey(false) });
 let wheelAt=0;
 document.addEventListener('wheel',e=>{
   if (!playing() || flight || hub.flat || hub.wheel) return;
@@ -335,19 +293,17 @@ function groundHeight() {
   const base=deckHeight(x,z,hub.carPassage);
   if (hub.carPassage) return base;
   const h=standHeight(x,z,base,cy ?? base);
-  // Open water: the hull floats on the surface, the plain car sinks into it.
+  // A car that ends up in open water sinks to its roof.
   if (!overWater(x,z)) return h;
-  return (elevation(x,z)<.1 ? 0 : h)+(boatOn ? .02 : -1.15)
+  return (elevation(x,z)<.1 ? 0 : h)-1.15
 }
 
 function drive(dt, updateRoad=true) {
-  // In the air S and Space are no brakes: S pulls the nose up and the jet keeps firing.
-  const brake=!airborne && (keys.s || keys.arrowdown), hand=!airborne && keys[' '];
-  // In the air W/S and the arrows tilt the nose instead, so Shift alone fires the jet.
-  const turbo=keys.shift && (airborne || !brake && !hand && speed>=0);
-  const gas=keys.w || keys.arrowup || turbo;
+  const D=car().drive;
+  const back=!!(keys.s || keys.arrowdown), gas=!!(keys.w || keys.arrowup), hand=!airborne && !!keys[' '], brake=!airborne && back;
   let input = Number(!!(keys.d || keys.arrowright)) - Number(!!(keys.a || keys.arrowleft));
-  const response=input ? 16/(1+abs(speed)*.013) : 19;
+  // The wheel turns over a fraction of a second, slower at speed.
+  const response=(input ? 9 : 11)/(1+abs(speed)*.02);
   steer += (input-steer)*min(1,dt*response);
   if (abs(input-steer)<.001) steer=input;
   if (cy===null) {
@@ -355,75 +311,54 @@ function drive(dt, updateRoad=true) {
     vy=0;
     airborne=false
   }
-  const grade=airborne || afloat || sunk ? 0 : roadSlope(x,z,angle,4,hub.carPassage);
+  const grade=airborne || sunk ? 0 : roadSlope(x,z,angle,4,hub.carPassage);
   // The wheels only push, brake and steer on the ground; in the air the car
-  // keeps its momentum and turns slowly.
-  const flying=speed;
-  const v0=abs(speed);
-  const throttle=!!(keys.w || keys.arrowup);
-  const burn=!airborne && throttle && !!(keys.s || keys.arrowdown || keys[' ']) && v0<2;
-  if (burnT && !burn && throttle && !(keys.s || keys.arrowdown || keys[' ']) && burnT>=.4) launch=1;
+  // keeps its momentum.
+  const flying=speed, v0=abs(speed);
+  const burn=!airborne && !sunk && gas && (back || hand) && v0<2;
+  if (burnT && !burn && gas && !back && !hand && burnT>=.4) launch=1;
   burnT=burn ? burnT+dt : 0;
   // Spin up over a third of a second; let go of the brake on W and the rear
-  // keeps spinning for most of a second while the car pulls away.
-  burnLevel=burn ? min(1,burnLevel+dt*3) : max(0,burnLevel-dt*(throttle && !airborne ? 1.1 : 4));
+  // keeps spinning for a moment while the car pulls away.
+  burnLevel=burn ? min(1,burnLevel+dt*3) : max(0,burnLevel-dt*(gas && !airborne ? 1.6 : 4));
   burning=burnLevel>0;
-  // The handbrake only brakes the wheels at low speed; above it the rear lets go.
-  powertrain(dt,grade,gas,brake,hand && v0<=8,turbo);
+  // The handbrake only locks the rear wheels: above walking pace the car
+  // slides on them rather than stopping short.
+  powertrain(dt,grade,gas && !sunk,brake,hand && v0<=6,D);
+  if (hand && v0>6) speed-=Math.sign(speed)*min(abs(speed),D.brake*.42*dt);
   if (launch>0) {
-    if (gas && !brake && speed>=0 && !airborne) speed+=launch*9*dt;
+    if (gas && !brake && speed>=0 && !airborne) speed+=launch*2.2*dt;
     launch=max(0,launch-dt)
   }
-  // Afloat the propeller has less bite and the water holds the hull back.
-  if (afloat && !airborne) speed=max(-7,min(speed*(1-.18*dt),30));
   if (burn) speed*=.8;
-  burnShake=burnLevel ? Math.sin(performance.now()*.09)*.012*burnLevel*(burn ? 1 : .6) : 0;
-  // In the air the turbo jet alone propels the car, along its nose.
-  thrust=airborne && turbo ? boost : 0;
-  // No top speed in the air: the jet keeps pushing, and the car only slows
-  // a little once it is off. The engine's own braking must not reach the body.
-  boatOpen=boatOn ? min(1,boatOpen+dt*2.5) : max(0,boatOpen-dt*3);
-  wingOpen=wingsOn ? min(1,wingOpen+dt*2.2) : max(0,wingOpen-dt*3);
-  if (!hub.flat && airborne && wingOpen>.5 && !aero) enterAero();
-  else if (aero && (!airborne || wingOpen<=.5)) leaveAero();
-  if (aero) {
-    aerobatics(dt);
-    hub.deceleration=0
-  } else if (airborne) {
-    // Like a flight stick: S pulls the nose up, W pushes it down.
-    const tilt=Number(!!(keys.arrowdown || keys.s))-Number(!!(keys.arrowup || keys.w));
-    airPitch=max(-1.1,min(1.1,airPitch+tilt*.8*dt));
-    const glide=wingOpen*wingOpen;
-    if (glide) {
-      // With the wings out the nose settles into a shallow glide, and drops
-      // when the car is too slow for the wings to carry it.
-      const lift=liftFactor();
-      if (!tilt) airPitch+=((lift>.3 ? -.03 : -.45)-airPitch)*min(1,dt*.9*glide);
-    }
-    // Diving trades height for speed, climbing the reverse.
-    speed=flying*(1-(thrust ? 0 : .05*(1-glide*.6))*dt)+thrust*THRUST*cos(airPitch)*dt-GRAVITY*sin(airPitch)*glide*.85*dt-DRAG*flying*abs(flying)*dt;
+  burnShake=burnLevel ? Math.sin(performance.now()*.09)*.01*burnLevel*(burn ? 1 : .6) : 0;
+  if (airborne) {
+    // Over a crest the nose follows the way the car falls.
+    speed=flying*(1-.03*dt);
+    airPitch+=(max(-.6,min(.45,Math.atan(vy/max(8,abs(speed)))*Math.sign(speed || 1)))-airPitch)*min(1,dt*1.5);
     hub.deceleration=0
   }
-  setBrake(!airborne && !!(hand || brake));
-  // Fast turn-in for city corners. Taper the maximum steering angle gently
-  // through the cruising gears, then limit lateral acceleration at top speed.
-  const v=abs(speed);
-  const yawRate=min(v*.28,2.45/(1+.032*v),45/max(1,v));
-  // A/D and the arrows aim the car in the air, whatever its speed.
+  setBrake(!airborne && !!(hand || brake && speed>.2 || gas && speed<-.2));
+  // Steering: a turning circle at a crawl, then whatever the tyres hold.
+  // Beyond that the front washes wide.
+  const v=abs(speed), hold=D.grip*1.42;
+  const yawRate=min(v*D.turn,hold/max(1,v)*(brake && v>12 ? .86 : 1));
   const before=angle;
-  if (burn) angle+=steer*1.1*dt;
-  handK+=((hand ? 1 : 0)-handK)*min(1,dt*(hand ? 7 : 2.5));
-  if (!burn && !aero) angle+=airborne ? steer*1.05*dt : steer*Math.sign(speed)*yawRate*(1+((v>8 ? 1.9 : 1.42)-1)*handK)*dt;
+  if (burn) angle+=steer*.8*dt;
+  handK+=((hand ? 1 : 0)-handK)*min(1,dt*(hand ? 6 : 2.5));
+  if (!burn && !airborne) angle+=steer*Math.sign(speed)*yawRate*(1+(v>7 ? .85 : .3)*handK)*dt;
   // Slip angle: the velocity direction vAng lags the heading while the rear is loose.
   const wrap=a=>atan2(sin(a),cos(a));
-  if (aero) vAng=aero.heading;
-  else if (airborne || burn || v<2.5 && !hand || abs(wrap(angle-vAng))>2.2) { vAng=angle; gripNow=30 }
+  if (airborne || burn || v<2.5 && !hand || abs(wrap(angle-vAng))>2.2) { if (!airborne) vAng=angle; gripNow=26 }
   else {
-    let grip=30;
-    if (hand && v>6) grip=1.3;
-    else if (abs(steer)>.9 && v>15) grip=max(2,9-(v-15)*.25);
+    // Tyres line the car up with its nose; locked or overloaded ones let the
+    // rear step out. Better tyres let go later and catch sooner.
+    const loose=D.grip/9.2;
+    let grip=26;
+    if (hand && v>6) grip=1.5*loose;
+    else if (abs(steer)>.9 && v>19*loose) grip=max(3.2,11-(v-19*loose)*.3)*(gas ? .85 : 1);
     const sl=wrap(angle-vAng);
-    if (grip<30 && steer*sl<0 && abs(sl)>.08) grip*=2.4;
+    if (grip<26 && steer*sl<0 && abs(sl)>.08) grip*=2.4;
     // Losing grip takes a fraction of a second, finding it again about one.
     gripNow+=(grip-gripNow)*min(1,dt*(grip>gripNow ? 2.2 : 9));
     grip=gripNow;
@@ -431,11 +366,12 @@ function drive(dt, updateRoad=true) {
     const sl2=wrap(angle-vAng);
     if (abs(sl2)>1.45) vAng=angle-Math.sign(sl2)*1.45;
     if (abs(sl2)>.05) {
-      speed*=1-min(.5,abs(sl2))*.7*dt;
-      if (hand) speed-=Math.sign(speed)*min(abs(speed),4*dt)
+      speed*=1-min(.7,abs(sl2))*.95*dt
     }
   }
   slipNow=airborne || burn ? 0 : abs(wrap(angle-vAng));
+  // Sideways pull on the body, for its lean.
+  sideways=airborne ? 0 : max(-D.grip*1.2,min(D.grip*1.2,wrap(angle-before)/dt*speed));
   if (speed !== 0) {
     const advance = speed * dt / Math.sqrt(1 + grade * grade);
     const X = x + sin(vAng) * advance,
@@ -449,6 +385,7 @@ function drive(dt, updateRoad=true) {
       if (result.contact) {
         const progress = ((result.x - x) * sin(vAng) - (result.z - z) * cos(vAng)) / advance;
         speed *= max(0, min(.99, progress));
+        if (v-abs(speed)>4) hub.bang?.(v-abs(speed),x,z);
         if (abs(speed) < .1) speed = 0
       }
       x = result.x;
@@ -457,29 +394,23 @@ function drive(dt, updateRoad=true) {
       if (updateRoad) near=roadName(x,z,hub.carPassage)
     }
   }
-  // A wall the flying car runs into stops its velocity as well.
-  if (aero) {
-    const h=Math.hypot(aero.v.x,aero.v.z);
-    if (h>.01 && speed<h) aero.v.x*=speed/h, aero.v.z*=speed/h
-  }
   vertical(dt,grade);
+  suspend(dt,D);
   if (gas || brake || input || keys.q || keys.e || drag !== null) overview = null;
   let target = overview ?? (angle + orbit + ((keys.e ? 1 : 0) - (keys.q ? 1 : 0)) * 1.28);
   const diff=atan2(sin(target - camAngle),cos(target - camAngle));
   turningCamera=abs(diff)>.00008;
   camAngle=turningCamera ? camAngle+diff*min(1,dt*(slipNow>.15 ? 4.5 : input ? 12 : 9)) : target;
-  if (!hub.flat) for(const wheel of hub.wheels){
-    const rear=wheel.position.z>=0;
-    wheel.userData.spin.rotation.x-=(rear && burnLevel ? speed+(max(speed,42)-speed)*burnLevel : speed)*dt/.36;
-    if(wheel.position.z<0)wheel.rotation.y=-steer*min(.455,yawRate*2.7/max(1,v))
-  }
+  wheelTurn=-steer*min(.56,D.turn*2.6*max(.32,min(1,yawRate/max(.05,v*D.turn))));
+  spinFront-=speed*dt/car().shape.r;
+  spinRear-=(hand && v>6 && !airborne ? 0 : burnLevel ? speed+(max(speed,30)-speed)*burnLevel : speed)*dt/car().shape.r;
   moved += abs(speed) * dt;
   {
     const amount=max(burnLevel,slipNow>.14 ? min(1,(slipNow-.1)*1.8) : 0);
     setTyres(burnLevel>.05,amount);
     if (!hub.flat) {
       const rear=[], ca=cos(angle), sa=sin(angle);
-      if (amount>0) for(const w of hub.wheels) if (w.position.z>=0) rear.push([x+w.position.x*ca-w.position.z*sa, z+w.position.x*sa+w.position.z*ca]);
+      if (amount>0) for(const [wx,,wz] of car().body.wheels) if (wz>=0) rear.push([x+wx*ca-wz*sa, z+wx*sa+wz*ca]);
       tyreEffects(dt,rear,deckHeight(x,z,hub.carPassage)+.02,angle,amount,max(.5,abs(speed)*dt+.3),burnLevel>.05)
     }
   }
@@ -525,14 +456,25 @@ function hoverDrive(dt, updateRoad) {
   moved+=(abs(speed)+abs(strafe))*dt
 }
 
-// Follow the ground, leave it over crests, kerbs and ramps, jump with J and
-// land with a small bounce. Decks (bridges, tunnels, ramps) keep the car on.
+// A car rolling with nobody in it still turns its wheels.
+hub.rollWheels = d => { spinFront-=d/car().shape.r; spinRear-=d/car().shape.r };
+
+// The body's springs: it rolls out of a bend, dips under braking, squats when
+// pulling away and settles after a bump or a landing.
+function suspend(dt,D) {
+  const spring=(p,v,to,k,d)=>{ body[v]+=((to-body[p])*k-body[v]*d)*dt; body[p]+=body[v]*dt };
+  const slow=max(-D.brake,min(D.brake,airborne ? 0 : deceleration));
+  spring('roll','vr',sideways/D.grip*.044*D.soft,95/D.soft,9.5);
+  spring('pitch','vp',-slow*.0036*D.soft,95/D.soft,9);
+  spring('heave','vh',airborne ? .05*D.soft : 0,150/D.soft,11);
+  body.heave=max(-.11,min(.09,body.heave))
+}
+
+// Follow the ground, leave it over crests, kerbs and ramps and land on the
+// springs. Decks (bridges, tunnels, ramps) keep the car on.
 function vertical(dt,grade) {
   const ground=groundHeight();
-  const jump=keys.j && !jumpHeld;
-  jumpHeld=!!keys.j;
   const water=!hub.carPassage && overWater(x,z);
-  afloat=water && boatOn;
   if (sunk && !water) sunk=false;
   if (hub.carPassage) {
     cy=ground;
@@ -541,136 +483,41 @@ function vertical(dt,grade) {
     return
   }
   if (!airborne) {
-    if (jump) {
+    if (ground < cy+vy*dt-.06) {
       airborne=true;
-      vy=max(vy,0)+JUMP
-    } else if (wingOpen>.9 && speed>TAKEOFF) {
-      // Fast enough with the wings out, the car lifts off the road by itself.
-      airborne=true;
-      vy=max(vy,0)+1.5+(speed-TAKEOFF)*.12;
-      airPitch=.1;
-      return
-    } else if (ground < cy+vy*dt-.06) airborne=true;
-    if (airborne) airPitch=Math.atan(grade)
-    else {
+      airPitch=Math.atan(grade)
+    } else {
+      // Kerbs and bumps reach the body through the springs.
+      if (ground-cy>.04 && abs(speed)>3) body.vh-=min(.5,(ground-cy)*3.5);
       cy=ground;
       vy=speed*grade/Math.sqrt(1+grade*grade);
       return
     }
   }
-  const lift=liftFactor();
-  // Flying wings stop the fall, holding the car to its flight path while it
-  // sinks gently; pulling up climbs, paid for in speed. Above the path (a jump
-  // or a climb) gravity alone pulls the car back down onto it.
-  const path=abs(speed)*sin(airPitch)-1.6*max(0,1-(abs(speed)-25)/20);
-  const carried=lift && vy<=path;
-  if (aero) vy=aero.v.y;
-  else {
-    vy+=(thrust*THRUST*sin(airPitch)-GRAVITY*(carried ? 1-lift : 1))*dt;
-    if (carried) vy+=(path-vy)*min(1,dt*4*lift)
-  }
+  vy-=GRAVITY*dt;
   cy+=vy*dt;
-  if (cy<=ground) {
-    const impact=-vy;
-    cy=ground;
-    if (aero) leaveAero();
-    // Down in the water without the hull: the car sinks and stays there
-    // until B turns it into a boat or R takes it back to the road.
-    if (water && !boatOn) {
-      airborne=false;
-      vy=0;
-      speed=0;
-      if (!sunk) teleportNotice('El coche se hunde · Le falta el casco de barco');
-      sunk=true;
-      return
-    }
-    if (water && impact>5) {
-      vy=impact*.12;
-      speed*=.85
-    } else if (impact>5) {
-      vy=impact*.22;
-      speed*=.94
-    } else {
-      airborne=false;
-      vy=speed*grade
-    }
+  if (cy>ground) return;
+  const impact=-vy;
+  cy=ground;
+  airborne=false;
+  if (water) {
+    // Into the sea: the car goes down and stays there until R recovers it.
+    vy=speed=0;
+    if (!sunk) teleportNotice('El coche se ha hundido');
+    sunk=true;
+    return
+  }
+  vy=speed*grade;
+  if (impact>2) body.vh-=min(1.6,impact*.17);
+  if (impact>7) {
+    // A hard landing costs speed, and is heard.
+    speed*=max(.6,1-(impact-7)*.035);
+    hub.bang?.(impact*1.3,x,z)
   }
 }
 
-// Take over from the simple air model: the attitude the body shows now and
-// the velocity the car carries, along its heading plus its climb.
-function enterAero() {
-  const q=new Quaternion().setFromEuler(new Euler(airPitch,-angle,shownBank,'YXZ'));
-  aero={q, v:new Vector3(sin(vAng)*speed,vy,-cos(vAng)*speed), heading:vAng, pitch:0, roll:0};
-  stick.x=stick.y=0
-}
-
-// Back to the simple model: keep the heading and the climb, level the wings.
-function leaveAero() {
-  const v=aero.v, h=Math.hypot(v.x,v.z);
-  nose.set(0,0,-1).applyQuaternion(aero.q);
-  if (Math.hypot(nose.x,nose.z)>.05) angle=atan2(nose.x,-nose.z);
-  speed=h*(cos(atan2(v.x,-v.z)-angle)<0 ? -1 : 1);
-  vy=v.y;
-  airPitch=max(-1.1,min(1.1,Math.asin(max(-1,min(1,nose.y)))));
-  shownPitch=airPitch;
-  shownBank=0;
-  vAng=angle;
-  aero=null
-}
-
-// S/W pitch up and down and A/D roll the car freely, all the way round. The wings lift
-// along the car's own up, so a banked car turns and an inverted one falls;
-// the airflow swings the velocity round to follow the nose.
-function aerobatics(dt) {
-  const q=aero.q, v=aero.v;
-  // Keys and the mouse stick add up; mouse up pushes the nose down unless
-  // the pause menu says otherwise.
-  const pitchIn=max(-1,min(1,Number(!!(keys.arrowdown || keys.s))-Number(!!(keys.arrowup || keys.w))+(flyMouse==='down' ? stick.y : -stick.y)));
-  const rollIn=max(-1,min(1,Number(!!(keys.d || keys.arrowright))-Number(!!(keys.a || keys.arrowleft))+stick.x));
-  const centre=Math.exp(-3.5*dt);
-  stick.x*=centre; stick.y*=centre;
-  if (abs(stick.x)<.002) stick.x=0;
-  if (abs(stick.y)<.002) stick.y=0;
-  const s=v.length();
-  const authority=min(1,.35+s/30);
-  // The pitch builds up gently rather than snapping to full rate.
-  aero.pitch+=(pitchIn-aero.pitch)*min(1,dt*3);
-  if (aero.pitch) q.multiply(spin.setFromAxisAngle(X_AXIS,aero.pitch*1.1*authority*dt));
-  aero.roll+=(rollIn-aero.roll)*min(1,dt*2);
-  if (aero.roll) q.multiply(spin.setFromAxisAngle(Z_AXIS,-aero.roll*1.2*authority*dt));
-  nose.set(0,0,-1).applyQuaternion(q);
-  lift3.set(0,1,0).applyQuaternion(q);
-  side.set(1,0,0).applyQuaternion(q);
-  const lc=wingOpen*wingOpen*min(1,(s/30)**2);
-  // A bank swings the heading round, as a plane turns into its lower wing.
-  if (abs(side.y)>.01) q.premultiply(spin.setFromAxisAngle(Y_AXIS,side.y*1.0*lc*dt));
-  q.normalize();
-  nose.set(0,0,-1).applyQuaternion(q);
-  v.addScaledVector(lift3,GRAVITY*lc*dt);
-  v.y-=GRAVITY*dt;
-  if (thrust) v.addScaledVector(nose,thrust*THRUST*dt);
-  v.multiplyScalar(1-(.01+DRAG*v.length())*dt);
-  const n=v.length();
-  if (n>.01) {
-    axis.copy(v).divideScalar(n);
-    // Too slow to fly, the nose weathercocks into the airflow: a stall.
-    q.premultiply(spin.setFromUnitVectors(nose,axis).slerp(IDENTITY,1-min(1,(1-lc)*1.2*dt+.15*dt))).normalize();
-    nose.set(0,0,-1).applyQuaternion(q);
-    axis.lerp(nose,min(1,2.6*lc*dt)).normalize();
-    v.copy(axis).multiplyScalar(n)
-  }
-  const h=Math.hypot(v.x,v.z);
-  if (h>.01) aero.heading=atan2(v.x,-v.z);
-  if (Math.hypot(nose.x,nose.z)>.2) angle=atan2(nose.x,-nose.z);
-  speed=h;
-  airPitch=Math.asin(max(-1,min(1,nose.y)))
-}
-
-// How much the wings carry the car: none at a crawl, all of it at speed.
-function liftFactor() {
-  return wingOpen*wingOpen*max(0,min(1,(abs(speed)-7)/14))
-}
+// Still rocking on its springs?
+const settling = () => abs(body.vr)+abs(body.vp)+abs(body.vh)>.004;
 
 function render() {
   if (hub.flat) return drawFlat();
@@ -684,50 +531,32 @@ function render() {
   const pitchTarget = airborne ? airPitch : Math.atan(roadSlope(x,z,angle,2,hub.carPassage));
   shownPitch += (pitchTarget-shownPitch)*min(1,dt*(airborne ? 7 : 16));
   const pitch = shownPitch;
-  const bankTarget = airborne ? -steer*.5*wingOpen : Math.atan(roadSlope(x,z,angle+PI/2,2.4,hub.carPassage))-min(1,abs(speed)/12)*steer*.015;
+  const bankTarget = airborne ? shownBank : Math.atan(roadSlope(x,z,angle+PI/2,1.6,hub.carPassage));
   shownBank += (bankTarget-shownBank)*min(1,dt*(airborne ? 5 : 16));
   const bank = shownBank;
   hub.reversing.value=speed<-.1 ? 1 : 0;
-  // The hull rides the swell.
-  const t=now/1000, sway=afloat && !airborne ? 1 : 0;
-  hub.car.position.set(x, altitude + .04 + sway*sin(t*1.7)*.05, z);
-  const lean=min(1,abs(speed)/12);
-  if (aero) hub.car.quaternion.copy(aero.q);
-  else hub.car.rotation.set(pitch-(airborne ? 0 : lean*deceleration*.00065)+sway*sin(t*1.3)*.022, -angle, bank+burnShake+sway*sin(t*1.1)*.03, 'YXZ');
+  hub.car.position.set(x, altitude + .01, z);
+  hub.car.rotation.set(pitch, -angle, bank, 'YXZ');
   if (hub.driver) hub.driver.visible=false;
   if (hub.walker) {
     hub.driverCamera(true);
     walkCamera()
   } else if (!hub.driverCamera()) chaseCamera(altitude);
   if (hub.carSkin) {
-    // Outside views show the street car's model, spinning and steering its
-    // wheels with the detailed car's; the cockpit keeps the detailed cabin.
-    const outside=!!hub.walker || view<2;
+    // Outside views show the car's own model; the inside view keeps the
+    // detailed cabin.
+    const outside=!!hub.walker || view<2, skin=hub.carSkin.userData;
     hub.carSkin.visible=outside;
     if (outside) for (const part of hub.coupeParts) part.visible=false;
-    const front=hub.wheels.find(w=>w.position.z<0), rear=hub.wheels.find(w=>w.position.z>=0);
-    for (const w of hub.carSkin.userData.wheels) {
-      const ref=w.userData.front ? front : rear;
-      w.rotation.x=ref.userData.spin.rotation.x;
-      if (w.userData.front) w.rotation.y=ref.rotation.y
+    if (skin.drive) {
+      const empty=!!hub.walker;
+      skin.drive.set(spinFront,wheelTurn,empty ? 0 : braking ? 1 : speed<-.1 ? -1 : 0,empty ? 0 : hub.sunUniforms.lampK.value);
+      skin.sway.set(body.roll+burnShake,body.pitch,body.heave);
+      skin.crew.visible=!empty;
+      skin.crew.rotation.set(body.pitch,0,body.roll);
+      skin.crew.position.set(body.roll*.38,body.heave,-body.pitch*.38)
     }
   }
-  hub.exhaustFlames.visible=!hub.walker && view<2 && flameTime>0;
-  hub.exhaustFlames.material.uniforms.burst.value.set(flameTime,flameStrength);
-  if (hub.boatHull) {
-    hub.boatHull.visible=boatOpen>.01;
-    hub.boatHull.scale.set(1,max(.01,boatOpen),1);
-  }
-  if (hub.wings) {
-    hub.wings.visible=wingOpen>.01;
-    for (const [i,pivot] of hub.wings.children.entries()) {
-      pivot.scale.set(max(.01,wingOpen),1,1);
-      pivot.rotation.z=(i ? -1 : 1)*(1-wingOpen)*1.2
-    }
-  }
-  hub.turboJet.visible=!hub.walker && view<2 && boost>.01;
-  hub.turboJet.material.uniforms.charge.value=boost;
-  hub.turboJet.material.uniforms.clock.value=performance.now()/1000%600;
   hub.sky.position.copy(hub.camera.position);
   hub.updateLight(px,pz,groundHeight);
   hub.updateBay(px,pz,hub.walker?.yaw ?? camAngle);
@@ -1017,8 +846,6 @@ function hud() {
     $('carDirection').style.transform='rotate('+(atan2(x-X,Z-z)-a)+'rad)';
     setText('carDistance',d<1000 ? Math.round(d)+' m' : (d/1000).toFixed(1)+' km');
   } else {
-    $('turbo').hidden=boost<=0;
-    if (boost>0) $('pressure').style.transform='scaleX('+boost+')';
     setText('speed',km);
     setText('gear',gearLabel());
     if (gaugeSpeed!==km) {
@@ -1055,7 +882,7 @@ function updateControls() {
   $('vehicle').title=action+' (F)';
   $('vehicle').setAttribute('aria-label',walking ? 'Subir al coche' : 'Bajar del coche');
   $('vehicle').setAttribute('aria-pressed',String(walking));
-  document.querySelector('#touch [data-key=shift]').textContent=walking ? 'Correr' : 'Turbo';
+  document.querySelector('#touch [data-key=shift]').textContent='Correr';
   document.querySelector('#touch [data-key=j]').textContent='Saltar';
   document.querySelector('#boardHint span').textContent='Subir';
   $('resume').textContent=walking ? 'Seguir a pie' : 'Seguir conduciendo';
@@ -1140,18 +967,6 @@ window.onkeydown = e => {
       flight.yaw=yaw;
       flight.pitch=-.32
     }
-    invalidate();
-    return
-  }
-  if (k==='b' && !mode && !hub.walker && !flight) {
-    boatOn=!boatOn;
-    // Coming up from under the water, the hull floats the car back up.
-    if (boatOn && sunk) { sunk=false; airborne=true; vy=3 }
-    invalidate();
-    return
-  }
-  if (k==='p' && !mode && !hub.walker && !hub.hover) {
-    wingsOn=!wingsOn;
     invalidate();
     return
   }
@@ -1254,7 +1069,7 @@ function frame(now) {
     const oldX=hub.walker?.x ?? x, oldZ=hub.walker?.z ?? z;
     const oldAngle=camAngle, oldSteer=steer, oldBrake=braking, oldSpeed=speed;
     if (hub.wheel) dt*=.25;
-    const flameActive=flameTime>0, frameDt=dt;
+    const frameDt=dt;
     while (dt>0) {
       const step=min(dt,1/90);
       if (hub.action?.interior.position) hub.action.interior.step(step);
@@ -1269,12 +1084,12 @@ function frame(now) {
     if (hub.walker) near=roadName(hub.walker.x,hub.walker.z,hub.walker.track);
     const input=keys.w || keys.s || keys.arrowup || keys.arrowdown;
     moving=hub.walker ? !!(input || walkerActive() || keys.a || keys.d || keys.q || keys.e || keys.arrowleft || keys.arrowright) :
-      !!(traffic || speed || input || airborne || afloat || shoulderShift!==shoulderTarget() || wingOpen!==+wingsOn || boatOpen!==+boatOn || keys.shift || boost || burning || slipNow>.05 || effectsLive() || flameTime || turningCamera || steer!==oldSteer);
+      !!(traffic || speed || input || airborne || shoulderShift!==shoulderTarget() || settling() || burning || slipNow>.05 || effectsLive() || turningCamera || steer!==oldSteer);
     if (force || !moving || now-hudTime>65) {
       hud();
       hudTime=now
     }
-    if (force || ambient || active || traffic || hub.walker || airborne || afloat || shoulderShift!==shoulderTarget() || wingOpen!==+wingsOn || boatOpen!==+boatOn || burning || slipNow>.05 || effectsLive() || flameActive || flameTime || boost || oldX!==x || oldZ!==z || oldAngle!==camAngle ||
+    if (force || ambient || active || traffic || hub.walker || airborne || shoulderShift!==shoulderTarget() || settling() || burning || slipNow>.05 || effectsLive() || oldX!==x || oldZ!==z || oldAngle!==camAngle ||
       oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || (!hub.flat && (hub.queue.length || hub.lastChunk==null || hub.face<6))) render();
     boardHint()
   }
