@@ -19,6 +19,7 @@ import '../districts/centenario.js';
 import '../districts/estacionhospital.js';
 import '../districts/estacionmaritima.js';
 import '../districts/puertovivo.js';
+import '../districts/nautico.js';
 import '../districts/accesonorte.js';
 import '../districts/mirador.js';
 import '../districts/bahia.js';

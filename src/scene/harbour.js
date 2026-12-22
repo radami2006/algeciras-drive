@@ -7,8 +7,9 @@ import { surfaces } from './photography.js';
 import { T, blob, box, camera, cylinder, grain, mesh, pick, quad, rand, renderer, scene, sky } from './world.js';
 import { horizon, partitionScenery } from './panorama.js';
 import { localFrame } from './landmarks.js';
+import { parked, parkingColors } from './streets.js';
 import { atm, atmGLSL } from './skystate.js';
-register({ get portFinish() { return portFinish }, get harbour() { return harbour }, get settleBerth() { return settleBerth }, set settleBerth(v) { settleBerth = v }, get girder() { return girder }, set girder(v) { girder = v }, get shipCrane() { return shipCrane }, set shipCrane(v) { shipCrane = v }, get freightColours() { return freightColours }, get cargoRow() { return cargoRow }, set cargoRow(v) { cargoRow = v }, get freightTerminal() { return freightTerminal }, set freightTerminal(v) { freightTerminal = v }, get hull() { return hull }, set hull(v) { hull = v }, get containership() { return containership }, set containership(v) { containership = v }, get marina() { return marina }, set marina(v) { marina = v }, get oldSeed() { return oldSeed }, get mirrorCamera() { return mirrorCamera }, get reflectionVP() { return reflectionVP }, get reflectedDir() { return reflectedDir }, get lastBayEye() { return lastBayEye }, get bayTarget() { return bayTarget }, set bayTarget(v) { bayTarget = v }, get lastBayYaw() { return lastBayYaw }, set lastBayYaw(v) { lastBayYaw = v }, get lastBayAspect() { return lastBayAspect }, set lastBayAspect(v) { lastBayAspect = v }, get lastBayFov() { return lastBayFov }, set lastBayFov(v) { lastBayFov = v }, get seaUniforms() { return seaUniforms }, get waterGrid() { return waterGrid }, get ocean() { return ocean }, get lastBayPitch() { return lastBayPitch }, set lastBayPitch(v) { lastBayPitch = v }, get updateBay() { return updateBay }, set updateBay(v) { updateBay = v } });
+register({ get portFinish() { return portFinish }, get harbour() { return harbour }, get settleBerth() { return settleBerth }, set settleBerth(v) { settleBerth = v }, get girder() { return girder }, set girder(v) { girder = v }, get shipCrane() { return shipCrane }, set shipCrane(v) { shipCrane = v }, get freightColours() { return freightColours }, get cargoRow() { return cargoRow }, set cargoRow(v) { cargoRow = v }, get freightTerminal() { return freightTerminal }, set freightTerminal(v) { freightTerminal = v }, get hull() { return hull }, set hull(v) { hull = v }, get containership() { return containership }, set containership(v) { containership = v }, get oldSeed() { return oldSeed }, get mirrorCamera() { return mirrorCamera }, get reflectionVP() { return reflectionVP }, get reflectedDir() { return reflectedDir }, get lastBayEye() { return lastBayEye }, get bayTarget() { return bayTarget }, set bayTarget(v) { bayTarget = v }, get lastBayYaw() { return lastBayYaw }, set lastBayYaw(v) { lastBayYaw = v }, get lastBayAspect() { return lastBayAspect }, set lastBayAspect(v) { lastBayAspect = v }, get lastBayFov() { return lastBayFov }, set lastBayFov(v) { lastBayFov = v }, get seaUniforms() { return seaUniforms }, get waterGrid() { return waterGrid }, get ocean() { return ocean }, get lastBayPitch() { return lastBayPitch }, set lastBayPitch(v) { lastBayPitch = v }, get updateBay() { return updateBay }, set updateBay(v) { updateBay = v } });
 
 // Quays are visible from most of the waterfront, well beyond the building
 // streaming radius. Batch whole berths into a small number of static meshes.
@@ -46,27 +47,40 @@ const harbour = new T.Group();
 // coping. Vertices 330-404 are Isla Verde and El Saladillo, 422-478 the
 // terminals, the fingers and Llano Amarillo. Edge height is approximate.
 const QUAY = 2.7;
-const quayRuns = [[327,336],[356,404],[422,478]];
+// 302-327 are the outer breakwater, the slipway, the mole and the southern
+// shore of El Saladillo, on lower ground: their height is the third value.
+const quayRuns = [[302,327,2.1],[327,336],[356,404],[422,478]];
+// Edges that end in a slope of rock, not in a wall (PNOA orthophoto).
+const rocky = i => i>=302 && i<317 || i>=323 && i<327 || i>=366 && i<368;
 (() => {
   const h = hub.elevations, edges = [];
   if (!h) return;
-  for (const [a,b] of quayRuns) for (let i=a;i<b;i++) edges.push([sea[2*i],sea[2*i+1],sea[2*i+2],sea[2*i+3]]);
+  // Level ground for the Real Club Náutico (districts/nautico.js).
+  for (let i=floor((108+10560)/6); i<=(246+10560)/6; i++) for (let j=floor((1364+9240)/6); j<=(1476+9240)/6; j++) {
+    const x=i*6-10560, z=j*6-9240, k=i+j*gridWidth;
+    const far=([a,b,A,B]) => hypot(max(a-x,0,x-A),max(b-z,0,z-B));
+    const d=min(far([127,1382,177,1458]),far([176,1433,229,1458]));
+    if (d<13 && h[k]>20) h[k]=Math.round(42+(h[k]-42)*max(0,d-1)/12)
+  }
+  for (const [a,b,top=QUAY] of quayRuns) for (let i=a;i<b;i++) edges.push([sea[2*i],sea[2*i+1],sea[2*i+2],sea[2*i+3],top,rocky(i)]);
   const nodes = new Map();
-  for (const [x,z,X,Z] of edges) {
+  for (const [x,z,X,Z,top,rock] of edges) {
     const u=X-x, v=Z-z, l=u*u+v*v || 1;
     for (let i=floor((min(x,X)-24+10560)/6); i<=(max(x,X)+24+10560)/6; i++)
       for (let j=floor((min(z,Z)-24+9240)/6); j<=(max(z,Z)+24+9240)/6; j++) {
         const a=i*6-10560, b=j*6-9240, t=max(0,min(1,((a-x)*u+(b-z)*v)/l));
         const d=hypot(a-x-u*t,b-z-v*t), k=i+j*gridWidth;
-        if (d<24 && d<(nodes.get(k)?.[2] ?? Infinity)) nodes.set(k,[a,b,d])
+        if (d<24 && d<(nodes.get(k)?.[2] ?? Infinity)) nodes.set(k,[a,b,d,top,rock])
       }
   }
-  for (const [k,[a,b,d]] of nodes) {
-    if (insideRing(a,b,sea)) { if (d<16) h[k]=-100 }
+  for (const [k,[a,b,d,top,rock]] of nodes) {
+    if (insideRing(a,b,sea)) { if (d<16) h[k]=rock ? Math.round(max(-5,top-max(0,d-1.5)*.78)*20) : -100 }
     else {
       const t=max(0,min(1,(d-11)/12)), land=max(h[k]*.05,1.6);
-      h[k]=Math.round((QUAY*(1-t)+land*t)*20)
+      h[k]=Math.round((top*(1-t)+land*t)*20)
     }
+    // Room for the slipway of the sailing school (nautico.js).
+    if (a>=210 && a<=234 && b>=1398 && b<=1416) h[k]=b>1412 ? 34 : -60
   }
 })();
 function settleBerth() {
@@ -369,33 +383,12 @@ function workboat(x,z,a,kind,shade=0) {
   })
 }
 
-function marina() {
-  // Pontoon axes at El Saladillo, from the OpenStreetMap piers.
-  const piers=[[47,964,49,1055],[15,965,17,1039],[79,964,81,1055],[111,964,113,1054],[141,964,143,1056],
-    [175,963,177,1054],[212,963,214,1039],[-23,994,-131,998],[-23,1025,-131,1029],[-21,1057,-130,1061],
-    [-23,1100,-129,1105],[-42,1319,-45,1234],[-103,1290,-105,1235],[-8,1330,-12,1232],[-76,1302,-79,1234],
-    [63,1364,57,1229],[27,1346,22,1231],[111,1369,105,1229]];
-  for (const [x,z,X,Z] of piers) {
-    const L=hypot(X-x,Z-z);
-    localFrame((x+X)*.5,(z+Z)*.5,Math.atan2(x-X,Z-z),()=>{
-      box(0,0,0,2,.64,L,0xa48d6e);
-      for (let v=-L*.5+5;v<L*.5-3;v+=low ? 9 : 4.6) for(const side of [-1,1]) {
-        if (rand()<.28) continue;
-        const l=7+rand()*3;
-        localFrame(side*(l*.5+1.4),v,side*PI*.5,()=>{
-          hull(l,2.9,0,1.15,rand()<.8 ? 0xf4f3ec : 0x2c4d63,0x35586b);
-          box(0,1.15,.5,2.1,.6,l*.4,0xdde1da);
-          if (low) return;
-          box(0,1.5,.3,2.2,.42,l*.3,0x384e61);
-          if (rand()>.45) {
-            box(0,1.6,-.6,.1,8+rand()*5,.1,0xcfd4d9);
-            box(0,2.6,.9,.09,.16,l*.36,0x3a6d86)
-          }
-        })
-      }
-    })
-  }
-  settleBerth()
+// Cars along the promenade of El Saladillo: bays on the landward side of the
+// road, as in the orthophoto. The boats and pontoons are in nautico.js.
+const promenadeBays=[[-126,1294.6,.3917,45],[-13.6,1341.1,.4037,32]];
+for (const [x,z,a,n] of promenadeBays) for (let k=0;k<n;k++) {
+  const r=abs(sin(k*12.9898+x)*43758.5453)%1, t=(k+.5)*2.6;
+  if (r<.36) parked(x+cos(a)*t-sin(a)*5.2,z+sin(a)*t+cos(a)*5.2,a+(r<.1 ? PI : 0),parkingColors[floor(r*50)%parkingColors.length])
 }
 
 const oldSeed=hub.seed;
@@ -417,7 +410,6 @@ for (let i=0;i<(low ? 7 : 13);i++) {
   workboat(x-5.6-(i%4===2 ? 5.6 : 0),z,-3.01+(i%3-1)*.03+(i%2)*PI,0,i)
 }
 settleBerth();
-marina();
 hub.seed=oldSeed;
 scene.add(harbour);
 
@@ -549,4 +541,4 @@ function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
   renderer.setRenderTarget(target)
 }
 
-export { QUAY, quayRuns, CRANE, cranes, shipDecks, FERRY, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, marina, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };
+export { QUAY, quayRuns, rocky, promenadeBays, CRANE, cranes, shipDecks, FERRY, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };

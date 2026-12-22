@@ -7,7 +7,8 @@ import { lite, low } from '../core/graphics.js';
 import { T, box, camera, col, cover, cylinder, mesh, quad, scene, tri } from '../scene/world.js';
 import { partitionScenery, skyRegion } from '../scene/panorama.js';
 import { localFrame } from '../scene/landmarks.js';
-import { CRANE, FERRY, QUAY, cranes, ferry, girder, harbour, quayRuns, shipDecks, workboat } from '../scene/harbour.js';
+import { riprap } from '../scene/seawall.js';
+import { CRANE, FERRY, QUAY, cranes, ferry, girder, harbour, quayRuns, rocky, shipDecks, workboat } from '../scene/harbour.js';
 import { sunUniforms, lightGLSL } from '../scene/daylight.js';
 
 // The working port: quay walls, container yards, a climbing route up to a
@@ -194,14 +195,20 @@ const free = pad => (x, z) => roadClear(x, z, pad) && !insideBuilding(x, z, 0) &
 // Coping and wall follow the coastline ring, so edges are straight whatever
 // the relief grid does. The coping is a floor for walkers and cars.
 const OUT = 2, IN = 8;
-for (const [from, to] of quayRuns) for (let i = from; i < to; i++) {
+for (const [from, to, top = QUAY] of quayRuns) for (let i = from; i < to; i++) {
   const x = sea[2 * i], z = sea[2 * i + 1], X = sea[2 * i + 2], Z = sea[2 * i + 3], L = hypot(X - x, Z - z);
   if (L < .5) continue;
+  if (rocky(i)) {
+    // The breakwaters carry more stone on their crown than the shore does.
+    const [back, crown] = i >= 316 && i < 317 ? [7, 1.5] : i >= 366 ? [5, 1.6] : i < 311 ? [6, 1.1] : [0, .15];
+    riprap(x, z, X, Z, top, back, crown);
+    continue
+  }
   const u = (X - x) / L, v = (Z - z) / L, turn = atan2(v, u);
   const p = (t, o, y) => [x + u * t - v * o, y, z + v * t + u * o];
   const flat = list => list.map(([t, o]) => p(t, o, 0)).flatMap(q => [q[0], q[2]]);
   // Vertices 471-478 are Llano Amarillo and its northern promenade.
-  const promenade = i >= 471 && i < 478, y = QUAY + .03, long = L > 4;
+  const promenade = i >= 471 && i < 478, y = top + .03, long = L > 4;
   const a = long ? -OUT : 0, b = L + (long ? OUT : 0);
   quad(p(a, OUT, -1.4), p(b, OUT, -1.4), p(b, OUT, y), p(a, OUT, y), promenade ? 0xb0a48f : 0x8d8b82, .85);
   // Weed at the waterline.
@@ -214,7 +221,7 @@ for (const [from, to] of quayRuns) for (let i = from; i < to; i++) {
   // Rubber fenders and mooring bollards.
   for (let t = 7; t < L - 4; t += lite ? 96 : low ? 48 : 24) {
     const f = p(t, OUT + .3, 0), k = p(t + 6 > L - 2 ? t : t + 6, OUT - .9, 0), s = .3;
-    if (!promenade) box(f[0], .5, f[2], 1.7, 1.9, .6, 0x1b1d1f, turn);
+    if (!promenade && (i < 318 || i >= 336)) box(f[0], .5, f[2], 1.7, 1.9, .6, 0x1b1d1f, turn);
     cylinder(k[0], k[2], y, .24, .5, 0x23282b, 6);
     box(k[0], y + .45, k[2], .95, .2, .5, 0x23282b, turn);
     localObstacle([k[0] - s, k[2] - s, k[0] + s, k[2] - s, k[0] + s, k[2] + s, k[0] - s, k[2] + s], 'guardrail').height = .65

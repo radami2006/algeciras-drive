@@ -1,6 +1,8 @@
 import { elevation } from '../core/terrain.js';
 import { hypot, max, min, nearest } from '../core/network.js';
 import { face } from './monument.js';
+import { low } from '../core/graphics.js';
+import { box, tri } from './world.js';
 
 // Rock armour along quays and moles. The relief has a step of six metres, so
 // its edge at the water is a row of teeth; a slope of rough stone covers it.
@@ -67,4 +69,42 @@ function row(x, z, nx, nz, last) {
   }
   return cells
 }
-export { armour };
+// Gangways of the pontoons of El Saladillo (nautico.js): the stone keeps low
+// under them.
+const GANGWAYS = [[-105, 1291], [-81, 1301.5], [-57, 1312], [-28, 1324], [8.3, 1339], [46, 1355]];
+
+// Rock slope along one straight edge, with the water on the side of the coast ring
+// (city.js): offset q along (-v, u). top: height of the ground behind; back:
+// how far the stone reaches inland; crown: how much it rises above the ground.
+// harbour.js gives the relief the same slope. Drawn into the current mesh.
+function riprap(x, z, X, Z, top, back = 0, crown = .15) {
+  const L = hypot(X - x, Z - z), u = (X - x) / L, v = (Z - z) / L, n = max(1, Math.round(L / 2.3));
+  const rows = back ? [-back, -back * .45, .8, 3, 5.2, 8] : [.2, 1.9, 3.8, 5.6, 8];
+  const slipway = (a, b) => a > 213 && a < 232 && b > 1400 && b < 1422 || hypot(a - 319.5, b - 1412.3) < 5;
+  let last = null;
+  for (let i = 0; i <= n; i++) {
+    const cells = rows.map((r, k) => {
+      const free = k && i && i < n, t = L * i / n + (free ? (noise(x + i, z + k) - .5) * 1.5 : 0), q = r + (free ? (noise(z + k, x + i) - .5) * 1.1 : 0);
+      const a = x + u * t - v * q, b = z + v * t + u * q, water = top + .35 - max(0, r - 1.5) * .78;
+      const under = GANGWAYS.some(g => abs(a - g[0]) < 2.6 && abs(b - g[1]) < 9);
+      if (under) return [a, water - .75, b];
+      const y = back && r < 1 ? top + (k ? crown : -.1) : k ? water : top + .04;
+      return [a, y + (k ? (noise(x + i * 3, z + k * 5) - .4) * .75 : 0), b]
+    });
+    const centre = cells[1];
+    if (last && !slipway(centre[0], centre[2])) for (let k = 0; k + 1 < rows.length; k++) {
+      const pick = s => STONE[Math.floor(noise(x + i * 7 + k, z + s) * STONE.length)], light = .86 + .24 * noise(z + i, x + k);
+      tri(last[k], cells[k], cells[k + 1], pick(1), light);
+      tri(last[k], cells[k + 1], last[k + 1], pick(9), light * .93);
+      // Loose blocks break the line of the slope.
+      if (!low && k && noise(x + i * 11, z + k * 13) < .4) {
+        const c = cells[k];
+        if (GANGWAYS.some(g => abs(c[0] - g[0]) < 2.8 && abs(c[2] - g[1]) < 9)) continue;
+        const w = .9 + noise(z + i, k) * .9;
+        box(c[0], c[1] - .55, c[2], w, .95, w * .8, pick(4), noise(i, z + k) * 3)
+      }
+    }
+    last = slipway(centre[0], centre[2]) ? null : cells
+  }
+}
+export { armour, riprap };
