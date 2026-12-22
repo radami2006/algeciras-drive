@@ -5,6 +5,7 @@ import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.j
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cover, cylinder, polygon, quad, tri } from '../scene/world.js';
 import { fanPalm, grove, palm, shrub } from '../scene/vegetation.js';
+import { barrios, terrace } from '../scene/barrios.js';
 import { front, frontQuad, solidFaces } from '../scene/facades.js';
 import { crossingNear, parked, parkingColors } from '../scene/streets.js';
 import { seat } from '../scene/waterfront.js';
@@ -972,6 +973,15 @@ const principe = (() => {
     list.push({ edge: hit.edge, t, name: shop[0], bg: shop[3], fg: shop[4] })
   }
 
+  // Clay tiles from the sheet of the quarters, laid down the slope from c-d to a-b.
+  function tileQuad(a, b, c, d, tint, f) {
+    const u = (barrios.FIRST + 48) * 128, first = hub.frontTint.length;
+    const w = hypot(b[0] - a[0], b[2] - a[2]), h = hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
+    hub.frontQuad(a, b, c, d, hub.solidFaces, u, u + max(.3, min(66, w / 2.6)), max(.4, h / 4), 0, f * .86, f);
+    const k = col(tint), t = hub.frontTint;
+    for (let i = first; i < t.length; i += 3) { t[i] *= k.r; t[i + 1] *= k.g; t[i + 2] *= k.b }
+  }
+
   // A window or balcony door from the facade sheet, without its stucco margin,
   // so the block keeps its own paint. Blinds and reflections vary per flat.
   function glazing(e, t0, t1, y0, y1, r, tall, bay, level, light) {
@@ -1053,7 +1063,7 @@ const principe = (() => {
     if (key_ === 'ladera') wallColor = [0xdc9f63, 0xe3b574, 0xcf8660, 0xe6c98f][floor(abs(cx * .19 + cz * .13)) % 4];
     const blindTone = [0xe9e6dc, 0xcdb894, 0x7d8c74][floor(rnd() * 3)];
     let flat = !(S.roof === 'gable' || S.roof === 'hip' && p.length <= 16);
-    if (flat) polygon(p, top, roofColor);
+    if (flat) terrace(p, top, { 0xbb6a48: 0xc08a70, 0xbf8d72: 0xcba58e, 0xc9c6bd: 0xe6e2d8, 0xc9c2b4: 0xe0d4c6 }[roofColor] || 0xc4c1ba);
 
     for (const e of edges) {
       const { d } = e;
@@ -1277,11 +1287,11 @@ const principe = (() => {
       const [a, b] = along, [c, f] = across, mid = (c + f) / 2;
       const rise = min(2.1, (f - c) * .19), o = .35;
       const ha = S.roof === 'hip' ? min((f - c) / 2, (b - a) / 3) : 0;
-      quad(at(a - o, c - o, top), at(b + o, c - o, top), at(b - ha + (ha ? 0 : o), mid, top + rise), at(a + ha - (ha ? 0 : o), mid, top + rise), 0xc06d4a, 1.02);
-      quad(at(a - o, f + o, top), at(b + o, f + o, top), at(b - ha + (ha ? 0 : o), mid, top + rise), at(a + ha - (ha ? 0 : o), mid, top + rise), 0xb05f40, .9);
+      tileQuad(at(a - o, c - o, top), at(b + o, c - o, top), at(b - ha + (ha ? 0 : o), mid, top + rise), at(a + ha - (ha ? 0 : o), mid, top + rise), 0xc99a80, 1.1);
+      tileQuad(at(a - o, f + o, top), at(b + o, f + o, top), at(b - ha + (ha ? 0 : o), mid, top + rise), at(a + ha - (ha ? 0 : o), mid, top + rise), 0xc99a80, .96);
       for (const [t, q] of [[a, a + ha], [b, b - ha]]) {
         const out = t === a ? t - o : t + o;
-        if (ha) tri(at(out, c - o, top), at(out, f + o, top), at(q, mid, top + rise), 0xb86745, .95);
+        if (ha) tileQuad(at(out, c - o, top), at(out, f + o, top), at(q, mid + .01, top + rise), at(q, mid - .01, top + rise), 0xc99a80, 1.02);
         else tri(at(t, c, top), at(t, f, top), at(t, mid, top + rise), wallColor, .86)
       }
       if (detail) {

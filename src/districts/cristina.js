@@ -5,6 +5,7 @@ import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.j
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, cylinder, polygon, pos, quad, tri } from '../scene/world.js';
 import { fanPalm, leafQuad, palm, shrub, spray, tuft } from '../scene/vegetation.js';
+import { terrace } from '../scene/barrios.js';
 import { front, frontTint } from '../scene/facades.js';
 import { localFrame, tilePanel } from '../scene/landmarks.js';
 import { seat, tube, waterfrontLabel } from '../scene/waterfront.js';
@@ -865,17 +866,18 @@ const cristina = (() => {
 
   // --------------------------------------------- Plaza Mayor (block) --
   const PM_B = 15.8, PM_TOP = PM_B + 25, PM_GF = PM_B + 4.1;
+  // One paved deck per side of the ring round the court.
   function roofWithHole(outer, inner, y, color) {
-    const o = outer.map(([x, z]) => new T.Vector2(x, z)), h = inner.map(([x, z]) => new T.Vector2(x, z));
-    const faces = T.ShapeUtils.triangulateShape(o, [h]);
-    // triangulateShape may reverse the rings in place: index the arrays it used.
-    const all = [...o, ...h].map(v => [v.x, v.y]);
-    for (const f of faces) tri(...f.map(i => [all[i][0], y, all[i][1]]), color)
+    const close = o => inner.reduce((m, q) => hypot(q[0] - o[0], q[1] - o[1]) < hypot(m[0] - o[0], m[1] - o[1]) ? q : m);
+    outer.forEach((o, i) => {
+      const q = outer[(i + 1) % outer.length];
+      terrace([o, q, close(q), close(o)].flat(), y, color)
+    })
   }
 
   function plazaMayor(detail) {
     const cream = 0xe9dfcc, brick = 0xa65c42, stone = 0xd7cdb9;
-    roofWithHole(PM_OUT, PM_IN, PM_TOP - .2, 0xb7b0a4);
+    roofWithHole(PM_OUT, PM_IN, PM_TOP - .2, 0xd9cdb8);
     for (const [ring, court] of [[PM_OUT, false], [PM_IN, true]]) {
       for (const e of edges(ring, court)) {
         const { d, pt, light } = e;
@@ -1181,7 +1183,7 @@ const cristina = (() => {
       const ring = [];
       for (let i = 0; i < f.length; i += 2) ring.push([f[i], f[i + 1]]);
       const base = min(...ring.map(q => G(...q))), top = base + h;
-      polygon(f, top + .5, 0x9c9d9a);
+      terrace(f, top + .5, 0xb7b9b6);
       for (const e of edges(ring)) {
         const g0 = G(e.x, e.z), g1 = G(e.X, e.Z);
         quad(e.pt(0, g0 - .6), e.pt(e.d, g1 - .6), e.pt(e.d, top + .5), e.pt(0, top + .5), 0x585e64, e.light);
@@ -1249,7 +1251,7 @@ const cristina = (() => {
       const ring = [];
       for (let i = 0; i < f.length; i += 2) ring.push([f[i], f[i + 1]]);
       const tall = h > 5, Y = tall ? top : B + 4.2 + max(0, G(f[0], f[1]) - B - 1);
-      polygon(f, Y + .4, 0xb8aa98);
+      terrace(f, Y + .4, 0xd2c0aa);
       for (const e of edges(ring)) {
         const g0 = G(e.x, e.z), g1 = G(e.X, e.Z);
         quad(e.pt(0, g0 - .5), e.pt(e.d, g1 - .5), e.pt(e.d, g0 > Y - 3 ? Y : B + .9), e.pt(0, g0 > Y - 3 ? Y : B + .9),

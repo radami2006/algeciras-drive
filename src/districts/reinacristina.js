@@ -2,7 +2,8 @@ import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, cos, floor, hypot, max, min, nearest, sin } from '../core/network.js';
 import { insideRing, localObstacle } from '../core/roam.js';
-import { add, box, cylinder, polygon, quad, tri } from '../scene/world.js';
+import { add, box, col, cylinder, polygon, quad, tri } from '../scene/world.js';
+import { barrios, terrace } from '../scene/barrios.js';
 import { palm } from '../scene/vegetation.js';
 import { front } from '../scene/facades.js';
 register({ get reinacristina() { return reinacristina } });
@@ -111,7 +112,7 @@ const reinacristina = (() => {
     for (let k = 0; k < n; k++) segs.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n,
       x0 + (x1 - x0) * (k + 1) / n, z0 + (z1 - z0) * (k + 1) / n, i])
   }
-  const white = 0xece6d6, cream = 0xe6dcc3, tile = 0xa9482f, tileDark = 0x93392a, timber = 0x4f6f56;
+  const white = 0xece6d6, cream = 0xe6dcc3, CLAY = 0xc99078, timber = 0x4f6f56;
 
   segs.forEach(([x, z, X, Z, i], s) => {
     const d = hypot(X - x, Z - z), u = (X - x) / d, v = (Z - z) / d;
@@ -139,6 +140,15 @@ const reinacristina = (() => {
     box(WALL.at(-1)[0], 0, WALL.at(-1)[1], .62, 2.15, .62, white);
     box(WALL.at(-1)[0], 2.15, WALL.at(-1)[1], .78, .14, .78, cream)
   });
+
+  // Clay tiles from the sheet of the quarters, laid down the slope from c-d to a-b.
+  function tileQuad(a, b, c, d, tint, f) {
+    const u = (barrios.FIRST + 48) * 128, first = hub.frontTint.length;
+    const w = hypot(b[0] - a[0], b[2] - a[2]), h = hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
+    hub.frontQuad(a, b, c, d, hub.solidFaces, u, u + max(.3, min(66, w / 2.6)), max(.4, h / 4), 0, f * .86, f);
+    const k = col(tint), t = hub.frontTint;
+    for (let i = first; i < t.length; i += 3) { t[i] *= k.r; t[i + 1] *= k.g; t[i + 2] *= k.b }
+  }
 
   // ------------------------------------------------- the main buildings --
   const EAVE = 10.5, RISE = 3.1, INSET = 3.4;
@@ -178,17 +188,16 @@ const reinacristina = (() => {
         const b = (a + 1) % ps.length, e0 = eaves[a], e1 = eaves[b], t0 = top[a], t1 = top[b];
         const dx = ps[b][0] - ps[a][0], dz = ps[b][1] - ps[a][1], dl = hypot(dx, dz) || 1;
         const f = .84 + .24 * ((dz / dl) - (dx / dl) * .65) * n;
-        const c = hash(a, ring[0]) > .5 ? tile : tileDark;
-        quad([e0[0], eave - .1, e0[1]], [e1[0], eave - .1, e1[1]], [t1[0], eave + rise, t1[1]], [t0[0], eave + rise, t0[1]], c, f);
+        tileQuad([e0[0], eave - .1, e0[1]], [e1[0], eave - .1, e1[1]], [t1[0], eave + rise, t1[1]], [t0[0], eave + rise, t0[1]], CLAY, f);
         // Roof edge board and the shadow line under it.
         quad([e0[0], eave - .1, e0[1]], [e1[0], eave - .1, e1[1]], [e1[0], eave - .38, e1[1]], [e0[0], eave - .38, e0[1]], 0xd8cfba, f)
       }
-      polygon(top.flat(), eave + rise, tile);
+      terrace(top.flat(), eave + rise, 0xc08a70);
       // A flat ridge cap just above the inner ring.
       for (let a = 0; a < top.length; a++) {
         const b = (a + 1) % top.length;
         quad([top[a][0], eave + rise, top[a][1]], [top[b][0], eave + rise, top[b][1]], [top[b][0], eave + rise + .28, top[b][1]],
-          [top[a][0], eave + rise + .28, top[a][1]], 0x8e3727, .8)
+          [top[a][0], eave + rise + .28, top[a][1]], 0xa9674c, .85)
       }
       // Dormers on the long, street-facing edges, and chimneys.
       if (dormers) for (const F of out.filter(o => o.i >= 0 && o.d > 9)) {
@@ -205,7 +214,7 @@ const reinacristina = (() => {
           for (const s of [-w, w]) quad(F.pt(t + s, y, -q), F.pt(t + s, y + 1.35, -q - .1), F.pt(t + s, y + 1.35, -q - 1.4),
             F.pt(t + s, y, -q - 1.4), 0xcfc6b0, .8);
           quad(F.pt(t - w - .15, y + 1.35, -q - .1), F.pt(t + w + .15, y + 1.35, -q - .1), F.pt(t + w + .15, y + 1.7, -q - 1.5),
-            F.pt(t - w - .15, y + 1.7, -q - 1.5), tileDark, F.light * .9);
+            F.pt(t - w - .15, y + 1.7, -q - 1.5), 0xa05a42, F.light * .9);
           void c
         }
       }
@@ -233,7 +242,7 @@ const reinacristina = (() => {
         }
         // Balustrade between the posts and the lean-to roof.
         front(F.pt(0, .45, depth), F.pt(F.d, .45, depth), F.pt(F.d, 1.35, depth), F.pt(0, 1.35, depth), 64, bays * 1.5, 1, F.light);
-        quad(F.pt(-.1, yR, depth + .2), F.pt(F.d + .1, yR, depth + .2), F.pt(F.d + .1, yR + .55, 0), F.pt(-.1, yR + .55, 0), tile, F.light * .96);
+        tileQuad(F.pt(-.1, yR, depth + .2), F.pt(F.d + .1, yR, depth + .2), F.pt(F.d + .1, yR + .55, 0), F.pt(-.1, yR + .55, 0), CLAY, F.light);
         quad(F.pt(-.1, yR, depth + .2), F.pt(F.d + .1, yR, depth + .2), F.pt(F.d + .1, yR - .28, depth + .2),
           F.pt(-.1, yR - .28, depth + .2), white, F.light);
         quad(F.pt(0, .06, depth), F.pt(F.d, .06, depth), F.pt(F.d, .06, 0), F.pt(0, .06, 0), 0xb8ad97)
@@ -266,7 +275,7 @@ const reinacristina = (() => {
         front(pt(0, H + .4, .5), pt(d, H + .4, .5), pt(d, H + 1.2, .5), pt(0, H + 1.2, .5), 64, m * 1.4, 1, light)
       }
     }
-    polygon(PORCH, H + .4, 0xb7b0a0);
+    terrace(PORCH, H + .4, 0xd8cfbd);
     polygon(PORCH, .12, 0xcfc8b5)
   });
 
