@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hub, register } from '../core/hub.js';
-import { elevation, orthophoto } from '../core/terrain.js';
+import { atlasGLSL, elevation, orthophoto } from '../core/terrain.js';
 import { $, PI, abs, areas, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
 import { gl, lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
@@ -243,7 +243,7 @@ function roadShader(shader) {
     vec3 paint=diffuseColor.rgb;
     float asphalt=1.-smoothstep(.005,.032,abs(paint.r-paint.b));
     vec2 uv=vStreetPos.xz;
-    vec3 aerial=texture2D(localAtlas,(uv+vec2(10563.,9243.))/vec2(20526.,18726.)).rgb;
+    vec3 aerial=texture2D(localAtlas,atlasUV(uv)).rgb;
     // Land without a mapped use takes its cover from landcover.js.
     float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
     vec4 land=landCover(uv,aerial,length(cameraPosition-vStreetPos));
@@ -293,7 +293,7 @@ function distantGround(shader) {
     '#include <map_fragment>', `
       #include <map_fragment>
       vec3 paint=diffuseColor.rgb;
-      vec3 aerial=texture2D(localAtlas,(vStreetPos.xz+vec2(10563.,9243.))/vec2(20526.,18726.)).rgb;
+      vec3 aerial=texture2D(localAtlas,atlasUV(vStreetPos.xz)).rgb;
       float d=length(cameraPosition-vStreetPos);
       float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
       vec4 land=landCover(vStreetPos.xz,aerial,d);

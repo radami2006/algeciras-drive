@@ -1900,8 +1900,8 @@ const rinconcillo = (() => {
       sand.onBeforeCompile = function(shader, renderer) {
         lightSand.call(this, shader, renderer);
         shader.fragmentShader = shader.fragmentShader.replace(
-          'vec3 normalW=normalize(cross(dFdx(vStreetPos),dFdy(vStreetPos)));',
-          'vec3 normalW=normalize(cross(dFdx(vStreetPos),dFdy(vStreetPos)));\n normalW=normalize(mix(vec3(0.,1.,0.),normalW*sign(normalW.y),smoothstep(3.,15.,vBeach.x)));')
+          'vec3 normalW=normalize(cross(dFdx(vFine),dFdy(vFine)));',
+          'vec3 normalW=normalize(cross(dFdx(vFine),dFdy(vFine)));\n normalW=normalize(mix(vec3(0.,1.,0.),normalW*sign(normalW.y),smoothstep(3.,15.,vBeach.x)));')
       }
     }
     if (points.length) {

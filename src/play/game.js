@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { finishOpening, loadStage, opening } from '../loading.js';
-import { elevation, elevations, gridWidth } from '../core/terrain.js';
+import { elevation, elevations, gridWidth, south as southElevations, southDepth, southZ } from '../core/terrain.js';
 import { $, PI, abs, atan2, cos, hypot, max, min, nearest, routes, sin } from '../core/network.js';
 import { freeSpot, insideBuilding, overWater, resolveMove, standHeight } from '../core/roam.js';
 import { getOption, setOption } from '../core/save.js';
@@ -42,7 +42,7 @@ let overview = null;
 // Every fresh spawn puts the player in a random street model and paint;
 // R (keep) only returns the same car to the road.
 function spawn(X = -660, Z = -1050, a, look, keep = false) {
-  if (!keep) hub.randomCar?.();
+  if (!keep || hub.craft) hub.randomCar?.();
   near = nearest(X, Z, true);
   x = near.x;
   z = near.z;
@@ -78,6 +78,7 @@ function spawn(X = -660, Z = -1050, a, look, keep = false) {
 }
 
 function reset() {
+  if (hub.craft && !hub.flat) return hub.resetCraft();
   if (hub.carPassage) {
     const hit=projectRoad(x,z,hub.carPassage,3);
     if (hit) {
@@ -530,10 +531,10 @@ function render() {
   shownTime=now;
   const pitchTarget = airborne ? airPitch : Math.atan(roadSlope(x,z,angle,2,hub.carPassage));
   shownPitch += (pitchTarget-shownPitch)*min(1,dt*(airborne ? 7 : 16));
-  const pitch = shownPitch;
+  const craft=hub.craft, pitch = craft ? craft.pitch : shownPitch;
   const bankTarget = airborne ? shownBank : Math.atan(roadSlope(x,z,angle+PI/2,1.6,hub.carPassage));
   shownBank += (bankTarget-shownBank)*min(1,dt*(airborne ? 5 : 16));
-  const bank = shownBank;
+  const bank = craft ? craft.roll : shownBank;
   hub.reversing.value=speed<-.1 ? 1 : 0;
   hub.car.position.set(x, altitude + .01, z);
   hub.car.rotation.set(pitch, -angle, bank, 'YXZ');
@@ -567,7 +568,7 @@ function render() {
 
 // Police and army vehicles are bigger: the camera sits further back and
 // higher, centred on them (the UFO's well above it).
-const VEHICLE_CAM = {ufo: [17, 9.5], tank: [12, 6], heli: [14, 6.5], gunship: [14, 6.5], swat: [10, 4.6], jeep: [10, 4.6]};
+const VEHICLE_CAM = {semirrigida: [11.5, 4.3], lancha: [9.5, 3.7], avioneta: [13.5, 4.8], ufo: [17, 9.5], tank: [12, 6], heli: [14, 6.5], gunship: [14, 6.5], swat: [10, 4.6], jeep: [10, 4.6]};
 const shoulderTarget = () => hub.vehicleType ? 0 : (hub.driveBy || 0)*2.2;
 function chaseCamera(altitude) {
   let dist = [7.25, 9.5][view], height = [3.15, 5.6][view];
@@ -610,20 +611,21 @@ function chaseCamera(altitude) {
 // canvas. The full map draws vector roads at the current zoom level.
 const mapCanvas=document.createElement('canvas');
 mapCanvas.width=mapCanvas.height=768;
-let mapX=Infinity,mapZ=Infinity,contours;
-function getContours() {
-  if (contours) return contours;
+let mapX=Infinity,mapZ=Infinity,contours,southContours;
+function getContours(south = false) {
+  if (south ? southContours : contours) return south ? southContours : contours;
+  const heights = south ? southElevations : elevations, rows = south ? southDepth/2 : 1560;
   const relief = document.createElement('canvas');
   relief.width = 1710;
-  relief.height = 1560;
+  relief.height = rows;
   const ctx = relief.getContext('2d'),
-    image = ctx.createImageData(1710, 1560);
-  for (let j = 1; j < 1559; j++)
+    image = ctx.createImageData(1710, rows);
+  for (let j = 1; j < rows-1; j++)
     for (let i = 1; i < 1709; i++) {
       const idx = 2 * (j * gridWidth + i),
-        h = elevations[idx] * .05;
+        h = heights[idx] * .05;
       if (h < 22) continue;
-      const light = min(40, max(-22, (elevations[idx + 2] - elevations[idx - 2]) * .13));
+      const light = min(40, max(-22, (heights[idx + 2] - heights[idx - 2]) * .13));
       const k = 4 * (j * 1710 + i);
       image.data[k] = 196 + light;
       image.data[k + 1] = 176 + light;
@@ -631,7 +633,7 @@ function getContours() {
       image.data[k + 3] = min(230, h * 1.35) + (h % 25 < 2 ? 32 : 0)
     }
   ctx.putImageData(image, 0, 0);
-  contours=relief;
+  if (south) southContours=relief; else contours=relief;
   return relief
 }
 function drawMap(c,X,Z,radius,big) {
@@ -647,8 +649,9 @@ function drawMap(c,X,Z,radius,big) {
   c.fillStyle='#8fc1c4';
   c.fill(seaPath);
   // The old outline of the sea ends east of Gibraltar.
-  c.fillRect(8990,-9150,9000,22000);
-  c.fillRect(-4800,8950,14000,4500);
+  c.fillRect(8990,-9150,9000,19400);
+  c.fillRect(-4800,8950,14000,1300);
+  c.fillRect(-40000,10200,80000,13550);
   c.strokeStyle='#1d6f78';
   c.lineWidth=4;
   c.stroke(seaPath);
@@ -656,7 +659,10 @@ function drawMap(c,X,Z,radius,big) {
   c.fill(coastPath);
   if (big) c.stroke(coastPath);
   cover(landPaths.slice(ownAreas));
-  if (elevations && (big || contours || elevation(X,Z)>10)) c.drawImage(getContours(),-10560,-9240,20520,18720);
+  if (elevations && (big || contours || elevation(X,Z)>10)) {
+    if (Z-radius<10200) c.drawImage(getContours(),-10560,-9240,20520,18720);
+    if (Z+radius>10800 && southZ) c.drawImage(getContours(true),-10560,southZ,20520,southDepth*6)
+  }
   c.lineCap=c.lineJoin='round';
   if (big) {
     c.fillStyle='#ead9ae30';
@@ -842,6 +848,7 @@ const towns = [['Los Barrios',-4680,-6100],['Palmones',360,-5220],['Guadarranque
   ['Campamento',5800,-5200],['San Roque',5040,-8930],['La Línea',8190,-4000],['Santa Margarita',9450,-7200]];
 function townAt(X,Z) {
   if (hub.insideTown(X,Z)) return 'Algeciras';
+  if (Z>10200) return X<-5500 ? 'Aeropuerto de Tánger' : X>4600 ? 'Malabata' : hypot(X-1420,Z-15900)<430 ? 'Medina de Tánger' : 'Tánger';
   if (X>6900 && Z>-2760) return 'Gibraltar';
   let best=Infinity, name='';
   for (const [n,u,v] of towns) { const d=hypot(u-X,v-Z); if (d<best) { best=d; name=n } }
@@ -852,11 +859,12 @@ function hud() {
   const X=hub.walker?.x ?? x, Z=hub.walker?.z ?? z, a=hub.walker?.yaw ?? angle;
   const track=hub.walker ? hub.walker.track : hub.carPassage;
   const km = Math.round(abs(speed)*3.6), percent = Math.round(roadSlope(X,Z,a,7,track)*100);
-  setText('grade',Math.round(deckHeight(X,Z,track))+' m  ·  '+(percent>0 ? '+' : '')+percent+'%');
+  setText('grade',hub.craft && !hub.walker ? hub.craft.kind.name : Math.round(deckHeight(X,Z,track))+' m  ·  '+(percent>0 ? '+' : '')+percent+'%');
   const roadName = near && near.dist < near.s.w / 2 + 1.5 ? near.s.name : '';
   const landmark = places.find(([,u,v]) => (u-X)**2+(v-Z)**2<90**2);
   const waterfront = X > -490 && X < -305 && Z < -110 && Z > -830;
-  setText('street', roadName || (waterfront ? 'Llano Amarillo' : landmark?.[0]) ||
+  const sea = !hub.flat && !roadName && hub.seaName && elevation(X,Z)<.1 && (hub.craft || hub.walker?.water!=null) && hub.seaName(X,Z);
+  setText('street', roadName || sea || (waterfront ? 'Llano Amarillo' : landmark?.[0]) ||
     (near && near.dist < 6 ? townAt(X,Z) : 'Campo a través'));
   if (hub.walker) {
     const d=hypot(X-x,Z-z);
@@ -864,7 +872,7 @@ function hud() {
     setText('carDistance',d<1000 ? Math.round(d)+' m' : (d/1000).toFixed(1)+' km');
   } else {
     setText('speed',km);
-    setText('gear',gearLabel());
+    setText('gear',!hub.craft ? gearLabel() : hub.craft.kind.boat ? '' : Math.round(cy)+' m');
     if (gaugeSpeed!==km) {
       gaugeSpeed=km;
       const g=$('gauge').getContext('2d');
@@ -936,9 +944,7 @@ function menu(m) {
   $('atlas').hidden = m !== 'map';
   clearTarget();
   if (m === 'map') {
-    atlasView = {
-      ...mapHome
-    };
+    atlasView = homeView();
     gps(true)
   }
 }
@@ -953,7 +959,7 @@ function changeCamera() {
   if (hub.flat) hub.flatZoom=(hub.flatZoom+1)%3;
   else if (hub.walker) hub.walker.thirdPerson=!hub.walker.thirdPerson;
   else {
-    view=(view+1)%4;
+    view=(view+1)%(hub.craft ? 2 : 4);
     document.body.classList.toggle('cockpit',view===2);
   }
   invalidate()
@@ -1075,8 +1081,8 @@ function frame(now) {
   let moving=false, ambient=false;
   if (!hub.flat) {
     // Sky, weather and harbour: each says whether it is still changing.
-    const sky=hub.updateAtmosphere?.(dt), port=hub.updateHarbour?.(dt);
-    ambient=!!(sky || port)
+    const sky=hub.updateAtmosphere?.(dt), port=hub.updateHarbour?.(dt), craft=hub.updateCraft?.(dt);
+    ambient=!!(sky || port || craft)
   }
   if (flight) {
     fly(dt,now,force);
@@ -1091,6 +1097,7 @@ function frame(now) {
       const step=min(dt,1/90);
       if (hub.action?.interior.position) hub.action.interior.step(step);
       else if (hub.walker) walkStep(step);
+      else if (hub.craft) hub.flat ? spawn(x,z) : hub.craftStep(step);
       else if (hub.hover) hoverDrive(step,dt<=step);
       else drive(step,dt<=step);
       dt-=step
@@ -1170,7 +1177,15 @@ const places = [
   ['La Atunara', 9190, -4700],
   ['Frontera de Gibraltar', 8270, -2830, 2.75],
   ['Gibraltar', 7860, -1610, 3.1],
-  ['Punta Europa', 8480, 2090, 3.1]
+  ['Punta Europa', 8480, 2090, 3.1],
+  ['Puerto de Tánger', 1985, 15640],
+  ['Zoco Grande', 1235, 16190],
+  ['Medina de Tánger', 1130, 15660],
+  ['Bulevar de Tánger', 900, 16700],
+  ['Playa de Tánger', 2700, 17000],
+  ['Estación de Tánger', 3640, 17600],
+  ['Malabata', 6250, 15900],
+  ['Aeropuerto de Tánger', -7500, 22600]
 ];
 places.forEach(([n, X, Z, a, look], i) => {
   let b = document.createElement('button');
@@ -1209,7 +1224,7 @@ const mapHelp = 'Arrastra para moverte · Rueda o +/− para acercar · Haz clic
 
 function zoomAtlas(factor, dx = 0, dz = 0) {
   const X = atlasView.x + dx / atlasView.scale, Z = atlasView.z + dz / atlasView.scale;
-  const scale = max(mapHome.scale, min(2, atlasView.scale * factor));
+  const scale = max(.0265, min(2, atlasView.scale * factor));
   atlasView = {scale, x: X - dx / scale, z: Z - dz / scale};
   gps(true);
   placeMarker()
@@ -1221,8 +1236,10 @@ $('big').onwheel = e => {
 };
 $('zoomIn').onclick = () => zoomAtlas(1.6);
 $('zoomOut').onclick = () => zoomAtlas(1 / 1.6);
+// The whole of whichever shore the player is on.
+const homeView = () => playerPosition().z>10200 ? {scale: .06, x: 700, z: 17300} : {...mapHome};
 $('mapHome').onclick = () => {
-  atlasView = {...mapHome};
+  atlasView = homeView();
   gps(true);
   placeMarker()
 };
@@ -1355,6 +1372,7 @@ function teleport(spot) {
     hub.walker.heading=hub.walker.yaw;
     hub.walker.pitch=-.12
   } else {
+    if (hub.craft) hub.randomCar();
     x=spot.x;
     z=spot.z;
     hub.carPassage=spot.track || null;

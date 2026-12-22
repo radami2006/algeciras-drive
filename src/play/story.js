@@ -543,6 +543,6 @@ new MutationObserver(() => {
 // How the police chase ended (play/police.js calls onEnd; action.js too).
 hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
-hub.story = {tick, chart, hit, actors, begin: id => begin(byId[id]), fail, saved, open, say,
+hub.story = {ask, tick, chart, hit, actors, begin: id => begin(byId[id]), fail, saved, open, say,
   get active() { return !!(mission || ending) }, get mission() { return mission }, get step() { return step }, get car() { return car }, get state() { return S },
   get goals() { return goals }, get way() { return way }, get panel() { return panelOpen }, get check() { return check }};

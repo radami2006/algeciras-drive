@@ -109,6 +109,20 @@ function paintLivery(kind) {
       text('TAXI', s((d1 + d2) / 2), .72, .15, BLUE);
       text('Nº 47', s((d1 + d2) / 2), .56, .09, BLUE)
     },
+    // Petit taxi of Tangier: turquoise with a yellow band.
+    petit(s) {
+      box(s, -hl, hl, .62, .76, '#f4c61f');
+      text('PETIT TAXI', s((d0 + d2) / 2), .88, .11, WHITE, 1.3);
+      text('TANGER', s((d0 + d2) / 2), .69, .09, '#15171a', 1);
+      text('Nº 318', s(hl - .42), .88, .09, WHITE, .6)
+    },
+    // Police of Tangier: white with a red and green line.
+    surete(s) {
+      box(s, -hl, hl, .7, .84, '#b81f2c'); box(s, -hl, hl, .64, .68, '#1d7a45');
+      text('POLICE', s((d0 + d2) / 2), .98, .16, '#1b2f57', 1.2);
+      text('SÛRETÉ', s((d0 + d2) / 2), .77, .1, WHITE, 1.1);
+      text('19', s(hl - .36), .98, .12, '#1b2f57')
+    },
     // Emergency ambulance: white with yellow and orange.
     ambulance(s) {
       rect(s(-hl), s(hl), .62, .8, '#e2571c'); rect(s(-hl), s(hl), .8, 1.0, '#f2d32b');
@@ -162,6 +176,8 @@ function paintLivery(kind) {
     g.beginPath(); g.rect(rear ? HALF : 0, 3 * ROW, HALF, ROW); g.clip();
     g.translate(rear ? HALF * 1.5 : HALF / 2, 4 * ROW); g.scale(HALF / W, -ROW / H);
     const t = S.tail;
+    if (kind.band === 'surete') { rect(-W, W, .7, .8, '#b81f2c'); text('POLICE', 0, .9, .1, '#1b2f57', .9) }
+    if (kind.band === 'petit') { rect(-W, W, .62, .76, '#f4c61f'); text('TAXI', 0, .69, .1, '#15171a', .5) }
     if (kind.band === 'taxi') { rect(-.3, .3, S.H - .02, H, '#f6f0d2'); text('TAXI', 0, S.H + .065, .12, '#111418', .4); }
     if (rear) {
       if (kind.band === 'local') {

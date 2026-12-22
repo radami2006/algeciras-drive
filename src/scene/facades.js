@@ -313,7 +313,7 @@ function makeFronts() {
       vec2 at=(uv+.008+.984*p)*.125;
       vec2 dx=dFdx(vMapUv), dy=dFdy(vMapUv);
       vec3 base=textureGrad(map,at,dx*.123,dy*.123).rgb;
-      vec3 normal=normalize(cross(dFdx(vStreetPos),dFdy(vStreetPos)));
+      vec3 normal=normalize(cross(dFdx(vFine),dFdy(vFine)));
       vec3 viewDir=normalize(vStreetPos-cameraPosition);
       float blur=max(length(dx),length(dy));
 ${barrioGLSL}if(cell>=80.){

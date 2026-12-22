@@ -186,7 +186,7 @@ nav svg{width:19px;height:19px}
 .panel>small:first-child{display:none}.panel small{letter-spacing:0;font:650 14px Texto;text-transform:none;color:var(--cal)}
 .panel button{font:650 17px Texto}#menu{width:min(420px,95vw)}#menu .primary{height:52px;font:850 26px Rotulo}
 .panel button:hover,.panel button.primary{background:var(--mint);color:#0c2a31}
-#help{width:min(1080px,95vw)}#bindings{columns:3 280px;column-gap:40px}#bindings section{break-inside:avoid;margin-bottom:22px}
+#help{width:min(1340px,96vw)}#bindings{columns:4 260px;column-gap:34px}#bindings section{break-inside:avoid;margin-bottom:22px}
 #bindings h2{font:850 27px/1 Rotulo;color:var(--mint);margin:0 0 9px}
 #bindings p{display:grid;grid-template-columns:124px 1fr;align-items:center;margin:0 0 5px;font:500 16px/1.2 Texto}
 #bindings p span{display:flex;gap:3px}#bindings kbd{font:700 14px Texto;padding:3px 7px;min-width:25px;background:var(--cal);color:#0c2a31;border:0;border-bottom:2px solid #b8a981;border-radius:3px;text-align:center}
@@ -238,8 +238,9 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button id="restart">Volver a empezar en el paseo</button>
 <button id="wipe">Borrar la partida guardada</button>
 <footer><a href="https://www.openstreetmap.org/copyright" target="_blank">Mapa © colaboradores de OpenStreetMap · ODbL</a>
-<a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a></footer>
+<a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a>
+<a href="https://s2maps.eu" target="_blank">Tánger: Overture Maps · Sentinel-2 cloudless 2016 © EOX IT Services GmbH (CC BY 4.0, datos Copernicus modificados)</a></footer>
 </section>
 <section class="glass panel" id="help" hidden><h1>Controles</h1><div id="bindings"></div><button class="primary" id="controlsBack">Volver</button></section>
-<section class="glass panel" id="atlas"><small>TELETRANSPORTE</small><h1>La bahía</h1><div class="row"><div class="mapWrap"><canvas id="big" style="cursor:grab;touch-action:none" width="900" height="900"></canvas><span id="target" hidden></span><div id="mapCtl"><button id="zoomIn" title="Acercar (+)">+</button><button id="zoomOut" title="Alejar (−)">−</button><button id="mapMe" title="Centrar en el coche">◎</button><button id="mapHome" title="Ver toda Algeciras">⌂</button></div></div><div id="places"></div></div><div id="mapHint" style="margin:5px 0;color:#a8eada;font-size:14px"></div><button id="go" class="primary" disabled>Elige un destino en el mapa</button><button id="back">Volver a conducir</button><a href="https://www.openstreetmap.org/copyright" target="_blank">Mapa © colaboradores de OpenStreetMap · ODbL</a><br><a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a></section></div>
+<section class="glass panel" id="atlas"><small>TELETRANSPORTE</small><h1>El Estrecho</h1><div class="row"><div class="mapWrap"><canvas id="big" style="cursor:grab;touch-action:none" width="900" height="900"></canvas><span id="target" hidden></span><div id="mapCtl"><button id="zoomIn" title="Acercar (+)">+</button><button id="zoomOut" title="Alejar (−)">−</button><button id="mapMe" title="Centrar en el coche">◎</button><button id="mapHome" title="Ver toda Algeciras">⌂</button></div></div><div id="places"></div></div><div id="mapHint" style="margin:5px 0;color:#a8eada;font-size:14px"></div><button id="go" class="primary" disabled>Elige un destino en el mapa</button><button id="back">Volver a conducir</button><a href="https://www.openstreetmap.org/copyright" target="_blank">Mapa © colaboradores de OpenStreetMap · ODbL</a><br><a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a><br><a href="https://s2maps.eu" target="_blank">Tánger: Overture Maps · Sentinel-2 cloudless 2016 © EOX (CC BY 4.0)</a></section></div>
 <script type="module" src="./src/main.js"></script></body></html>

@@ -3,7 +3,7 @@ import { hub } from '../core/hub.js';
 import { abs, atan2, cos, hypot, index, junctions, max, min, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideBuilding, overWater, standHeight } from '../core/roam.js';
-import { streetKinds } from '../vehicle/kinds.js';
+import { streetKinds , localKind} from '../vehicle/kinds.js';
 import { sunUniforms } from './daylight.js';
 import { randomCrew } from './crew.js';
 import { crash } from './sfx.js';
@@ -79,7 +79,7 @@ hub.bang = bang;
 function spawnCar(px, pz, rMin) {
   const s = roadNear(px, pz, rMin, FAR);
   if (!s) return null;
-  const c = body(EVERYDAY[Math.floor(Math.random() * EVERYDAY.length)]);
+  const c = body(localKind(EVERYDAY[Math.floor(Math.random() * EVERYDAY.length)], s.x, s.z));
   const kind = streetKinds[c.kind];
   c.color.setHex(kind.fixed ? kind.coat : PAINTS[Math.floor(Math.random() * PAINTS.length)]);
   c.crew = randomCrew(kind);

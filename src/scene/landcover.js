@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hub, register } from '../core/hub.js';
-import { elevation, elevations, gridDepth, gridWidth, orthophoto } from '../core/terrain.js';
+import { STRAIT, atlasGLSL, atlasRows, elevation, gridDepth, gridWidth, orthophoto, southDepth, southZ } from '../core/terrain.js';
 import { areas, buildings, floor, max, min, routes } from '../core/network.js';
 import { insideRing } from '../core/roam.js';
 import { lite } from '../core/graphics.js';
@@ -17,7 +17,9 @@ register({ get landAt() { return landAt }, get landMask() { return landMask }, g
 // The near tiles, the far tiles and the hills read the same mask through
 // landCover(), and the planting reads it through landAt().
 const step = lite ? 2 : 1;
-const W = floor(gridWidth / step), H = floor(gridDepth / step);
+const W = floor(gridWidth / step), H = floor(atlasRows / step), southRow = gridDepth / step;
+// The world point at the middle of a pixel, and the pixel of a point.
+const placeOf = (u, j) => j < southRow ? [u * step * 6 - 10560, j * step * 6 - 9240] : [u * step * 12 - 10560, (j - southRow) * step * 12 + southZ];
 // Tiles paint unmapped land in this colour and the shaders replace it.
 const landBase = '#c9bba5';
 const ramp = (a, b, v) => {
@@ -75,8 +77,12 @@ function classify() {
     c.globalCompositeOperation = 'lighter';
     const k = 1 / (6 * step);
     c.setTransform(k, 0, 0, k, 10563 * k, 9243 * k);
+    const south = c => c.setTransform(k / 2, 0, 0, k / 2, 10563 * k / 2, southRow - (southZ - 3) * k / 2);
+    let below = false;
+    const place = z => { if (z > STRAIT !== below) { below = !below; if (below) south(c); else c.setTransform(k, 0, 0, k, 10563 * k, 9243 * k) } };
     // One path for the whole city would be sorted as a single huge shape.
     for (const [, p, style] of buildings) {
+      place(p[1]);
       c.fillStyle = style === 3 ? '#f0f' : '#f00';
       c.beginPath();
       c.moveTo(p[0], p[1]);
@@ -87,6 +93,7 @@ function classify() {
     c.lineJoin = c.lineCap = 'round';
     for (const r of routes) {
       if (r.structure || !r.parts.length) continue;
+      place(r.parts[0].z);
       c.lineWidth = r.w;
       c.beginPath();
       c.moveTo(r.parts[0].x, r.parts[0].z);
@@ -94,7 +101,7 @@ function classify() {
       c.stroke()
     }
   });
-  const E = elevations, n = W * H, mask = new Uint8Array(n * 4);
+  const n = W * H, mask = new Uint8Array(n * 4);
   const houses = new Float32Array(n), roads = new Float32Array(n), works = new Float32Array(n), light = new Float32Array(n), warm = new Float32Array(n);
   for (let i = 0, k = 0; i < n; i++, k += 4) {
     houses[i] = uses[k] / 255;
@@ -107,10 +114,9 @@ function classify() {
     streets = blur(roads, 4 / step), sheds = blur(works, max(1, 4 / step | 0), 2), L = blur(light, 1), T = blur(warm, 1);
   for (let j = 0, i = 0; j < H; j++)
     for (let u = 0; u < W; u++, i++) {
-      const e = min(gridWidth - 2, max(1, u * step)) + min(gridDepth - 2, max(1, j * step)) * gridWidth;
-      const h = E ? E[e] * .05 : 1;
-      const fall = E ? Math.sqrt((E[e + 1] - E[e - 1]) ** 2 + (E[e + gridWidth] - E[e - gridWidth]) ** 2) * .05 / 12 : 0;
-      const X = u * step * 6 - 10560, Z = j * step * 6 - 9240;
+      const [X, Z] = placeOf(u, j), h = elevation(X, Z);
+      if (h < 0) { i = j * W + u; continue }
+      const fall = Math.sqrt((elevation(X + 6, Z) - elevation(X - 6, Z)) ** 2 + (elevation(X, Z + 6) - elevation(X, Z - 6)) ** 2) / 12;
       // Quays and terminals stand on reclaimed ground below seven metres.
       // Yards between warehouses are concrete too.
       const port = max(ramp(.1, .26, sheds[i]), X > -430 && Z > -1750 && Z < 1050 && h < 7 && L[i] > 74 ? ramp(.34, .1, near[i] * .5) : 0);
@@ -137,7 +143,8 @@ landMask.generateMipmaps = true;
 landMask.needsUpdate = true;
 
 function landAt(x, z) {
-  const i = max(0, min(W - 1, floor((x + 10563) / (6 * step)))), j = max(0, min(H - 1, floor((z + 9243) / (6 * step))));
+  const s = z > STRAIT ? 12 : 6;
+  const i = max(0, min(W - 1, floor((x + 10563) / (s * step)))), j = max(0, min(H - 1, floor(z > STRAIT ? southRow + (z - southZ + 3) / (12 * step) : (z + 9243) / (6 * step))));
   const k = 4 * (i + j * W);
   return { hard: cover[k] / 255, garden: cover[k + 1] / 255 * (1 - cover[k] / 255), tone: cover[k + 2] / 255 }
 }
@@ -145,7 +152,7 @@ function landAt(x, z) {
 // Linear pigment of open land in rgb, and the share of hard ground in w.
 // d is the distance to the camera: fine patches fade before they can alias
 // and the orthophoto takes over towards the horizon.
-const landGLSL = `
+const landGLSL = atlasGLSL + `
   uniform sampler2D landMask;
   float landHash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x*37.7);}
   float landNoise(vec2 p){
@@ -153,7 +160,7 @@ const landGLSL = `
     return mix(mix(landHash(i),landHash(i+vec2(1.,0.)),f.x),mix(landHash(i+vec2(0.,1.)),landHash(i+vec2(1.)),f.x),f.y);
   }
   vec4 landCover(vec2 p,vec3 aerial,float d){
-    vec4 m=texture2D(landMask,(p+vec2(10563.,9243.))/vec2(${(W * step * 6).toFixed(1)},${(H * step * 6).toFixed(1)}));
+    vec4 m=texture2D(landMask,atlasUV(p));
     float close=1.-smoothstep(120.,620.,d);
     float broad=landNoise(p*.021)*.6+landNoise(p*.057+7.3)*.4;
     float mid=mix(.5,landNoise(p*.19+3.1)*.6+landNoise(p*.47)*.4,close);
@@ -187,11 +194,11 @@ function matchHills(material) {
   const f = material.fragmentShader;
   if (!f.includes('vec3 land=') || !f.includes('void main(){')) return console.warn('landcover: unknown hill shader');
   material.uniforms.landMask = { value: landMask };
-  material.fragmentShader = f.replace('void main(){', landGLSL + '\nvoid main(){')
+  material.fragmentShader = f.replace('void main(){', (f.includes('vec2 atlasUV') ? landGLSL.replace(atlasGLSL, '') : landGLSL) + '\nvoid main(){')
     .replace(/vec3 land=[^;]*;/, line => line + `
         {
           vec3 pigmentL=landCover(p.xz,photo,d).rgb;
-          float track=texture2D(landMask,(p.xz+vec2(10563.,9243.))/vec2(${(W * step * 6).toFixed(1)},${(H * step * 6).toFixed(1)})).a;
+          float track=texture2D(landMask,atlasUV(p.xz)).a;
           pigmentL=mix(pigmentL,vec3(.118),smoothstep(.3,.75,track)*(1.-.6*smoothstep(400.,1500.,d)));
           vec3 lit=pigmentL*(skyAmbient*(.85+.15*N.y)+sunTint*pow(sun,.74));
           lit=mix(lit,pow(hazeTint,vec3(2.2)),.3*smoothstep(38.,540.,d));

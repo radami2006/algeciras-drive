@@ -1,5 +1,5 @@
 import { hub, register } from '../core/hub.js';
-import { elevation, orthophoto } from '../core/terrain.js';
+import { atlasGLSL, elevation, orthophoto, southHills } from '../core/terrain.js';
 import { buildings, hypot, key, max, min, sin } from '../core/network.js';
 import { low } from '../core/graphics.js';
 import { T, grain, scene } from './world.js';
@@ -60,6 +60,7 @@ function landscape(far) {
       varying vec3 p, slope;
       uniform sampler2D localAtlas,grain;
       uniform vec3 region;
+      ${atlasGLSL}
       ${atmGLSL}
       void main(){
         vec2 cell = abs(p.xz-region.xy);
@@ -68,8 +69,8 @@ function landscape(far) {
         float d=distance(cameraPosition,p);
         vec3 N=${far?'normalize(slope)':'normalize(cross(dFdx(p),dFdy(p)))'};
         if(N.y<0.) N=-N;
-        vec2 uv = (p.xz+vec2(10563.,9243.))/vec2(20526.,18726.);
-        vec3 photo=texture2D(localAtlas,uv).rgb;
+        vec2 uv = p.z>10200. ? (p.xz+vec2(10563.,-10797.))/vec2(20526.,12960.) : (p.xz+vec2(10563.,9243.))/vec2(20526.,18726.);
+        vec3 photo=texture2D(localAtlas,atlasUV(p.xz)).rgb;
         float coverage=smoothstep(.0,.034,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
         float detail=texture2D(grain,p.xz*.00021).r;
         float grainy=texture2D(grain,p.xz*.0014).r;
@@ -120,6 +121,33 @@ function makeRock() {
   scene.add(rock)
 }
 makeRock();
+
+// Tangier and the hills behind it, from the same grid as its streets (a
+// coarse copy) and a wider one beyond. The real Africa of the skyline stays
+// behind: in the game the Strait is narrower than it should be.
+function makeSouth() {
+  const step=120, W=325, H=289, x0=-21000, z0=10800, position=[], indices=[];
+  for (let j=0;j<=H;j++) for (let i=0;i<=W;i++) {
+    const x=x0+i*step, z=z0+j*step;
+    const own=x>-10500 && x<9840 && z<23640;
+    const h=own ? elevation(x,z) : southHills[i+j*(W+1)]*.05;
+    position.push(x,h<.3 ? -9 : h,z)
+  }
+  for (let j=0;j<H;j++) for (let i=0;i<W;i++) {
+    const k=i+j*(W+1);
+    if (position[3*k+1]<0 && position[3*k+4]<0 && position[3*(k+W+1)+1]<0 && position[3*(k+W+2)+1]<0) continue;
+    indices.push(k,k+W+1,k+1,k+1,k+W+1,k+W+2)
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  const hills=new T.Mesh(g,horizon.material);
+  hills.renderOrder=4;
+  hills.layers.enable(1);
+  scene.add(hills)
+}
+if (southHills) makeSouth();
 
 function setPanorama(x,z,outer) {
   skyRegion.set(x,z,outer);

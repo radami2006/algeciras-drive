@@ -1,5 +1,5 @@
 import { hub, register } from '../core/hub.js';
-import { $, PI, abs, atan2, cos, hypot, max, min, sin } from '../core/network.js';
+import { $, PI, abs, atan2, cos, hypot, max, min, nearest, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { floorAt, freeSpot, insideSolid, overWater, resolveMove, walkTop } from '../core/roam.js';
 import { carPassage, deckHeight, roadName, trackClearance } from '../core/roadworks.js';
@@ -68,7 +68,11 @@ function vehicleNear(p) {
   const street=hub.nearStreetCar?.(p.x,p.z,streetRange);
   const own=hypot(p.x-hub.x,p.z-hub.z);
   const ownBox=hypot(max(0,abs((p.x-hub.x)*cos(hub.angle)+(p.z-hub.z)*sin(hub.angle))-1),max(0,abs((p.z-hub.z)*cos(hub.angle)-(p.x-hub.x)*sin(hub.angle))-2.23));
+  const craft=!hub.flat && hub.nearCraft?.(p.x,p.z);
+  if (hub.craft && ownBox<(hub.craft.kind.boat ? 7 : 3)) return {src:'own',car:hub,d:ownBox};
+  if (craft && (!street || craft.d<street.d) && (hub.craft || own>boardingRange || craft.d<ownBox)) return craft;
   if (street && (own>boardingRange || street.d<ownBox)) return street;
+  if (hub.craft) return null;
   return accessibleFromCar(p.x,p.z) ? {src:'own',car:hub,d:ownBox} : null
 }
 const pose=c=>({x:c.x,z:c.z,a:c===hub ? hub.angle : c.a});
@@ -111,6 +115,8 @@ function toggleVehicle(recall=false) {
   const target=vehicleNear(p);
   if (!target) return hub.teleportNotice('Tu coche está lejos');
   if (hub.flat) return takeWheel(target);
+  // Straight over the gunwale or onto the wing strut: no doors to look for.
+  if (target.src==='craft' || target.src==='own' && hub.craft) return enterAt(p,target,-1);
   if (target.src==='traffic' && !target.car.loose && target.car.v>6)
     return hub.teleportNotice('Va muy rápido · Ponte delante para pararlo');
   p.boarding={target,t:0,side:0,cruise:target.car.cruise};
@@ -128,6 +134,7 @@ function newWalker(spot,yaw) {
     vx:0,vz:0,act:'idle',actT:0,speed:0,stamina:1,breath:1,water:null}
 }
 function leaveVehicle() {
+  if (hub.craft && !hub.flat) return leaveCraft();
   const v=hub.speed, ground=deckHeight(hub.x,hub.z,carPassage), height=(hub.cy ?? ground)-ground;
   if (height>6) return hub.teleportNotice('Demasiado alto para salir · Baja un poco más');
   if (abs(v)>3 || height>1.5) return bailOut(v,max(0,height));
@@ -150,6 +157,30 @@ function leaveVehicle() {
   arrive(p);
   settleControls()
 }
+// Off a boat onto the shore or into the water; out of an aircraft once it
+// has stopped.
+function leaveCraft() {
+  const c=hub.craft;
+  if (!c.kind.boat && (!c.grounded || c.v>4)) return hub.teleportNotice('Aterriza y para antes de bajar');
+  if (abs(hub.speed)>14) return hub.teleportNotice('Vas muy rápido para saltar');
+  const spot=hub.craftExit();
+  if (!spot) return hub.teleportNotice('No hay sitio para salir aquí');
+  const p=walker=newWalker(spot,hub.camAngle);
+  place(p);
+  c.v=c.power=0;
+  arrive(p);
+  settleControls()
+}
+// The aircraft is lost: the player is left where it fell.
+hub.abandonCraft=()=>{
+  const p=walker=newWalker({x:hub.x,z:hub.z,track:null},hub.camAngle);
+  place(p);
+  const fresh=nearest(hub.x,hub.z,true);
+  hub.randomCar();
+  hub.x=fresh.x; hub.z=fresh.z;
+  arrive(p);
+  settleControls()
+};
 function arrive(p) {
   hub.near=roadName(p.x,p.z,p.track);
   hub.moved=0;
@@ -181,7 +212,7 @@ function bailOut(v,height) {
 // The car nobody is driving rolls on, slowing down, until it stops.
 let sinking=0;
 function coast(dt) {
-  if (hub.hover) { hub.speed=0; return }
+  if (hub.hover || hub.craft) { hub.speed=0; return }
   const ground=deckHeight(hub.x,hub.z,carPassage);
   if (hub.airborne && hub.cy!==null && !carInWater()) {
     sinking+=GRAVITY*dt;

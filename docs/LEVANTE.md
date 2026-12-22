@@ -80,7 +80,15 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   Línea y Gibraltar (`tools/bay.py`, `src/data/bay.js`, `relief.js`, `aerial.js`;
   hitos en `src/districts/bahia.js`). La Verja está retirada, como desde julio de
   2026, y la Winston Churchill Avenue sigue abierta sobre la pista: el túnel de
-  Kingsway no existe en el juego. Pendiente: Tánger y Tarifa, como zonas aparte.
+  Kingsway no existe en el juego. Pendiente: Tarifa.
+- Tánger está en el mismo mundo, al sur (z > 10200), con un Estrecho más corto que
+  el real (`tools/tanger.py`, `src/data/tanger.js`, `relief2.js`, `aerial2.js`; hitos
+  en `src/districts/tanger.js`). Tiene su propia malla de relieve y comparte hoja de
+  color con la bahía (`atlasUV` en `core/terrain.js`). Las normales se derivan de
+  `vFine`, no de `vStreetPos`: a esa distancia del origen los metros no dan precisión.
+- El Estrecho se cruza en lancha, en avioneta (`src/play/craft.js`, `hub.craft`) o en
+  el ferri de pago, a pie o con el coche. Son vehículos aparte: los coches siguen sin
+  volar ni navegar. Con R vuelven al amarre o a la pista.
 - Misiones: `src/play/story.js` interpreta los datos de `src/story/missions.js`
   (el formato está explicado allí) y corre dentro de `hub.action.tick`. P01 a P06
   se juegan; de M07 en adelante solo existe el guion. El avance va en la cookie de

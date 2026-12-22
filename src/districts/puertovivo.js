@@ -86,7 +86,7 @@ const yardFinish = new T.ShaderMaterial({
   side: T.DoubleSide,
   uniforms: { ...sunUniforms, atlas: { value: sheet() }, aerial: { value: orthophoto }, region: { value: skyRegion } },
   vertexShader: `
-    varying vec3 pigment,vStreetPos;
+    varying vec3 pigment,vStreetPos,vFine;
     varying vec2 vuv;
     void main(){
       vec4 p=vec4(position,1.);
@@ -99,7 +99,7 @@ const yardFinish = new T.ShaderMaterial({
       #endif
       vStreetPos=(modelMatrix*p).xyz;
       vuv=uv;
-      vec3 rel=vStreetPos-cameraPosition;
+      vec3 rel=vFine=vStreetPos-cameraPosition;
       rel.y-=dot(rel.xz,rel.xz)/14300000.;
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
     }`,
@@ -119,14 +119,14 @@ const yardFinish = new T.ShaderMaterial({
       } else if(vuv.x<0.){
         vec2 s=abs(vStreetPos.xz-region.xy);
         if(max(s.x,s.y)<region.z-20.) discard;
-        vec3 a=texture2D(aerial,(vStreetPos.xz+vec2(10563.,9243.))/vec2(20526.,18726.)).rgb;
+        vec3 a=texture2D(aerial,(vStreetPos.xz+vec2(10563.,9243.))/vec2(20526.,24966.)).rgb;
         base=mix(base,a*a,.62);
       } else if(vuv.x>0.){
         vec3 t=texture2D(atlas,vuv).rgb;
         base=mix(base*t.r*1.45,vec3(.27,.09,.035)*(t.r+.3),t.g*.85);
         base=mix(base,vec3(.8,.78,.71)*(t.r*.7+.35),t.b);
       }
-      vec3 n=normalize(cross(dFdx(vStreetPos),dFdy(vStreetPos)));
+      vec3 n=normalize(cross(dFdx(vFine),dFdy(vFine)));
       if(dot(n,cameraPosition-vStreetPos)<0.) n=-n;
       float shade=d<140. ? shelter(vStreetPos,n) : 0.;
       vec3 light=skyAmbient*1.55+sunTint*max(0.,dot(n,sunVec))*.42*(1.-shade);
@@ -1067,4 +1067,4 @@ updateHarbour(0);
 const port = { stacked, tanks: tanks.size, climb, jumps, sail, course };
 register({ get port() { return port } });
 
-export { updateHarbour, climb, jumps, voyage, yardFinish };
+export { updateHarbour, climb, jumps, voyage, wake, yardFinish };

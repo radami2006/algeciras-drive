@@ -92,12 +92,14 @@ function nearStreetCar(px,pz,range) {
 // What the player was driving, left where it stands when they take another
 // vehicle: a police or army type as an empty unit, a street car as a body.
 function leaveBehind(prev) {
-  if (prev.type) hub.police?.park(prev.type,prev.x,prev.z,prev.a);
+  if (prev.craft) hub.leaveCraft(prev.craft,prev);
+  else if (prev.type) hub.police?.park(prev.type,prev.x,prev.z,prev.a);
   else loosen(prev.kind,prev.paint,prev.x,prev.z,prev.a)
 }
-const current=()=>({x:hub.x,z:hub.z,a:hub.angle,paint:hub.carPaint.value.getHex(),kind:hub.carKind ?? 1,type:hub.vehicleType || null});
+const current=()=>({x:hub.x,z:hub.z,a:hub.angle,paint:hub.carPaint.value.getHex(),kind:hub.carKind ?? 1,type:hub.vehicleType || null,craft:hub.craft || null});
 // Wear a police or army model (no wheels to spin).
 function wearModel(type) {
+  hub.dropCraft?.();
   if (hub.carSkin) hub.car.remove(hub.carSkin);
   hub.hover=null;
   const obj=hub.police.vehicleModel(type);
@@ -106,6 +108,13 @@ function wearModel(type) {
 }
 function board(found) {
   const c=found.car;
+  if (found.src==='craft') {
+    const prev=current();
+    hub.dropCraft();
+    hub.boardCraft(c);
+    leaveBehind(prev);
+    return
+  }
   if (found.src==='parked') return boardStreetCar(c);
   const prev=current();
   hub.x=c.x; hub.z=c.z; hub.angle=c.a;
@@ -178,6 +187,7 @@ function boardStreetCar(c) {
 // Drive the model you got into, with Nerea at the wheel. The detailed car
 // only lends its cabin to the inside view.
 function wearSkin(kind,paint) {
+  hub.dropCraft?.();
   hub.vehicleType=null; hub.hover=null;
   if (hub.carSkin) hub.car.remove(hub.carSkin);
   hub.carSkin=makeSkin(kind,hub.passenger && kind.body.seats.length>1 ? [NEREA,hub.passenger] : [NEREA]);

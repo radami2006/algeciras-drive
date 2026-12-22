@@ -131,16 +131,16 @@ function updateSound() {
   if (!active) return;
   const ramp=(param,value,time=.045)=>param.setTargetAtTime(value,t,time);
   const {exhaust,intake,wind,road}=motor;
-  const v=min(1.3,abs(hub.speed)/60), rev=rpm/7500;
+  const turning=hub.craft?.rpm ?? rpm, v=min(1.3,abs(hub.speed)/60), rev=turning/7500;
   const cabin=!flat && hub.view===2;
-  const pitch=rpm/120;
+  const pitch=turning/120;
   ramp(exhaust.oscillator.frequency,pitch,.052);
   ramp(intake.oscillator.frequency,pitch*1.003,.049);
   ramp(exhaust.filter.frequency,(cabin ? 370 : 510)+rev*890+load*525);
   ramp(intake.filter.frequency,520+rev*1280);
   // The engine is only heard while driving it (accelerating or reversing);
   // coasting leaves just wind and road.
-  const k=hub.keys, driving=k.w || k.s || k.arrowup || k.arrowdown ? 1 : 0;
+  const k=hub.keys, driving=k.w || k.s || k.arrowup || k.arrowdown || hub.craft?.power>.05 ? 1 : 0;
   ramp(exhaust.gain,(.19+rev*.1+load*.18)*driving,driving ? .045 : .12);
   ramp(intake.gain,(.035+load*.21)*(.45+rev)*driving,driving ? .045 : .12);
   ramp(wind.frequency,450+v*1160);

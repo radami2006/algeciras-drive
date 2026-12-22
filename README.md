@@ -141,6 +141,8 @@ The Python tools run from any folder. To regenerate city.js on Windows, install 
 
 The rest of the bay (bay.js, relief.js and aerial.js) is built by `python tools/bay.py FOLDER` from [Overture Maps](https://overturemaps.org) themes: OpenStreetMap contributors (ODbL), IGN and open building footprints from Google and Microsoft. Its relief is IGN MDT (CC BY 4.0), with [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) for Gibraltar, and its colour is PNOA (IGN, CC BY 4.0). The header of the script has the download commands. The game loads relief.js; heights.js is only its input for Algeciras.
 
+Tangier (tanger.js, relief2.js and aerial2.js) is built by `python tools/tanger.py FOLDER` from Overture Maps themes (OpenStreetMap contributors and Microsoft ML Buildings, ODbL), [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) and [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services GmbH (CC BY 4.0, contains modified Copernicus Sentinel data 2016 and 2017). The city keeps its streets and relief, but the game moves it closer: its Strait is narrower than the real one. Building heights are estimates, and most houses of the medina are generated between its mapped alleys.
+
 To regenerate heights.js from city.js, install numpy, Pillow, requests and scipy and run `python tools/terrain.py`. This downloads 63 IGN elevation tiles once and caches them under the system temporary directory. The compressed grid is bundled with the game.
 
 Run `python tools/urban.py` with the same PBF and raw.json after building city.js to refresh urban.js. The script checks geometries against the local roads before overwriting the supplement.

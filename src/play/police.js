@@ -83,7 +83,7 @@ function lightBar(group, y, w = .62) {
 const BUILD = {
   patrol(g) {
     // Policía Local, Policía Nacional or Guardia Civil.
-    const street = [7, 11, 12][Math.floor(Math.random() * 3)], kind = streetKinds[street];
+    const street = player().z > 10200 ? 14 : [7, 11, 12][Math.floor(Math.random() * 3)], kind = streetKinds[street];
     const skin = makeSkin(kind, randomCrew(kind));
     skin.userData.paint.set(0xffffff);
     g.add(skin);

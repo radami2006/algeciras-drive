@@ -1,50 +1,13 @@
 import { elevation } from '../core/terrain.js';
 import { PI, bayRunway, bayTanks, buildings, cos, hypot, max, nearest, sin } from '../core/network.js';
 import { solidBox, solidCircle } from '../core/roam.js';
-import { T, scene } from '../scene/world.js';
-import { atm, atmGLSL } from '../scene/skystate.js';
+import { beam, block, face, free, paintRunway, raise, tube } from '../scene/monument.js';
 
 // The landmarks of the bay outside Algeciras: the refinery and its tanks, the
 // airfield and the border, the castle, the cable car, the mosque and the
 // lighthouse of Gibraltar. Positions come from OpenStreetMap; heights are
 // published figures (Rock towers) or estimates (chimneys and tanks). They are
 // one mesh, drawn at any distance, because they are seen from across the bay.
-const position = [], colour = [], rgb = new T.Color();
-
-// glow: 0 lit by the sky, 1 a lamp at night, 2 always burning (the flare).
-function face(points, c, glow = 0) {
-  rgb.set(c);
-  for (let i = 2; i < points.length; i++) for (const p of [points[0], points[i - 1], points[i]]) {
-    position.push(...p);
-    colour.push(rgb.r, rgb.g, rgb.b, glow)
-  }
-}
-function block(x, y, z, w, h, d, c, a = 0, glow = 0) {
-  const p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
-    const u = i * w / 2, v = j * d / 2;
-    return [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)]
-  });
-  p.forEach(([u, v], i) => {
-    const [U, V] = p[(i + 1) % 4];
-    face([[u, y, v], [U, y, V], [U, y + h, V], [u, y + h, v]], c, glow)
-  });
-  face(p.map(([u, v]) => [u, y + h, v]), c, glow)
-}
-function tube(x, y, z, r, R, h, c, n = 12, top = c, glow = 0) {
-  const at = (i, q, v) => [x + q * cos(i * 2 * PI / n), v, z + q * sin(i * 2 * PI / n)];
-  const lid = [];
-  for (let i = 0; i < n; i++) {
-    face([at(i, r, y), at(i + 1, r, y), at(i + 1, R, y + h), at(i, R, y + h)], c, glow);
-    lid.push(at(i, R, y + h))
-  }
-  if (R > .01) face(lid, top, glow)
-}
-function beam(a, b, w, c) {
-  const d = hypot(b[0] - a[0], b[2] - a[2]) || 1, u = (b[2] - a[2]) / d * w / 2, v = (a[0] - b[0]) / d * w / 2;
-  face([[a[0] - u, a[1], a[2] - v], [a[0] + u, a[1], a[2] + v], [b[0] + u, b[1], b[2] + v], [b[0] - u, b[1], b[2] - v]], c);
-  face([[a[0], a[1] - w / 2, a[2]], [a[0], a[1] + w / 2, a[2]], [b[0], b[1] + w / 2, b[2]], [b[0], b[1] - w / 2, b[2]]], c)
-}
-const free = (x, z, r) => (nearest(x, z)?.dist ?? 99) > r;
 const clear = (x, z, r) => free(x, z, r + 5) && !buildings.some(([, p]) => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - z) < 60 && hypot(p[0] - x, p[1] - z) < r + 8);
 
 // ---- tank farms ----
@@ -98,23 +61,7 @@ if (works.length) {
 }
 
 // ---- the runway, level with the road that crosses it ----
-const [rx, rz, RX, RZ] = bayRunway, length = hypot(RX - rx, RZ - rz), ux = (RX - rx) / length, uz = (RZ - rz) / length;
-const paint = (s, t, w, d, c = 0xe9e7df) => {
-  const at = (a, b) => { const x = rx + ux * a - uz * b, z = rz + uz * a + ux * b; return [x, elevation(x, z) + .035, z] };
-  if (!free(at(s, t)[0], at(s, t)[2], 8)) return;
-  for (let a = s - w / 2; a < s + w / 2 - .01; a += 6) {
-    const b = Math.min(s + w / 2, a + 6);
-    face([at(a, t - d / 2), at(b, t - d / 2), at(b, t + d / 2), at(a, t + d / 2)], c)
-  }
-};
-for (let s = 90; s < length - 80; s += 50) paint(s, 0, 30, .9);
-for (let s = 9; s < length; s += 18) for (const t of [-21, 21]) paint(s, t, 18, .9);
-for (const s of [26, length - 26]) for (let t = -18; t <= 18; t += 3.6) if (t) paint(s, t, 28, 1.8);
-for (const s of [190, length - 190]) for (const t of [-8, 8]) paint(s, t, 44, 5);
-for (let s = 0; s <= length; s += 60) for (const t of [-28, 28]) {
-  const x = rx + ux * s - uz * t, z = rz + uz * s + ux * t;
-  if (free(x, z, 9) && elevation(x, z) > .3) block(x, elevation(x, z), z, .35, .35, .35, 0xffe9b0, 0, 1)
-}
+paintRunway(bayRunway);
 
 // ---- the border ----
 // A canopy over the road, empty booths beside it and what is left of the fence.
@@ -201,41 +148,6 @@ for (let s = 0; s <= length; s += 60) for (const t of [-28, 28]) {
   }
 }
 
-const geometry = new T.BufferGeometry();
-geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3));
-geometry.setAttribute('tone', new T.Float32BufferAttribute(colour, 4));
-geometry.computeBoundingSphere();
-const bahia = new T.Mesh(geometry, new T.ShaderMaterial({
-  side: T.DoubleSide,
-  uniforms: { ...atm },
-  vertexShader: `
-    attribute vec4 tone;
-    varying vec4 c;
-    varying vec3 w;
-    void main(){
-      c=tone;
-      w=position;
-      vec3 rel=w-cameraPosition;
-      rel.y-=dot(rel.xz,rel.xz)/14300000.;
-      gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
-    }`,
-  fragmentShader: `
-    varying vec4 c;
-    varying vec3 w;
-    ${atmGLSL}
-    void main(){
-      vec3 N=normalize(cross(dFdx(w),dFdy(w)));
-      vec3 view=cameraPosition-w;
-      if(dot(N,view)<0.) N=-N;
-      float d=length(view);
-      vec3 lit=c.rgb*skyLightRaw(max(0.,dot(N,sunVec)))*1.1*(.9+.1*N.y);
-      float mist=.78*(1.-exp(-d*.00016));
-      vec3 rgb=mix(lit,hazeTint*vec3(.9,.93,.94),mist);
-      float lamp=c.a>1.5 ? 1. : c.a*lampK;
-      gl_FragColor=vec4(mix(rgb,c.rgb*1.25,lamp*(1.-mist*.5)),1.);
-    }`
-}));
-bahia.layers.enable(1);
-scene.add(bahia);
+const bahia = raise();
 
 export { bahia };

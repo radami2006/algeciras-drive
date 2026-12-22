@@ -1,14 +1,22 @@
 import { hub, register } from './core/hub.js';
 import { loadStage } from './loading.js';
-import { gridDepth, gridWidth, unpack } from './core/terrain.js';
+import { atlasRows, atlasWidth, gridDepth, gridWidth, loadSouth, southDepth, unpack } from './core/terrain.js';
 register({ get load3D() { return load3D }, set load3D(v) { load3D = v }, get boot() { return boot }, set boot(v) { boot = v } });
 async function load3D() {
   loadStage(29,'Trazando la costa…');
   await import('./groups/assets3d.js');
   loadStage(40,'Pintando texturas…');
-  const [horizonBytes, aerial, materials] = await Promise.all([
-    unpack(hub.bayData), hub.decodePhoto(hub.localPhoto), hub.loadSurfaces()
+  const [horizonBytes, bay, tanger, materials] = await Promise.all([
+    unpack(hub.bayData), hub.decodePhoto(hub.localPhoto), hub.decodePhoto(hub.southPhoto), hub.loadSurfaces()
   ]);
+  // One sheet for both shores (atlasUV in core/terrain.js).
+  const aerial = document.createElement('canvas');
+  aerial.width = atlasWidth; aerial.height = atlasRows;
+  const sheet = aerial.getContext('2d', {alpha: false});
+  sheet.fillStyle = '#4a585c';
+  sheet.fillRect(0, 0, atlasWidth, atlasRows);
+  sheet.drawImage(bay, 0, 0, gridWidth, gridDepth);
+  sheet.drawImage(tanger, 0, gridDepth, gridWidth >> 1, southDepth / 2);
   hub.skylineBytes = horizonBytes;
   hub.orthophoto = new hub.THREE.Texture(aerial);
   hub.orthophoto.flipY = false;
@@ -36,9 +44,16 @@ async function boot() {
     hub.flat = hub.flat || !hub.openGraphics();
     hub.elevations = new Int16Array(await unpack(hub.reliefData));
     if (hub.elevations.length !== gridWidth * gridDepth) throw Error('Incomplete elevation grid');
-    for (let i = 0; i < hub.elevations.length; i += gridWidth) {
-      for (let j = i + 1; j < i + gridWidth; j++) hub.elevations[j] += hub.elevations[j - 1]
-    }
+    // Rows are stored as differences.
+    const restore = (h, width) => {
+      for (let i = 0; i < h.length; i += width)
+        for (let j = i + 1; j < i + width; j++) h[j] += h[j - 1];
+      return h
+    };
+    restore(hub.elevations, gridWidth);
+    const [near, far] = await Promise.all([unpack(hub.southRelief), unpack(hub.southHills)]);
+    if (near.byteLength !== 2 * gridWidth * southDepth) throw Error('Incomplete southern grid');
+    loadSouth(restore(new Int16Array(near), gridWidth), restore(new Int16Array(far), 326))
   }
   await import('./groups/roadworks.js');
   if (!hub.flat) {

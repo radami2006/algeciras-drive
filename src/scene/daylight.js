@@ -116,6 +116,9 @@ const lightGLSL = atmGLSL + `
   uniform vec2 carHeading;
   uniform bool eco;
   varying vec3 vStreetPos;
+  // The same point seen from the camera. Facets are measured on it: twenty
+  // kilometres from the origin, world metres are too coarse for that.
+  varying vec3 vFine;
   // Low sun still has to read on the road, so grazing light falls off slowly.
   float sunFacing(vec3 n){return pow(max(0.,dot(n,sunVector)),.74);}
   // Two dipped beams ahead of the player's car.
@@ -222,11 +225,11 @@ function lightMaterial(mat, kind) {
   mat.onBeforeCompile = function(shader, renderer) {
     modify.call(this, shader, renderer);
     Object.assign(shader.uniforms, sunUniforms);
-    shader.vertexShader = 'varying vec3 vStreetPos;\n' + shader.vertexShader.replace(
+    shader.vertexShader = 'varying vec3 vStreetPos,vFine;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n vStreetPos=(modelMatrix*vec4(position,1.)).xyz;');
+      '#include <begin_vertex>\n vStreetPos=(modelMatrix*vec4(position,1.)).xyz;\n vFine=vStreetPos-cameraPosition;');
     shader.fragmentShader = lightGLSL + shader.fragmentShader.replace('#include <opaque_fragment>', `
-      vec3 normalW=normalize(cross(dFdx(vStreetPos),dFdy(vStreetPos)));
+      vec3 normalW=normalize(cross(dFdx(vFine),dFdy(vFine)));
       float sunlight=sunFacing(normalW);
       float shade=shelter(vStreetPos,normalW);
       vec3 ambient=skyAmbient*(.85+.15*normalW.y);

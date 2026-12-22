@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
+import { inTanger, PI, abs, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
 import { insideBuilding, insideRing, localObstacle } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
@@ -15,13 +15,13 @@ register({ get barrios() { return barrios } });
 // The character of each quarter is an interpretation of its period and building
 // type. No particular house is copied, and no photograph or map tile is used.
 // Shops, murals and the stadium name are inventions of this game.
-const FIRST = 112, ROWS = 10;
+const FIRST = 112, ROWS = 11;
 const ID = {
   render: 0, patch: 1, vents: 2, ghost: 3, rear: 4, gallery: 5, foam: 6, kitchen: 7,
   pesca: 8, chalet: 12, bloque: 16, ladrillo: 20, reciente: 24, adosado: 28, obra: 32, nave: 36,
   civic: 40, panel: 42, hedge: 45, seats: 46, name: 47,
   tile: 48, azotea: 49, bitumen: 50, deck: 51, shop: 52, cloth: 58, boards: 59,
-  stand: 60, gate: 61, concrete: 62, lamps: 63, mural: 64
+  stand: 60, gate: 61, concrete: 62, lamps: 63, mural: 64, souk: 80
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -460,6 +460,16 @@ function barrioAtlas() {
   });
   shop(55, 'FERRETERÍA NUDO', '#23282a', '#e0a93a', '#55595a', shelves(['#8d9290', '#c4553a', '#30586a', '#d8d3c4']));
   shop(56, 'Horno Retama', '#5b3418', '#f0dcae', '#8a5a36', crates(['#c98b47', '#a9672f', '#e0b36c']));
+  // Across the Strait, in the languages of Tangier.
+  shop(80, 'Café Rih · مقهى الريح', '#f4ecd6', '#1f6b5e', '#d9cfb8', () => {
+    fill(20, 170, 150, 50, '#5b3a26');
+    for (const x of [44, 84, 124]) { fill(x, 70, 2, 34, '#20262a'); oval(x + 1, 108, 9, 6, '#ffe2a0') }
+  });
+  shop(81, 'ÉPICERIE NOUR · بقالة', '#fff4d8', '#a83a2a', '#e6dcc6', shelves(['#c9452f', '#d29a34', '#2f7f6a', '#e8e2cf', '#30586a']));
+  shop(82, 'Babouches Selma', '#5b3418', '#efc65a', '#c9a878', crates(['#e8c23a', '#b3352c', '#f1efe6', '#2f7f8f']));
+  shop(83, 'PHARMACIE DÉTROIT', '#ffffff', '#1c8a55', '#eef1ee', shelves(['#ffffff', '#cfe6da', '#7fb0ad', '#f2d32b']));
+  shop(84, 'Épices · توابل', '#7a2f1f', '#f0dcae', '#b98a4c', crates(['#c9452f', '#e2a02e', '#8a5a2a', '#d8cf5a', '#6f9a3c']));
+  shop(85, 'TÉLÉBOUTIQUE ZAHRA', '#f4ecdb', '#1d4f86', '#dfe4e6', shelves(['#22282c', '#8d9290', '#30586a']));
   shop(57, 'ULTRAMARINOS SAÍN', '#f4ecd6', '#8c3b2b', '#e0d6c0', shelves(['#c9452f', '#d29a34', '#30586a', '#e8e2cf', '#5e8f80']));
   art[58] = () => {
     ['#e9e4d5', '#1f5a68', '#d29a34', '#f3f1ea', '#a94c36', '#8fa9ad'].forEach((k, i) => {
@@ -535,7 +545,8 @@ function barrioAtlas() {
       })
     }
   ];
-  for (id = 0; id < ID.mural; id++) {
+  for (id = 0; id < ID.souk + 6; id++) {
+    if (id >= ID.mural && id < ID.souk) continue;
     c.save(); c.translate(id % 8 * 256, floor(id / 8) * 256);
     c.beginPath(); c.rect(0, 0, 256, 256); c.clip();
     art[id]();
@@ -599,7 +610,7 @@ const barrioGLSL = `
               barrioGlow=bulb*on*dark*nightK*(.5+.45*die.x)*(.65+.35*q.y);
             }
           }
-        }else if(id>=52. && id<58. && p.y>.27 && p.y<.88 && nightK>.02){
+        }else if((id>=52. && id<58. || id>=80.) && p.y>.27 && p.y<.88 && nightK>.02){
           barrioGlow=vec3(1.,.78,.46)*step(die.x,shopK)*nightK*(.12+.8*base);
         }else if(id==63.)barrioGlow=vec3(1.,.95,.8)*base*nightK*1.6;
       }else `;
@@ -607,6 +618,8 @@ const barrioGLSL = `
 // ------------------------------------------------------------ neighbourhoods
 // Weights of [pesca, chalet, bloque, ladrillo, reciente, adosado, obra] for low
 // (up to two storeys) and taller buildings, by quarter. The first match wins.
+// Tangier borrows panels of the same atlas with its own colours and roofs.
+ID.medina = ID.pesca; ID.ville = ID.bloque; ID.douar = ID.obra;
 const FAMILIES = ['pesca', 'chalet', 'bloque', 'ladrillo', 'reciente', 'adosado', 'obra', 'nave', 'civic', 'panel'];
 const QUARTERS = [
   ['Getares', -1500, 2700, 700, 4400, [1, 11, 0, 0, 4, 5, 0], [0, 1, 1, 2, 9, 3, 0]],
@@ -639,6 +652,9 @@ const STYLE = {
   reciente: { bay: 3.8, walls: [0xffffff, 0xeef0ee, 0xf3e6d2, 0xd9dfe0], trim: 0xf4f4f0, cornice: .05, roof: 'flat' },
   adosado: { bay: 3.4, walls: [0xffffff, 0xffe9bd, 0xf7cfa8, 0xf6dcc6, 0xe7ead4], trim: 0xfff7e6, cornice: .24, roof: 'tile' },
   obra: { bay: 3.3, walls: [0xffffff, 0xcfe0d2, 0xf3cf9c, 0xd5dfe6, 0xf0c3b0, 0xf4e6a8], trim: 0xd9d2c3, cornice: .12, roof: 'flat' },
+  medina: { bay: 3.2, walls: [0xffffff, 0xfffdf4, 0xf7fbff, 0xffffff, 0xdcebf5, 0xfbeecb, 0xf4dcc8], trim: 0xf4f6f4, cornice: .06, roof: 'flat' },
+  ville: { bay: 3.5, walls: [0xffffff, 0xfffaf0, 0xf7f2e4, 0xffffff, 0xf3e6cd, 0xe9eef0], trim: 0xfaf9f4, cornice: .18, roof: 'flat' },
+  douar: { bay: 3.4, walls: [0xffffff, 0xf6efdf, 0xf0dcc0, 0xffffff, 0xf1cdb4, 0xdfe9ec, 0xf5e7b8], trim: 0xeeeade, cornice: .1, roof: 'flat' },
   nave: { bay: 5.4, walls: [0xffffff, 0xc4d2d4, 0xe3d9bf, 0xb7c9bd], trim: 0x5b6b70, cornice: .06, roof: 'deck' },
   civic: { bay: 4.2, walls: [0xffffff, 0xfbe9c6, 0xe6eeea], trim: 0xf4f0e2, cornice: .3, roof: 'flat' },
   panel: { bay: 3.6, walls: [0xffffff, 0xf2e6d2, 0xdfe6e4], trim: 0xc9c4b7, cornice: .08, roof: 'flat' }
@@ -744,6 +760,9 @@ function planOf(h, p, style) {
   const own = hash(p[0], p[1]), detached = attached === 0;
   let family;
   if (style === 3) family = 'nave';
+  else if (inTanger(p[1])) {
+    family = style === 1 ? 'medina' : floors >= 9 && own < .4 ? 'panel' : floors >= 5 ? (own < .3 ? 'reciente' : 'ville') : own < .16 ? 'reciente' : 'douar'
+  }
   else if (floors <= 3 && area > 850 && detached) family = 'civic';
   else if (floors >= 9 && own < .62) family = 'panel';
   else {
@@ -994,19 +1013,19 @@ function house(h, p, detail, style) {
         else if (civic) id = e === main && k === doorBay && detail ? base : base + 1;
         else if (panel) id = e.kind === 'front' && k % 5 === 2 && detail ? ID.bloque : ID.panel + 2;
         else if (e === main && detail && (floors > 2 ? k % 6 === min(cols - 1, 2) : k === doorBay)) id = base;
-        else if (trade && r < .6 && detail) id = ID.shop + (floor(own * 600) + e.i + k) % 6;
+        else if (trade && r < .6 && detail) id = (inTanger(p[1]) ? ID.souk : ID.shop) + (floor(own * 600) + e.i + k) % 6;
         else if (family === 'chalet') id = e.kind === 'front' && cols > 3 && k === 0 && detail ? base + 3 : base + 1;
-        else if (family === 'obra' || family === 'adosado') id = e === main && cols > 1 && detail && r < .6 ? base + 1 : base + 2;
-        const isShop = id >= ID.shop && id < ID.cloth;
+        else if (family === 'obra' || family === 'douar' || family === 'adosado') id = e === main && cols > 1 && detail && r < .6 ? base + 1 : base + 2;
+        const isShop = id >= ID.shop && id < ID.cloth || id >= ID.souk && id < ID.souk + 6;
         quad(pt(a, min(sa, sill) - .6), pt(b, min(sb, sill) - .6), pt(b, sill), pt(a, sill),
           family === 'reciente' ? 0x5b5f60 : family === 'chalet' ? 0xa08a6c : 0x8d857a, light);
         flat(a, b, sill, ground, id, C, 1, isShop || id === 32 || id === 33 ? 0xffffff : wall);
         if (!detail || nave || low) continue;
         if (isShop) {
-          const Y = ground - .72, k2 = awnings[id - ID.shop];
+          const Y = ground - .72, k2 = awnings[id - (id < ID.souk ? ID.shop : ID.souk)];
           quad(pt(a + .1, Y, .02), pt(b - .1, Y, .02), pt(b - .1, Y - .4, 1.05), pt(a + .1, Y - .4, 1.05), k2, 1.05);
           quad(pt(a + .1, Y - .4, 1.05), pt(b - .1, Y - .4, 1.05), pt(b - .1, Y - .58, 1.05), pt(a + .1, Y - .58, 1.05), k2, .9)
-        } else if (id === base && ['bloque', 'ladrillo', 'reciente'].includes(family))
+        } else if (id === base && ['bloque', 'ville', 'ladrillo', 'reciente'].includes(family))
           lump(pt, (a + b) / 2, ground - .5, min(2.8, w * .9), .14, 1.1, st.trim, light);
         else if (id === base && family === 'chalet') {
           // Tiled porch on two posts.
@@ -1017,8 +1036,8 @@ function house(h, p, detail, style) {
       if (nave ? h > 6.4 : floors > 1) {
         const top = h - .15, rows = nave ? max(1, Math.round((top - ground) / 5)) : floors - 1, step = (top - ground) / rows;
         const win = nave ? 37 : civic ? base + 1 : panel ? base : base + 2, alt = panel ? base + 1 : base + 3, groups = [];
-        if (nave || civic || cols < 2 || family === 'obra' || e.kind === 'rear' && floors < 4)
-          groups.push([0, cols, family === 'obra' && own * 41 % 1 < .22 ? 35 : win]);
+        if (nave || civic || cols < 2 || family === 'obra' || family === 'douar' || e.kind === 'rear' && floors < 4)
+          groups.push([0, cols, (family === 'obra' || family === 'douar') && own * 41 % 1 < .22 ? 35 : win]);
         else {
           // Window and terrace columns alternate with a rhythm of each building.
           const rhythm = 2 + floor(own * 53 % 3), shift = floor(own * 11 % 2);
@@ -1030,7 +1049,7 @@ function house(h, p, detail, style) {
         }
         for (const [k0, k1, id] of groups) {
           flat(k0 * w, k1 * w, ground, top, id, k1 - k0, rows);
-          if (!detail || id !== alt || nave || civic || family === 'pesca' || family === 'obra') continue;
+          if (!detail || id !== alt || nave || civic || family === 'pesca' || family === 'medina' || family === 'obra' || family === 'douar') continue;
           for (let j = 0; j < rows; j++)
             balcony(pt, k0 * w + .12, k1 * w - .12, ground + j * step + .02, family === 'reciente' ? 1.35 : family === 'adosado' ? .75 : 1.05, family, light, st)
         }
