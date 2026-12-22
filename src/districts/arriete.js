@@ -39,7 +39,7 @@ function fitQuay() {
     edge.push(shore,z);
     if (z<-1266 || z>-930) continue;
     for (let X=Math.ceil((x+3)/6)*6;X<=min(x+26,shore+6.5);X+=6) {
-      const k=(z+5640)/6*gridWidth+(X+10560)/6;
+      const k=(z+9240)/6*gridWidth+(X+10560)/6;
       elevations[k]=Math.round(20*(h+.018*(X-x)/13))
     }
   }

@@ -35,11 +35,11 @@ const SAME_RAMP = { 2415: 2413 };
 const node = (i, j) => i + j * gridWidth;
 // The three grid nodes and weights elevation() uses at a point.
 function weights(x, z) {
-  const u = (x + 10560) / 6, v = (z + 5640) / 6, i = floor(u), j = floor(v), a = u - i, b = v - j, k = node(i, j);
+  const u = (x + 10560) / 6, v = (z + 9240) / 6, i = floor(u), j = floor(v), a = u - i, b = v - j, k = node(i, j);
   return a + b <= 1 ? [k, 1 - a - b, k + 1, a, k + gridWidth, b] :
     [k + 1, 1 - b, k + gridWidth, 1 - a, k + gridWidth + 1, a + b - 1]
 }
-const inGrid = (x, z) => x > -10500 && z > -5580 && x < -10560 + (gridWidth - 10) * 6 && z < -5640 + (gridDepth - 10) * 6;
+const inGrid = (x, z) => x > -10500 && z > -9180 && x < -10560 + (gridWidth - 10) * 6 && z < -9240 + (gridDepth - 10) * 6;
 
 // Position at distance t along a route.
 function pointAt(route, t) {
@@ -110,8 +110,8 @@ function repairGround() {
   const fixed = new Set();
   const set = (x, z, y, r, strong) => {
     for (let i = floor((x - r + 10560) / 6); i <= (x + r + 10560) / 6; i++)
-      for (let j = floor((z - r + 5640) / 6); j <= (z + r + 5640) / 6; j++) {
-        const k = node(i, j), d = hypot(i * 6 - 10560 - x, j * 6 - 5640 - z);
+      for (let j = floor((z - r + 9240) / 6); j <= (z + r + 9240) / 6; j++) {
+        const k = node(i, j), d = hypot(i * 6 - 10560 - x, j * 6 - 9240 - z);
         if (d > r || fixed.has(k) || !strong && pinned.has(k)) continue;
         H.set(k, y);
         fixed.add(k)
@@ -229,7 +229,7 @@ function repairGround() {
     moved++;
     if (abs(v - elevations[k]) * .05 > most) {
       most = abs(v - elevations[k]) * .05;
-      where = [k % gridWidth * 6 - 10560, floor(k / gridWidth) * 6 - 5640]
+      where = [k % gridWidth * 6 - 10560, floor(k / gridWidth) * 6 - 9240]
     }
     elevations[k] = v
   };

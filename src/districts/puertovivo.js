@@ -119,7 +119,7 @@ const yardFinish = new T.ShaderMaterial({
       } else if(vuv.x<0.){
         vec2 s=abs(vStreetPos.xz-region.xy);
         if(max(s.x,s.y)<region.z-20.) discard;
-        vec3 a=texture2D(aerial,(vStreetPos.xz+vec2(10563.,5643.))/vec2(13086.,15126.)).rgb;
+        vec3 a=texture2D(aerial,(vStreetPos.xz+vec2(10563.,9243.))/vec2(20526.,18726.)).rgb;
         base=mix(base,a*a,.62);
       } else if(vuv.x>0.){
         vec3 t=texture2D(atlas,vuv).rgb;

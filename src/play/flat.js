@@ -1,5 +1,6 @@
 import { hub, register } from '../core/hub.js';
-import { $, PI, abs, areas, floor, index, max, min, nearest, roads, sea, sin } from '../core/network.js';
+import { $, PI, abs, areas, bayCoast, floor, index, max, min, nearest, roads, sea, sin } from '../core/network.js';
+import { BAY } from '../data/bay.js';
 import { perimeter } from '../data/boundary.js';
 import { obstacleCell, solids } from '../core/roam.js';
 import { carPassage, passages } from '../core/roadworks.js';
@@ -13,7 +14,11 @@ function streetPath(p) {
   return path
 }
 const seaPath=streetPath(sea), outlinePath=streetPath(perimeter);
+// The land beyond Algeciras, drawn over the sea of the old outline.
+const coastPath=new Path2D();
+for (const ring of bayCoast) { const p=streetPath(ring); p.closePath(); coastPath.addPath(p) }
 const landPaths=areas.map(([kind,p])=>[kind,streetPath(p)]);
+const ownAreas=areas.length-BAY[2].length;
 
 function localRoutes(x,z,radius) {
   const near=new Set();
@@ -59,6 +64,12 @@ function drawDistrict(X,Z,scale) {
     c.fillRect(i*8+wave*3,j*5+wave,.9+.6*wave,.09)
   }
   c.restore();
+  c.fillStyle='#b9b69a';
+  c.fill(coastPath);
+  for (const [kind,path] of landPaths.slice(ownAreas)) {
+    c.fillStyle=kind==='beach' ? '#ebd6a5' : kind==='water' ? '#388ba0' : kind==='apron' ? '#6b7276' : '#93aa76';
+    c.fill(path)
+  }
   const ways=localRoutes(X,Z,r);
   c.lineCap=c.lineJoin='round';
   for (const [pad,color] of [[3.5,'#ded0ae'],[.56,'#ede3ce'],[0,'#556169']]) {
@@ -210,4 +221,4 @@ function drawFlat() {
   }
 }
 
-export { streetPath, seaPath, outlinePath, landPaths, localRoutes, routePath, flatZoom, flatTile, drawDistrict, drawFlat };
+export { coastPath, ownAreas, streetPath, seaPath, outlinePath, landPaths, localRoutes, routePath, flatZoom, flatTile, drawDistrict, drawFlat };

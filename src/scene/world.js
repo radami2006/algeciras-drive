@@ -213,7 +213,7 @@ for (const [k, p] of areas) {
     path.lineTo(p[i], p[i + 1])
   }
   path.closePath();
-  const color = k === 'beach' ? '#d7c098' : k === 'water' ? '#528392' : k === 'pitch' ? '#779363' :
+  const color = k === 'beach' ? '#d7c098' : k === 'water' ? '#528392' : k === 'pitch' ? '#779363' : k === 'apron' ? '#5b5b5b' :
     '#899968';
   cover(x, z, X, Z, 'zones', {
     path,
@@ -243,7 +243,7 @@ function roadShader(shader) {
     vec3 paint=diffuseColor.rgb;
     float asphalt=1.-smoothstep(.005,.032,abs(paint.r-paint.b));
     vec2 uv=vStreetPos.xz;
-    vec3 aerial=texture2D(localAtlas,(uv+vec2(10563.,5643.))/vec2(13086.,15126.)).rgb;
+    vec3 aerial=texture2D(localAtlas,(uv+vec2(10563.,9243.))/vec2(20526.,18726.)).rgb;
     // Land without a mapped use takes its cover from landcover.js.
     float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
     vec4 land=landCover(uv,aerial,length(cameraPosition-vStreetPos));
@@ -293,7 +293,7 @@ function distantGround(shader) {
     '#include <map_fragment>', `
       #include <map_fragment>
       vec3 paint=diffuseColor.rgb;
-      vec3 aerial=texture2D(localAtlas,(vStreetPos.xz+vec2(10563.,5643.))/vec2(13086.,15126.)).rgb;
+      vec3 aerial=texture2D(localAtlas,(vStreetPos.xz+vec2(10563.,9243.))/vec2(20526.,18726.)).rgb;
       float d=length(cameraPosition-vStreetPos);
       float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
       vec4 land=landCover(vStreetPos.xz,aerial,d);

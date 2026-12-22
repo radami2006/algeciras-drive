@@ -2,14 +2,14 @@ import { hub, register } from './hub.js';
 register({ get gridWidth() { return gridWidth }, get gridDepth() { return gridDepth }, get elevations() { return elevations }, set elevations(v) { elevations = v }, get skylineBytes() { return skylineBytes }, set skylineBytes(v) { skylineBytes = v }, get orthophoto() { return orthophoto }, set orthophoto(v) { orthophoto = v }, get elevation() { return elevation }, set elevation(v) { elevation = v }, get slope() { return slope }, set slope(v) { slope = v }, get unpack() { return unpack }, set unpack(v) { unpack = v } });
 
 // Six-metre nodes in the same east/south coordinate system as city.js.
-const gridWidth = 2181,
-  gridDepth = 2521;
+const gridWidth = 3421,
+  gridDepth = 3121;
 let elevations, skylineBytes, orthophoto;
 
 function elevation(x, z) {
   if (!elevations) return 1;
   const u = Math.max(0, Math.min(gridWidth - 1.001, (x + 10560) / 6));
-  const v = Math.max(0, Math.min(gridDepth - 1.001, (z + 5640) / 6));
+  const v = Math.max(0, Math.min(gridDepth - 1.001, (z + 9240) / 6));
   const i = Math.floor(u),
     j = Math.floor(v),
     a = u - i,

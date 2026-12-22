@@ -118,7 +118,7 @@ const italia = (() => {
     const NX0 = -744, NX1 = -474, NZ0 = -2028, NZ1 = -1458;
     const nx = (NX1 - NX0) / 6 + 1, nz = (NZ1 - NZ0) / 6 + 1;
     const H = new Float32Array(nx * nz), free = new Uint8Array(nx * nz), floor0 = new Float32Array(nx * nz).fill(-99);
-    const k = (i, j) => (NX0 + 6 * i + 10560) / 6 + ((NZ0 + 6 * j + 5640) / 6) * gridWidth;
+    const k = (i, j) => (NX0 + 6 * i + 10560) / 6 + ((NZ0 + 6 * j + 9240) / 6) * gridWidth;
     // The avenue and the cemetery side of it are not this district's ground.
     const avenue = z => -737 + .223 * (z + 1720);
     const apart = (h, extra) => !h || h.dist > roadWidth(h.s) * .5 + 7 + extra;

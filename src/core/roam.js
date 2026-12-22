@@ -2,7 +2,7 @@ import { hub, register } from './hub.js';
 import { elevation, elevations, gridDepth, gridWidth } from './terrain.js';
 import { PI, areas, buildings, cos, floor, hypot, key, max, min, nearest, sea, sin } from './network.js';
 import { perimeter } from '../data/boundary.js';
-register({ get solids() { return solids }, get borderBands() { return borderBands }, get obstacleCell() { return obstacleCell }, get insideRing() { return insideRing }, set insideRing(v) { insideRing = v }, get insideTown() { return insideTown }, set insideTown(v) { insideTown = v }, get localObstacle() { return localObstacle }, set localObstacle(v) { localObstacle = v }, get solidBox() { return solidBox }, set solidBox(v) { solidBox = v }, get solidCircle() { return solidCircle }, set solidCircle(v) { solidCircle = v }, get noObstacles() { return noObstacles }, get cameraClearance() { return cameraClearance }, set cameraClearance(v) { cameraClearance = v }, get resolveMove() { return resolveMove }, set resolveMove(v) { resolveMove = v }, get freeSpot() { return freeSpot }, set freeSpot(v) { freeSpot = v }, get standHeight() { return standHeight }, get fillTop() { return fillTop }, get overWater() { return overWater }, get insideBuilding() { return insideBuilding } });
+register({ get solids() { return solids }, get borderBands() { return borderBands }, get obstacleCell() { return obstacleCell }, get insideRing() { return insideRing }, set insideRing(v) { insideRing = v }, get insideWorld() { return insideWorld }, get insideTown() { return insideTown }, set insideTown(v) { insideTown = v }, get localObstacle() { return localObstacle }, set localObstacle(v) { localObstacle = v }, get solidBox() { return solidBox }, set solidBox(v) { solidBox = v }, get solidCircle() { return solidCircle }, set solidCircle(v) { solidCircle = v }, get noObstacles() { return noObstacles }, get cameraClearance() { return cameraClearance }, set cameraClearance(v) { cameraClearance = v }, get resolveMove() { return resolveMove }, set resolveMove(v) { resolveMove = v }, get freeSpot() { return freeSpot }, set freeSpot(v) { freeSpot = v }, get standHeight() { return standHeight }, get fillTop() { return fillTop }, get overWater() { return overWater }, get insideBuilding() { return insideBuilding } });
 
 // Driving is independent of the street index. Test a short capsule against
 // nearby edges, including when there are no mapped roads for kilometres.
@@ -26,7 +26,7 @@ function insideRing(x, z, ring) {
 
 // The car may leave the town outline: only the end of the terrain stops it.
 function insideWorld(x, z) {
-  return x > -10530 && x < -10560 + (gridWidth - 6) * 6 && z > -5610 && z < -5640 + (gridDepth - 6) * 6
+  return x > -10530 && x < -10560 + (gridWidth - 6) * 6 && z > -9210 && z < -9240 + (gridDepth - 6) * 6
 }
 
 function insideTown(x, z) {

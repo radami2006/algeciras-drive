@@ -1,5 +1,6 @@
 import { hub, register } from './hub.js';
 import { CITY } from '../data/city.js';
+import { BAY } from '../data/bay.js';
 register({ get $() { return $ }, get PI() { return PI }, get sin() { return sin }, get cos() { return cos }, get hypot() { return hypot }, get atan2() { return atan2 }, get abs() { return abs }, get min() { return min }, get max() { return max }, get floor() { return floor }, get roads() { return roads }, get buildings() { return buildings }, get areas() { return areas }, get sea() { return sea }, get junctions() { return junctions }, get segments() { return segments }, get index() { return index }, get cellSize() { return cellSize }, get key() { return key }, set key(v) { key = v }, get routes() { return routes }, get nearest() { return nearest }, set nearest(v) { nearest = v } });
 
 const $ = id => document.getElementById(id),
@@ -15,6 +16,9 @@ const $ = id => document.getElementById(id),
     floor
   } = Math;
 const [roads, buildings, areas, sea] = CITY;
+// The rest of the bay follows Algeciras, whose indices stay as they were.
+for (const [own, more] of [[roads, BAY[0]], [buildings, BAY[1]], [areas, BAY[2]]]) for (const item of more) own.push(item);
+const bayCoast = BAY[3], bayTanks = BAY[4], bayRunway = BAY[5];
 // The local street extract misspells the avenue name.
 for (const road of roads)
   if (road[0] === 'Paseo Juan Pérez Arriate') road[0] = 'Avenida Juan Pérez Arriete';
@@ -108,4 +112,4 @@ function nearest(x, z, all = false) {
   if (chosen) return {s: chosen, x: hitX, z: hitZ, dist: distance}
 }
 
-export { $, PI, sin, cos, hypot, atan2, abs, min, max, floor, roads, buildings, areas, sea, junctions, segments, index, cellSize, key, routes, nearest };
+export { $, PI, sin, cos, hypot, atan2, abs, min, max, floor, roads, buildings, areas, sea, bayCoast, bayTanks, bayRunway, junctions, segments, index, cellSize, key, routes, nearest };

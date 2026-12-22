@@ -21,6 +21,7 @@ import '../districts/estacionmaritima.js';
 import '../districts/puertovivo.js';
 import '../districts/accesonorte.js';
 import '../districts/mirador.js';
+import '../districts/bahia.js';
 import '../districts/italia.js';
 import '../districts/cementerio.js';
 import '../roads/guardrails.js';

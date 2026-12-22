@@ -6,7 +6,7 @@ import { freeSpot, insideBuilding, overWater, resolveMove, standHeight } from '.
 import { getOption, setOption } from '../core/save.js';
 import { applyGraphics, loading3D, quality, ready3D, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
-import { drawFlat, landPaths, localRoutes, outlinePath, routePath, seaPath } from './flat.js';
+import { drawFlat, coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './flat.js';
 import { updatePeds, trigger, cycleWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/pedestrians.js';
 import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
@@ -614,17 +614,17 @@ let mapX=Infinity,mapZ=Infinity,contours;
 function getContours() {
   if (contours) return contours;
   const relief = document.createElement('canvas');
-  relief.width = 1090;
-  relief.height = 1260;
+  relief.width = 1710;
+  relief.height = 1560;
   const ctx = relief.getContext('2d'),
-    image = ctx.createImageData(1090, 1260);
-  for (let j = 1; j < 1259; j++)
-    for (let i = 1; i < 1089; i++) {
+    image = ctx.createImageData(1710, 1560);
+  for (let j = 1; j < 1559; j++)
+    for (let i = 1; i < 1709; i++) {
       const idx = 2 * (j * gridWidth + i),
         h = elevations[idx] * .05;
       if (h < 22) continue;
       const light = min(40, max(-22, (elevations[idx + 2] - elevations[idx - 2]) * .13));
-      const k = 4 * (j * 1090 + i);
+      const k = 4 * (j * 1710 + i);
       image.data[k] = 196 + light;
       image.data[k + 1] = 176 + light;
       image.data[k + 2] = 124 + light;
@@ -637,21 +637,26 @@ function getContours() {
 function drawMap(c,X,Z,radius,big) {
   c.fillStyle='#ead9ae';
   c.fillRect(X-radius,Z-radius,2*radius,2*radius);
-  for (const [k,p] of landPaths) {
-    c.fillStyle=k==='beach' ? '#f6ebc6' : '#b9c592';
-    c.fill(p)
-  }
-  if (elevations && (big || contours || elevation(X,Z)>10)) {
-    c.save();
-    c.clip(outlinePath);
-    c.drawImage(getContours(),-10560,-5640,13080,15120);
-    c.restore()
-  }
+  const cover=list=>{
+    for (const [k,p] of list) {
+      c.fillStyle=k==='beach' ? '#f6ebc6' : k==='water' ? '#8fc1c4' : k==='apron' ? '#a39f92' : '#b9c592';
+      c.fill(p)
+    }
+  };
+  cover(landPaths.slice(0,ownAreas));
   c.fillStyle='#8fc1c4';
   c.fill(seaPath);
+  // The old outline of the sea ends east of Gibraltar.
+  c.fillRect(8990,-9150,9000,22000);
+  c.fillRect(-4800,8950,14000,4500);
   c.strokeStyle='#1d6f78';
   c.lineWidth=4;
   c.stroke(seaPath);
+  c.fillStyle='#ead9ae';
+  c.fill(coastPath);
+  if (big) c.stroke(coastPath);
+  cover(landPaths.slice(ownAreas));
+  if (elevations && (big || contours || elevation(X,Z)>10)) c.drawImage(getContours(),-10560,-9240,20520,18720);
   c.lineCap=c.lineJoin='round';
   if (big) {
     c.fillStyle='#ead9ae30';
@@ -671,9 +676,9 @@ function drawMap(c,X,Z,radius,big) {
 }
 
 const mapHome = {
-  scale: .058,
-  x: -3800,
-  z: 1800
+  scale: .0455,
+  x: -300,
+  z: 120
 };
 let atlasView = {
     ...mapHome
@@ -831,6 +836,17 @@ function boardHint() {
   el.hidden=true
 }
 
+// The nearest town outside the municipality of Algeciras.
+const towns = [['Los Barrios',-4680,-6100],['Palmones',360,-5220],['Guadarranque',2790,-5770],['Puente Mayorga',4680,-5600],
+  ['Campamento',5800,-5200],['San Roque',5040,-8930],['La Línea',8190,-4000],['Santa Margarita',9450,-7200]];
+function townAt(X,Z) {
+  if (hub.insideTown(X,Z)) return 'Algeciras';
+  if (X>6900 && Z>-2760) return 'Gibraltar';
+  let best=Infinity, name='';
+  for (const [n,u,v] of towns) { const d=hypot(u-X,v-Z); if (d<best) { best=d; name=n } }
+  return name
+}
+
 function hud() {
   const X=hub.walker?.x ?? x, Z=hub.walker?.z ?? z, a=hub.walker?.yaw ?? angle;
   const track=hub.walker ? hub.walker.track : hub.carPassage;
@@ -840,7 +856,7 @@ function hud() {
   const landmark = places.find(([,u,v]) => (u-X)**2+(v-Z)**2<90**2);
   const waterfront = X > -490 && X < -305 && Z < -110 && Z > -830;
   setText('street', roadName || (waterfront ? 'Llano Amarillo' : landmark?.[0]) ||
-    (near && near.dist < 6 ? 'Algeciras' : 'Campo a través'));
+    (near && near.dist < 6 ? townAt(X,Z) : 'Campo a través'));
   if (hub.walker) {
     const d=hypot(X-x,Z-z);
     $('carDirection').style.transform='rotate('+(atan2(x-X,Z-z)-a)+'rad)';
@@ -1144,7 +1160,16 @@ const places = [
   ['A-7 · Nudo Sur',-1714,2450,.5],
   ['Núcleo 4 · Trucha', -162, 2500.4, -1.502, -1.502],
   ['Estanco', -152.2, 2350, .064, -1.502],
-  ['Don Caramelo', -168.3, 2590, .064, -1.502]
+  ['Don Caramelo', -168.3, 2590, .064, -1.502],
+  ['Palmones', 560, -5180],
+  ['Los Barrios', -4680, -6100],
+  ['Refinería de la bahía', 3300, -6250],
+  ['San Roque', 5040, -8900],
+  ['La Línea', 8190, -4000],
+  ['La Atunara', 9190, -4700],
+  ['Frontera de Gibraltar', 8270, -2830, 2.75],
+  ['Gibraltar', 7860, -1610, 3.1],
+  ['Punta Europa', 8480, 2090, 3.1]
 ];
 places.forEach(([n, X, Z, a, look], i) => {
   let b = document.createElement('button');

@@ -10,6 +10,7 @@ register({ get skyRegion() { return skyRegion }, get panoramaLevels() { return p
 // It has no roads or collision surface. Only the local IGN grid is drivable.
 const skyRegion = new T.Vector3();
 const panoramaLevels = [];
+const inRock = (x,z) => x>7560 && x<9300 && z>-2050 && z<2500;
 function unpackSkyline() {
   const [count, coarse, fine] = new Uint32Array(hub.skylineBytes,0,3);
   const knots = new Uint16Array(hub.skylineBytes,12,3*count);
@@ -17,7 +18,8 @@ function unpackSkyline() {
   for (let k=0;k<count*3;k+=3) {
     const x = (knots[k]-2016)*25;
     const z = (knots[k+1]-3132)*111000/3600;
-    const h = knots[k+2]*.2-5;
+    // The Rock has its own mesh below: this grid would turn it into a pyramid.
+    const h = inRock(x,z) ? -9 : knots[k+2]*.2-5;
     position[k]=x;
     position[k+1]=h;
     position[k+2]=z
@@ -66,7 +68,7 @@ function landscape(far) {
         float d=distance(cameraPosition,p);
         vec3 N=${far?'normalize(slope)':'normalize(cross(dFdx(p),dFdy(p)))'};
         if(N.y<0.) N=-N;
-        vec2 uv = (p.xz+vec2(10563.,5643.))/vec2(13086.,15126.);
+        vec2 uv = (p.xz+vec2(10563.,9243.))/vec2(20526.,18726.);
         vec3 photo=texture2D(localAtlas,uv).rgb;
         float coverage=smoothstep(.0,.034,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
         float detail=texture2D(grain,p.xz*.00021).r;
@@ -96,6 +98,28 @@ const horizon=new T.Mesh(panoramaLevels[1],landscape(true));
 horizon.frustumCulled=false;
 horizon.renderOrder=4;
 scene.add(horizon);
+
+// Gibraltar from afar, sampled from the driving relief every thirty metres.
+function makeRock() {
+  const W=56, H=152, step=30, position=[], indices=[];
+  for (let j=0;j<=H;j++) for (let i=0;i<=W;i++) {
+    const x=7590+i*step, z=-2070+j*step, h=elevation(x,z);
+    position.push(x,h<.3 ? -9 : h,z)
+  }
+  for (let j=0;j<H;j++) for (let i=0;i<W;i++) {
+    const k=i+j*(W+1);
+    if (position[3*k+1]<0 && position[3*k+4]<0 && position[3*(k+W+1)+1]<0 && position[3*(k+W+2)+1]<0) continue;
+    indices.push(k,k+W+1,k+1,k+1,k+W+1,k+W+2)
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  const rock=new T.Mesh(g,horizon.material);
+  rock.renderOrder=4;
+  scene.add(rock)
+}
+makeRock();
 
 function setPanorama(x,z,outer) {
   skyRegion.set(x,z,outer);

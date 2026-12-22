@@ -55,8 +55,8 @@ const quayRuns = [[327,336],[356,404],[422,478]];
   for (const [x,z,X,Z] of edges) {
     const u=X-x, v=Z-z, l=u*u+v*v || 1;
     for (let i=floor((min(x,X)-24+10560)/6); i<=(max(x,X)+24+10560)/6; i++)
-      for (let j=floor((min(z,Z)-24+5640)/6); j<=(max(z,Z)+24+5640)/6; j++) {
-        const a=i*6-10560, b=j*6-5640, t=max(0,min(1,((a-x)*u+(b-z)*v)/l));
+      for (let j=floor((min(z,Z)-24+9240)/6); j<=(max(z,Z)+24+9240)/6; j++) {
+        const a=i*6-10560, b=j*6-9240, t=max(0,min(1,((a-x)*u+(b-z)*v)/l));
         const d=hypot(a-x-u*t,b-z-v*t), k=i+j*gridWidth;
         if (d<24 && d<(nodes.get(k)?.[2] ?? Infinity)) nodes.set(k,[a,b,d])
       }

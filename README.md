@@ -139,6 +139,8 @@ Modules import what they use from modules that load earlier. A reference to a mo
 
 The Python tools run from any folder. To regenerate city.js on Windows, install Python packages osmium, shapely, requests and pyproj, download the Andalucía PBF from Geofabrik as %TEMP%\andalucia.osm.pbf, then run `python tools/extract.py` followed by `python tools/build.py`. The build runs cadastre.py and boundary.py automatically. To refresh building data alone, run `python tools/cadastre.py` after clearing the cached algeciras-bu.zip in the temporary directory. The perimeter is [OSM relation 342446](https://www.openstreetmap.org/relation/342446). Different OSM snapshots may change road geometry or require adjusting handcrafted scenery.
 
+The rest of the bay (bay.js, relief.js and aerial.js) is built by `python tools/bay.py FOLDER` from [Overture Maps](https://overturemaps.org) themes: OpenStreetMap contributors (ODbL), IGN and open building footprints from Google and Microsoft. Its relief is IGN MDT (CC BY 4.0), with [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) for Gibraltar, and its colour is PNOA (IGN, CC BY 4.0). The header of the script has the download commands. The game loads relief.js; heights.js is only its input for Algeciras.
+
 To regenerate heights.js from city.js, install numpy, Pillow, requests and scipy and run `python tools/terrain.py`. This downloads 63 IGN elevation tiles once and caches them under the system temporary directory. The compressed grid is bundled with the game.
 
 Run `python tools/urban.py` with the same PBF and raw.json after building city.js to refresh urban.js. The script checks geometries against the local roads before overwriting the supplement.

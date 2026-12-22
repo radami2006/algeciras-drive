@@ -76,4 +76,12 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   nombres inventados. Los tres cuerpos salen de fotos de prensa (fuentes en el
   módulo) sobre un SUV propio, sin marca. Los escudos son esquemáticos. Sin foto,
   aproximados: trasera de la Guardia Civil, taxi y ambulancia.
+- El mapa cubre la bahía entera: Algeciras, Los Barrios, Palmones, San Roque, La
+  Línea y Gibraltar (`tools/bay.py`, `src/data/bay.js`, `relief.js`, `aerial.js`;
+  hitos en `src/districts/bahia.js`). La Verja está retirada, como desde julio de
+  2026, y la Winston Churchill Avenue sigue abierta sobre la pista: el túnel de
+  Kingsway no existe en el juego. Pendiente: Tánger y Tarifa, como zonas aparte.
+- La historia está en `docs/HISTORIA.md` y `docs/MISIONES.md`: Saúl Barea, «Cabo»,
+  asciende a capo; Nerea juega el prólogo. Las dos protagonistas son una propuesta
+  sin confirmar por el usuario. `src/story/missions.js` aún no está conectado.
 - En el tráfico siempre va alguien dentro; los coches aparcados están vacíos.

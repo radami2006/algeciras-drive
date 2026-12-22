@@ -2,7 +2,7 @@
 import { register } from '../core/hub.js';
 import '../core/events.js';
 import * as cityData from '../data/city.js';
-import * as heightsData from '../data/heights.js';
+import * as heightsData from '../data/relief.js';
 import '../core/network.js';
 import * as boundaryData from '../data/boundary.js';
 import '../core/roam.js';

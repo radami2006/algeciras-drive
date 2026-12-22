@@ -74,7 +74,7 @@ function classify() {
     c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'lighter';
     const k = 1 / (6 * step);
-    c.setTransform(k, 0, 0, k, 10563 * k, 5643 * k);
+    c.setTransform(k, 0, 0, k, 10563 * k, 9243 * k);
     // One path for the whole city would be sorted as a single huge shape.
     for (const [, p, style] of buildings) {
       c.fillStyle = style === 3 ? '#f0f' : '#f00';
@@ -110,7 +110,7 @@ function classify() {
       const e = min(gridWidth - 2, max(1, u * step)) + min(gridDepth - 2, max(1, j * step)) * gridWidth;
       const h = E ? E[e] * .05 : 1;
       const fall = E ? Math.sqrt((E[e + 1] - E[e - 1]) ** 2 + (E[e + gridWidth] - E[e - gridWidth]) ** 2) * .05 / 12 : 0;
-      const X = u * step * 6 - 10560, Z = j * step * 6 - 5640;
+      const X = u * step * 6 - 10560, Z = j * step * 6 - 9240;
       // Quays and terminals stand on reclaimed ground below seven metres.
       // Yards between warehouses are concrete too.
       const port = max(ramp(.1, .26, sheds[i]), X > -430 && Z > -1750 && Z < 1050 && h < 7 && L[i] > 74 ? ramp(.34, .1, near[i] * .5) : 0);
@@ -137,7 +137,7 @@ landMask.generateMipmaps = true;
 landMask.needsUpdate = true;
 
 function landAt(x, z) {
-  const i = max(0, min(W - 1, floor((x + 10563) / (6 * step)))), j = max(0, min(H - 1, floor((z + 5643) / (6 * step))));
+  const i = max(0, min(W - 1, floor((x + 10563) / (6 * step)))), j = max(0, min(H - 1, floor((z + 9243) / (6 * step))));
   const k = 4 * (i + j * W);
   return { hard: cover[k] / 255, garden: cover[k + 1] / 255 * (1 - cover[k] / 255), tone: cover[k + 2] / 255 }
 }
@@ -153,7 +153,7 @@ const landGLSL = `
     return mix(mix(landHash(i),landHash(i+vec2(1.,0.)),f.x),mix(landHash(i+vec2(0.,1.)),landHash(i+vec2(1.)),f.x),f.y);
   }
   vec4 landCover(vec2 p,vec3 aerial,float d){
-    vec4 m=texture2D(landMask,(p+vec2(10563.,5643.))/vec2(${(W * step * 6).toFixed(1)},${(H * step * 6).toFixed(1)}));
+    vec4 m=texture2D(landMask,(p+vec2(10563.,9243.))/vec2(${(W * step * 6).toFixed(1)},${(H * step * 6).toFixed(1)}));
     float close=1.-smoothstep(120.,620.,d);
     float broad=landNoise(p*.021)*.6+landNoise(p*.057+7.3)*.4;
     float mid=mix(.5,landNoise(p*.19+3.1)*.6+landNoise(p*.47)*.4,close);
@@ -191,7 +191,7 @@ function matchHills(material) {
     .replace(/vec3 land=[^;]*;/, line => line + `
         {
           vec3 pigmentL=landCover(p.xz,photo,d).rgb;
-          float track=texture2D(landMask,(p.xz+vec2(10563.,5643.))/vec2(${(W * step * 6).toFixed(1)},${(H * step * 6).toFixed(1)})).a;
+          float track=texture2D(landMask,(p.xz+vec2(10563.,9243.))/vec2(${(W * step * 6).toFixed(1)},${(H * step * 6).toFixed(1)})).a;
           pigmentL=mix(pigmentL,vec3(.118),smoothstep(.3,.75,track)*(1.-.6*smoothstep(400.,1500.,d)));
           vec3 lit=pigmentL*(skyAmbient*(.85+.15*N.y)+sunTint*pow(sun,.74));
           lit=mix(lit,pow(hazeTint,vec3(2.2)),.3*smoothstep(38.,540.,d));
