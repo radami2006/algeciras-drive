@@ -100,3 +100,9 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   asciende a capo; Nerea juega el prólogo. Las dos protagonistas son una propuesta
   sin confirmar por el usuario. `src/story/missions.js` aún no está conectado.
 - En el tráfico siempre va alguien dentro; los coches aparcados están vacíos.
+- Mar: `patrullera` en `police.js` persigue a quien va en barco o nadando; la
+  semirrígida está prohibida y una patrullera de ronda la persigue si la ve 5 s.
+- Ruta propia: `hub.setRoute({x, z, name})` y `hub.waypoint`. Una misión tiene prioridad.
+- Armas: `mag` y `load` en `core/weapons.js`; `hub.reload`, `hub.ammo`, `hub.trigger`.
+- Coche: `hub.wear` (100 nuevo, por debajo de 45 pierde fuerza) y `hub.jolt(v)`.
+- Costa: `scene/seawall.js` pone escollera donde el relieve acaba en el agua.

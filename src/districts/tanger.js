@@ -2,6 +2,7 @@ import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, buildings, cos, hypot, sin, tangerRunway } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { T, mesh, scene } from '../scene/world.js';
+import { armour } from '../scene/seawall.js';
 import { beam, block, face, free, paintRunway, raise, tube } from '../scene/monument.js';
 import { FERRY, ferry } from '../scene/harbour.js';
 import { yardFinish } from './puertovivo.js';
@@ -127,6 +128,8 @@ paintRunway(tangerRunway);
   block(x, y + 35.9, z, .5, .5, .5, 0xff3a22, 0, 1);
   solidBox(x, z, 7, 7, 0)
 }
+// The port and its moles.
+armour([800, 14500, 4300, 16500]);
 raise();
 
 // ---- the ferry at the quay ----

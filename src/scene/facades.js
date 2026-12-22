@@ -415,7 +415,8 @@ rails.onBeforeCompile = shader => {
     '#include <clipping_planes_fragment>', `
       #include <clipping_planes_fragment>
       vec2 p=fract(railUV);
-      float width=min(.48,length(fwidth(railUV))*8.);
+      float fine=length(fwidth(railUV)),width=min(.48,fine*8.);
+      if(fine*17.>.75){ if(p.y<.8) discard; } else
       if(abs(fract(p.x*17.)-.5)>.073+width*.28 && p.y>.061 && p.y<.92 &&
          abs(p.y-.17)>.017 && p.x>.013 && p.x<.987) discard;
     `)

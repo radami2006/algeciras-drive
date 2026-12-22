@@ -33,6 +33,22 @@ const car = () => streetKinds[hub.carKind ?? 0];
 // What the screen shows, eased: the slope under the car and the camera's.
 let shownPitch = 0, shownBank = 0, shownGrade = 0, shownTime = 0, shownStep = 0, shoulderShift = 0, shownRush = 0;
 const GRAVITY = 14;
+let jammed = 0;
+const roomFor = (X, Z, a) => {
+  const m=resolveMove(X,Z,a,false,false,hub.carPassage,0);
+  return m && !m.track && hypot(m.x-X,m.z-Z)<.02 && !insideBuilding(X,Z,elevation(X,Z)+.5)
+};
+function unwedge(way) {
+  if (hub.carPassage) return;
+  // Free the way the driver is asking for: a step in that direction is enough.
+  for (const d of [.3,.5]) if (roomFor(x+sin(angle)*d*way,z-cos(angle)*d*way,angle)) { x+=sin(angle)*d*way; z-=cos(angle)*d*way; speed=way; return }
+  for (const r of [0,.3,.6,1,1.5,2.2]) for (const turn of [0,.15,-.15,.35,-.35,.6,-.6]) for (let k=0;k<(r ? 12 : 1);k++) {
+    const X=x+r*sin(k*PI/6), Z=z-r*cos(k*PI/6), a=angle+turn;
+    if (!roomFor(X,Z,a) || ![1,-1].some(w => [.4,.9].every(d => roomFor(X+sin(a)*d*w,Z-cos(a)*d*w,a)))) continue;
+    x=X; z=Z; angle=vAng=a; speed=0;
+    return
+  }
+}
 // Hits wear the engine down: a tired one smokes and pulls less until the car
 // is mended at the workshop or changed for another.
 let wear = 100, wornKind = -1, smokeT = 0;
@@ -394,6 +410,9 @@ function drive(dt, updateRoad=true) {
   slipNow=airborne || burn ? 0 : abs(wrap(angle-vAng));
   // Sideways pull on the body, for its lean.
   sideways=airborne ? 0 : max(-D.grip*1.2,min(D.grip*1.2,wrap(angle-before)/dt*speed));
+  // Pushed into a corner so that neither gear moves it: ease it out.
+  jammed=(gas || brake) && !airborne && !burn && abs(speed)<.6 ? jammed+dt : 0;
+  if (jammed>.5) { jammed=0; unwedge(gas ? 1 : -1) }
   if (speed !== 0) {
     const advance = speed * dt / Math.sqrt(1 + grade * grade);
     const X = x + sin(vAng) * advance,
@@ -418,11 +437,19 @@ function drive(dt, updateRoad=true) {
           speed *= min(.997, went/abs(advance));
           const along=atan2(mx,-mz)+(speed<0 ? PI : 0);
           vAng=along;
-          angle+=max(-2.6*dt,min(2.6*dt,wrap(along-angle)))
-        } else speed = v>5 ? -speed*.14 : 0;
+          // Never into a second wall: that would wedge the car.
+          const nose=angle+max(-2.6*dt,min(2.6*dt,wrap(along-angle))), fit=resolveMove(result.x,result.z,nose,false,false,hub.carPassage,lift);
+          if (fit && hypot(fit.x-result.x,fit.z-result.z)<.06) angle=nose
+        } else if (v>5) speed*=-.14;
+        else {
+          // At a crawl the push off the wall is longer than the step itself:
+          // look a little further to see whether the way is open.
+          const way=Math.sign(speed)*.35, far=resolveMove(x+sin(vAng)*way,z-cos(vAng)*way,angle,false,false,hub.carPassage,lift);
+          if (!far || ((far.x-x)*sin(vAng)-(far.z-z)*cos(vAng))/way<.4) speed=0
+        }
         const lost=v-(speed*flying>0 ? abs(speed) : 0);
         if (lost>2.5) hub.bang?.(lost,x,z);
-        if (abs(speed) < .1) speed = 0
+        if (abs(speed) < .1 && !(gas || back)) speed = 0
       }
       x = result.x;
       z = result.z;
@@ -1308,11 +1335,12 @@ function mapPosition(e) {
 // destination and the "Ir aquí" button to teleport there.
 let chosen = null, mapDrag = null;
 const mapHelp = 'Haz clic en el mapa o elige un sitio de la lista.';
+hub.setRoute = spot => setRoute(spot);
 function setRoute(spot) {
   if (hub.story?.active) return teleportNotice('La misión ya marca la ruta');
   hub.waypoint = spot && {x: spot.x, z: spot.z, name: spot.name};
   hub.story?.reroute?.();
-  if (spot) teleportNotice('Ruta a ' + (spot.name || 'el punto marcado'));
+  if (spot) teleportNotice(spot.name ? 'Ruta a ' + spot.name : 'Ruta al punto marcado');
   gps(true);
   showRoute()
 }

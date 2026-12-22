@@ -19,6 +19,8 @@ const $ = id => document.getElementById(id),
 const [roads, buildings, areas, sea] = CITY;
 // The rest of the bay follows Algeciras, whose indices stay as they were.
 for (const [own, more] of [[roads, BAY[0]], [buildings, BAY[1]], [areas, BAY[2]], [roads, TANGER[0]], [buildings, TANGER[1]], [areas, TANGER[2]]]) for (const item of more) own.push(item);
+// The port of Tangier is paved from the city to the ends of its moles.
+for (const [x, z, X, Z] of [[1420, 15130, 2130, 15420], [1705, 15340, 3070, 15810], [1930, 15740, 2770, 16400]]) areas.push(['apron', [x, z, X, z, X, Z, x, Z]]);
 const bayCoast = [...BAY[3], ...TANGER[3]], tangerRunway = TANGER[4], inTanger = z => z > 10200, bayTanks = BAY[4], bayRunway = BAY[5];
 // The local street extract misspells the avenue name.
 for (const road of roads)

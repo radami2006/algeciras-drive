@@ -1,6 +1,7 @@
 import { elevation } from '../core/terrain.js';
 import { PI, bayRunway, bayTanks, buildings, cos, hypot, max, nearest, sin } from '../core/network.js';
 import { solidBox, solidCircle } from '../core/roam.js';
+import { armour } from '../scene/seawall.js';
 import { beam, block, face, free, paintRunway, raise, tube } from '../scene/monument.js';
 
 // The landmarks of the bay outside Algeciras: the refinery and its tanks, the
@@ -147,6 +148,9 @@ paintRunway(bayRunway);
     block(u, elevation(u, v) + h - 1, v, .7, .7, .7, 0xff3a22, 0, 1)
   }
 }
+
+// The harbour of Gibraltar and its detached moles.
+armour([6450, -2150, 8150, 1900]);
 
 const bahia = raise();
 

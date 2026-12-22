@@ -42,3 +42,28 @@ de los 20 puntos, salvo el análisis automático de calles.
 - Coches: modelos propios con interior y ocupantes, libreas oficiales y física por modelo.
 - Siguen pendientes: 1 a 4, 9, 11 a 13, el transbordador, la nube rota sobre el
   puerto y los puestos del mercado.
+
+## Lo que más se usa: conducción, armas e interfaz (22-12-2026)
+
+Fallos encontrados y corregidos:
+- Rozar un muro frenaba el coche en seco. Ahora conserva la velocidad que va a
+  lo largo del muro; solo lo para un golpe de frente.
+- El coche se quedaba encajado en esquinas: 24 de 7.916 choques al azar antes,
+  0 de 6.665 ahora (`unwedge` en `game.js`).
+- El freno de mano no giraba el coche. Da media vuelta en 1,2-1,4 s con turismos;
+  los dos vehículos pesados de la prueba se paran antes de completarla.
+- Los choques no tenían consecuencias: el motor se desgasta, humea y pierde
+  fuerza; se repara parando en el taller.
+- La retícula casi no se veía (una máscara antigua la recortaba).
+- Munición sin fin por cargador, sin recarga, y la dispersión no cambiaba. Hay
+  cargadores, recarga, retroceso y aviso de impacto.
+- En Lite las armas no avanzaban sin peatones: la recarga no terminaba nunca.
+- El mapa no permitía marcar una ruta y su lista no estaba agrupada.
+- Faltaban ajustes de ratón y volumen.
+
+Mapa, barrido de todas las calles (1.747 km, una muestra cada 8 m):
+- Algeciras y la bahía: 6 puntos con obstáculo de 184.424. Tánger: 0 de 68.243.
+- Pendiente superior al 22 %: 156 y 53 muestras. Varias están en rampas y muelles.
+- Nuevo: escollera en Gibraltar y Tánger, puerto de Tánger pavimentado, casas y
+  comercios propios en Gibraltar, barandillas lejanas sin rayas.
+- Siguen pendientes: 1 a 4, 9, 11 a 13, el transbordador y los puestos del mercado.

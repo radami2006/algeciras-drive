@@ -319,12 +319,13 @@ function updatePeds(dt) {
   hudUpdate(dt, !hub.flat && (!!w || carArmed()));
   const cast = !hub.flat && hub.story?.actors || [];
   if ((!off || cast.length) && !crowdMesh) init();
-  if (!crowdMesh) return false;
+  // Weapons work without a crowd too: Lite has none.
   const burning = fx(dt);
+  if (!crowdMesh) return burning;
   crowdMesh.begin();
   // The people of the mission in hand are there in every quality.
   for (const n of cast) draw(n, hypot(n.x - P.x, n.z - P.z));
-  if (off) { for (const n of npcs) n.live = false; settled = false; crowdMesh.end(); return !!cast.length }
+  if (off) { for (const n of npcs) n.live = false; settled = false; crowdMesh.end(); return burning || !!cast.length }
   const want = Math.min(CAP - 6, Math.round((low ? 28 : BASE) * (1 + crowd(P).best * (low ? .6 : 1)) * bustle()));
   // A shot (its flash still lit) sends everyone near running.
   if (shotT > 0) { if (!shotHeard) alarm(P, 34); shotHeard = true } else shotHeard = false;
