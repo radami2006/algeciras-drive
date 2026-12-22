@@ -3,7 +3,7 @@ import { elevation, elevations, gridWidth } from '../core/terrain.js';
 import { PI, abs, cos, hypot, key, max, min, nearest, routes, sin } from '../core/network.js';
 import { localObstacle, solidCircle } from '../core/roam.js';
 import { T, add, box, cells, cylinder, quad, rand } from '../scene/world.js';
-import { grove, palm, shrub } from '../scene/vegetation.js';
+import { boulder, grove, palm, shrub } from '../scene/vegetation.js';
 import { frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { crossingNear, crossingSign } from '../scene/streets.js';
@@ -254,6 +254,11 @@ function westPavement() {
   for (let t=15;t<arrieteWest.length-6;t+=5.15) {
     const p=streetPoint(arrieteWest,t,9.88), q=streetPoint(arrieteWest,t+5.15,9.88);
     if (p.z > -1056 || p.z < -1189 || p.z > -1110 && p.z < -1100) continue;
+    // The side lanes leave through the boundary.
+    if ([p,q,{x:(p.x+q.x)/2,z:(p.z+q.z)/2}].some(({x,z})=>{
+      const h=nearest(x,z);
+      return h && h.s.route!==arrieteWest && h.dist<h.s.w/2+2.4
+    })) continue;
     const gate=abs(p.z+1153)<4, d=hypot(q.x-p.x,q.z-p.z), u=(q.x-p.x)/d, v=(q.z-p.z)/d;
     const G=k=>elevation(p.x+u*k,p.z+v*k);
     localObstacle([p.x,p.z,q.x,q.z],'wall');
@@ -312,5 +317,12 @@ if (arriete) {
 }
 promenade();
 westPavement();
+// Loose armour stones where the quay wall runs into the natural bank.
+// They lean on the wall, so they follow its line and thin out with distance.
+if (arriete) for (const [z0,z1] of [[-953,-913],[-1289,-1250]]) for (let i=0;i<58;i++) {
+  const n=k=>{const s=sin(i*k+z0)*43758.5453;return s-Math.floor(s)};
+  const z=z0+(z1-z0)*n(12.99), out=n(78.23)**1.6*4.6, x=wallLine(z)+.5+out;
+  site(x,z,detail=>boulder(x,max(-.55,min(elevation(x,z),1)+.5-out*.3),z,.7+n(3.7)*.75,detail))
+}
 
 export { arriete, arrieteWest, quayside, cycleway, paverJoints, promenadeAxis, wallLine, fitQuay, cutQuay, paintArriete, railSection, promenade, westPavement };
