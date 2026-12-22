@@ -19,8 +19,12 @@ for (const [ref,ids] of Object.entries(transport.refs))
 // portal, so its cover ends at the edges of the motorway above.
 const COVER={1757:[0,28],2517:[-3,-4]};
 
+// Under the bridge of repairs.js the street stays level with the lane at the
+// portal; the depth taken from the slope beside it would be a metre more.
+const FLOOR={2517:14.85};
+
 function makePassage(entry) {
-  const [ids,name,bridge,half,lanes,start,end,xy]=entry;
+  const [ids,name,bridge,half,lanes,start,end,xy,level]=entry;
   const id=ids[0], nodes=[];
   const track={id,name,bridge,half,lanes,nodes,sections:[]};
   for (const k of ids) routes[k].structure=track;
@@ -77,8 +81,16 @@ function makePassage(entry) {
     nodes[i].y=max(nodes[i].y,nodes[i-1].y-(nodes[i].s-nodes[i-1].s)*.066);
   for (let i=last-1;i>=first;i--)
     nodes[i].y=max(nodes[i].y,nodes[i+1].y-(nodes[i+1].s-nodes[i].s)*.066);
-  for (const p of nodes) p.y*=sign;
-  if (bridge) for (const p of nodes) {
+  for (const p of nodes) p.y=max(p.y*sign,FLOOR[id] ?? -Infinity);
+  // A bridge between two embankments, level with the road at both ends and
+  // half a metre higher in between.
+  track.level=!!level;
+  if (level) for (const p of nodes) {
+    const edge=min(p.s,track.length-p.s),t=min(1,edge/16);
+    p.y=max(p.h,nodes[0].h+(nodes.at(-1).h-nodes[0].h)*p.s/track.length+.5*t*t*(3-2*t));
+    p.mix=min(1,edge/3)
+  }
+  else if (bridge) for (const p of nodes) {
     if (p.s>=track.start && p.s<=track.end) continue;
     const before=p.s<track.start,outer=before ? nodes[0] : nodes.at(-1);
     const inner=nodes[before ? first : last];
@@ -182,7 +194,9 @@ function deckHeight(X,Z,track) {
   const hit=projectRoad(X,Z,track,7);
   if (!hit) return elevation(X,Z);
   if ((hit.s===0 && track.fork!==0) || hit.s===track.length) return elevation(X,Z);
-  const base=hit.mix<1 ? elevation(X,Z) : 0;
+  // The bank rises steeply where a cutting begins: do not climb it.
+  let base=hit.mix<1 ? elevation(X,Z) : 0;
+  if (hit.mix<1 && !track.bridge) base=min(base,hit.y+.3);
   return hit.y*hit.mix+base*(1-hit.mix)+.05
 }
 

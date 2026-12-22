@@ -253,7 +253,7 @@ function yard(route) {
   return route.yard
 }
 function paintStreets(c, tile, x, z, detail) {
-  const id = key(x,z), roads = tile.paths.filter(p => !p.structure);
+  const id = key(x,z), roads = tile.paths.filter(p => !p.structure || p.structure.level);
   c.lineJoin = 'round';
   c.lineCap = 'butt';
   for (const [extra, color] of [

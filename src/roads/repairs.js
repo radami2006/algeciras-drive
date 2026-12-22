@@ -1,7 +1,8 @@
-import { abs, floor, hypot, index, junctions, key, max, min, routes, segments } from '../core/network.js';
+import { abs, floor, hypot, index, junctions, key, max, min, roads, routes, segments } from '../core/network.js';
 import { elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
 import { transport } from '../data/transport.js';
+import { urbanData } from '../data/urban.js';
 
 // Corrections applied to the loaded map before any road is built. src/data
 // stays as extracted: everything here is worked out from it at load time, so
@@ -17,16 +18,13 @@ const LIMIT = .195,       // steepest short step left where the mean gradient is
 
 // Bridges the terrain model removed. OSM way 252 is the A-7 slip road, a
 // bridge (layer 1) over the La Menacha lane: at the level of the motorway
-// beside it. Calle Sagrado Corazón crosses under the A-7 at street level; the
-// IGN raster has the motorway at 21.7 m and the street at 16-17 m, which the
-// smoothing of the grid had levelled out. Points are [x, z, height, radius].
+// beside it. Points are [x, z, height, radius].
 const FIXED = [[-1735.5, -3460, 6.3, 9], [-1726, -3468, 6.1, 7], [-1745, -3451, 6.4, 8],
-  [-2140, -263, 21.9, 5], [-2145, -265.6, 21.9, 6], [-2151, -268.5, 21.9, 6], [-2155.5, -270.6, 21.9, 4.8], [-2152, -293, 14.8, 4.5], [-2156, -287, 14.8, 4],
+  // The foot of the A-7 embankment, where the Agua Marina underpass comes out.
+  [-2225.5, -68, 12.2, 5], [-2220, -69, 12.7, 4], [-2130, -261, 16.5, 4],
   // A street under the A-7 viaduct south of Los Pastores, over a 5 m hump
   // left where the embankment was filtered (raster: 22-26 m, falling evenly).
   [-1859, 1030, 26.2, 9]];
-// Carriageways brought back to the height above, [way, x, z, height, metres].
-const PROFILES = [[69, -2154, -271, 21.8, 75], [4566, -2143, -264, 21.8, 75]];
 
 // Ways that OSM draws twice where the model has a single carriageway: 2415 is
 // the other lane of the garage ramp at Paso de José Román (ways 2412-2414).
@@ -120,10 +118,7 @@ function repairGround() {
   };
   const ground = (x, z) => at(weights(x, z));
   for (const a of FIXED) set(...a, true);
-  for (const [id, x, z, y, reach] of PROFILES) for (let t = 0; t < routes[id].length; t += 3) {
-    const [X, Z] = pointAt(routes[id], t), d = hypot(X - x, Z - z);
-    if (d < reach) set(X, Z, elevation(X, Z) + (y - elevation(X, Z)) * min(1, (1 - d / reach) * 1.6), 4.3)
-  }
+  sagradoCorazon(set);
   // A ramp too short for its drop, or a street that joins it below ground:
   // the terrain model filled the cutting in. Lower the street to the ramp.
   for (const entry of transport.spans) {
@@ -241,7 +236,6 @@ function repairGround() {
 // ---- alignments --------------------------------------------------------
 // Replace the geometry of one street, keeping both ends, in every index.
 function reroute(route, pts) {
-  const { name, w } = route;
   for (const s of route.parts) {
     segments.splice(segments.indexOf(s), 1);
     for (const [a, b] of [[s.x, s.z], [s.X, s.Z]]) {
@@ -253,6 +247,10 @@ function reroute(route, pts) {
     }
   }
   for (const [k, list] of index) if (list.some(s => s.route === route)) index.set(k, list.filter(s => s.route !== route));
+  lay(route, pts)
+}
+function lay(route, pts) {
+  const { name, w } = route;
   route.parts = [];
   route.length = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -277,6 +275,64 @@ function reroute(route, pts) {
       if (!index.has(k)) index.set(k, []);
       index.get(k).push(s)
     }
+  }
+}
+
+// A new way at the end of the list, with the lanes and the road number of `like`.
+function addWay(like, pts) {
+  const route = { id: routes.length, name: like.name, w: like.w, length: 0, parts: [] };
+  roads.push([route.name, route.w, pts.flat()]);
+  routes.push(route);
+  urbanData.ways[route.id] = urbanData.ways[like.id];
+  for (const ids of Object.values(transport.refs)) if (ids.includes(like.id)) ids.push(route.id);
+  lay(route, pts);
+  return route
+}
+
+// ---- A-7 over Calle Sagrado Corazón --------------------------------------
+// The southbound carriageway passes over the street eleven metres from the
+// lane that joins it, seven metres lower (raster: 21.7 and 14-17 m). One grid
+// of six metres cannot hold both, and the road came out folded. This stretch
+// of way 69 becomes a bridge with its own profile, on walled embankments, and
+// the ground follows the streets below. The model of the bridge is approximate.
+const DECK = [[-2133, -302.9], [-2140, -293.2], [-2152.1, -274.2], [-2156.7, -267], [-2157.9, -264.6], [-2167, -246.8]];
+function bridgeSagradoCorazon() {
+  const route = routes[69], at = route.parts.findIndex(s => s.x === DECK[0][0] && s.z === DECK[0][1]);
+  if (at < 1) return;
+  const pts = [[route.parts[0].x, route.parts[0].z], ...route.parts.map(s => [s.X, s.Z])];
+  reroute(route, pts.slice(0, at + 1));
+  const deck = addWay(route, DECK);
+  addWay(route, [DECK.at(-1), pts.at(-1)]);
+  transport.spans.push([[deck.id], 'Autovía del Mediterráneo', 1, 4.8, 2, 2, 4, DECK.flat(), 'level'])
+}
+const nearLine = (pts, x, z) => {
+  let best = { d: Infinity }, run = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = pts[i - 1], u = pts[i][0] - a, v = pts[i][1] - b, l = hypot(u, v);
+    const t = max(0, min(1, ((x - a) * u + (z - b) * v) / (l * l))), d = hypot(x - a - u * t, z - b - v * t);
+    if (d < best.d) best = { d, s: run + t * l };
+    run += l
+  }
+  return best
+};
+function sagradoCorazon(set) {
+  const north = [[-2148, -259.3], [-2139.6, -273.3], [-2130.1, -287.4], [-2120, -300.4]];
+  const street = [[-2160.8, -273.2], [-2182.1, -292.5], [-2204, -305.6]], lane = [[-2187, -258.2], [-2182.7, -260.1], [-2172.5, -266.4], [-2164, -275.9], [-2152, -293.2]];
+  const south = [[-2108.3, -332.7], ...DECK, [-2173.1, -234.9]], tunnel = [[-2136, -261], [-2158.4, -271.8]];
+  const climb = s => s < 28.7 ? 14.9 + s * .13 : 18.6 + (s - 28.7) * .16;
+  for (let x = -2214; x <= -2106; x += 6) for (let z = -330; z <= -234; z += 6) {
+    const a = nearLine(north, x, z), b = nearLine(south, x, z), c = nearLine(street, x, z), e = nearLine(lane, x, z), t = nearLine(tunnel, x, z);
+    // The deck is 38.7 to 104.4 m along the southbound line.
+    const under = b.s > 47 && b.s < 95, top = 21.2 + max(0, min(.6, (b.s - 38) * .01));
+    let y;
+    if (a.d < 8.5 && x > -2154) y = a.s < 36 ? 21.8 : 21.8 - (a.s - 36) * .035;
+    else if (t.d < 6.2 && (t.s < 24.8 || t.d < 3.2)) y = 20.9;
+    else if (!under && b.d < 8.5) y = top;
+    else if (min(c.d, e.d) < 6 && min(c.d, e.d) < b.d) {
+      const u = 1 / (c.d * c.d + .1), v = 1 / (e.d * e.d + .1);
+      y = (climb(c.s) * u + (e.s < 6 ? 15.4 : 14.9) * v) / (u + v)
+    } else if (under && b.d < 6.5) y = e.d < 9 ? 16 : 20.6;
+    if (y !== undefined) set(x, z, y, .1, true)
   }
 }
 
@@ -395,6 +451,7 @@ function trimQuayRoad() {
   if (i > 0) reroute(route, [[-85.8, -1757], ...route.parts.slice(i).map(s => [s.X, s.Z])])
 }
 
+bridgeSagradoCorazon();
 const groundRepairs = repairGround();
 trimQuayRoad();
 globalThis.roadRepairs = { ground: groundRepairs };
