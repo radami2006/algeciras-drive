@@ -1,6 +1,6 @@
 import { PI, abs, atan2, cos, floor, hypot, key, max, min, routes, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
-import { solidBox } from '../core/roam.js';
+import { insideRing, solidBox } from '../core/roam.js';
 import { add, cover, quad } from '../scene/world.js';
 import { grove, shrub } from '../scene/vegetation.js';
 import { parked, parkingColors } from '../scene/streets.js';
@@ -110,7 +110,7 @@ function layCarParks() {
       path.closePath()
     }
     for (const w of ways) for (let i = 0; i < w.length; i += 2) inner[i ? 'lineTo' : 'moveTo'](w[i], w[i + 1]);
-    const lot = { path, inner, runs, arrows };
+    const lot = { path, inner, runs, arrows, rings };
     cover(x0, z0, x1, z1, 'zones', { path, color: '#696969' });
     for (let i = floor((x0 - 9) / 120); i <= floor((x1 + 9) / 120); i++)
       for (let j = floor((z0 - 9) / 120); j <= floor((z1 + 9) / 120); j++) {
@@ -233,4 +233,8 @@ function arrow(c, scale = 1, turn = 0) {
   c.restore()
 }
 
-export { layCarParks, paintLots, kerbLine, arrow };
+// Whether a point lies in a car park, by its outline.
+function inLot(x, z) {
+  return !!lots.get(key(x, z))?.some(l => l.rings.some(r => insideRing(x, z, r)))
+}
+export { inLot, layCarParks, paintLots, kerbLine, arrow };

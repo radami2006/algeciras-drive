@@ -55,7 +55,11 @@ async function boot() {
     if (near.byteLength !== 2 * gridWidth * southDepth) throw Error('Incomplete southern grid');
     loadSouth(restore(new Int16Array(near), gridWidth), restore(new Int16Array(far), 326))
   }
-  if (hub.elevations) (await import('./core/shores.js')).shapeShores();
+  if (hub.elevations) {
+    const shores = await import('./core/shores.js');
+    shores.shapeShores();
+    hub.shoreRoads = shores.mendShoreRoads(new Set(hub.transport.spans.flatMap(e => e[0])))
+  }
   await import('./groups/roadworks.js');
   if (!hub.flat) {
       try { await load3D() }

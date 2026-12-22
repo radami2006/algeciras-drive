@@ -1,7 +1,8 @@
 import { hub, register } from '../core/hub.js';
 import { elevation, orthophoto } from '../core/terrain.js';
-import { PI, abs, atan2, buildings, cos, floor, hypot, max, min, nearest, sea, sin } from '../core/network.js';
-import { floorObstacle, insideBuilding, localObstacle, obstacleCell, rampObstacle, solids } from '../core/roam.js';
+import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, sea, sin } from '../core/network.js';
+import { floorObstacle, insideBuilding, insideRing, localObstacle, obstacleCell, rampObstacle, solids } from '../core/roam.js';
+import { inLot } from '../roads/carpark.js';
 import { lite, low } from '../core/graphics.js';
 import { T, box, camera, col, cover, cylinder, mesh, quad, scene, tri } from '../scene/world.js';
 import { partitionScenery, skyRegion } from '../scene/panorama.js';
@@ -274,6 +275,7 @@ function lines(list, w, color) {
 }
 const APRON = '#8f8f8c', YARD = '#7b7b79', LINE = '#cfa93a';
 for (const ring of [TERMINAL, GALERA, ISLA]) slab(ring, APRON);
+(hub.yardGrounds ||= []).push(...[TERMINAL, GALERA, ISLA].map(r => r.flat()));
 
 // ------------------------------------------------------ container stacks --
 const TALL = 2.59, WIDE = 2.44, LONG = 12.19;
@@ -680,6 +682,62 @@ jumpRamp(1180, 860, PI / 2, 17, 3.4);
 jumpRamp(1250, -311, 0, 14, 2.4);         // out over the bay, north quay
 jumpRamp(-371.5, -482, 1.703, 14, 2.4);   // Llano Amarillo, into the dock
 publish(5000);
+
+// ------------------------------------------------- lorries that wait ------
+// Semitrailers in rows on the empty concrete, square to the nearest road, in
+// painted bays. Every bay is tried against roads, buildings and what is
+// already standing there, so gaps stay where a row does not fit.
+function trailer(x, z, a) {
+  const y = elevation(x, z), p = (u, v) => world(x, z, a, u, v), turn = a, kind = rnd();
+  const part = (u, v, h, w, tall, d, k) => {
+    const c = p(u, v), i = w / 2, j = d / 2, q = [[-i, -j], [i, -j], [i, j], [-i, j]].map(([m, n]) => world(c[0], c[1], turn, m, n));
+    const low = q.map(([X, Z]) => [X, y + h, Z]), high = q.map(([X, Z]) => [X, y + h + tall, Z]);
+    for (let e = 0; e < 4; e++) face(low[(e + 1) % 4], low[e], high[e], high[(e + 1) % 4], k, [1, .82, .9, .78][e], [0, 0, 0, 0]);
+    face(high[3], high[2], high[1], high[0], k, 1.05, [0, 0, 0, 0])
+  };
+  part(0, 0, .95, 1, .28, 12.6, 0x3a4043);
+  for (const v of [3.1, 4.4, 5.7]) for (const u of [-.95, .95]) part(u, v, 0, .42, 1, 1, 0x1b1d1f);
+  for (const u of [-.8, .8]) part(u, -3.6, 0, .16, 1, .16, 0x74797a);
+  if (kind < .5) container(x, z, a, 0, 0, y + 1.23, TALL, paint());
+  else if (kind < .85) { part(0, 0, 1.23, 2.5, 2.75, 13.2, paint()); part(0, 6.62, 1.4, 2.2, 2.4, .05, 0xc4c6c1) }
+  solidTo(ring4(x, z, a, -1.25, 1.25, -6.6, 6.6), y + (kind < .5 ? 1.23 + TALL : kind < .85 ? 3.98 : 1.23))
+}
+function waiting(ring, step) {
+  const bays = [], xs = ring.map(q => q[0]), zs = ring.map(q => q[1]), flat = ring.flat();
+  const fits = (x, z, a) => [-7.6, -3.8, 0, 3.8, 7.6].every(v => [-1.9, 1.9].every(u => {
+    const [X, Z] = world(x, z, a, u, v), road = nearest(X, Z);
+    return insideRing(X, Z, flat) && elevation(X, Z) > 1 && !insideBuilding(X, Z, 1) && !inLot(X, Z) && (!road || road.dist > road.s.w / 2 + 1.6) &&
+      openGround(X, Z) && abs(elevation(X, Z) - elevation(x, z)) < .5
+  }));
+  for (let gx = min(...xs) + step / 2; gx < max(...xs); gx += step) for (let gz = min(...zs) + step / 2; gz < max(...zs); gz += step) {
+    if (rnd() < .2) continue;
+    const road = nearest(gx, gz);
+    if (!road || road.dist > 60) continue;
+    // Whichever way takes the longer row.
+    const along = atan2(road.s.X - road.s.x, -(road.s.Z - road.s.z)), n = 6 + floor(rnd() * 6);
+    let row = [];
+    for (const a of [along, along + PI / 2, along + .6]) {
+      const list = [];
+      for (let i = 0; i < n; i++) {
+        const [x, z] = world(gx, gz, a, (i - (n - 1) / 2) * 3.7, 0);
+        if (fits(x, z, a)) list.push([x, z, a])
+      }
+      if (list.length > row.length) row = list
+    }
+    if (row.length < 3) continue;
+    for (const [x, z, a] of row) for (const u of [-1.85, 1.85]) bays.push([...world(x, z, a, u, -7), ...world(x, z, a, u, 7)]);
+    for (const [x, z, a] of row) if (rnd() < (lite ? .5 : .68)) trailer(x, z, a)
+  }
+  if (bays.length) lines(bays, .16, '#d8d2bd')
+}
+// Nothing solid within reach, and not on the edge of the dock.
+function openGround(x, z) {
+  for (const [u, v] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (solids.get(key(x + u, z + v, obstacleCell))?.some(o => insideRing(x + u, z + v, o.p))) return false;
+  return [[14, 0], [-14, 0], [0, 14], [0, -14]].every(([u, v]) => elevation(x + u, z + v) > 1)
+}
+waiting(GALERA, 46);
+waiting(ISLA, 58);
+publish(420);
 plain(900);
 
 // -------------------------------------------------------- moving things ---

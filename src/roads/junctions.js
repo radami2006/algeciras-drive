@@ -245,13 +245,14 @@ function traceCorner(c, q) {
 // Kerb radii and tapers, in the same layers as the streets.
 function paintCorners(c, id, extra, color, shoulder) {
   for (const q of corners.get(id) || []) {
-    if (q.plain && extra) continue;
+    if (extra && (q.plain || (q.yard ??= hub.inYard(q.x, q.z)))) continue;
     c.fillStyle = c.strokeStyle = q.country && extra > .17 ? shoulder : color;
     traceCorner(c, q);
     c.fill();
     if (extra) { c.lineWidth = q.country ? extra * .52 : extra; c.stroke() }
   }
   for (const q of tapers.get(id) || []) {
+    if (extra && (q.yard ??= hub.inYard(q.x, q.z))) continue;
     c.fillStyle = q.country && extra > .17 ? shoulder : color;
     const e = extra / 2 * (q.country ? .52 : 1), h = q.h + e, H = q.H + e;
     c.beginPath();

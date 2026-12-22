@@ -1,6 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { abs, hypot, index, junctions, key, max, min, routes, segments, sin } from '../core/network.js';
+import { abs, floor, hypot, index, junctions, key, max, min, routes, segments, sin } from '../core/network.js';
+import { insideRing } from '../core/roam.js';
 import { add, cover, pavement, quad } from './world.js';
 import { crossingNear, roadWear } from './streets.js';
 import { markAvenueBays } from './waterfront.js';
@@ -242,6 +243,15 @@ function placeMarkings() {
   }
 }
 
+// Whether a road runs over the open concrete of a port.
+hub.inYard = (x, z) => !!hub.yardGrounds?.some(p => insideRing(x, z, p));
+function yard(route) {
+  if (route.yard === undefined) {
+    const s = route.parts[floor(route.parts.length / 2)], x = s ? (s.x + s.X) / 2 : 0, z = s ? (s.z + s.Z) / 2 : 0;
+    route.yard = !!s && hub.inYard(x, z)
+  }
+  return route.yard
+}
 function paintStreets(c, tile, x, z, detail) {
   const id = key(x,z), roads = tile.paths.filter(p => !p.structure);
   c.lineJoin = 'round';
@@ -254,6 +264,17 @@ function paintStreets(c, tile, x, z, detail) {
     for (const path of roads) {
       // The lanes of a car park are part of its surface.
       if (path.lane && extra) continue;
+      // On the concrete of the docks a road is asphalt with a painted edge.
+      if (extra && yard(path)) {
+        if (extra !== .48) continue;
+        c.strokeStyle = '#d8d2bd';
+        c.lineWidth = roadWidth(path) + .36;
+        c.stroke(path.path);
+        c.strokeStyle = '#767674';
+        c.lineWidth = roadWidth(path) + .04;
+        c.stroke(path.path);
+        continue
+      }
       const shoulder = path.country && extra>.17;
       c.strokeStyle = shoulder ? (extra>1?'#99896e':'#8c8171') : color;
       const wide = shoulder ? extra*.52 : extra;

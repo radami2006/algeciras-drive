@@ -1,5 +1,5 @@
-import { elevations, gridDepth, gridWidth, south, southDepth, southZ } from './terrain.js';
-import { areas, floor, max, min, nearest } from './network.js';
+import { STRAIT, elevation, elevations, gridDepth, gridWidth, south, southDepth, southZ } from './terrain.js';
+import { areas, floor, max, min, nearest, routes, segments } from './network.js';
 
 // The relief ends in a step where the map says sea, so a beach met the water
 // in teeth of six metres. Here every beach becomes a gentle slope through the
@@ -78,4 +78,44 @@ function nearBeach(x, z, p) {
   }
   return odd || close
 }
-export { shapeShores };
+
+// A street on the edge of the water keeps its whole width: where the relief
+// falls away under one side, the ground is brought up to the middle of the road.
+// Bridges and tunnels have their own profile, and the docks of Algeciras their
+// own quay walls.
+function mendShoreRoads(spans) {
+  const lift = new Map();
+  for (const s of segments) {
+    if (spans.has(routes.indexOf(s.route))) continue;
+    if (s.x > -700 && s.x < 1700 && s.z > -2200 && s.z < 1300) continue;
+    const n = max(1, ceil(s.d / 3)), u = (s.X - s.x) / (s.d || 1), v = (s.Z - s.z) / (s.d || 1), half = s.w / 2 + 1;
+    for (let i = 0; i <= n; i++) {
+      const x = s.x + u * s.d * i / n, z = s.z + v * s.d * i / n;
+      let wet = false;
+      for (const o of [-1, 1]) for (const t of [8, 15, 22]) if (elevation(x - v * o * t, z + u * o * t) < .1) wet = true;
+      if (!wet) continue;
+      // The level of the road: along the middle, dips left out.
+      const along = [];
+      for (let t = -18; t <= 18; t += 6) along.push(elevation(x + u * t, z + v * t));
+      const level = max(1.2, along.sort((a, b) => a - b)[4]);
+      for (let o = -half; o <= half + .01; o += half / 2) {
+        const px = x - v * o, pz = z + u * o;
+        if (elevation(px, pz) > level - .7) continue;
+        raiseCell(lift, px, pz, level)
+      }
+    }
+  }
+  for (const [h, nodes] of lift) for (const [at, y] of nodes) h[at] = max(h[at], Math.round(y * UNIT));
+  return [...lift.values()].reduce((n, m) => n + m.size, 0)
+}
+function raiseCell(lift, x, z, y) {
+  const far = z > STRAIT, h = far ? south : elevations, top = far ? southZ : -9240, rows = far ? southDepth : gridDepth;
+  if (!h || far && z < southZ) return;
+  const i = floor((x + 10560) / 6), j = floor((z - top) / 6);
+  if (i < 0 || j < 0 || i > gridWidth - 2 || j > rows - 2) return;
+  if (!lift.has(h)) lift.set(h, new Map());
+  const nodes = lift.get(h);
+  for (const at of [j * gridWidth + i, j * gridWidth + i + 1, (j + 1) * gridWidth + i, (j + 1) * gridWidth + i + 1])
+    if (h[at] < y * UNIT) nodes.set(at, max(nodes.get(at) ?? -9, y))
+}
+export { shapeShores, mendShoreRoads };

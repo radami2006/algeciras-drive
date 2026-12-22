@@ -1,5 +1,6 @@
+import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, buildings, cos, hypot, sin, tangerRunway } from '../core/network.js';
+import { PI, abs, areas, atan2, buildings, cos, hypot, sin, tangerRunway } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { T, mesh, scene } from '../scene/world.js';
 import { armour } from '../scene/seawall.js';
@@ -131,6 +132,8 @@ paintRunway(tangerRunway);
 // The port and its moles.
 armour([800, 14500, 4300, 16500]);
 raise();
+
+(hub.yardGrounds ||= []).push(...areas.filter(([k]) => k === 'apron').map(([, p]) => p));
 
 // ---- the ferry at the quay ----
 const BERTH = { x: 2147, z: 15612, a: 0 };
