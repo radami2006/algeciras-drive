@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { hub } from '../core/hub.js';
 import { abs, atan2, cos, hypot, index, junctions, max, min, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
-import { insideBuilding, overWater } from '../core/roam.js';
+import { insideBuilding, overWater, standHeight } from '../core/roam.js';
 import { streetKinds } from './streetcars.js';
 import { crash } from './sfx.js';
 
@@ -54,7 +54,7 @@ function lanePoint(c) {
 
 function body(kind) {
   return {kind, color: new THREE.Color(), matrix: new THREE.Matrix4(), bounds: new THREE.Sphere(new THREE.Vector3(), 3),
-    knocked: 0, vx: 0, vz: 0, spin: 0, hitT: 0, y: 0, vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, loose: false}
+    knocked: 0, held: 0, vx: 0, vz: 0, spin: 0, hitT: 0, y: 0, vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, loose: false}
 }
 // A parked car hit by the player joins the moving cars as a loose body.
 function loosen(kind, paint, x, z, a) {
@@ -76,6 +76,8 @@ function spawnCar(px, pz, rMin) {
   const c = body(EVERYDAY[Math.floor(Math.random() * EVERYDAY.length)]);
   c.color.setHex(PAINTS[Math.floor(Math.random() * PAINTS.length)]);
   place(c, s, Math.random() < .5 ? 1 : -1, Math.random() * s.d);
+  // Never on top of another car.
+  if (hypot(c.x - hub.x, c.z - hub.z) < 14 || cars.some(o => hypot(o.x - c.x, o.z - c.z) < 11)) return null;
   return c
 }
 
@@ -143,7 +145,8 @@ function updateTraffic(dt) {
   if (hub.flat || hub.flight || !hub.car) return false;
   const px = hub.walker?.x ?? hub.x, pz = hub.walker?.z ?? hub.z;
   for (let i = cars.length - 1; i >= 0; i--)
-    if (hypot(cars[i].x - px, cars[i].z - pz) > GONE) cars.splice(i, 1);
+    // Far away, or stuck for long where nobody is near enough to notice.
+    if (hypot(cars[i].x - px, cars[i].z - pz) > (cars[i].held > 12 ? NEAR : GONE)) cars.splice(i, 1);
   const moving = cars.filter(c => !c.loose).length;
   let budget = 3;
   let running = moving;
@@ -200,22 +203,38 @@ function updateTraffic(dt) {
       if (c.knocked <= 0) { c.roll = c.pitch = 0 }
     } else {
       // Keep a gap behind whatever is ahead in the lane, the player included.
-      let limit = c.cruise;
+      // Speeds follow a steady braking curve down to a bumper gap of 2 m.
+      let limit = c.cruise, blocker = null;
       const fx = sin(c.a), fz = -cos(c.a);
-      const ahead = (ox, oz, gap) => {
+      const ahead = (ox, oz, reach, wide, who) => {
         const dx = ox - c.x, dz = oz - c.z, along = dx * fx + dz * fz, side = abs(dx * fz - dz * fx);
-        if (along > 0 && along < 18 && side < 2.1) limit = min(limit, max(0, (along - gap) * 1.3))
+        if (along <= 0 || along > 34 || side >= wide) return;
+        const v = Math.sqrt(10 * max(0, along - len - reach - 2));
+        if (v < limit) { limit = v; blocker = who }
       };
-      for (const o of cars) if (o !== c) ahead(o.x, o.z, 7);
-      ahead(hub.x, hub.z, 7.5);
-      if (hub.walker) ahead(hub.walker.x, hub.walker.z, 5);
-      c.v += max(-9, min(2.6, limit - c.v)) * dt * 1.6;
-      c.v = max(0, c.v);
+      for (const o of cars) {
+        if (o === c || abs(o.x - c.x) > 34 || abs(o.z - c.z) > 34) continue;
+        const same = fx * sin(o.a) - fz * cos(o.a);
+        // Oncoming cars pass close by on narrow streets. When cars from
+        // different streets wait for each other, the one that waits longest goes.
+        if (same < .5 && c.held > 3 && !(o.loose || o.held > c.held)) continue;
+        ahead(o.x, o.z, (streetKinds[o.kind]?.length ?? 4.4) / 2, same < -.6 ? 1.3 : 2.1, o)
+      }
+      ahead(hub.x, hub.z, half, 2.1, hub);
+      if (hub.walker) ahead(hub.walker.x, hub.walker.z, .5, 1.9, hub);
+      c.v = max(0, c.v + max(-11 * dt, min(2.6 * dt, limit - c.v)));
+      c.held = c.v < .3 && blocker && blocker !== hub ? c.held + dt : c.v > 2 ? 0 : c.held;
+      // Offset from the lane (a turn, a knock) fades out by itself, so the
+      // body never trails behind the distance it has really covered.
+      const from = lanePoint(c), s0 = c.s, d0 = c.dir;
+      let ox = c.x - from.x, oz = c.z - from.z;
       c.t += c.v * dt;
       while (c.t > c.s.d) { c.t -= c.s.d; nextRoad(c) }
-      const p = lanePoint(c), k = min(1, dt * 4);
-      c.x += (p.x - c.x) * k; c.z += (p.z - c.z) * k;
-      c.a += wrap(p.a - c.a) * min(1, dt * 5)
+      const p = lanePoint(c);
+      if (c.s !== s0 || c.dir !== d0) { ox = c.x + fx * c.v * dt - p.x; oz = c.z + fz * c.v * dt - p.z }
+      const keep = Math.exp(-dt * min(4, .4 + c.v * .5));
+      c.x = p.x + ox * keep; c.z = p.z + oz * keep;
+      c.a += wrap(p.a - c.a) * min(1, dt * min(5, c.v))
     }
 
     // Rammed by the player: the traffic car flies off, the player barely slows.
@@ -269,7 +288,7 @@ function updateTraffic(dt) {
   }
 
   for (const c of cars) {
-    const y = elevation(c.x, c.z) + .002 + c.y;
+    const y = standHeight(c.x, c.z, elevation(c.x, c.z)) + .002 + c.y;
     if (c.pitch || c.roll) {
       // Tumble about the body's middle rather than its base.
       tumble.setFromEuler(euler.set(c.pitch, -c.a, c.roll, 'YXZ'));

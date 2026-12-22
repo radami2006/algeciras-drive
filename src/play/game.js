@@ -118,7 +118,7 @@ function toggleFlight() {
     const p=hub.camera.position, yaw=-flight.yaw;
     const spot=freeSpot(p.x,p.z,yaw,false,flight.track);
     if (!spot) {
-      teleportNotice('No hay sitio para el coche · Vuela a tierra o pulsa M');
+      teleportNotice('No hay sitio para el coche · Vuela a tierra');
       return
     }
     const adjusted=hypot(spot.x-p.x,spot.z-p.z);
@@ -244,7 +244,7 @@ document.addEventListener('pointerlockchange',()=>{
   if (document.pointerLockElement) {
     autoTry=false;
     if (!playing() || document.hidden) return releaseMouse();
-    teleportNotice('Ratón capturado · Esc para soltarlo')
+    invalidate()
   } else {
     orbit=carPitch=0;
     invalidate()
@@ -580,7 +580,7 @@ function vertical(dt,grade) {
       airborne=false;
       vy=0;
       speed=0;
-      if (!sunk) teleportNotice('Al agua: pulsa B para navegar');
+      if (!sunk) teleportNotice('El coche se hunde · Le falta el casco de barco');
       sunk=true;
       return
     }
@@ -982,7 +982,7 @@ function setText(id,value) {
   if (element.textContent!==String(value)) element.textContent=value
 }
 
-// A round F marker floats over the car the player can get into on foot.
+// A small marker floats over the car the player can get into on foot.
 let hintPoint=null;
 function boardHint() {
   const el=$('boardHint'), w=hub.walker;
@@ -1013,10 +1013,9 @@ function hud() {
   setText('street', roadName || (waterfront ? 'Llano Amarillo' : landmark?.[0]) ||
     (near && near.dist < 6 ? 'Algeciras' : 'Campo a través'));
   if (hub.walker) {
-    const d=hypot(X-x,Z-z), close=d<=boardingRange && accessibleFromCar(X,Z);
+    const d=hypot(X-x,Z-z);
     $('carDirection').style.transform='rotate('+(atan2(x-X,Z-z)-a)+'rad)';
     setText('carDistance',d<1000 ? Math.round(d)+' m' : (d/1000).toFixed(1)+' km');
-    setText('carAction',close ? 'F · Subir' : 'R · Volver')
   } else {
     $('turbo').hidden=boost<=0;
     if (boost>0) $('pressure').style.transform='scaleX('+boost+')';
@@ -1285,7 +1284,7 @@ function frame(now) {
     // Start as soon as the foreground is built. Distant tiles and the
     // remaining reflection faces can stream while the player drives.
     if (hub.flat || !hub.queue.length || hub.queue[0].distance>120**2) finishOpening();
-    else if ($('percent').textContent!=='96%') loadStage(96,'Drawing the waterfront…')
+    else if ($('percent').textContent!=='96%') loadStage(96,'Dibujando el frente marítimo…')
   }
   if (moving || ambient || dirty || pedsBusy || (!hub.flat && (hub.queue.length || (!flight && hub.face<6)))) wake();
   else last=0
@@ -1314,14 +1313,14 @@ const places = [
   ['Las Palomas', -1827, -940, -.12],
   ['Avenida Juan Pérez Arriete', -660, -1050],
   ['Parque María Cristina', -738, -400, -.08],
-  ['Plaza Alta', -626, -151, 2.85, 4.2],
+  ['Plaza Alta', -634, -153, 2.85, 4.2],
   ['Playa de Getares', -440, 3635, 1.33],
   ['Punta Carnero', 1170, 5710, 2.84],
   ['Mercado Torroja', -474, 80, 2.65, 3.82],
   ['Estación Marítima', -94, 37, 4.1, 1.08],
   ['Kursaal', -353, 377, -1.49, -1.71],
-  ['El Corte Inglés', -661, -1026, .06, -1.94],
-  ['Teatro Florida', -785, 287, 4.8, 3.98],
+  ['Galerías Almazarán', -661, -1026, .06, -1.94],
+  ['Teatro Florida', -785, 287, 4.8, 4.3],
   ['Virgen del Carmen', -508, -258.7, .06],
   ['Llano Amarillo', -391, -397, .14],
   ['Túnel de Acceso Norte',-1090,-2888,-1.553],

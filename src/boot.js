@@ -3,9 +3,9 @@ import { loadStage } from './loading.js';
 import { gridDepth, gridWidth, unpack } from './core/terrain.js';
 register({ get load3D() { return load3D }, set load3D(v) { load3D = v }, get boot() { return boot }, set boot(v) { boot = v } });
 async function load3D() {
-  loadStage(29,'Loading the coastline…');
+  loadStage(29,'Trazando la costa…');
   await import('./groups/assets3d.js');
-  loadStage(40,'Preparing textures…');
+  loadStage(40,'Pintando texturas…');
   const [horizonBytes, aerial, materials] = await Promise.all([
     unpack(hub.bayData), hub.decodePhoto(hub.localPhoto), hub.loadSurfaces()
   ]);
@@ -14,9 +14,9 @@ async function load3D() {
   hub.orthophoto.flipY = false;
   hub.orthophoto.needsUpdate = true;
   hub.surfaces = materials;
-  loadStage(52,'Building neighbourhoods…');
+  loadStage(52,'Levantando barrios…');
   await import('./groups/world3d.js');
-  loadStage(68,'Placing landmarks…');
+  loadStage(68,'Colocando edificios…');
   await import('./groups/landmarks3d.js');
   hub.ready3D = true
 }
@@ -26,7 +26,7 @@ async function boot() {
   if (!document.hidden)
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
   await import('./groups/base.js');
-  loadStage(17,'Reading elevations…');
+  loadStage(17,'Midiendo el relieve…');
   if (typeof DecompressionStream==='undefined') {
     // Older browsers can still use the street network and footprint data.
     // Leave altitude readouts off rather than inventing a terrain profile.
@@ -48,12 +48,12 @@ async function boot() {
         hub.unavailable=hub.flat=true
       }
   }
-  loadStage(84,'Preparing your car…');
+  loadStage(84,'Arrancando el coche…');
   await import('./groups/play.js')
 }
 boot().catch(error => {
   document.getElementById('stage').textContent =
-    'Could not load the city. Use a current browser and keep the game files together.';
+    'No se ha podido cargar la ciudad. Usa un navegador actual y no separes los archivos del juego.';
   document.getElementById('percent').hidden=true;
   document.getElementById('tour').pause();
   console.error(error)

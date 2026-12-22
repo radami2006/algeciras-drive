@@ -805,26 +805,26 @@ const fuerzasArmadas = (() => {
     f.shops = new Map()
   }
 
-  // Named businesses from OpenStreetMap, assigned to the nearest street bay.
+  // Positions from OpenStreetMap, invented names; assigned to the nearest street bay.
   const SHOPS = [
-    ['Bar La Trocha', -1026, -594, 2], ['Bar El Centro', -981, -502, 2], ['Kiosco Lucía', -993, -640, 0],
-    ['Frutería Tuttifrutti', -940, -441, 0], ['Frutas y Verduras Algeciras', -974, -703, 0],
-    ['Alimentación Fabián', -985, -741, 0], ['Brooklyn', -1077, -313, 2], ['Gerencia de Urbanismo', -1026, -333, 1],
-    ['La Plaza de DIA', -1041, -327, 0], ['Peluquería Unisex Eva', -1053, -463, 1], ['Fauna', -1049, -464, 0],
-    ['Alfonso Roja', -940, -492, 0], ['As de Picá', -925, -455, 2], ['CaixaBank', -881, -452, 1],
-    ['Fisioterapia', -1022, -509, 1], ['Greensouth', -1027, -471, 1], ['Sicur', -955, -536, 0],
-    ['Peluquería Antonio Valencia', -934, -500, 1], ['Papelería Diana', -900, -448, 0],
-    ['Clínica Dental\nDres. de la Cruz y Reos', -911, -526, 1], ['Asisa', -875, -435, 1], ['Al Momento', -871, -412, 0],
-    ['Tye Viajes', -863, -419, 1], ['FARMACIA', -1069, -568, 3], ['FARMACIA', -883, -384, 3], ['FARMACIA', -891, -565, 3],
-    ['Monte Cajaoro', -889, -560, 1], ['ONCE', -932, -600, 0], ['Panadería Morales', -941, -615, 0],
-    ['Peluquería Paco Ocaña', -945, -626, 1], ['Peña Miguelín', -930, -581, 2], ['Restaurante Parque', -901, -592, 2],
-    ['Pelayo', -899, -513, 1], ['Estanco', -908, -511, 0], ['DMZ Abogados', -912, -509, 1],
-    ['Carnicería Martín Álvarez', -966, -496, 0], ['Pescadería Torres', -956, -474, 0], ['Topbelleza', -953, -466, 1],
-    ['Multiprecios Xiao Xue', -946, -462, 0], ['Pizzería Piccolina', -963, -504, 2], ['Botton English Centre', -972, -527, 1],
-    ['Cybertecnic', -935, -482, 1], ['Acción', -930, -502, 0], ['Moss', -986, -522, 2], ['Asesoría Labor', -1007, -483, 1],
-    ['Congelados', -938, -436, 0], ['Ivory', -917, -439, 2], ['La Candela', -958, -438, 2], ['Los Amigos', -918, -441, 2],
-    ['Grillaera Burger', -1056, -321, 2], ['Carnicería J. A. López Rondón', -1100, -544, 0],
-    ['Juan Oncala\nClínica del Pie', -1110, -537, 1]
+    ['Bar La Sardina', -1026, -594, 2], ['Bar Marejada', -981, -502, 2], ['Kiosco Veleta', -993, -640, 0],
+    ['Frutería Mandarina', -940, -441, 0], ['Frutas y Verduras La Acequia', -974, -703, 0],
+    ['Alimentación La Garrafa', -985, -741, 0], ['Café Escollera', -1077, -313, 2], ['Gerencia de Urbanismo', -1026, -333, 1],
+    ['Súper Rompeolas', -1041, -327, 0], ['Peluquería Rizo y Ola', -1053, -463, 1], ['Pluma y Escama', -1049, -464, 0],
+    ['Marcos y Molduras', -940, -492, 0], ['El Pincho Largo', -925, -455, 2], ['Banco Peñón Azul', -881, -452, 1],
+    ['Fisioterapia', -1022, -509, 1], ['Verdesur', -1027, -471, 1], ['Alarmas Vigía', -955, -536, 0],
+    ['Barbería Navaja Fina', -934, -500, 1], ['Papelería Plumín', -900, -448, 0],
+    ['Clínica Dental\nMuela Sana', -911, -526, 1], ['Seguros Faro Viejo', -875, -435, 1], ['En un Suspiro', -871, -412, 0],
+    ['Viajes Dos Orillas', -863, -419, 1], ['FARMACIA', -1069, -568, 3], ['FARMACIA', -883, -384, 3], ['FARMACIA', -891, -565, 3],
+    ['Montepío La Bocana', -889, -560, 1], ['CUPONES', -932, -600, 0], ['Panadería Miga y Sal', -941, -615, 0],
+    ['Peluquería Tijeras', -945, -626, 1], ['Peña El Volapié', -930, -581, 2], ['Restaurante La Pérgola', -901, -592, 2],
+    ['Seguros Áncora', -899, -513, 1], ['Estanco', -908, -511, 0], ['Abogados Timonel', -912, -509, 1],
+    ['Carnicería La Dehesa', -966, -496, 0], ['Pescadería La Almadraba', -956, -474, 0], ['Belleza Nácar', -953, -466, 1],
+    ['Bazar Mil Cosas', -946, -462, 0], ['Pizzería La Leña', -963, -504, 2], ['Academia Tamesis', -972, -527, 1],
+    ['Taller de Pantallas', -935, -482, 1], ['Deportes Zancada', -930, -502, 0], ['Bar Musgo', -986, -522, 2], ['Asesoría Cuadrante', -1007, -483, 1],
+    ['Congelados', -938, -436, 0], ['Bar Marfil', -917, -439, 2], ['La Palmatoria', -958, -438, 2], ['Los Compadres', -918, -441, 2],
+    ['Hamburguesas Brasa Viva', -1056, -321, 2], ['Carnicería El Encinar', -1100, -544, 0],
+    ['Clínica del Pie\nPaso Firme', -1110, -537, 1]
   ];
   const SIGN_COLOURS = [['#7d2a24', '#fbf3e4'], ['#1f4e78', '#f4f6f7'], ['#2e5b43', '#f2eedd'], ['#f1ece0', '#3a2f28'],
     ['#33363a', '#f0e7d2'], ['#b8531f', '#fff8ea'], ['#ece9e2', '#8a1f2b']];
@@ -846,8 +846,8 @@ const fuerzasArmadas = (() => {
       }
     }
     if (!pick) return;
-    const [bg, fg] = kind === 3 ? ['#f4f6f2', '#138a3d'] : name === 'ONCE' ? ['#2f7d32', '#ffffff'] :
-      name === 'CaixaBank' ? ['#ffffff', '#1b4f9c'] : SIGN_COLOURS[i * 5 % SIGN_COLOURS.length];
+    const [bg, fg] = kind === 3 ? ['#f4f6f2', '#138a3d'] : name === 'CUPONES' ? ['#2f7d32', '#ffffff'] :
+      name === 'Banco Peñón Azul' ? ['#ffffff', '#1b4f9c'] : SIGN_COLOURS[i * 5 % SIGN_COLOURS.length];
     pick.f.shops.set(pick.id, { kind, slot: sign(name, bg, fg) });
     pick.f.look.commercial = true
   });
@@ -861,7 +861,7 @@ const fuerzasArmadas = (() => {
     mall: sign('CENTRO COMERCIAL\nPLAZA DE ANDALUCÍA', '#f7f7f4', '#1e5a3c'),
     castanos: sign('C.E.I.P. General Castaños', '#f5f1e4', '#1f5c3a'),
     salud: sign('Centro de Salud\nAlgeciras-Centro', '#f7f8f5', '#0f7a43'),
-    repsol: sign('REPSOL', '#f7f6f2', '#1c2b50'),
+    repsol: sign('GASÓLEOS SIROCO', '#f7f6f2', '#1c2b50'),
     parking: sign('P  Menéndez Tolosa', '#1c4f9c', '#ffffff')
   };
   const PLATES = [

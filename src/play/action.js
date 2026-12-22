@@ -32,20 +32,20 @@ function shopNear(p) {
   return shops.find(s=>p.x>s.x+1 && distance(p,s)<4.4);
 }
 function choice() {
-  if(interior.position) return interior.exit?['K · Salir de casa',interior.leave]:[];
+  if(interior.position) return interior.exit?['Salir de casa',interior.leave]:[];
   const p=player(),[a,b]=home.local(p);
   if(hub.walker && Math.abs(a)<2.6 && b>0 && b<2.8)
-    return patrols.length?['Pierde a la policía para entrar']:['K · Entrar en casa',interior.enter];
+    return patrols.length?['Pierde a la policía para entrar']:['Entrar en casa',interior.enter];
   if(Math.abs(a)<5 && b>0 && b<13)
-    return home.busy?['Verja en movimiento…']:['K · '+(home.open?'Cerrar':'Abrir')+' verja',home.toggle];
+    return home.busy?['Verja en movimiento…']:[(home.open?'Cerrar':'Abrir')+' verja',home.toggle];
   const s=shopNear(p);
-  if(till) return ['K · Cancelar atraco',()=>{till=null}];
+  if(till) return ['Cancelar atraco',()=>{till=null}];
   if(s && hub.walker) {
     if(s.cooldown>0) return [s.name+' · Cerrado '+Math.ceil(s.cooldown)+' s'];
-    return ['K · Atracar '+s.name,()=>{ till=s; elapsed=0 }];
+    return ['Atracar '+s.name,()=>{ till=s; elapsed=0 }];
   }
   const nearby=shops.find(s=>distance(p,s)<13);
-  return nearby?[nearby.name+(hub.walker?' · Acércate al mostrador':' · F para bajar')]:[];
+  return nearby?[nearby.name+(hub.walker?' · Acércate al mostrador':' · Baja del coche')]:[];
 }
 function interact() {
   if(hub.mode || hub.flat || hub.wheel) return;

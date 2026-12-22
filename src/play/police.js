@@ -623,6 +623,6 @@ function blastPlayer(x, y, z, R) {
   if (d < R) hurt(Math.round((1 - d / R) * 70))
 }
 
-hub.police = {units, tick, crime, robbery, destroyed, blastPlayer, status, clear, dispatch, loadModels, park, takeUnit, vehicleModel, setStars, beam, TYPES, god: false, blame: true,
+hub.police = {units, tick, crime, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, loadModels, park, takeUnit, vehicleModel, setStars, beam, TYPES, god: false, blame: true,
   get stars() { return stars }, get lost() { return lost }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
 export { units, tick, crime, robbery, destroyed, blastPlayer, status };

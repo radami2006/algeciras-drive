@@ -2,7 +2,7 @@ import { hub, register } from './hub.js';
 import { elevation, elevations, gridDepth, gridWidth } from './terrain.js';
 import { PI, areas, buildings, cos, floor, hypot, key, max, min, nearest, sea, sin } from './network.js';
 import { perimeter } from '../data/boundary.js';
-register({ get solids() { return solids }, get borderBands() { return borderBands }, get obstacleCell() { return obstacleCell }, get insideRing() { return insideRing }, set insideRing(v) { insideRing = v }, get insideTown() { return insideTown }, set insideTown(v) { insideTown = v }, get localObstacle() { return localObstacle }, set localObstacle(v) { localObstacle = v }, get solidBox() { return solidBox }, set solidBox(v) { solidBox = v }, get solidCircle() { return solidCircle }, set solidCircle(v) { solidCircle = v }, get noObstacles() { return noObstacles }, get cameraClearance() { return cameraClearance }, set cameraClearance(v) { cameraClearance = v }, get resolveMove() { return resolveMove }, set resolveMove(v) { resolveMove = v }, get freeSpot() { return freeSpot }, set freeSpot(v) { freeSpot = v }, get standHeight() { return standHeight }, get overWater() { return overWater }, get insideBuilding() { return insideBuilding } });
+register({ get solids() { return solids }, get borderBands() { return borderBands }, get obstacleCell() { return obstacleCell }, get insideRing() { return insideRing }, set insideRing(v) { insideRing = v }, get insideTown() { return insideTown }, set insideTown(v) { insideTown = v }, get localObstacle() { return localObstacle }, set localObstacle(v) { localObstacle = v }, get solidBox() { return solidBox }, set solidBox(v) { solidBox = v }, get solidCircle() { return solidCircle }, set solidCircle(v) { solidCircle = v }, get noObstacles() { return noObstacles }, get cameraClearance() { return cameraClearance }, set cameraClearance(v) { cameraClearance = v }, get resolveMove() { return resolveMove }, set resolveMove(v) { resolveMove = v }, get freeSpot() { return freeSpot }, set freeSpot(v) { freeSpot = v }, get standHeight() { return standHeight }, get fillTop() { return fillTop }, get overWater() { return overWater }, get insideBuilding() { return insideBuilding } });
 
 // Driving is independent of the street index. Test a short capsule against
 // nearby edges, including when there are no mapped roads for kilometres.
@@ -104,7 +104,7 @@ function standHeight(X, Z, base, y = -Infinity) {
   const list = solids.get(key(X, Z, obstacleCell));
   if (list) for (const obj of list) {
     if (X < obj.left || X > obj.right || Z < obj.top || Z > obj.bottom) continue;
-    const top = obj.type === 'kerb' ? base + KERB : obj.type === 'building' && roofOf(obj) <= y + ROOF_STEP ? obj.roof : -Infinity;
+    const top = obj.type === 'kerb' ? base + KERB : obj.type === 'building' && (obj.fill || roofOf(obj) <= y + ROOF_STEP) ? roofOf(obj) : -Infinity;
     if (top > h && insideRing(X, Z, obj.p)) h = top
   }
   return h
@@ -132,6 +132,16 @@ function floorObstacle(p, y) {
   obj.floor = true;
   return obj
 }
+// A floor marked fill is solid ground laid over the terrain (a quay apron):
+// there is nothing beneath it, so everything stands on top whatever its height.
+function fillTop(X, Z) {
+  const list = solids.get(key(X, Z, obstacleCell));
+  let top = -Infinity;
+  if (list) for (const obj of list)
+    if (obj.fill && X >= obj.left && X <= obj.right && Z >= obj.top && Z <= obj.bottom && insideRing(X, Z, obj.p)) top = max(top, roofOf(obj));
+  return top
+}
+const onFill = (X, Z) => fillTop(X, Z) > -Infinity;
 // Ground height for pedestrians: the terrain or a raised floor over it.
 function floorAt(X, Z, base) {
   let h = base;
@@ -149,7 +159,7 @@ function walkTop(X, Z, base, y, reach = .45) {
   if (list) for (const obj of list) {
     if (!STANDABLE[obj.type] || X < obj.left || X > obj.right || Z < obj.top || Z > obj.bottom) continue;
     const top = obj.type === 'kerb' ? base + KERB : obj.type === 'building' ? roofOf(obj) : obj.type === 'ramp' ? rampHeight(obj, X, Z) : base + obj.height;
-    if (top > h && top <= y + reach && insideRing(X, Z, obj.p)) h = top
+    if (top > h && (top <= y + reach || obj.fill && base > .1) && insideRing(X, Z, obj.p)) h = top
   }
   return h
 }
@@ -157,7 +167,7 @@ function walkTop(X, Z, base, y, reach = .45) {
 function insideBuilding(X, Z, y) {
   const list = solids.get(key(X, Z, obstacleCell));
   if (list) for (const obj of list) {
-    if (obj.type !== 'building' || X < obj.left || X > obj.right || Z < obj.top || Z > obj.bottom) continue;
+    if (obj.type !== 'building' || obj.fill || X < obj.left || X > obj.right || Z < obj.top || Z > obj.bottom) continue;
     if (roofOf(obj) > y + ROOF_STEP && insideRing(X, Z, obj.p)) return true
   }
   return false
@@ -175,7 +185,9 @@ function insideSolid(X, Z, y) {
 }
 
 // Open water: the sea, or a mapped water area that no road crosses.
-function overWater(X, Z) {
+// under: also the water beneath a quay apron, for swimmers.
+function overWater(X, Z, under = false) {
+  if (!under && onFill(X, Z)) return false;
   if (elevation(X, Z) < .1 || (!elevations && insideRing(X, Z, sea))) return true;
   const list = solids.get(key(X, Z, obstacleCell));
   if (list) for (const obj of list) {
@@ -245,7 +257,7 @@ function resolveMove(X, Z, a, placing = false, walking = false, track = null, li
   // A car in the air crosses the sea; it only stops on the ground.
   // In boat mode the car sails across the sea and mapped water.
   const afloat = !walking && !placing && hub.boatOn;
-  if (!insideWorld(X, Z) || lift < .3 && !afloat && (elevation(X, Z) < .1 || (!elevations && insideRing(X,Z,sea)))) return null;
+  if (!insideWorld(X, Z) || lift < .3 && !afloat && !onFill(X, Z) && (elevation(X, Z) < .1 || (!elevations && insideRing(X,Z,sea)))) return null;
   const deck=hub.roadMove(X,Z,a,placing,walking,track);
   if (deck!==undefined) return deck;
   const list = solids.get(key(X, Z, obstacleCell)) || noObstacles;
@@ -261,7 +273,7 @@ function resolveMove(X, Z, a, placing = false, walking = false, track = null, li
       // Drive up onto kerbed islands, and over whatever the car has jumped.
       // Raised floors never block walkers or placement: walkTop decides
       // whether a walker can step up onto them.
-      if (obj.floor && (walking || placing)) continue;
+      if (obj.floor && (walking || placing || obj.fill && !afloat)) continue;
       if (!placing && (obj.type === 'kerb' || walking && obj.type === 'ramp' || (obj.crest !== undefined ? y > obj.crest : obj.rise !== undefined ? y > roofOf(obj) - ROOF_STEP : lift > obj.height))) continue;
       // The player's heavy car shoves parked cars aside (see traffic.js)
       // instead of stopping at them.
@@ -299,7 +311,7 @@ function resolveMove(X, Z, a, placing = false, walking = false, track = null, li
     }
     if (!corrected) break
   }
-  if (contact && (!insideWorld(X, Z) || lift < .3 && !afloat && elevation(X, Z) < .1)) return null;
+  if (contact && (!insideWorld(X, Z) || lift < .3 && !afloat && !onFill(X, Z) && elevation(X, Z) < .1)) return null;
   return {
     x: X,
     z: Z,

@@ -116,6 +116,7 @@ function resize() {
 }
 
 const qualityButtons = document.querySelectorAll('[data-quality]');
+const NAMES = {Lite: 'ligero', Low: 'medio', High: 'alto'};
 function showQuality() {
   const active = flat ? '2d' : quality;
   for (const button of qualityButtons) {
@@ -123,11 +124,11 @@ function showQuality() {
     button.disabled = loading3D || unavailable && button.dataset.quality!=='2d'
   }
   $('qualityInfo').textContent = {
-    auto: 'Adapts while you play · ' + levels[level].name,
-    lite: 'Shorter views and simple shadows for slow devices',
-    low: 'Reduced scenery and sky reflections',
-    high: 'Full scenery, detailed shadows and live reflections',
-    '2d': unavailable ? '3D unavailable · Top-down driving' : 'Top-down driving with no 3D rendering'
+    auto: 'Se ajusta mientras juegas · ahora ' + NAMES[levels[level].name],
+    lite: 'Menos distancia y sombras simples, para equipos lentos',
+    low: 'Menos detalle y reflejos solo del cielo',
+    high: 'Todo el detalle, sombras finas y reflejos en vivo',
+    '2d': unavailable ? '3D no disponible · Vista desde arriba' : 'Vista desde arriba, sin 3D'
   }[active]
 }
 
@@ -141,7 +142,7 @@ async function graphics(choice) {
     }
     loading3D=true;
     for (const button of qualityButtons) button.disabled=true;
-    $('qualityInfo').textContent='Loading the 3D city…';
+    $('qualityInfo').textContent='Cargando la ciudad en 3D…';
     try { await load3D() }
     catch {
       unavailable=true

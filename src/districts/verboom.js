@@ -979,20 +979,20 @@ const verboom = (() => {
     // Edificio Plaza Mayor front, from its western corner.
     const origin = [-725.9, -526.1], u = [.889, -.458], a = atan2(u[1], u[0]);
     for (const [t, text, color, back, w] of [
-        [9, 'MARIETA', '#ffffff', '#2d3a3f', 4.6], [20, 'EL PERRO DEL HORTELANO', '#f6e9cf', '#5a2e22', 6.4],
-        [36, 'POMODORO', '#ffffff', '#2e6b43', 4.8], [46, 'LA CALLE BURGER', '#ffd14a', '#1d1d1f', 5.6],
-        [68, 'EL COLMADO DE PAPACOTE', '#f4ecd8', '#274a5c', 6.4], [96, 'LA MAFIA SE SIENTA A LA MESA', '#ffffff', '#17171a', 7]]) {
+        [9, 'LA CORVINA', '#ffffff', '#2d3a3f', 4.6], [20, 'EL GATO DEL FARERO', '#f6e9cf', '#5a2e22', 6.4],
+        [36, 'PASTA FRESCA', '#ffffff', '#2e6b43', 4.8], [46, 'BRASA VIVA', '#ffd14a', '#1d1d1f', 5.6],
+        [68, 'EL COLMADO DE LA BAHÍA', '#f4ecd8', '#274a5c', 6.4], [96, 'LA SOBREMESA LARGA', '#ffffff', '#17171a', 7]]) {
       const x = origin[0] + u[0] * t, z = origin[1] + u[1] * t;
       waterfrontLabel(x, z, a, 0, 19.47 - G(x, z), .58, w, .56, text, color, 'bold', back)
     }
     // West block, facing the square and Fuerte Santiago.
     const e0 = [-692.1, -483.8], e1 = [-697.9, -521.9];
-    for (const [f, text, color, back, w] of [[.44, 'MONTEPÍO DE CONDUCTORES', '#ffffff', '#1f4a7a', 5.4],
-        [.74, 'vivanta', '#ffffff', '#00856f', 3]]) {
+    for (const [f, text, color, back, w] of [[.44, 'MONTEPÍO LA BOCANA', '#ffffff', '#1f4a7a', 5.4],
+        [.74, 'muela sana', '#ffffff', '#00856f', 3]]) {
       const [x, z] = lerp(e0, e1, f);
       waterfrontLabel(x, z, atan2(e1[1] - e0[1], e1[0] - e0[0]) + PI, 0, D + 3.47 - G(x, z), .09, w, .46, text, color, 'bold', back)
     }
-    waterfrontLabel(-690.4, -462.72, 0, 0, 3.15, .12, 4.4, .62, "Domino's Pizza", '#ffffff', 'bold', '#0b5394')
+    waterfrontLabel(-690.4, -462.72, 0, 0, 3.15, .12, 4.4, .62, 'Pizzería La Leña', '#ffffff', 'bold', '#0b5394')
   }
 
   // ========================================================== the ground ==

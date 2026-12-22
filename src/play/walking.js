@@ -109,7 +109,7 @@ function toggleVehicle(recall=false) {
   if (p.task?.act==='exit') return takeWheel({src:'own',car:hub});
   if (p.task || p.hang) return;
   const target=vehicleNear(p);
-  if (!target) return hub.teleportNotice('Acércate al coche o pulsa R para volver');
+  if (!target) return hub.teleportNotice('Tu coche está lejos');
   if (hub.flat) return takeWheel(target);
   if (target.src==='traffic' && !target.car.loose && target.car.v>6)
     return hub.teleportNotice('Va muy rápido · Ponte delante para pararlo');

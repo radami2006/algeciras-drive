@@ -173,7 +173,7 @@ nav svg{width:19px;height:19px}
 
 /* Stencil lettering, as sprayed on containers and quaysides. */
 #speed{font:900 clamp(66px,6.4vw,104px)/.76 Rotulo;letter-spacing:-.01em}
-#gear{font:800 26px/1 Rotulo}#dial small{font:700 13px/1 Texto;letter-spacing:0;text-transform:lowercase}
+#gear{font:800 22px/1 Texto}#dial small{font:700 13px/1 Texto;letter-spacing:0;text-transform:lowercase}
 #dial .log{height:4px;margin-top:12px}
 #street{font:850 clamp(30px,3.1vw,50px)/.92 Rotulo;border:0;padding:0;text-wrap:balance}
 #grade{margin:7px 0 0 1px;font:600 15px Texto}
@@ -183,7 +183,7 @@ nav svg{width:19px;height:19px}
 #condition .side{padding-bottom:28px}
 #returnCar b{font:850 32px/.9 Rotulo}#returnCar small{font:600 14px/1 Texto;letter-spacing:0;text-transform:none}#carAction{display:none}#returnCar svg{grid-row:1/3}
 .notice,#toast{font:650 18px/1.2 Texto;padding:9px 16px 10px}
-#boardHint span{font:650 15px Texto;letter-spacing:0}#boardHint b{font:850 26px Rotulo;width:42px;height:42px;border-width:2px}
+#boardHint{gap:5px;filter:drop-shadow(0 1px 2px #06191e)}#boardHint span{font:650 16px/1 Texto;letter-spacing:0;padding:0;background:none;color:var(--cal)}#boardHint i{width:0;height:0;border:9px solid transparent;border-top:11px solid var(--mint);border-bottom:0}
 .panel{font-family:Texto;font-size:16px;border-top:0;padding:30px 32px}
 .panel h1{font:900 clamp(52px,5vw,76px)/.8 Rotulo;letter-spacing:-.005em;margin:0 0 22px}
 .panel>small:first-child{display:none}.panel small{letter-spacing:0;font:650 14px Texto;text-transform:none;color:var(--cal)}
@@ -191,11 +191,12 @@ nav svg{width:19px;height:19px}
 .panel button:hover,.panel button.primary{background:var(--mint);color:#0c2a31}
 #help{width:min(1080px,95vw)}#bindings{columns:3 280px;column-gap:40px}#bindings section{break-inside:avoid;margin-bottom:22px}
 #bindings h2{font:850 27px/1 Rotulo;color:var(--mint);margin:0 0 9px}
-#bindings p{display:grid;grid-template-columns:112px 1fr;align-items:center;margin:0 0 5px;font:500 16px/1.2 Texto}
+#bindings p{display:grid;grid-template-columns:124px 1fr;align-items:center;margin:0 0 5px;font:500 16px/1.2 Texto}
 #bindings p span{display:flex;gap:3px}#bindings kbd{font:700 14px Texto;padding:3px 7px;min-width:25px;background:var(--cal);color:#0c2a31;border:0;border-bottom:2px solid #b8a981;border-radius:3px;text-align:center}
 #controlsBack{width:200px!important}
 #flightHelp{display:none!important}
-body:has(#overlay:not([hidden])) :is(#boardHint,#cross,.notice,#weaponName){visibility:hidden}
+body:has(#overlay:not([hidden])) :is(#boardHint,#cross,.notice,#weaponName,#radar,#dial,#turbo,#returnCar,#condition,#pennants,#harbourClock,#location,#toast){visibility:hidden}
+#mapCtl button{border-radius:2px;background:#0c2a31e6;color:var(--cal)}#quality button,#flyMouse button{border-radius:2px}#places{scrollbar-width:thin;scrollbar-color:var(--mint) #17424b;padding-right:6px}#places button{justify-items:start;padding:0 12px}#mapHint{color:var(--cal)!important;opacity:.85}
 body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
 </style></head>
 <body data-loading>
@@ -208,7 +209,7 @@ body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
   <footer><b id="percent">4%</b><span role="status" id="stage">Cargando calles…</span><div id="progress"><i></i></div></footer>
 </section>
 <canvas id="game"></canvas><canvas id="flat" hidden></canvas>
-<div id="boardHint" hidden><b>F</b><span>Subir</span></div>
+<div id="boardHint" hidden><span>Subir</span><i></i></div>
 <div class="glass" id="flightHelp" hidden><strong>CÁMARA LIBRE</strong><span id="flightPosition"></span><br>
 WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el ratón · Esc para soltarlo<br>
 1 Reconquista · 2 Plaza Alta · 3 Mercado · M mapa y teletransporte · H ocultar · G conducir aquí</div>
@@ -217,15 +218,15 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <div id="harbourClock" hidden><b id="time"></b><span><svg id="vane" viewBox="0 0 24 24"><path d="M12 3v18M12 3 7 9M12 3l5 6"/></svg><i id="wind"></i></span></div>
 <div id="condition" data-state="ok"><div class="draught"><i id="hull"></i></div><div class="side"><b id="cash">0 €</b><div id="tideLine"><i id="tide"></i></div></div></div>
 <nav>
-<button id="vehicle" title="Get out (F)" aria-label="Get out of car" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20V10l4-6h10a2 2 0 0 1 2 2v14H4ZM4 11h16M9 15h3M15 4v7"/></svg></button>
-<button id="sound"  title="Toggle sound (V)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="m16 10 5 5m0-5-5 5"/></svg></button>
-<button id="map" title="Mapa y teletransporte (M)" aria-label="Mapa y teletransporte"><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15"/></svg></button>
-<button id="pause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path style="stroke-width:4" d="M8 5v14m8-14v14"/></svg></button>
+<button id="vehicle" title="Bajar del coche" aria-label="Bajar del coche" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20V10l4-6h10a2 2 0 0 1 2 2v14H4ZM4 11h16M9 15h3M15 4v7"/></svg></button>
+<button id="sound"  title="Sonido" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="m16 10 5 5m0-5-5 5"/></svg></button>
+<button id="map" title="Mapa" aria-label="Mapa y teletransporte"><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15"/></svg></button>
+<button id="pause" title="Pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor"><path style="stroke-width:4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 <button id="radar" title="Abrir mapa · Clic derecho para teletransportarte"><canvas id="mini" width="420" height="420"></canvas></button>
 <div id="turbo" hidden>TURBO<div><i id="pressure"></i></div></div>
 <div id="dial"><canvas id="gauge" width="400" height="400"></canvas><div id="speed">0</div><small>KM/H</small><b id="gear">N</b><div class="log"><i id="log"></i></div></div>
-<button id="returnCar" title="Volver al coche (R)"><svg id="carDirection" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4Z" fill="currentColor"/></svg><small>TU COCHE</small><b id="carDistance"></b><span id="carAction">F · Subir</span></button>
+<button id="returnCar" title="Volver al coche"><svg id="carDirection" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4Z" fill="currentColor"/></svg><small>TU COCHE</small><b id="carDistance"></b></button>
 <div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="shift">Run</button><button data-key="j">Jump</button><button id="cameraView" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button style="margin-left:auto" data-key="s">▼</button><button data-key="w">▲</button></div>
 <div id="cross" hidden></div>
 <div id="toast" class="glass" hidden></div>
@@ -234,7 +235,7 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <small>LEVANTE</small><h1>Pausa</h1>
 <div id="video"><small id="graphicsLabel">GRÁFICOS</small>
 <div id="quality" role="group" aria-labelledby="graphicsLabel">
-<button data-quality="auto">Auto</button><button data-quality="lite">Lite</button><button data-quality="low">Low</button><button data-quality="high">High</button><button data-quality="2d">2D</button>
+<button data-quality="auto">Auto</button><button data-quality="lite">Ligero</button><button data-quality="low">Medio</button><button data-quality="high">Alto</button><button data-quality="2d">2D</button>
 </div><div id="qualityInfo" role="status"></div></div>
 <div id="controls"><small id="flyMouseLabel">RATÓN EN VUELO · ARRIBA</small>
 <div id="flyMouse" role="group" aria-labelledby="flyMouseLabel">
@@ -244,9 +245,9 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button id="showControls">Controles</button>
 <button id="restart">Volver a empezar en el paseo</button>
 <button id="wipe">Borrar la partida guardada</button>
-<footer><a href="https://www.openstreetmap.org/copyright" target="_blank">Map data © OpenStreetMap contributors · ODbL</a>
+<footer><a href="https://www.openstreetmap.org/copyright" target="_blank">Mapa © colaboradores de OpenStreetMap · ODbL</a>
 <a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a></footer>
 </section>
 <section class="glass panel" id="help" hidden><h1>Controles</h1><div id="bindings"></div><button class="primary" id="controlsBack">Volver</button></section>
-<section class="glass panel" id="atlas"><small>TELETRANSPORTE</small><h1>Algeciras</h1><div class="row"><div class="mapWrap"><canvas id="big" style="cursor:grab;touch-action:none" width="900" height="900"></canvas><span id="target" hidden></span><div id="mapCtl"><button id="zoomIn" title="Acercar (+)">+</button><button id="zoomOut" title="Alejar (−)">−</button><button id="mapMe" title="Centrar en el coche">◎</button><button id="mapHome" title="Ver toda Algeciras">⌂</button></div></div><div id="places"></div></div><div id="mapHint" style="margin:5px 0;color:#a8eada;font-size:14px"></div><button id="go" class="primary" disabled>Elige un destino en el mapa</button><button id="back">Volver a conducir</button><a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors · ODbL</a><br><a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a></section></div>
+<section class="glass panel" id="atlas"><small>TELETRANSPORTE</small><h1>Algeciras</h1><div class="row"><div class="mapWrap"><canvas id="big" style="cursor:grab;touch-action:none" width="900" height="900"></canvas><span id="target" hidden></span><div id="mapCtl"><button id="zoomIn" title="Acercar (+)">+</button><button id="zoomOut" title="Alejar (−)">−</button><button id="mapMe" title="Centrar en el coche">◎</button><button id="mapHome" title="Ver toda Algeciras">⌂</button></div></div><div id="places"></div></div><div id="mapHint" style="margin:5px 0;color:#a8eada;font-size:14px"></div><button id="go" class="primary" disabled>Elige un destino en el mapa</button><button id="back">Volver a conducir</button><a href="https://www.openstreetmap.org/copyright" target="_blank">Mapa © colaboradores de OpenStreetMap · ODbL</a><br><a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank">Edificios © Dirección General del Catastro · Ministerio de Hacienda</a></section></div>
 <script type="module" src="./src/main.js"></script></body></html>

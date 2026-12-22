@@ -209,7 +209,7 @@ for (const [from, to] of quayRuns) for (let i = from; i < to; i++) {
   quad(p(a, OUT, y), p(b, OUT, y), p(b, -IN, y), p(a, -IN, y), promenade ? 0xc3a184 : 0xaaa79c);
   quad(p(a, OUT, y + .01), p(b, OUT, y + .01), p(b, OUT - .7, y + .01), p(a, OUT - .7, y + .01), 0xd0ccbd);
   if (!promenade) quad(p(a, .2, y + .012), p(b, .2, y + .012), p(b, 0, y + .012), p(a, 0, y + .012), 0xc99a24);
-  for (let t = a; t < b; t += 60) floorObstacle(flat([[t, OUT], [min(b, t + 60), OUT], [min(b, t + 60), -IN], [t, -IN]]), y);
+  for (let t = a; t < b; t += 60) floorObstacle(flat([[t, OUT], [min(b, t + 60), OUT], [min(b, t + 60), -IN], [t, -IN]]), y).fill = true;
   // Rubber fenders and mooring bollards.
   for (let t = 7; t < L - 4; t += lite ? 96 : low ? 48 : 24) {
     const f = p(t, OUT + .3, 0), k = p(t + 6 > L - 2 ? t : t + 6, OUT - .9, 0), s = .3;

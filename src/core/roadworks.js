@@ -175,8 +175,10 @@ function nearStructure(X,Z,margin=0) {
   return !!projectRoad(X,Z,null,margin)
 }
 
+// The terrain, or a quay apron laid over it.
+const ground=(X,Z)=>max(elevation(X,Z),hub.fillTop?.(X,Z) ?? -Infinity);
 function deckHeight(X,Z,track) {
-  if (!track) return elevation(X,Z);
+  if (!track) return ground(X,Z);
   const hit=projectRoad(X,Z,track,7);
   if (!hit) return elevation(X,Z);
   if ((hit.s===0 && track.fork!==0) || hit.s===track.length) return elevation(X,Z);
@@ -185,8 +187,8 @@ function deckHeight(X,Z,track) {
 }
 
 function roadSlope(X,Z,yaw,r,track) {
-  if (!track) return slope(X,Z,yaw,r);
   const u=sin(yaw)*r,v=-cos(yaw)*r;
+  if (!track) return (ground(X+u,Z+v)-ground(X-u,Z-v))/(2*r);
   return (deckHeight(X+u,Z+v,track)-deckHeight(X-u,Z-v,track))/(2*r)
 }
 

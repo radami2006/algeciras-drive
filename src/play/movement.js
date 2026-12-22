@@ -1,7 +1,7 @@
 import { hub } from '../core/hub.js';
 import { PI, abs, cos, floor, hypot, key, max, min, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
-import { insideRing, insideSolid, noObstacles, obstacleCell, overWater, resolveMove, roofOf, solids, walkTop } from '../core/roam.js';
+import { standHeight, insideRing, insideSolid, noObstacles, obstacleCell, overWater, resolveMove, roofOf, solids, walkTop } from '../core/roam.js';
 import { deckHeight } from '../core/roadworks.js';
 
 // Geometry queries for moving on foot: what stands in front of the player,
@@ -28,7 +28,7 @@ function movingCars(X,Z,range=7) {
   }
   if (!hub.flat) for (const c of hub.trafficCars || noObstacles)
     if (!c.dead && abs(c.x-X)<range && abs(c.z-Z)<range && !(c.y>.5))
-      out.push(carBox(c,c.x,c.z,c.a,.95,2.2,elevation(c.x,c.z)+(c.y||0),1.45));
+      out.push(carBox(c,c.x,c.z,c.a,.95,2.2,standHeight(c.x,c.z,elevation(c.x,c.z))+(c.y||0),1.45));
   return out
 }
 
@@ -86,7 +86,7 @@ function buried(X,Z,y,track=null) {
 // Surface height where the player would swim, or null on dry ground. Mapped
 // water that reaches the sea lies at sea level; ponds and rivers at theirs.
 function waterAt(X,Z,track=null,y=Infinity) {
-  if (track || !overWater(X,Z)) return null;
+  if (track || !overWater(X,Z,true)) return null;
   let level=0;
   if (elevation(X,Z)>=.1) {
     level=elevation(X,Z);

@@ -68,9 +68,38 @@ function island(x, z, a, tree) {
   solidBox(x, z, BAY - .3, DEEP - .3, a, 'kerb')
 }
 
+function inRings(rings, x, z) {
+  let inside = false;
+  for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+    if (r[i + 1] > z !== r[j + 1] > z && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside;
+  return inside
+}
+// Drop the corners of small notches that cut into the car park. pts is a flat
+// list x, z, x, z...; the triangle a corner spans must lie outside the paving.
+function fillNotches(pts, rings, closed) {
+  const p = [];
+  for (let i = 0; i < pts.length; i += 2) p.push([pts[i], pts[i + 1]]);
+  for (let pass = 0; pass < 4; pass++) {
+    let cut = false;
+    for (let i = closed ? 0 : 1; i < p.length - (closed ? 0 : 1) && p.length > 4; i++) {
+      const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length];
+      const d = hypot(c[0] - a[0], c[1] - a[1]);
+      if (d < .5 || d > 13) continue;
+      const deep = abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / d;
+      if (deep > 4.4 || inRings(rings, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3)) continue;
+      p.splice(i--, 1);
+      cut = true
+    }
+    if (!cut) break
+  }
+  return p.flat()
+}
+
 // Called once streets.js is ready: it needs this module for its lane arrows.
 function layCarParks() {
-  for (const [rings, runs, kerbs, arrows, lanes, ways] of carparks) {
+  for (const [rawRings, runs, rawKerbs, arrows, lanes, ways] of carparks) {
+    // Rows of bays that end at an angle leave a sawtooth outline: pave over it.
+    const rings = rawRings.map(r => fillNotches(r, rawRings, true)), kerbs = rawKerbs.map(k => fillNotches(k, rawRings, false));
     const path = new Path2D(), inner = new Path2D();
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const r of rings) {
@@ -96,9 +125,7 @@ function layCarParks() {
       for (let i = 0; i < k.length; i += 2) pts.push([k[i], k[i + 1]]);
       const [a, b] = pts, d = hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const x = (a[0] + b[0]) / 2 - (b[1] - a[1]) / d * .4, z = (a[1] + b[1]) / 2 + (b[0] - a[0]) / d * .4;
-      let inside = false;
-      for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
-        if (r[i + 1] > z !== r[j + 1] > z && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside;
+      const inside = inRings(rings, x, z);
       kerbLine(pts, inside ? -1 : 1)
     }
     let planted = 0;

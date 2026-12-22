@@ -57,14 +57,14 @@ streetKinds.forEach((kind, i) => button(cars, NAMES[kind.name] || kind.name, () 
   const at = ahead(), paint = kind.fixed && kind.livery ? kind.livery.getHex() : PAINTS[Math.floor(Math.random() * PAINTS.length)];
   // An empty car: a loose body, which nobody drives.
   loosen(i, paint, at.x, at.z, at.a).knocked = 1e9;
-  hub.teleportNotice(NAMES[kind.name] + ' · F para subir');
+  hub.teleportNotice(NAMES[kind.name] + ' listo');
   hub.invalidate()
 }));
 const units = section('Policía y ejército');
 for (const [type, name] of UNITS) button(units, name, () => {
   const at = ahead();
   hub.police?.park(type, at.x, at.z, at.a);
-  hub.teleportNotice(name + ' · F para subir' + (hub.police.TYPES[type].air ? ', P para despegar' : ''));
+  hub.teleportNotice(name + ' listo');
   hub.invalidate()
 });
 const wanted = section('Nivel de búsqueda');

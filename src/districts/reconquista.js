@@ -976,7 +976,7 @@ const reconquista = (() => {
     if (detail) {
       for (const [e, t] of [[west, west.d * .5], [E.find(e => abs(e.x + 962.3) < .1) || west, 12]]) {
         const P = onEdge(e, t, F + 5.05, .1);
-        lettering(P, 'MONTE CASSINO', .95, .17, .12, 0x1f7a44, 1.05)
+        lettering(P, 'MONTE CALIZO', .95, .17, .12, 0x1f7a44, 1.05)
       }
       // Canopy over the doors.
       ledge(west, west.d * .35, west.d * .65, F + 3.2, .16, 1.6, 0x46525a)

@@ -13,7 +13,7 @@ function loadStage(progress,label) {
 function finishOpening() {
   if (!opening) return;
   const screen=opening, video=document.getElementById('tour');
-  loadStage(100,'Ready');
+  loadStage(100,'Listo');
   opening=null;
   document.body.removeAttribute('data-loading');
   video.pause();

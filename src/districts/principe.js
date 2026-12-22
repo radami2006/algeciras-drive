@@ -887,24 +887,24 @@ const principe = (() => {
     return ['ochre5', 'maestre', 'fray', 'gilCream', 'gilGrey'][floor(abs(x * .093 + z * .061)) % 5]
   }
 
-  // Real businesses, from OpenStreetMap and legible signs in the cadastre
-  // photographs: [name, x, z, board, letters].
+  // Shop positions from OpenStreetMap and the cadastre photographs, with
+  // invented names: [name, x, z, board, letters].
   const SHOPS = [
-    ['LA TAPERÍA · BAR CAFÉ', -1469, -987, '#e9ddc0', '#4a2417'], ['NAUTICAL CRAME', -1474, -996, '#f2f1ea', '#1f4f93'],
-    ['FARMACIA INMACULADA RIVAS', -1476, -996, '#f4f3ec', '#1a7a47'], ['FARMACIA', -1720, -831, '#f4f3ec', '#1a7a47'],
-    ['HELADERÍA ELGULUS', -1541, -1205, '#2b7f8c', '#fdf6e4'], ['TELEPIZZA', -1442, -1167, '#c5241f', '#ffffff'],
-    ['NAVARRO HNOS. · RECAMBIOS', -1440, -1150, '#1f3f86', '#ffffff'], ['ELECTROCABAS', -1438, -1115, '#f0efe8', '#1d3c78'],
-    ['NOVAELEC', -1436, -1103, '#1e5c9b', '#ffffff'], ['PELUQUERÍA CARMEN GALÁN', -1437, -1078, '#3a2b35', '#f4dfe4'],
-    ["WEE'S MUEBLES", -1423, -798, '#f3f2ee', '#44484c'], ['dispel', -1415, -806, '#f6f5f0', '#222a35'],
-    ['PANADERÍA PUERTA DEL MAR', -1536, -778, '#8a5a2b', '#fff1cf'], ['LA TABERNA DE ISMAEL', -1526, -777, '#4e1f18', '#f1dfb8'],
-    ['ACADEMIA BRITANNIA', -1545, -779, '#1b2f6b', '#ffffff'], ['REGISTRO DE LA PROPIEDAD', -1605, -782, '#39433f', '#eee8d6'],
-    ['DOÑA LOLA CAFÉ', -1718, -821, '#6b2c4a', '#fbeadd'], ['LIBRERÍA', -1729, -842, '#24546b', '#ffffff'],
-    ['ALIMENTACIÓN', -1727, -808, '#2f6b3a', '#ffffff'], ['CERVECERÍA ANDRÉS', -1714, -862, '#7a1f1c', '#f8e6b0'],
-    ['DURANTE CAFÉ', -1443, -737, '#3b2a20', '#f2d9a8'], ['BBVA', -1443, -753, '#0b2f73', '#ffffff'],
-    ['Dia', -1507, -717, '#d9231d', '#ffffff'], ['PINTURAS ANDALUCÍA', -1498, -738, '#1d5b3b', '#ffffff'],
-    ['RESTAURANTE CHINO FLOR', -1495, -749, '#a81d1d', '#f9d66a'], ['PESCADERÍA · ALIMENTACIÓN', -1501, -729, '#1d6c8f', '#ffffff'],
-    ['BAZAR SHUN DA', -1491, -760, '#c9481f', '#fff4d0'], ['HADAS Y DUENDES', -1515, -775, '#e7c4dd', '#5a2a63'],
-    ['BODYFACTORY', -1298, -909, '#151515', '#f3b51b'], ['AGENCIA TRIBUTARIA', -1388, -1198, '#e9e6da', '#1c3361'],
+    ['LA BARRA LARGA · BAR CAFÉ', -1469, -987, '#e9ddc0', '#4a2417'], ['NÁUTICA EL NORAY', -1474, -996, '#f2f1ea', '#1f4f93'],
+    ['FARMACIA DEL PUENTE', -1476, -996, '#f4f3ec', '#1a7a47'], ['FARMACIA', -1720, -831, '#f4f3ec', '#1a7a47'],
+    ['HELADERÍA POLO SUR', -1541, -1205, '#2b7f8c', '#fdf6e4'], ['PIZZERÍA LA LEÑA', -1442, -1167, '#c5241f', '#ffffff'],
+    ['RECAMBIOS BIELA Y MANIVELA', -1440, -1150, '#1f3f86', '#ffffff'], ['ELECTRICIDAD CHISPA', -1438, -1115, '#f0efe8', '#1d3c78'],
+    ['MATERIAL ELÉCTRICO VOLTIO', -1436, -1103, '#1e5c9b', '#ffffff'], ['PELUQUERÍA RIZO Y OLA', -1437, -1078, '#3a2b35', '#f4dfe4'],
+    ['MUEBLES CUATRO PATAS', -1423, -798, '#f3f2ee', '#44484c'], ['papel y tinta', -1415, -806, '#f6f5f0', '#222a35'],
+    ['PANADERÍA LA HOGAZA', -1536, -778, '#8a5a2b', '#fff1cf'], ['TABERNA EL TONEL', -1526, -777, '#4e1f18', '#f1dfb8'],
+    ['ACADEMIA TAMESIS', -1545, -779, '#1b2f6b', '#ffffff'], ['REGISTRO DE LA PROPIEDAD', -1605, -782, '#39433f', '#eee8d6'],
+    ['CAFÉ DOÑA MAREA', -1718, -821, '#6b2c4a', '#fbeadd'], ['LIBRERÍA', -1729, -842, '#24546b', '#ffffff'],
+    ['ALIMENTACIÓN', -1727, -808, '#2f6b3a', '#ffffff'], ['CERVECERÍA LA ESPUMA', -1714, -862, '#7a1f1c', '#f8e6b0'],
+    ['CAFÉ ENTRETANTO', -1443, -737, '#3b2a20', '#f2d9a8'], ['BANCO BAHÍA SUR', -1443, -753, '#0b2f73', '#ffffff'],
+    ['Súper Rompeolas', -1507, -717, '#d9231d', '#ffffff'], ['PINTURAS BROCHA AZUL', -1498, -738, '#1d5b3b', '#ffffff'],
+    ['RESTAURANTE CHINO LOTO DE JADE', -1495, -749, '#a81d1d', '#f9d66a'], ['PESCADERÍA · ALIMENTACIÓN', -1501, -729, '#1d6c8f', '#ffffff'],
+    ['BAZAR MIL COSAS', -1491, -760, '#c9481f', '#fff4d0'], ['GIGANTES Y CABEZUDOS', -1515, -775, '#e7c4dd', '#5a2a63'],
+    ['GIMNASIO MANCUERNA', -1298, -909, '#151515', '#f3b51b'], ['AGENCIA TRIBUTARIA', -1388, -1198, '#e9e6da', '#1c3361'],
     ['TESORERÍA DE LA SEGURIDAD SOCIAL', -1384, -1022, '#5b5e60', '#ffffff'], ['FARMACIA', -1721, -832, '#f4f3ec', '#1a7a47']
   ].filter((s, i, all) => all.findIndex(t => t[0] === s[0]) === i);
 
