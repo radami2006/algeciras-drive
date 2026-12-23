@@ -84,8 +84,19 @@ function makePassage(entry) {
   for (const p of nodes) p.y=max(p.y*sign,FLOOR[id] ?? -Infinity);
   // A bridge between two embankments, level with the road at both ends and
   // half a metre higher in between.
-  track.level=!!level;
-  if (level) for (const p of nodes) {
+  track.level=level==='level';
+  if (level?.lift) {
+    // A deck settled by crossings.js, together with the ground at both ends.
+    track.under=level.under;
+    track.open=level.open;
+    track.inner=level.inner;
+    for (const p of nodes) {
+      const edge=min(p.s,track.length-p.s);
+      p.y=p.s>=track.start && p.s<=track.end ? level.lift(p.s) : max(p.h,level.lift(p.s));
+      p.mix=min(1,edge/3)
+    }
+  }
+  else if (level) for (const p of nodes) {
     const edge=min(p.s,track.length-p.s),t=min(1,edge/16);
     p.y=max(p.h,nodes[0].h+(nodes.at(-1).h-nodes[0].h)*p.s/track.length+.5*t*t*(3-2*t));
     p.mix=min(1,edge/3)
@@ -107,6 +118,7 @@ function makePassage(entry) {
   for (const {a,b,span} of track.sections)
     if (!span && (bridge ? max(a.y-a.h,b.y-b.h)>1 : min(a.h-a.y,b.h-b.y)>.8))
     for (const r of [-half,half]) {
+      if (track.open && track.open*r>0) continue;
       // The parapet stands 1.1 m above the raised ramp (a cutting's is 1.1 m
       // above the street), so a car in the air flies over it.
       const wall=localObstacle([a.x+a.u*r,a.z+a.v*r,b.x+b.u*r,b.z+b.v*r],'parapet');

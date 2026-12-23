@@ -267,6 +267,23 @@ function yard(route) {
   }
   return route.yard
 }
+// Daylight hardly reaches the ground below a bridge.
+function shadeUnderDecks(c, tile) {
+  for (const path of tile.paths) {
+    const track = path.structure;
+    if (!track?.bridge || track.shaded === c) continue;
+    track.shaded = c;
+    const span = track.nodes.filter(p => p.s >= track.start && p.s <= track.end && p.y - p.h > 1.5);
+    if (span.length < 2) continue;
+    c.beginPath();
+    for (const p of span) c.lineTo(p.x, p.z);
+    for (const [w, color] of [[track.half * 2 + 1.6, '#14171d2e'], [track.half * 2 - .6, '#14171d42']]) {
+      c.lineWidth = w;
+      c.strokeStyle = color;
+      c.stroke()
+    }
+  }
+}
 function paintStreets(c, tile, x, z, detail) {
   const id = key(x,z), roads = tile.paths.filter(p => !p.structure || p.structure.level);
   c.lineJoin = 'round';
@@ -368,6 +385,7 @@ function paintStreets(c, tile, x, z, detail) {
     c.restore()
   }
   paintLines(c,id);
+  shadeUnderDecks(c,tile);
   for (const entry of tile.yields) hub.paintYield(c,entry);
 }
 

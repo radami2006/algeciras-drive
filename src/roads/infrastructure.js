@@ -4,6 +4,7 @@ import { atan2, floor, hypot, key, max, min, routes } from '../core/network.js';
 import { passages, portBranch } from '../core/roadworks.js';
 import { surfaces } from '../scene/photography.js';
 import { T, box, mesh, pavement, pos, quad } from '../scene/world.js';
+import { solidBox } from '../core/roam.js';
 import { roadWidth } from '../scene/markings.js';
 import { lightMaterial } from '../scene/daylight.js';
 register({ get roadCells() { return roadCells }, get rampCuts() { return rampCuts }, get structureMaterial() { return structureMaterial }, get roadPoint() { return roadPoint }, set roadPoint(v) { roadPoint = v }, get roadBand() { return roadBand }, set roadBand(v) { roadBand = v }, get wallTop() { return wallTop }, set wallTop(v) { wallTop = v }, get tunnelPortals() { return tunnelPortals }, set tunnelPortals(v) { tunnelPortals = v }, get roadPortal() { return roadPortal }, set roadPortal(v) { roadPortal = v }, get tunnelWalls() { return tunnelWalls }, set tunnelWalls(v) { tunnelWalls = v }, get bridgeDeck() { return bridgeDeck }, set bridgeDeck(v) { bridgeDeck = v }, get buildStructures() { return buildStructures }, set buildStructures(v) { buildStructures = v } });
@@ -158,13 +159,50 @@ function rampJoint({a,b,dx,dz,track}) {
     quad(q,r,R,Q,0x686868)
   }
 }
+// Where the piers of a span stand: evenly spaced, each one moved along the deck
+// until it is clear of every road that runs underneath.
+function piersOf(track) {
+  if (track.piers) return track.piers;
+  const out=track.piers=new Set(), long=track.end-track.start, n=Math.round(long/25)-1;
+  if (track.viaduct || n<1) return out;
+  const clear=section=>{
+    const {a,dx,dz}=section;
+    for (const s of pavement.get(key(a.x,a.z))?.streets || []) {
+      if (s.route.structure===track) continue;
+      // The whole pier, from one side of the deck to the other.
+      for (const r of [-track.half*.62,0,track.half*.62]) {
+        const x=a.x+r*dz,z=a.z-r*dx,t=max(0,min(s.d,(x-s.x)*s.dx+(z-s.z)*s.dz));
+        if (s.route.structure ? hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<s.route.structure.half+1.2 :
+            hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<roadWidth(s)*.5+1.6) return false
+      }
+    }
+    return true
+  };
+  for (let i=1;i<=n;i++) {
+    const want=track.start+long*i/(n+1);
+    let best,d=min(11,long/(n+1)*.45);
+    for (const s of track.sections) {
+      const e=Math.abs(s.a.s-want);
+      if (s.span && e<d && s.a.s-track.start>6 && track.end-s.a.s>6 && s.a.y-s.a.h>2.4 && clear(s)) { best=s; d=e }
+    }
+    if (best) out.add(best.index)
+  }
+  return out
+}
+for (const track of passages.values()) if (track.bridge) for (const i of piersOf(track)) {
+  const {a,dx,dz}=track.sections[i];
+  solidBox(a.x,a.z,1.1,track.half*1.3,atan2(dz,dx),'wall').height=9
+}
+
 function bridgeDeck(section,detail,j) {
   const {a,b,track,span}=section,w=track.half;
   // An approach marked at grade is an ordinary road on the ground: no deck
   // edge, no embankment wall and no parapets.
   if (!span && a.grade && b.grade) return;
-  roadBand(a,b,-w,-.72,w,-.72,0x737d80);
+  roadBand(a,b,-w,-.72,w,-.72,0x5d666a);
   for (const side of [-1,1]) {
+    // Two carriageways on one deck meet without an edge.
+    if (track.open===side) continue;
     const r=w*side;
     roadBand(a,b,r,-.72,r,0,0xaaa79f);
     if (!span) {
@@ -185,20 +223,21 @@ function bridgeDeck(section,detail,j) {
     if (detail) {
       roadBand(a,b,r-side*.07,.96,r-side*.07,1.08,0x647780);
       box(a.x+r*a.u,a.y+.79,a.z+r*a.v,.12,.34,.12,0x848f92);
-      if (j%3===0) box(a.x+(r-side*.23)*a.u,a.y+.61,a.z+(r-side*.23)*a.v,.115,.14,.115,0xfeb230)
+      if (j%3===0) box(a.x+(r-side*.23)*a.u,a.y+.61,a.z+(r-side*.23)*a.v,.115,.14,.115,0xfeb230);
+      // Edge beams under the slab.
+      if (span) roadBand(a,b,r*.72,-.72,r*.72,-1.12,0x868a86)
     }
   }
-  if (span && !track.viaduct && j%10===5 && a.s-track.start>9 && track.end-a.s>9) {
-    // Keep pillars off the roads running underneath the span.
-    const list=pavement.get(key(a.x,a.z))?.streets || [];
-    for (const s of list) {
-      if (s.route.structure===track) continue;
-      const t=max(0,min(s.d,(a.x-s.x)*s.dx+(a.z-s.z)*s.dz));
-      if (hypot(a.x-s.x-t*s.dx,a.z-s.z-t*s.dz)<roadWidth(s)*.5+3) return
-    }
-    const yaw=atan2(section.dz,section.dx);
-    box(a.x,a.h-.5,a.z,1.5,a.y-a.h-.24,2.1,0x918e87,yaw);
-    box(a.x,a.y-1.42,a.z,1.89,.8,w*1.6,0xbcb8b0,yaw)
+  if (!span) return;
+  // The abutment closes the embankment under each end of the span.
+  for (const [p,ends] of [[a,a.s===track.start],[b,b.s===track.end]]) if (ends) {
+    const foot=r=>{ const q=roadPoint(p,r); q[1]=min(elevation(q[0],q[2]),q[1]-1)-.8; return q };
+    quad(roadPoint(p,-w-.25,-.3),roadPoint(p,w+.25,-.3),foot(w+.25),foot(-w-.25),0x9b978d)
+  }
+  if (piersOf(track).has(j)) {
+    const yaw=atan2(section.dz,section.dx), base=min(a.h,a.left,a.right)-.8;
+    for (const r of w>3.4 ? [-w*.5,w*.5] : [0]) box(a.x+r*section.dz,base,a.z-r*section.dx,1.05,a.y-base-1.4,1.15,0x918e87,yaw);
+    box(a.x,a.y-1.42,a.z,1.35,.72,w*1.7,0xbcb8b0,yaw)
   }
 }
 
@@ -211,6 +250,7 @@ function buildStructures(cell,id,detail) {
     if (!bridge && a.grade && b.grade) continue;
     // The bevelled shoulders and the driving surface share cross sections.
     for (const side of [-1,1]) {
+      if (track.open===side) { roadBand(a,b,0,0,side*track.inner,0,0x686868); continue }
       roadBand(a,b,0,0,side*w,0,0x686868);
       if (detail) roadBand(a,b,side*(w-.63),.016,side*(w-.49),.016,0xecebdd)
     }
