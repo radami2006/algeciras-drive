@@ -810,6 +810,16 @@ const cristina = (() => {
         quad(P(a, ga - .5, s), P(b, gb - .5, s), P(b, gb + 2.4, s), P(a, ga + 2.4, s), 0xe6dccb, s > 0 ? .95 : .8);
       quad(P(a, ga + 2.4, 1.4), P(b, gb + 2.4, 1.4), P(b, gb + 2.4, -1.4), P(a, ga + 2.4, -1.4), 0xc5a77c, 1.1);
       quad(P(a, ga + 2.32, 1.4), P(b, gb + 2.32, 1.4), P(b, gb + 2.4, 1.4), P(a, ga + 2.4, 1.4), 0xb8996f, .9);
+      // Rendered panels: ochre dado, a pier at each joint and rain marks.
+      for (const s of [1, -1])
+        quad(P(a, ga - .5, s * 1.15), P(b, gb - .5, s * 1.15), P(b, gb + .7, s * 1.15), P(a, ga + .7, s * 1.15), 0xc9a873, s > 0 ? .95 : .82);
+      box(a[0], ga - .5, a[1], .42, 3.05, .46, 0xefe6d6, atan2(v, u));
+      box(a[0], ga + 2.55, a[1], .54, .1, .58, 0xc5a77c, atan2(v, u));
+      if (detail) for (const s of [1, -1]) for (let k = 0; k < 3; k++) {
+        const t = .15 + .27 * k + .1 * abs(sin(a[0] * 7 + k * 3 + s)), w = .1 / d, h = .5 + .9 * abs(sin(a[1] * 5 + k * 2 - s));
+        const p = lerp(a, b, t), q = lerp(a, b, t + w), o = s * 1.05, g = ga + (gb - ga) * t;
+        quad(P(p, g + 2.3 - h, o), P(q, g + 2.3 - h, o), P(q, g + 2.3, o), P(p, g + 2.3, o), 0xcfc4b1, s > 0 ? .95 : .82)
+      }
       return
     }
     for (const s of [1, -1])

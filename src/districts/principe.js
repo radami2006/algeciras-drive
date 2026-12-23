@@ -1415,9 +1415,23 @@ const principe = (() => {
       const lids = [0x5c6163, 0xe2b720, 0x2c5fae, 0x2f7d46];
       for (let i = 0; i < 4; i++) {
         const t = (i - 1.5) * 1.32, X = x + u * t, Z = z + v * t, y = G(X, Z);
-        box(X, y - .05, Z, 1.18, 1.22, .88, i ? 0x7d8485 : 0x5f6769, a);
-        box(X, y + 1.17, Z, 1.24, .17, .94, lids[i], a);
-        if (detail && !low) box(X, y + .02, Z, 1.2, .12, .9, 0x25282a, a)
+        // Tapered tub on wheels, rolled lid, lifting pins and the coloured slot.
+        const at = (p, h, q) => [X + u * p - v * q, y + h, Z + v * p + u * q];
+        const tub = i ? 0x7d8485 : 0x5f6769, w0 = .5, w1 = .6, d0 = .34, d1 = .45;
+        for (const q of [1, -1]) {
+          quad(at(-w0 * q, .1, d0 * q), at(w0 * q, .1, d0 * q), at(w1 * q, 1.12, d1 * q), at(-w1 * q, 1.12, d1 * q), tub, q > 0 ? 1 : .86);
+          quad(at(w0 * q, .1, d0 * q), at(w0 * q, .1, -d0 * q), at(w1 * q, 1.12, -d1 * q), at(w1 * q, 1.12, d1 * q), tub, .92);
+          quad(at(-.62 * q, 1.1, .5 * q), at(.62 * q, 1.1, .5 * q), at(.6 * q, 1.3, .27 * q), at(-.6 * q, 1.3, .27 * q), lids[i], q > 0 ? 1 : .85);
+          quad(at(.62 * q, 1.1, .5 * q), at(.62 * q, 1.1, -.5 * q), at(.6 * q, 1.3, -.27 * q), at(.6 * q, 1.3, .27 * q), lids[i], .8)
+        }
+        quad(at(-.6, 1.3, .27), at(.6, 1.3, .27), at(.6, 1.3, -.27), at(-.6, 1.3, -.27), lids[i], 1.05);
+        if (detail && !low) {
+          for (const p of [-.38, .38]) for (const q of [-.26, .26]) box(...at(p, -.02, q), .1, .16, .16, 0x25282a, a);
+          for (const q of [1, -1]) {
+            quad(at(-.3 * q, .62, (.405) * q), at(.3 * q, .62, .405 * q), at(.3 * q, .9, .437 * q), at(-.3 * q, .9, .437 * q), i ? lids[i] : 0xdfe2dc, 1);
+            box(...at(.64 * q, .84, 0), .14, .1, .1, 0x3a4042, a)
+          }
+        }
       }
     })
   }
