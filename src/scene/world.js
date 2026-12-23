@@ -213,7 +213,7 @@ for (const [k, p] of areas) {
     path.lineTo(p[i], p[i + 1])
   }
   path.closePath();
-  const color = k === 'beach' ? '#d7c098' : k === 'water' ? '#528392' : k === 'pitch' ? '#779363' : k === 'apron' ? '#5b5b5b' :
+  const color = k === 'beach' ? '#dcc795' : k === 'water' ? '#528392' : k === 'pitch' ? '#779363' : k === 'apron' ? '#5b5b5b' :
     '#899968';
   cover(x, z, X, Z, 'zones', {
     path,
@@ -763,7 +763,7 @@ for (let i = 0; i < 38; i++) {
   let Z = 3190 + i * 22 + (luck - .5) * 15,
     X = -370 + abs(Z - 3600) * .24 + (scatter(i, 2.2) - .5) * 9;
   if (luck < .16 || nearest(X, Z)?.dist < 7) continue;
-  add(X, Z, () => hub.palm(X, Z, 6.4 + 2.6 * luck))
+  add(X, Z, () => { if (elevation(X, Z) > 1.6 && !hub.keepClear?.(X, Z)) hub.palm(X, Z, 6.4 + 2.6 * luck) })
 }
 
 export { T, renderer, scene, camera, material, seed, rand, pick, rgb, col, pos, colors, meshIndices, tri, quad, mesh, box, strip, disc, polygon, blob, cells, add, pavement, cover, shadeWalls, grainBytes, grain, roadShader, distantGround, surfaceTexture, patchGrid, patchGeometry, ground, hills, hillGrid, refreshHills, chunks, lastChunk, queue, chunkBytes, activeCells, chunkKey, staticBounds, buildCell, evictCells, clearQueue, refresh, sky, cylinder };
