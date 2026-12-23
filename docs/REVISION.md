@@ -156,3 +156,10 @@ Comprobado: 407 km de calles de Algeciras sin bloqueos nuevos; las seis misiones
 - La marquesina es blanca, como en la ortofoto; en las fotos de prensa de 2022 aún era granate. Alturas, rótulo y trazado exacto de algunas vallas son aproximados.
 
 Comprobado: 29 km de calles alrededor sin puntos bloqueados; las seis misiones del prólogo terminan con el piloto automático.
+
+## Puente del Acceso Sur y ramal de tren (23-12-2026)
+
+- **`src/roads/accesosur.js`:** la N-350 sube por un terraplén y cruza en un tablero de 54 m la vía del puerto y la curva del acceso sur, que quedan a nivel del suelo. El relieve del IGN no tenía ni el puente ni la trinchera.
+- **`src/districts/puentesur.js`:** vigas, dos pilas, estribos, acera, carril bici y barandilla azul.
+- **`src/scene/railway.js` y `trainbodies.js`:** vía desde el túnel de El Chorruelo hasta la explanada de contenedores, pasos a nivel con barreras (`hub.levelCrossings`) y un tren de contenedores que entra y sale (`hub.train`).
+- Trazados de OpenStreetMap y ortofoto. Alturas, pilas, tren y su decoración son aproximados; el ramal real sigue más allá del tope.
