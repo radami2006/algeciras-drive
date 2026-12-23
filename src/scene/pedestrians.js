@@ -97,7 +97,7 @@ function pickKind(n) {
   // Beyond the strait the street has its own people.
   const south = n.z > TANGIER, t = {djellaba: 2.2, elder: 1.3, lalla: 2.4, hijabjeans: 2.6, jacket: 2.6, student: 1.4, office: 1, phone: 1.2, traveller: .9,
     jogger: .4, football: w.football, nurse: .2, fisher: .2, dockworker: n.x > 1700 && n.z < 16000 ? 1.5 : .2};
-  const list = archetypes.map(a => south ? t[a.name] ?? 0 : a.south ? 0 : w[a.name] ?? 1);
+  const list = archetypes.map(a => south ? t[a.name] ?? 0 : a.south || a.cast ? 0 : w[a.name] ?? 1);
   let r = Math.random() * list.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) if ((r -= list[i]) < 0) return i;
   return 0
@@ -284,7 +284,7 @@ hub.ejectDriver = (x, z) => {
   const th = atan2(x - P.x, z - P.z);
   Object.assign(n, FRESH, {x, z, y: floorAt(x, z, deckHeight(x, z, null)), h: th, th, st: 2, sp: 3.6, zone: -1});
   // Nobody drives with a trolley, a rod or a ball in their hands.
-  const seated = archetypes.map((a, i) => i).filter(i => (FREE_ARMS[i] || archetypes[i].phone) && !archetypes[i].child && !archetypes[i].run && (z > TANGIER || !archetypes[i].south));
+  const seated = archetypes.map((a, i) => i).filter(i => (FREE_ARMS[i] || archetypes[i].phone) && !archetypes[i].child && !archetypes[i].cast && !archetypes[i].run && (z > TANGIER || !archetypes[i].south));
   dress(n, seated[Math.random() * seated.length | 0]);
   cry()
 };

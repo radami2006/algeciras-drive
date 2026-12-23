@@ -3,15 +3,15 @@ import { WEAPONS } from '../core/weapons.js';
 import { streetKinds } from './kinds.js';
 import { PI, abs, atan2, cos, hypot, max, min, sin } from '../core/network.js';
 import { T, blob, box, mesh, quad, scene } from '../scene/world.js';
-import { ANKLE, BONE, HIP, HIPX, createNerea, cycleLength, dutyOf, legIK } from '../scene/people.js';
+import { ANKLE, BONE, HIP, HIPX, createHero, cycleLength, dutyOf, legIK } from '../scene/people.js';
 register({ get driver() { return driver }, set driver(v) { driver = v }, get makeDriver() { return makeDriver }, set makeDriver(v) { makeDriver = v }, get poseDriver() { return poseDriver }, set poseDriver(v) { poseDriver = v }, get aimWindowArm() { return aimWindowArm } });
 
-// Nerea Luque, the player on foot. Local -Z is forward. The figure is one
+// The player on foot: Nerea Luque or Saúl Barea (hub.hero). Local -Z is forward. The figure is one
 // skinned mesh (scene/people.js) built when the outside walking camera is
 // first used; what she carries hangs from the right forearm bone.
 let driver;
 function makeDriver() {
-  const root=new T.Group(), {mesh:figure,bones,triangles}=createNerea();
+  const root=new T.Group(), {mesh:figure,bones,triangles}=createHero(hub.hero);
   const chest=bones[BONE.chest], elbow=bones[BONE.foreR];
   function loft(rows,color,n=10) {
     let prev;
@@ -300,7 +300,8 @@ function hold(o,p,kind,ud) {
 
 function poseDriver(p,h,visible) {
   if (!visible) return;
-  if (!driver) driver=makeDriver();
+  if (driver && driver.userData.who!==(hub.hero || 'nerea')) { scene.remove(driver); driver=null }
+  if (!driver) { driver=makeDriver(); driver.userData.who=hub.hero || 'nerea' }
   driver.visible=true;
   const ud=driver.userData, a=ud.anim, now=performance.now()/1000, dt=clamp(now-a.now,0,.1);
   a.now=now;

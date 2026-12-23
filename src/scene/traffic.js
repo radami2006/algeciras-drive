@@ -162,7 +162,7 @@ function updateTraffic(dt) {
   const px = hub.walker?.x ?? hub.x, pz = hub.walker?.z ?? hub.z;
   for (let i = cars.length - 1; i >= 0; i--)
     // Far away, or stuck for long where nobody is near enough to notice.
-    if (hypot(cars[i].x - px, cars[i].z - pz) > (cars[i].held > 12 ? NEAR : GONE)) cars.splice(i, 1);
+    if (!cars[i].guide && hypot(cars[i].x - px, cars[i].z - pz) > (cars[i].held > 12 ? NEAR : GONE)) cars.splice(i, 1);
   const moving = cars.filter(c => !c.loose).length;
   let budget = 3;
   let running = moving;
@@ -219,9 +219,10 @@ function updateTraffic(dt) {
         c.knocked = 1e9;
         abandon(c)
       }
-      if (c.knocked <= 0 && c.y === 0 && hypot(c.vx, c.vz) < 1 && !rejoin(c)) c.knocked = .5
+      if (c.knocked <= 0 && c.y === 0 && hypot(c.vx, c.vz) < 1 && !c.guide && !rejoin(c)) c.knocked = .5
       if (c.knocked <= 0) { c.roll = c.pitch = 0 }
-    } else {
+    } else if (c.guide) c.guide(c, dt); // on a route of its own (play/story.js)
+    else {
       // Keep a gap behind whatever is ahead in the lane, the player included.
       // Speeds follow a steady braking curve down to a bumper gap of 2 m.
       let limit = c.cruise, blocker = null;

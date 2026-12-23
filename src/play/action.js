@@ -34,6 +34,7 @@ function shopNear(p) {
   return shops.find(s=>p.x>s.x+1 && distance(p,s)<4.4);
 }
 function choice() {
+  if(hub.story?.prompt) return hub.story.prompt;
   if(interior.position) return interior.exit?['Salir de casa',interior.leave]:[];
   const p=player(),[a,b]=home.local(p);
   if(hub.walker && Math.abs(a)<2.6 && b>0 && b<2.8)

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lightGLSL, sunUniforms } from './daylight.js';
+import { hub } from '../core/hub.js';
 
 // The people inside cars: one seated low-poly figure, drawn once per person.
 // The driver holds the wheel; passengers rest their hands on their lap.
@@ -126,4 +127,9 @@ function randomCrew(kind) {
 // Nerea at the wheel: mustard jacket, dark hair tied back.
 const NEREA = {seat: 0, skin: new THREE.Color(0xcf9470), hair: new THREE.Color(0x1d1411), shirt: new THREE.Color(0xdba32c), long: true, size: .97, turn: 0};
 
-export { crewMesh, seatCrew, uploadCrew, randomCrew, NEREA };
+// Saúl: green windbreaker, short dark curls.
+const SAUL = {seat: 0, skin: new THREE.Color(0xd49a72), hair: new THREE.Color(0x1d1512), shirt: new THREE.Color(0x2f6a48), long: false, size: 1, turn: 0};
+
+const hero = () => hub.hero === 'saul' ? SAUL : NEREA;
+
+export { crewMesh, seatCrew, uploadCrew, randomCrew, hero };

@@ -346,6 +346,91 @@ function nereaGeometry() {
   return B
 }
 
+// ---- Saúl Barea ----
+// Worn bottle-green windbreaker, jeans and white trainers; short dark curls.
+const SAUL = {green: '#2f6a48', dark: '#214c35', skin: '#d49a72', hair: '#1d1512', jean: '#3d5878', shoe: '#e8e6df'};
+function saulTexture() {
+  seed = 77;
+  const g = canvas(), N = SAUL;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+  paintFace(g, P_FACE, {skin: N.skin, iris: '#3d2a1a', lip: '#a8604e', browW: 3, eye: 2.6, lid: 1.3, blush: .1, mouth: .04});
+  strands(g, P_HAIR, N.hair, 'rgba(6,3,3,.65)', 'rgba(96,66,50,.5)', 60);
+  // Curls: short hooks all over.
+  clip(g, P_HAIR, () => { for (let i = 0; i < 90; i++) { g.strokeStyle = rnd() < .5 ? 'rgba(5,3,3,.7)' : 'rgba(120,84,62,.45)'; g.lineWidth = 1.6; g.beginPath(); g.arc(98 + rnd() * 60, rnd() * 96, 2 + rnd() * 2.5, rnd() * 6, rnd() * 6 + 3); g.stroke() } });
+  for (const r of [P_ARM, P_HAND]) { g.fillStyle = N.skin; g.fillRect(...r) }
+  shadeV(g, P_ARM, [[0, 'rgba(80,30,18,.3)'], [.3, 'rgba(80,30,18,0)'], [1, 'rgba(80,30,18,.12)']]);
+  shadeV(g, P_HAND, [[0, 'rgba(80,30,18,0)'], [1, 'rgba(80,30,18,.35)']]);
+  for (let x = 162; x < 256; x += 5) { g.fillStyle = 'rgba(80,30,18,.3)'; g.fillRect(x, 144, 1, 16) }
+  clip(g, P_SHIRT, () => {
+    g.fillStyle = N.green; g.fillRect(...P_SHIRT);
+    // Darker yoke over the shoulders, a white piping under it and the zip.
+    g.fillStyle = N.dark; g.fillRect(0, 96, 160, 17);
+    g.fillStyle = 'rgba(236,238,228,.85)'; g.fillRect(0, 113, 160, 1.6);
+    g.fillStyle = 'rgba(8,24,16,.8)'; g.fillRect(79, 100, 2.4, 60);
+    g.fillStyle = '#c9ccc6'; g.fillRect(79.4, 106, 1.6, 4);
+    for (const x of [52, 96]) { g.strokeStyle = 'rgba(8,24,16,.6)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, 146); g.lineTo(x + 12, 138); g.stroke() }
+    for (let i = 0; i < 16; i++) { const x = rnd() * 150, y = 118 + rnd() * 34; fold(g, x, y, x + 10 + rnd() * 16, y + (rnd() - .5) * 12, (rnd() - .5) * 6, 1.8, .3) }
+    shadeV(g, P_SHIRT, [[0, 'rgba(255,255,255,.12)'], [.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,14,8,.4)']]);
+    speckle(g, P_SHIRT, .06, 120)
+  });
+  clip(g, P_SLEEVE, () => {
+    g.fillStyle = N.green; g.fillRect(...P_SLEEVE);
+    for (let i = 0; i < 14; i++) { const x = 160 + rnd() * 90, y = 98 + rnd() * 26; fold(g, x, y, x + 12 + rnd() * 10, y + (rnd() - .5) * 8, (rnd() - .5) * 5, 1.6, .32) }
+    g.fillStyle = N.dark; g.fillRect(160, 123, 96, 5)
+  });
+  clip(g, P_WAIST, () => {
+    g.fillStyle = N.dark; g.fillRect(...P_WAIST);
+    for (let x = 0; x < 160; x += 4) { g.fillStyle = 'rgba(0,10,6,.35)'; g.fillRect(x, 160, 1.4, 32) }
+  });
+  clip(g, P_LEG, () => {
+    g.fillStyle = N.jean; g.fillRect(...P_LEG);
+    shadeV(g, P_LEG, [[0, 'rgba(0,6,20,.2)'], [.3, 'rgba(210,225,240,.22)'], [.5, 'rgba(210,225,240,.1)'], [1, 'rgba(0,6,20,.3)']]);
+    for (const [y, k] of [[222, .3], [227, .26], [247, .34], [251, .3]]) for (let x = -6; x < 150; x += 30 + rnd() * 10) fold(g, x + rnd() * 8, y, x + 24, y + (rnd() - .5) * 5, 3, 1.8, k);
+    g.fillStyle = 'rgba(205,150,80,.55)'; g.fillRect(39, 192, 1, 64); g.fillRect(120, 192, 1, 64);
+    speckle(g, P_LEG, .1, 220)
+  });
+  clip(g, P_BOOT, () => {
+    g.fillStyle = N.shoe; g.fillRect(...P_BOOT);
+    shadeV(g, P_BOOT, [[0, 'rgba(40,45,55,.5)'], [.3, 'rgba(40,45,55,.05)'], [.8, 'rgba(40,45,55,.16)'], [1, 'rgba(40,45,55,.3)']]);
+    for (let y = 176; y < 198; y += 5) { g.strokeStyle = '#8c9096'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(201, y); g.lineTo(215, y + 2); g.stroke() }
+    g.fillStyle = N.green; g.fillRect(172, 196, 16, 3); g.fillRect(228, 196, 16, 3);
+    g.fillStyle = '#c9c7bf'; g.fillRect(160, 213, 96, 8)
+  });
+  g.fillStyle = '#b9b7af'; g.fillRect(...P_SOLE);
+  g.fillStyle = '#fff'; g.fillRect(238, 238, 18, 18);
+  const t = new THREE.CanvasTexture(g.canvas);
+  t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t
+}
+function saulGeometry() {
+  const B = new Builder(), b = BONE;
+  const hips = q => abs(q[0]) < .02 ? b.pelvis : [b.pelvis, q[0] > 0 ? b.thighR : b.thighL, .45];
+  B.loft([[.795, .122, .090, .006, hips], [.87, .142, .108, .008, b.pelvis], [.96, .138, .106, .004]], {n: 8, uv: P_LEG});
+  // Windbreaker: elastic hem, loose body, stand-up collar.
+  B.loft([[.915, .150, .118, .004, b.pelvis], [.965, .160, .126, .002, [b.pelvis, b.chest, .3]]], {n: 8, uv: P_WAIST});
+  B.loft([[.955, .166, .130, .002, [b.pelvis, b.chest, .3]], [1.06, .162, .126, .002, [b.pelvis, b.chest, .7]], [1.20, .162, .118, .000, b.chest], [1.30, .176, .120, -.002], [1.385, .190, .100, .004],
+    [1.437, .156, .074, .008], [1.472, .066, .064, .010]], {n: 8, uv: P_SHIRT});
+  B.loft([[1.452, .062, .064, .010, b.chest], [1.508, .066, .068, .006], [1.512, .054, .056, .006]], {n: 8, uv: P_WAIST});
+  B.loft([[1.45, .048, .050, .010, b.chest], [1.525, .046, .049, -.002, b.head]], {n: 6, uv: P_ARM});
+  skull(B, {n: 10, uv: P_FACE, size: 1.02});
+  B.loft([[1.592, .082, .098, .014, b.head, 0, .082], [1.632, .092, .108, .014, b.head, 0, .046], [1.690, .088, .102, .012, b.head, 0, .004], [1.735, .060, .070, .008], [1.752, .001, .001, .008]], {n: 9, uv: P_HAIR});
+  // A fringe of curls over the forehead.
+  for (const x of [-.045, 0, .045]) B.loft([[1.672, .001, .001, -.080, b.head], [1.690, .026, .024, -.082], [1.722, .026, .024, -.066], [1.740, .001, .001, -.050]], {n: 5, x, uv: P_HAIR});
+  for (const s of [-1, 1]) {
+    const [up, fore] = s > 0 ? [b.upperR, b.foreR] : [b.upperL, b.foreL], x = s * SHX, el = w => [up, fore, w];
+    B.loft([[1.440, .001, .001, .004, up, -s * .028], [1.408, .050, .054, .003, up, -s * .010], [1.28, .054, .058, 0], [1.17, .050, .054, 0, el(.12)], [ELBOW, .047, .052, .002, el(.5)], [1.08, .048, .052, 0, el(.9)],
+      [.93, .044, .048, 0, fore], [.905, .030, .034, 0]], {n: 6, x, uv: P_SLEEVE});
+    B.loft([[.915, .023, .028, 0, fore], [.845, .022, .045, -.006], [.775, .019, .039, -.008], [.738, .011, .027, -.005]], {n: 5, x, uv: P_HAND});
+    B.loft([[.868, .012, .014, -.038, fore], [.793, .009, .010, -.066]], {n: 3, x: x - s * .004, uv: P_HAND});
+    const [th, sh, ft] = s > 0 ? [b.thighR, b.shinR, b.footR] : [b.thighL, b.shinL, b.footL], kn = w => [th, sh, w], lx = s * HIPX;
+    B.loft([[.885, .068, .092, .010, [th, b.pelvis, .35]], [.70, .072, .086, .006, th], [.52, .060, .070, 0, kn(.12)], [KNEE, .057, .065, -.003, kn(.5)], [.42, .056, .065, .004, kn(.88)],
+      [.26, .054, .064, .008, sh], [.085, .056, .064, .006]], {n: 6, x: lx, uv: P_LEG});
+    B.loft([[.125, .044, .056, .004, [sh, ft, .5]], [.075, .050, .108, -.044, ft], [.0, .053, .132, -.054], [.0, .001, .001, -.05]], {n: 6, turn: .5, x: lx, uv: P_BOOT})
+  }
+  return B
+}
+const HEROES = {nerea: [nereaGeometry, nereaTexture], saul: [saulGeometry, saulTexture]};
+
 // Light shared by the player and the crowd.
 const SHADE = `
   vec3 litPerson(vec3 t,vec3 N,vec3 world,float ao){
@@ -362,9 +447,9 @@ const SHADE = `
     return mix(c,pow(hazeTint,vec3(2.2)),smoothstep(72.,eco?286.:514.,away));
   }`;
 
-function nereaMaterial() {
+function heroMaterial(texture) {
   return new THREE.ShaderMaterial({
-    uniforms: {...sunUniforms, map: {value: nereaTexture()}, blink: {value: 0}},
+    uniforms: {...sunUniforms, map: {value: texture}, blink: {value: 0}},
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
@@ -401,7 +486,7 @@ function nereaMaterial() {
 }
 
 // Skinned figure plus named bones; driver.js poses it and hangs the guns.
-function createNerea() {
+function createHero(who = 'nerea') {
   const bones = [], at = [[0, 0, 0], [0, HIP, 0], [0, WAIST, 0], [0, NECK, 0], [-HIPX, HIP, 0], [-HIPX, KNEE, 0], [-HIPX, ANKLE, 0], [HIPX, HIP, 0], [HIPX, KNEE, 0], [HIPX, ANKLE, 0],
     [-SHX, SHOULDER, 0], [-SHX, ELBOW, 0], [SHX, SHOULDER, 0], [SHX, ELBOW, 0], [0, 1.575, .11], [0, 1.40, .132]];
   const parent = [-1, 0, 1, 2, 1, 4, 5, 1, 7, 8, 2, 10, 2, 12, 3, 14];
@@ -411,7 +496,7 @@ function createNerea() {
     if (parent[i] >= 0) bones[parent[i]].add(bone);
     bones.push(bone)
   });
-  const B = nereaGeometry(), mesh = new THREE.SkinnedMesh(B.geometry(true), nereaMaterial());
+  const [shape, paint] = HEROES[who], B = shape(), mesh = new THREE.SkinnedMesh(B.geometry(true), heroMaterial(paint()));
   mesh.frustumCulled = false;
   mesh.add(bones[0]);
   mesh.updateMatrixWorld(true);
@@ -662,7 +747,18 @@ const archetypes = [
   {name: 'hijabjeans', south: true, arms: [[.62, -.02, 1.35, .05], FREE], phone: true, faces: [0, 4, 6], hair: [0xe9dccb, 0x2f3f55, 0x7a4b58, 0x9fb0a6, 0xc98f7a, 0x262a30], tops: [0xd9cdb8, 0x4a5a72, 0x7f8f78, 0xb87a66, 0x2f3338], bottoms: [0x3f5f8a, 0x2b2f38, 0x6b5f50], tall: [.90, 1], wide: [.93, 1.02], pace: 1.2,
     build: () => person({bust: .010, hem: .66, top: T_PLAIN, legsUV: T_JEANS, hair: 'scarf', noEars: true, shoes: 0xf2efe8})},
   {name: 'jacket', south: true, arms: [FREE, FREE], faces: [5, 1, 7, 6], hair: DARK, tops: [0x2b3036, 0x4a4238, 0x33475c, 0x6a2f2c, 0x54604a], bottoms: [0x2f4a70, 0x23262d, 0x4b4a48], tall: [.96, 1.05], wide: [.96, 1.05], pace: 1.3,
-    build: () => person({chest: 1.02, top: T_HOOD, legsUV: T_JEANS, hair: 'short', shoes: 0xe9e6df})}
+    build: () => person({chest: 1.02, top: T_HOOD, legsUV: T_JEANS, hair: 'short', shoes: 0xe9e6df})},
+  // Characters of the story (cast: never in the crowd): Nerea seen by Saúl,
+  // and a Guardia Civil officer in olive with the cap.
+  {name: 'nerea', cast: true, arms: [FREE, FREE], faces: [0], hair: DARK, tops: [0xdba32c], bottoms: [0x1d5968], tall: [.97, .97], wide: [.95, .95],
+    build: () => person({bust: .012, sleeve: 'short', top: T_PLAIN, hair: 'pony', shoes: 0xddd0ae, boots: true})},
+  {name: 'agente', cast: true, arms: [FREE, FREE], faces: [1, 5], hair: DARK, tops: [0x55613f], bottoms: [0x3f4a30], tall: [1, 1.04], wide: [1, 1.04],
+    build: () => person({chest: 1.05, sleeve: 'short', top: T_PLAIN, hair: 'cap', hatColor: 0x3f4a30, shoes: 0x1c1d1f, boots: true, props(B) {
+      // Belt with holster, and the reflective vest.
+      B.loft([[.95, .166, .134, .002, BONE.pelvis], [1.0, .164, .132, .002]], {n: 8, color: 0x1a1b1d});
+      B.box(.185, .90, 0, .05, .17, .09, {bone: BONE.pelvis, color: 0x1a1b1d});
+      B.loft([[1.10, .172, .134, .000, BONE.chest], [1.36, .186, .118, .000]], {n: 8, color: 0xc9d63a})
+    }})}
 ];
 
 // Distant figure: the silhouette alone, tinted like the full one.
@@ -883,4 +979,4 @@ function dress(n, kind) {
   n.gait = [0, 0, 0, n.look.face]; n.armR = [...a.arms[0]]; n.armL = [...a.arms[1]]; n.head = [0, 0, -(a.stoop || 0), 0]
 }
 
-export { BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createNerea, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };
+export { BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createHero, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };

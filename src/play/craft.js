@@ -7,7 +7,7 @@ import { T, scene } from '../scene/world.js';
 import { craftModel } from '../scene/craftmodels.js';
 import { wake as shipWake } from '../districts/puertovivo.js';
 import { lightGLSL } from '../scene/daylight.js';
-import { NEREA, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
+import { hero, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
 import { thud } from '../scene/sfx.js';
 
 // Boats and light aircraft, the ways across the Strait besides the ferry.
@@ -163,7 +163,7 @@ hub.boardCraft = c => {
   model.rotation.set(0, 0, 0);
   hub.car.add(model);
   model.add(riders);
-  seatCrew(riders, 0, null, c.kind.seat, NEREA);
+  seatCrew(riders, 0, null, c.kind.seat, hero());
   uploadCrew(riders);
   hub.car.scale.set(1, 1, 1);
   if (hub.view > 1) hub.view = 0;

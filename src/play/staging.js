@@ -1,0 +1,202 @@
+import * as THREE from 'three';
+import { hub } from '../core/hub.js';
+import { elevation } from '../core/terrain.js';
+import { insideBuilding } from '../core/roam.js';
+import { streetKinds } from '../vehicle/kinds.js';
+import { trafficCars } from '../scene/traffic.js';
+import { sunUniforms } from '../scene/daylight.js';
+import { clink } from '../scene/sfx.js';
+
+// Things the missions put on stage: what a lookout can see, a flock of
+// flamingos, the string of cans, and cars that drive a route of their own.
+const {hypot, sin, cos, PI, min, max, abs, atan2} = Math;
+const wrap = a => atan2(sin(a), cos(a));
+
+// The scene has no lamps of its own: small props take the light of the day here.
+const matte = (shine = 0) => new THREE.ShaderMaterial({
+  uniforms: {paint: {value: new THREE.Color(0xffffff)}, sunTint: sunUniforms.sunTint, skyAmbient: sunUniforms.skyAmbient, sunVec: sunUniforms.sunVec},
+  vertexShader: `varying vec3 c,n,w;uniform vec3 paint;
+    void main(){
+      mat4 M=modelMatrix;c=paint;
+      #ifdef USE_INSTANCING
+        M=M*instanceMatrix;
+      #endif
+      #ifdef USE_INSTANCING_COLOR
+        c*=instanceColor;
+      #endif
+      n=mat3(M)*normal;w=(M*vec4(position,1.)).xyz-cameraPosition;
+      gl_Position=projectionMatrix*viewMatrix*M*vec4(position,1.);
+    }`,
+  fragmentShader: `uniform vec3 sunTint,skyAmbient,sunVec;varying vec3 c,n,w;
+    void main(){
+      vec3 N=normalize(n),S=normalize(sunVec);
+      float gloss=pow(max(0.,dot(reflect(normalize(w),N),S)),24.)*${shine.toFixed(2)};
+      gl_FragColor=vec4(c*(skyAmbient*(.9+.25*N.y)+sunTint*max(0.,dot(N,S))*.8)+sunTint*gloss,1.);
+      #include <colorspace_fragment>
+    }`
+});
+const painted = (c, shine) => { const m = matte(shine); m.uniforms.paint.value.set(c); return m };
+
+// ---- lookouts ----
+// Each one sees a fan in front of him; crouching halves how far.
+const WIDE = .62;
+class Eyes {
+  constructor(scene) { this.scene = scene; this.fans = []; this.list = [] }
+  set(list) {
+    this.list = list;
+    while (this.fans.length < list.length) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 18, PI / 2 - WIDE, WIDE * 2).rotateX(-PI / 2),
+        new THREE.MeshBasicMaterial({color: 0xffd25e, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide, fog: false}));
+      m.renderOrder = 4; m.visible = false; this.scene.add(m); this.fans.push(m)
+    }
+    this.fans.forEach((m, i) => { m.visible = i < list.length })
+  }
+  // How fast suspicion grows (per second) with the player at p.
+  look(p) {
+    let rate = 0;
+    this.list.forEach((n, i) => {
+      const reach = n.eye.reach * (p.crouch ? .55 : 1), dx = p.x - n.x, dz = p.z - n.z, d = hypot(dx, dz), m = this.fans[i];
+      const seen = d < reach && (d < 2.2 || abs(wrap(atan2(dx, dz) - n.h)) < WIDE) && this.clear(n, p, d);
+      if (seen) rate = max(rate, .35 + 1.3 * (1 - d / reach));
+      m.position.set(n.x, n.y + .25, n.z); m.rotation.y = n.h + PI; m.scale.set(reach, 1, reach);
+      m.material.color.setHex(seen ? 0xff5a3c : 0xffd25e); m.material.opacity = seen ? .34 : .2
+    });
+    return rate
+  }
+  clear(n, p, d) {
+    for (let t = 2; t < d; t += 2) { const x = n.x + (p.x - n.x) * t / d, z = n.z + (p.z - n.z) * t / d; if (insideBuilding(x, z, n.y + 1.4)) return false }
+    return true
+  }
+}
+
+// ---- flamingos ----
+const PER = 9;
+class Flock {
+  constructor(scene) { this.scene = scene; this.groups = []; this.key = null }
+  build() {
+    const parts = [], pink = new THREE.Color(0xf0a3a0), dark = new THREE.Color(0x2b2226), leg = new THREE.Color(0xd9787c);
+    const add = (g, c) => { const n = g.toNonIndexed(), k = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < k.length; i += 3) c.toArray(k, i); parts.push([n.attributes.position.array, n.attributes.normal.array, k]) };
+    add(new THREE.SphereGeometry(.2, 7, 5).scale(.8, .75, 1.5).translate(0, .92, 0), pink);
+    add(new THREE.ConeGeometry(.12, .3, 5).rotateX(PI / 2).translate(0, .9, .38), pink);
+    add(new THREE.CylinderGeometry(.03, .045, .5, 5).rotateX(-.35).translate(0, 1.2, -.33), pink);
+    add(new THREE.CylinderGeometry(.03, .03, .26, 5).rotateX(1.0).translate(0, 1.46, -.5), pink);
+    add(new THREE.SphereGeometry(.065, 6, 4).translate(0, 1.5, -.62), pink);
+    add(new THREE.ConeGeometry(.032, .17, 5).rotateX(PI + .5).translate(0, 1.41, -.7), dark);
+    for (const s of [-.05, .05]) add(new THREE.CylinderGeometry(.013, .013, .8, 4).translate(s, .4, .02), leg);
+    const join = i => { const out = new Float32Array(parts.reduce((n, p) => n + p[i].length, 0)); let o = 0; for (const p of parts) { out.set(p[i], o); o += p[i].length } return new THREE.BufferAttribute(out, 3) };
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', join(0)); g.setAttribute('normal', join(1)); g.setAttribute('color', join(2));
+    this.mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
+      uniforms: {sunTint: sunUniforms.sunTint, skyAmbient: sunUniforms.skyAmbient, sunVec: sunUniforms.sunVec},
+      vertexShader: 'attribute vec3 color;varying vec3 c,n;void main(){c=color;n=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform vec3 sunTint,skyAmbient,sunVec;varying vec3 c,n;void main(){gl_FragColor=vec4(c*c*(skyAmbient*(.9+.2*n.y)+sunTint*max(0.,dot(normalize(n),normalize(sunVec)))*.8),1.);\n#include <colorspace_fragment>\n}'
+    }), PER * 4);
+    this.mesh.frustumCulled = false; this.scene.add(this.mesh)
+  }
+  // spots: [[x, z], ...]
+  set(spots) {
+    if (spots === this.key) return;
+    this.key = spots; this.groups = [];
+    if (this.mesh) this.mesh.visible = !!spots;
+    if (!spots) return;
+    if (!this.mesh) this.build();
+    this.mesh.visible = true;
+    this.groups = spots.slice(0, 4).map(([x, z]) => ({x, z, t: -1, birds: Array.from({length: PER}, (_, i) => ({x: x + cos(i * 2.4) * (1 + i * .55), z: z + sin(i * 2.4) * (1 + i * .55), a: Math.random() * 6.28, s: .9 + Math.random() * .2, k: Math.random() * 6}))}))
+  }
+  // Moves them; true when the player has just frightened a group.
+  step(dt, p, loud) {
+    let scared = false, i = 0;
+    const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    for (const g of this.groups) {
+      if (g.t < 0 && hypot(g.x - p.x, g.z - p.z) < (loud ? 17 : 6.5)) { g.t = 0; g.a = atan2(g.x - p.x, g.z - p.z); scared = true }
+      if (g.t >= 0) g.t += dt;
+      for (const b of g.birds) {
+        const t = max(0, g.t - b.k * .08), y = max(0, elevation(b.x, b.z));
+        if (g.t < 0) { e.set(0, b.a + .3 * sin(hub.clock?.hour * 900 + b.k), 0); v.set(b.x, y - .1, b.z); s.setScalar(b.s) }
+        else { e.set(-.5, g.a + PI, .5 * sin(t * 14 + b.k)); v.set(b.x + sin(g.a) * t * 8, y + t * 3.4, b.z + cos(g.a) * t * 8); s.setScalar(t > 14 ? 0 : b.s) }
+        this.mesh.setMatrixAt(i++, m.compose(v, q.setFromEuler(e), s))
+      }
+    }
+    if (this.mesh) { this.mesh.count = i; this.mesh.instanceMatrix.needsUpdate = true }
+    return scared
+  }
+}
+
+// ---- cans on a string ----
+class Cans {
+  constructor(scene) { this.scene = scene; this.want = false; this.clinkT = 0; this.at = [] }
+  on(yes) {
+    this.want = yes;
+    if (yes && !this.mesh) {
+      const g = new THREE.CylinderGeometry(.045, .045, .12, 10).rotateZ(PI / 2);
+      this.mesh = new THREE.InstancedMesh(g, matte(.5), 7);
+      [0xb8bec4, 0xc0392b, 0xd8a62a, 0x2f7d6b, 0xb8bec4, 0x2d5c9e, 0xc96a2e].forEach((c, i) => this.mesh.setColorAt(i, new THREE.Color(c)));
+      this.line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3)), new THREE.LineBasicMaterial({color: 0xd9cfb8}));
+      for (const m of [this.mesh, this.line]) { m.frustumCulled = false; this.scene.add(m) }
+    }
+    if (this.mesh) this.mesh.visible = this.line.visible = yes && !!hub.walker;
+    if (!yes) this.at = []
+  }
+  step(dt) {
+    const p = hub.walker;
+    if (!this.want) return;
+    this.mesh.visible = this.line.visible = !!p;
+    if (!p) return;
+    if (!this.at.length || hypot(this.at[0].x - p.x, this.at[0].z - p.z) > 8) this.at = Array.from({length: 7}, (_, i) => ({x: p.x - sin(p.heading ?? 0) * (1 + i * .3), z: p.z + cos(p.heading ?? 0) * (1 + i * .3), r: i}));
+    const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), L = this.line.geometry.attributes.position;
+    let from = p, gap = .95, moved = 0;
+    L.setXYZ(0, p.x, (p.y ?? elevation(p.x, p.z)) + .85, p.z);
+    this.at.forEach((c, i) => {
+      const dx = from.x - c.x, dz = from.z - c.z, d = hypot(dx, dz);
+      if (d > gap) { const k = (d - gap) / d; c.x += dx * k; c.z += dz * k; c.r += (d - gap) * 16; moved = max(moved, (d - gap) / max(dt, .001)) }
+      const y = hub.standHeight(c.x, c.z, elevation(c.x, c.z)) + .05 + abs(sin(c.r * .7)) * .03;
+      e.set(c.r, atan2(dx, dz) + .4 * sin(c.r * .4), 0, 'YXZ');
+      this.mesh.setMatrixAt(i, m.compose(v.set(c.x, y, c.z), q.setFromEuler(e), one));
+      L.setXYZ(i + 1, c.x, y, c.z);
+      from = c; gap = .3
+    });
+    this.mesh.instanceMatrix.needsUpdate = L.needsUpdate = true;
+    this.clinkT -= dt;
+    if (moved > .6 && this.clinkT <= 0) { clink(min(1, moved / 5)); this.clinkT = .07 + Math.random() * .16 }
+  }
+}
+
+// ---- cars on a route ----
+// Sends a car of the traffic along path [{x, z}, ...] at speed v; done() at the end.
+function sendOff(c, path, v, done) {
+  const at = [0];
+  for (let i = 1; i < path.length; i++) at.push(at[i - 1] + hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z));
+  const total = at.at(-1), spot = s => {
+    s = max(0, min(total - .01, s));
+    let i = 1; while (i < at.length - 1 && at[i] < s) i++;
+    const a = path[i - 1], b = path[i], d = at[i] - at[i - 1] || 1, k = (s - at[i - 1]) / d, fx = (b.x - a.x) / d, fz = (b.z - a.z) / d;
+    // Keeps to the right-hand lane.
+    return {x: a.x + (b.x - a.x) * k - fz * 1.9, z: a.z + (b.z - a.z) * k + fx * 1.9}
+  };
+  let s = 0, waited = 0;
+  c.knocked = 0; c.loose = false; c.v = 0; c.vx = c.vz = c.spin = 0; c.pitch = c.roll = 0;
+  c.left = () => total - s; c.gone = () => s;
+  c.guide = (c, dt) => {
+    const near = spot(s + 5), far = spot(s + 16), here = spot(s);
+    const bend = abs(wrap(atan2(far.x - near.x, -(far.z - near.z)) - c.a));
+    let top = min(v, max(4.5, v * (1.15 - bend * .85)), Math.sqrt(5 * max(0, total - s)) + .4);
+    // Waits for whoever is stopped in front, then edges past.
+    const fx = sin(c.a), fz = -cos(c.a), block = (o, r) => { const dx = o.x - c.x, dz = o.z - c.z, along = dx * fx + dz * fz; return along > 0 && along < r && abs(dx * fz - dz * fx) < 1.8 };
+    const stop = !hub.walker && block(hub, 8.5) || hub.walker && block(hub.walker, 7) || trafficCars.some(o => o !== c && abs(o.x - c.x) < 10 && abs(o.z - c.z) < 10 && block(o, 8.5));
+    if (stop && waited < 3) { top = 0; waited += dt } else if (!stop) waited = max(0, waited - dt);
+    const before = c.v;
+    c.v += max(-9 * dt, min(3 * dt, top - c.v));
+    s += c.v * dt;
+    const p = spot(s), keep = Math.exp(-dt * 2.5), ox = c.x + fx * c.v * dt - p.x, oz = c.z + fz * c.v * dt - p.z;
+    c.x = p.x + ox * keep; c.z = p.z + oz * keep;
+    const turn = c.v > .3 ? wrap(atan2(near.x - c.x, -(near.z - c.z)) - c.a) * min(1, dt * 5) : 0;
+    c.a += turn;
+    c.drive.x -= c.v * dt / streetKinds[c.kind].shape.r;
+    c.drive.y += (max(-.5, min(.5, -turn / dt * 2.6 / max(2, c.v))) - c.drive.y) * min(1, dt * 7);
+    c.drive.z = c.v < before - .02 || c.v < .3 ? 1 : 0;
+    if (hypot(here.x - c.x, here.z - c.z) > 30) { c.x = p.x; c.z = p.z }
+    if (s >= total - .6) { c.guide = null; c.loose = true; c.knocked = 1e9; c.v = 0; done?.(c) }
+  };
+  return c
+}
+export { Eyes, Flock, Cans, sendOff, painted };

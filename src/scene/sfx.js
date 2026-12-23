@@ -189,4 +189,16 @@ function sniper() {
   burst(ac, t, .5, 'lowpass', 500, .06, .4);
   burst(ac, t, .03, 'bandpass', 1400, .12, .8, 3)
 }
-export { reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };
+// A tin can on the pavement, and the ring of a phone.
+function clink(k = .5) {
+  const ac = sfxContext(); if (!ac) return;
+  const t = ac.currentTime, f = 1500 + Math.random() * 1900;
+  tone(ac, t, f, f * .97, .05 + .05 * Math.random(), .035 * k, 'triangle');
+  tone(ac, t, f * 2.7, f * 2.6, .03, .02 * k);
+  burst(ac, t, .03, 'bandpass', 4200, .05 * k, 0, 2)
+}
+function ring() {
+  const ac = sfxContext(); if (!ac) return;
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) tone(ac, ac.currentTime, i % 2 ? 1175 : 988, i % 2 ? 1175 : 988, .07, .06, 'square', r * .95 + i * .075)
+}
+export { clink, ring, reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };

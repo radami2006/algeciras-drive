@@ -8,7 +8,7 @@ import { harbour, mirrorCamera } from './harbour.js';
 import { rinconcillo } from '../districts/rinconcillo.js';
 import { sunlight } from './daylight.js';
 import { streetKinds, buildStreetCars, makeSkin } from './streetcars.js';
-import { NEREA, crewMesh, seatCrew, uploadCrew } from './crew.js';
+import { hero, crewMesh, seatCrew, uploadCrew } from './crew.js';
 import { trafficCars, loosen } from './traffic.js';
 import { solidBox } from '../core/roam.js';
 register({ get nearStreetCar() { return nearStreetCar }, get boardStreetCar() { return boardStreetCar }, get board() { return board } });
@@ -190,7 +190,7 @@ function wearSkin(kind,paint) {
   hub.dropCraft?.();
   hub.vehicleType=null; hub.hover=null;
   if (hub.carSkin) hub.car.remove(hub.carSkin);
-  hub.carSkin=makeSkin(kind,hub.passenger && kind.body.seats.length>1 ? [NEREA,hub.passenger] : [NEREA]);
+  hub.carSkin=makeSkin(kind,hub.passenger && kind.body.seats.length>1 ? [hero(),hub.passenger] : [hero()]);
   hub.car.add(hub.carSkin);
   hub.carSkin.userData.paint.set(paint)
 }
