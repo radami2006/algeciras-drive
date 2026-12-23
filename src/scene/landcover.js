@@ -142,10 +142,14 @@ landMask.magFilter = THREE.LinearFilter;
 landMask.generateMipmaps = true;
 landMask.needsUpdate = true;
 
-function landAt(x, z) {
+// Offset of the pixel of a point in the mask.
+function landPixel(x, z) {
   const s = z > STRAIT ? 12 : 6;
   const i = max(0, min(W - 1, floor((x + 10563) / (s * step)))), j = max(0, min(H - 1, floor(z > STRAIT ? southRow + (z - southZ + 3) / (12 * step) : (z + 9243) / (6 * step))));
-  const k = 4 * (i + j * W);
+  return 4 * (i + j * W)
+}
+function landAt(x, z) {
+  const k = landPixel(x, z);
   return { hard: cover[k] / 255, garden: cover[k + 1] / 255 * (1 - cover[k] / 255), tone: cover[k + 2] / 255 }
 }
 
@@ -258,4 +262,4 @@ function paintTracks(c, x, z) {
   c.restore()
 }
 
-export { landAt, landBase, landGLSL, landMask, matchHills, paintTracks };
+export { landAt, landBase, landGLSL, landMask, landPixel, matchHills, paintTracks };
