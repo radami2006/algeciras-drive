@@ -1,8 +1,9 @@
+import { hub } from '../core/hub.js';
 import { atlasRows, atlasWidth, elevation, gridDepth, gridWidth, orthophoto, south, southZ } from '../core/terrain.js';
 import { abs, areas, bayCoast, floor, hypot, max, min, nearest, routes, tangerRunway } from '../core/network.js';
 import { floorObstacle, insideRing, localObstacle } from '../core/roam.js';
 import { cover } from '../scene/world.js';
-import { landMask } from '../scene/landcover.js';
+import { landAt, landMask } from '../scene/landcover.js';
 import { lite } from '../core/graphics.js';
 import { riprap } from '../scene/seawall.js';
 import { block, face, raise, tube } from '../scene/monument.js';
@@ -133,7 +134,19 @@ function streets() {
 // ---- how it looks from far away ----
 // Beyond the painted tiles the ground takes its colour from the aerial sheet
 // and the land mask. Both hold sand where the port and the airport are.
+// The blocks of the centre are paved from wall to wall. North, west, south
+// and east limits of the dense town: medina, new town, beach and Malabata.
+const DENSE = [[700, 15440, 1760, 16500], [500, 16400, 5050, 17760], [2000, 17700, 3900, 18500], [5500, 15400, 6700, 16700]];
+function paved() {
+  const step = lite ? 2 : 1, W = floor(atlasWidth / step), cells = landMask.image.data;
+  for (const [x0, z0, x1, z1] of DENSE) for (let x = x0; x < x1; x += 12 * step) for (let z = z0; z < z1; z += 12 * step) {
+    const k = 4 * (floor((x + 10563) / (12 * step)) + W * floor((gridDepth + (z - southZ + 3) / 12) / step));
+    if (cells[k] + cells[k + 1] < 46 || elevation(x, z) < 1.2) continue;
+    cells[k] = max(cells[k], 235); cells[k + 1] = 0
+  }
+}
 function distant() {
+  paved();
   const c = orthophoto.image.getContext('2d'), step = lite ? 2 : 1, W = floor(atlasWidth / step), cells = landMask.image.data;
   const [x0, z0, x1, z1] = tangerRunway, l = hypot(x1 - x0, z1 - z0), u = (x1 - x0) / l * 24, v = (z1 - z0) / l * 24;
   const fields = [[PORT, [118, 117, 112]], [[x0 - v, z0 + u, x1 - v, z1 + u, x1 + v, z1 - u, x0 + v, z0 - u], [96, 98, 97]],
@@ -152,7 +165,40 @@ function distant() {
   orthophoto.needsUpdate = landMask.needsUpdate = true
 }
 
-if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); distant() }
+// Streets between houses get a pavement and a kerb; the map groups took every
+// road of the south for a country one (scene/markings.js).
+function townStreets() {
+  const town = new Set();
+  for (const route of routes) {
+    if (!route.country || !route.parts.length || route.parts[0].z < southZ) continue;
+    let built = 0, n = 0;
+    for (const s of route.parts) for (let t = min(5, s.d / 2); t < s.d; t += 14) {
+      const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d;
+      n++;
+      if ([-19, -11, 11, 19].filter(q => { const m = landAt(s.x + u * t - v * q, s.z + v * t + u * q); return m.hard + m.garden > .32 }).length > 1) built++
+    }
+    if (!n || built / n < .5 && !(route.ring && built)) continue;
+    route.country = false;
+    town.add(route)
+  }
+  for (const route of town) {
+    if (route.structure || route.lane || route.w < 9 && !route.ring || !route.urban) continue;
+    for (const s of route.parts) { const other = hub.nearbyStreets(s); for (const side of [-1, 1]) hub.curb(s, other, side) }
+  }
+  // Corners were filed as country ones too: only their colours can change.
+  const DUST = { '#9a8765': '#c2b198', '#8b7a5b': '#cfc6b4' }, paint = hub.paintStreets, P = CanvasRenderingContext2D.prototype;
+  hub.paintStreets = (c, tile, x, z, detail) => {
+    if (z < southZ || !tile.streets.some(s => town.has(s.route))) return paint(c, tile, x, z, detail);
+    for (const name of ['strokeStyle', 'fillStyle']) {
+      const d = Object.getOwnPropertyDescriptor(P, name);
+      Object.defineProperty(c, name, { configurable: true, get: () => d.get.call(c), set: v => d.set.call(c, DUST[v] || v) })
+    }
+    paint(c, tile, x, z, detail);
+    delete c.strokeStyle; delete c.fillStyle
+  }
+}
+
+if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); distant(); townStreets() }
 
 // ---- quays ----
 // Vertices of the coast whose edge is a slope of rock, not a wall.

@@ -1,15 +1,17 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, areas, atan2, buildings, cos, hypot, sin, tangerRunway } from '../core/network.js';
+import { PI, abs, areas, buildings, cos, hypot, sin, tangerRunway } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { T, mesh, scene } from '../scene/world.js';
 import { armour } from '../scene/seawall.js';
-import { beam, block, face, free, paintRunway, raise, tube } from '../scene/monument.js';
+import { block, free, paintRunway, raise, tube } from '../scene/monument.js';
 import { FERRY, ferry } from '../scene/harbour.js';
 import { yardFinish } from './puertovivo.js';
 import './tangersuelo.js';
+import './medina.js';
+import { hang } from './tangerkit.js';
 
-// The landmarks of Tangier: minarets, the walls of the kasbah, the church,
+// The landmarks of Tangier outside its walls: minarets, the church,
 // the ferry at the port, two lighthouses and the airport. Positions follow
 // OpenStreetMap; shapes and heights are simplified from descriptions.
 const near = buildings.filter(([, p]) => p[1] > 10200);
@@ -45,9 +47,7 @@ function minaret(x, z, w, h, wall, trim, tile) {
   solidBox(x, z, w, w, 0)
 }
 minaret(690, 16520, 7.5, 44, 0xefe3c8, 0xd8b98a, 0x3f8f7b);
-minaret(1213, 16206, 5, 25, 0xe9b9a0, 0xc65f45, 0x3b7fa0);
 minaret(1548, 15984, 5, 27, 0xf6f4ea, 0xdfe6dc, 0x2f8a68);
-minaret(1240, 15680, 5, 21, 0xf3efe2, 0xe0d3b2, 0x3b8f88);
 minaret(1801, 15598, 5, 26, 0xf7f5ee, 0xd9e2dd, 0x2f7f8f);
 minaret(-1927, 18356, 6, 34, 0xf3ead6, 0xd2b68a, 0x3f8f7b);
 
@@ -59,29 +59,6 @@ minaret(-1927, 18356, 6, 34, 0xf3ead6, 0xd2b68a, 0x3f8f7b);
   for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) block(x + 2.2 * i, y + 17, z + 2.2 * j, .8, 1.4, .8, 0xcdbf9f);
   tube(x, y + 17, z, .09, .09, 6, 0xe8e6de, 5);
   solidBox(x, z, 5, 5, 0)
-}
-
-// ---- walls of the kasbah ----
-{
-  const wall = [[1098, 15640], [1180, 15592], [1290, 15568], [1390, 15580], [1480, 15640], [1560, 15715]];
-  for (let k = 1; k < wall.length; k++) {
-    const [x, z] = wall[k - 1], [X, Z] = wall[k], l = hypot(X - x, Z - z), a = atan2(Z - z, X - x), n = Math.round(l / 6);
-    for (let i = 0; i < n; i++) {
-      const u = x + (X - x) * (i + .5) / n, v = z + (Z - z) * (i + .5) / n, y = elevation(u, v);
-      if (y < 1 || !free(u, v, 7) || under(u, v)) continue;
-      block(u, y - 5, v, l / n + .1, 12, 1.8, 0xc9a878, a);
-      for (const s of [-.25, .25]) block(u + s * 6 * cos(a), y + 7, v + s * 6 * sin(a), 1.7, 1.1, .7, 0xbd9a6a, a);
-      solidBox(u, v, l / n, 1.8, a)
-    }
-    const y = elevation(X, Z);
-    if (y > 1 && free(X, Z, 9) && !under(X, Z)) { block(X, y - 5, Z, 6.5, 15.5, 6.5, 0xc4a271, a); solidBox(X, Z, 6.5, 6.5, a) }
-  }
-  // Old guns on the terrace over the harbour.
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = site(1590 + i * 6, 15936 - i * 5, 1.5, true), y = elevation(x, z);
-    block(x, y, z, 1.1, .6, 1.8, 0x5b4632, .8);
-    beam([x - .9, y + .85, z + .9], [x + 1.1, y + 1.15, z - 1.1], .42, 0x2b2e2f)
-  }
 }
 
 // ---- lighthouses ----
@@ -143,3 +120,4 @@ const ship = mesh(yardFinish);
 ship.layers.enable(1);
 scene.add(ship);
 localObstacle([[-12, -65], [12, -65], [12, 65], [-12, 65]].flatMap(([u, v]) => [BERTH.x + u, BERTH.z + v]), 'building', FERRY.deck + 13);
+hang();

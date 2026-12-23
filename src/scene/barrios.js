@@ -945,7 +945,7 @@ function survey() {
 function neighbourTop(x, z, own) {
   let best = -Infinity;
   for (const b of grid.get(floor(x / 30) * 10000 + floor(z / 30)) || []) {
-    if (b.p === own || x < b.x || x > b.X || z < b.z || z > b.Z || !insideRing(x, z, b.p)) continue;
+    if (b.p === own || hub.cleared?.has(b.p) || x < b.x || x > b.X || z < b.z || z > b.Z || !insideRing(x, z, b.p)) continue;
     best = max(best, b.top ??= elevation(b.p[0], b.p[1]) + b.h)
   }
   return best
@@ -1103,11 +1103,13 @@ function prism(at, w, h, d, k, box) {
 function backWall(e, plan, pt, y0, h, detail, light) {
   const H = h - .15 - y0, own = hash(e.mx, e.mz, 3), wall = plan.tint;
   if (H < .3) return;
-  const south = inTanger(e.mz), flip = plan.n > 0, cols = max(1, Math.round(e.d / 3.4)), rows = max(1, Math.round(H / 3.05));
+  const south = inTanger(e.mz);
+  if (south) light = min(1.12, light * 1.14);
+  const flip = plan.n > 0, cols = max(1, Math.round(e.d / 3.4)), rows = max(1, Math.round(H / 3.05));
   const at = (t0, t1, a, b, id, C, R, tint, r = 0) =>
     sheet(pt(t0, a, r), pt(t1, a, r), pt(t1, b, r), pt(t0, b, r), id, C, R, tint, light, flip, own);
   if (e.kind === 'rear' && e.d > 2.4) {
-    at(0, e.d, y0, h - .15, ID.rear, cols, rows, wall);
+    at(0, e.d, y0, h - .15, !south ? ID.rear : plan.family === 'deco' ? ID.ville + 2 : ID[plan.family] >= ID.medina ? ID[plan.family] + 2 : ID.rear, cols, rows, wall);
     if (!detail) return;
     const tag = own * 7919 % 1;
     if (!south && e.d > 6 && tag < .1) at(.7, min(e.d - .7, 5.6), y0 + .7, y0 + 2.6, ID.piece + floor(tag * 6130) % 6, 1, 1, 0xffffff, .02);
