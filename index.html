@@ -139,7 +139,7 @@ nav svg{width:19px;height:19px}
 .draught i{position:absolute;inset:2px;background:var(--sea);transform-origin:bottom;transition:transform .2s}
 .draught::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:7px;margin-left:3px;background:repeating-linear-gradient(var(--cal) 0 2px,transparent 2px 20%);filter:drop-shadow(0 1px 1px #06191e)}
 #condition[data-state=low] i#hull{background:var(--mint)}#condition[data-state=bad] i#hull{background:var(--tile)}
-#condition .side{padding-left:4px}#cash{display:block;font:600 26px/1 Rotulo;font-variant-numeric:tabular-nums}
+#condition .vest{width:7px;margin-left:-7px;border-color:#57f2cc90}#condition .vest i{background:#57f2cc!important}#condition .side{padding-left:4px}#cash{display:block;font:600 26px/1 Rotulo;font-variant-numeric:tabular-nums}
 #tideLine{width:108px;height:5px;margin-top:8px;background:#0c2a31b8;opacity:0;transition:opacity .3s}#tideLine.on{opacity:1}#tideLine i{background:var(--mint)}
 #pennants{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:7px;padding-top:13px;opacity:0;transition:opacity .3s;pointer-events:none}
 #pennants::before{content:"";position:absolute;left:-26px;right:-26px;top:12px;height:2px;background:var(--cal);box-shadow:0 1px 2px #06191e}
@@ -214,16 +214,28 @@ body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
 @keyframes struck{0%{opacity:1;transform:scale(1.35)}35%{opacity:1;transform:none}100%{opacity:0}}
 #hitFrom{position:fixed;left:50%;top:50%;width:min(52vmin,460px);height:min(52vmin,460px);margin:calc(min(52vmin,460px)/-2);z-index:3;pointer-events:none;opacity:0;border-radius:50%;background:conic-gradient(from -24deg,transparent,var(--tile) 20deg 28deg,transparent 48deg);-webkit-mask:radial-gradient(closest-side,transparent 88%,#000 89%);mask:radial-gradient(closest-side,transparent 88%,#000 89%)}
 #weaponName{position:fixed;z-index:3;pointer-events:none;color:var(--cal);left:calc(var(--pad) + 42px)!important;bottom:var(--pad)!important;display:grid;grid-template-columns:auto auto 1fr;align-items:end;column-gap:7px;line-height:1;opacity:.9;transition:opacity .3s}
-#weaponName svg{width:62px;height:31px;fill:var(--cal);stroke:none;filter:drop-shadow(0 1px 2px #06191e)}#weaponName .cut,#wheel .cut{fill:none;stroke:#0c2a31;stroke-width:1.6}
-#weaponName b{font:850 34px/.8 Rotulo;font-variant-numeric:tabular-nums}#weaponName i{font:650 15px/1 Texto;font-style:normal;opacity:.8;margin-left:-3px}
+#weaponName img{width:104px;height:42px;object-fit:contain;filter:drop-shadow(0 1px 2px #06191e)}#weaponName img[hidden]{display:none}
+#weaponName b{font:850 34px/.8 Rotulo;font-variant-numeric:tabular-nums}#weaponName i{font:650 17px/1 Texto;font-style:normal;opacity:.72;font-variant-numeric:tabular-nums}#weaponName em{grid-column:1/4;height:2px;margin-top:5px;background:var(--mint);transform:scaleX(0);transform-origin:left}
 #weaponName span{grid-column:1/4;font:650 15px/1 Texto;margin-top:7px;max-height:0;overflow:hidden;opacity:0;transition:.25s}
-#weaponName.fresh span{max-height:20px;opacity:1}#weaponName.low b{color:#ff8a63}#weaponName.fresh svg{fill:var(--mint)}
+#weaponName.fresh span{max-height:20px;opacity:1}#weaponName.low b{color:#ff8a63}
 #condition .side{padding-bottom:50px!important}
-#wheel{position:fixed;inset:0;z-index:20;display:none;place-items:center;pointer-events:none;background:#06191e73}#wheel.on{display:grid}
-#wheel>*{grid-area:1/1}#wheel>svg{width:min(70vmin,680px);height:auto;stroke:none;fill:var(--cal)}
-#wheel .seg>path{fill:#0c2a31e8}#wheel .held>path{fill:#1d5560f2}#wheel .pick>path{fill:var(--mint)}#wheel .pick{fill:#0c2a31}#wheel .pick .cut{stroke:var(--mint)}
-#wheel text{font:700 11px Texto;text-anchor:middle;stroke:none;opacity:.65}
-#wheel p{margin:0;text-align:center;color:var(--cal);text-shadow:var(--edge2)}#wheel b{display:block;font:850 clamp(24px,4vmin,38px)/.95 Rotulo;max-width:23vmin;overflow-wrap:break-word}#wheel span{font:650 16px Texto}
+#wheel{position:fixed;inset:0;z-index:20;display:none;place-items:center;pointer-events:none;background:radial-gradient(circle,#06191eb0 0,#06191e80 45vmin,#06191e40 75vmin)}#wheel.on{display:grid}
+#wheel>*{grid-area:1/1}#wheel>svg{width:min(86vmin,900px);height:auto;stroke:none;fill:var(--cal)}
+#wheel .seg>path{fill:#0c2a31e6}#wheel .seg>.edge{fill:none;stroke:#f4ecdb30;stroke-width:3}#wheel .held>path{fill:#17464fee}#wheel .held>.edge{stroke:var(--cal)}#wheel .pick>path{fill:#2a6670f5}#wheel .pick>.edge{stroke:var(--mint);stroke-width:7}
+#wheel .none image{opacity:.2}#wheel text{font:650 13px Texto;text-anchor:middle;stroke:none;font-variant-numeric:tabular-nums}
+#wheel .mid{width:min(42vmin,440px);aspect-ratio:1;border-radius:50%;background:#0c2a31d9;align-content:center;padding:0 2.5vmin;display:grid;justify-items:center;text-align:center;color:var(--cal);text-shadow:var(--edge2);line-height:1.15}#wheel .mid img{width:86%;margin-bottom:.4vmin}#wheel .mid.none img{opacity:.35}
+#wheel b{font:850 clamp(22px,3.7vmin,38px)/.95 Rotulo}#wheel small{letter-spacing:0!important;color:var(--cal)!important;text-transform:none}#wheel .mid>small{font:550 clamp(12px,1.6vmin,16px) Texto;opacity:.8;margin:.5vmin 0}#wheel strong{font:650 clamp(13px,1.75vmin,17px) Texto;color:var(--mint);min-height:1.2em}#wheel .mid span{font:550 clamp(11px,1.45vmin,14px) Texto;margin-top:.8vmin}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:.7vmin 1.8vmin;width:88%;margin-top:1vmin}.rates i{display:grid;font-style:normal;gap:3px;text-align:left}.rates small{font:550 clamp(11px,1.4vmin,14px)/1 Texto;opacity:.85}.rates u{height:4px;background:linear-gradient(90deg,var(--mint) calc(var(--k)*100%),#f4ecdb33 0)}
+#scope{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle,transparent 0,transparent 37vmin,#000a 39vmin,#000 40.5vmin),repeating-linear-gradient(90deg,#000 0 1.5px,transparent 0 3vmin) center/36vmin 7px no-repeat,repeating-linear-gradient(#000 0 1.5px,transparent 0 3vmin) center/7px 36vmin no-repeat,linear-gradient(#000,#000) center/80vmin 1px no-repeat,linear-gradient(#000,#000) center/1px 80vmin no-repeat}
+#scope::before,#scope::after{content:"";position:absolute;background:#000}#scope::before{left:calc(50% - 40vmin);right:calc(50% - 40vmin);top:calc(50% - 2px);height:4px;-webkit-mask:linear-gradient(90deg,#000 25%,transparent 0 75%,#000 0);mask:linear-gradient(90deg,#000 25%,transparent 0 75%,#000 0)}#scope::after{top:50%;bottom:calc(50% - 40vmin);left:calc(50% - 2px);width:4px;-webkit-mask:linear-gradient(transparent 50%,#000 0);mask:linear-gradient(transparent 50%,#000 0)}#scope[hidden]{display:none}
+#cross.away,body:has(#scope:not([hidden])) :is(#cross,#boardHint,.notice){opacity:0}#cross i,#cross{transition:opacity .12s}#cross.ring::after{content:"";position:absolute;left:0;top:0;width:calc(var(--gap)*2);height:calc(var(--gap)*2);transform:translate(-50%,-50%);border:1.5px solid #ffffffb0;border-radius:50%}
+#hit.head{stroke:#ffd451;stroke-width:3.2}#hit.kill{stroke:#ff4b33;stroke-width:4}#hit.kill.on{animation:felled .45s ease-out}@keyframes felled{0%{opacity:1;transform:scale(1.9)}30%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.05)}}
+
+#shop{display:grid;grid-template-columns:minmax(300px,1fr) minmax(340px,440px);gap:22px 30px;width:min(1080px,95vw)}#shop header{grid-column:1/3;display:flex;justify-content:space-between;align-items:end}#shop h1{margin:0;font-size:clamp(40px,4.4vw,64px)}#shopCash{font:850 34px/1 Rotulo;color:var(--mint)}
+#shopList{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}#shopList button{width:auto;height:auto;padding:12px 14px;display:grid;justify-items:start;text-align:left;gap:3px;color:var(--cal)}#shopList img{width:100%;height:66px;object-fit:contain;margin-bottom:6px}#shopList span{font:850 21px/1 Rotulo}#shopList small{opacity:.85}#shopList button[aria-pressed=true]{background:#2a6670;outline:2px solid var(--mint)}#shopList button:hover{background:#235864;color:var(--cal)}
+#shop .ware{display:grid;align-content:start;gap:8px}#shopPic{width:100%;height:170px;object-fit:contain;background:radial-gradient(ellipse at 50% 60%,#2b5e68,#0c2a3100 72%)}#shop h2{font:850 34px/.95 Rotulo;margin:0}#shop .rates{width:100%;margin:4px 0 8px}
+#shopBuy,#shopVest{display:grid;gap:6px}#shopBuy button,#shopVest button{width:100%;height:auto;min-height:40px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left}#shopBuy b,#shopVest b{white-space:nowrap}#shop button:disabled{opacity:.55;background:#17424b;color:var(--cal)}#shop .dear b{color:#ff8a63}#shopVest{border-top:1px solid #f4ecdb30;padding-top:8px}#shopLeave{width:100%;height:46px;margin-top:6px}
+#said{position:fixed;left:0;top:0;z-index:3;pointer-events:none;padding:5px 11px;background:#0c2a31e0;color:var(--cal);font:650 17px/1.2 Texto;border-radius:2px;white-space:nowrap}
 
 /* The chart, as big as the screen allows, with its list beside it. */
 #atlas{display:grid;grid-template-columns:auto minmax(260px,340px);gap:28px;padding:24px;overflow:hidden}
@@ -264,7 +276,7 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <div id="location"><div id="street"></div><div id="grade" title="Altitud y pendiente"></div></div>
 <div id="pennants" role="img"></div>
 <div id="harbourClock" hidden><b id="time"></b><span><svg id="vane" viewBox="0 0 24 24"><path d="M12 3v18M12 3 7 9M12 3l5 6"/></svg><i id="wind"></i></span></div>
-<div id="condition" data-state="ok"><div class="draught"><i id="hull"></i></div><div class="side"><b id="cash">0 €</b><div id="tideLine"><i id="tide"></i></div></div></div>
+<div id="condition" data-state="ok"><div class="draught"><i id="hull"></i></div><div class="draught vest" id="vest" hidden><i id="plate"></i></div><div class="side"><b id="cash">0 €</b><div id="tideLine"><i id="tide"></i></div></div></div>
 <nav>
 <button id="vehicle" title="Bajar del coche" aria-label="Bajar del coche" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20V10l4-6h10a2 2 0 0 1 2 2v14H4ZM4 11h16M9 15h3M15 4v7"/></svg></button>
 <button id="sound"  title="Sonido" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="m16 10 5 5m0-5-5 5"/></svg></button>
@@ -279,7 +291,11 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <div id="toast" class="glass" hidden></div>
 <a id="credit" href="https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign" target="_blank">Relieve y ortofoto derivados de MDT y PNOA © IGN · CC BY 4.0</a>
 <div id="meter" hidden></div>
-<div id="overlay" hidden><section class="glass panel" id="menu">
+<div id="overlay" hidden><section class="glass panel" id="shop" hidden>
+<header><h1 id="shopTitle"></h1><b id="shopCash"></b></header>
+<div id="shopList"></div>
+<div class="ware"><img id="shopPic" alt=""><h2 id="shopName"></h2><small id="shopKind"></small><div class="rates" id="shopRates"></div><div id="shopBuy"></div><div id="shopVest"></div><button class="primary" id="shopLeave">Salir de la tienda</button></div>
+</section><section class="glass panel" id="menu">
 <small>LEVANTE</small><h1>Pausa</h1>
 <div id="video"><small id="graphicsLabel">GRÁFICOS</small>
 <div id="quality" role="group" aria-labelledby="graphicsLabel">

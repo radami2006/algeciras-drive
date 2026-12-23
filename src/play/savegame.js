@@ -31,6 +31,7 @@ function save() {
     run.x = Math.round(p.x); run.z = Math.round(p.z);
     run.a = +(hub.walker ? hub.walker.yaw : hub.angle).toFixed(2)
   }
+  if (hub.armoury) run.g = hub.armoury.pack();
   if (moneyBack) { run.m = hub.action.cash; run.v = Math.round(hub.police.hp) }
   if (skyBack) { run.h = +hub.clock.hour.toFixed(2); run.w = hub.weather.kind }
   const text = JSON.stringify(run);

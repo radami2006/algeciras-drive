@@ -71,6 +71,8 @@ const wanted = section('Nivel de búsqueda');
 for (let n = 0; n <= 7; n++) button(wanted, n ? n + ' ★' : 'Sin estrellas', () => hub.police?.setStars(n));
 const player = section('Jugador');
 button(player, 'Curar', () => { if (hub.police) hub.police.hp = 100 });
+button(player, 'Todas las armas', () => { hub.armoury?.everything(); hub.teleportNotice('Arsenal completo') });
+button(player, '+10.000 €', () => { if (hub.action) hub.action.cash += 10000 });
 const god = button(player, 'Modo dios: no', b => {
   hub.police.god = !hub.police.god;
   b.textContent = 'Modo dios: ' + (hub.police.god ? 'sí' : 'no')

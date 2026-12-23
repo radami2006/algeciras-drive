@@ -7,7 +7,9 @@ import { scene } from '../scene/world.js';
 import { streetKinds, makeSkin } from '../scene/streetcars.js';
 import { randomCrew } from '../scene/crew.js';
 import { craftModel } from '../scene/craftmodels.js';
-import { pistol, rifle, launch } from '../scene/sfx.js';
+import { launch } from '../scene/sfx.js';
+import { trafficCars } from '../scene/traffic.js';
+import { npcs } from '../scene/pedestrians.js';
 
 // The search level: crimes raise the heat, the heat sets the
 // stars (0-7) and the stars set who comes after the player. Crimes against
@@ -22,9 +24,9 @@ import { pistol, rifle, launch } from '../scene/sfx.js';
 // Ground units drive the street network (A* over the junctions) and go
 // straight for the player once in sight. Out of sight of every unit for a
 // while, the player escapes and the heat goes.
-const NEED = [0, 1, 5, 12, 24, 40, 62, 90];
+const NEED = [0, 2.5, 8, 18, 32, 52, 76, 104];
 const CIVIL_CAP = NEED[4] - .01;
-const HEAT = {jack: 1.5, shot: .5, hit: 1.5, kill: 3, car: 2, cop: 9, patrol: 7, swat: 10, jeep: 10, patrullera: 12, heli: 18, gunship: 22, tank: 25};
+const HEAT = {jack: 2.5, shot: 2.5, hit: 2.5, kill: 4, car: 3, robo: 2.5, cop: 8, patrol: 7, swat: 10, jeep: 10, patrullera: 12, heli: 18, gunship: 22, tank: 25};
 const ROSTER = [{}, {patrol: 1}, {patrol: 2}, {patrol: 3, heli: 1}, {patrol: 2, swat: 2, heli: 1},
   {swat: 2, jeep: 2, heli: 1, gunship: 1}, {jeep: 2, tank: 2, gunship: 2}, {swat: 2, jeep: 2, tank: 2, gunship: 2}];
 // What comes after somebody out on the water.
@@ -241,6 +243,7 @@ function dispatch(type, at = null, idle = false) {
   const u = {type, T, ...m, idle, x: at.x, z: at.z, y: T.sea ? 0 : T.air && !idle ? elevation(at.x, at.z) + T.air + 20 : elevation(at.x, at.z),
     a: at.a ?? Math.atan2(p.x - at.x, -(p.z - at.z)),
     v: 0, hp: T.hp, fuse: null, path: [], plan: Math.random(), cool: 1 + Math.random() * 2, orbit: Math.random() * 6, armour: !!T.armour,
+    crew: idle ? 0 : type === 'patrol' ? 2 : type === 'swat' ? 3 : 0, out: 0,
     hw: T.hw, hl: T.hl, h: T.h, kind: m.street ?? -1, matrix: m.group.matrix, vx: 0, vz: 0, dying: 0};
   units.push(u);
   return u
@@ -284,16 +287,13 @@ function destroyed(u) {
 }
 
 // ---- weapons the units fire ----
-const tracerMat = new THREE.LineBasicMaterial({color: 0xfff0a0, fog: false});
-function tracer(a, b) {
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x, a.y, a.z), new THREE.Vector3(b.x, b.y, b.z)]), tracerMat);
-  line.frustumCulled = false; scene.add(line);
-  effects.push({obj: line, t: .07})
-}
 function hurt(amount, from) {
   if (hp <= 0 || hub.police.god) return;
   if (from) { hitFrom = {x: from.x, z: from.z}; fromT = 1.1 }
-  hp -= amount; hurtT = .5;
+  // The vest takes most of it while it lasts.
+  const A = hub.armoury, held = Math.min(A?.vest || 0, amount * .7);
+  if (held > 0) A.vest -= held;
+  hp -= amount - held; hurtT = .5; quiet = 0;
   if (hp <= 0) die()
 }
 function shellAt(u, target, R, rocket) {
@@ -321,9 +321,8 @@ function fire(u, p, d) {
     const odds = (.12 + .16 * (1 - d / T.gun.range) + .01 * stars) * moving * (T.air ? .6 : 1);
     const miss = Math.random() > odds;
     const to = miss ? {x: p.x + (Math.random() - .5) * 6, y: p.y + (Math.random() - .5) * 3, z: p.z + (Math.random() - .5) * 6} : p;
-    tracer(from, to);
     if (!miss) hurt(T.gun.dmg, u);
-    if (d < 70) (T.gun.dmg > 5 ? rifle : pistol)();
+    hub.shotFx?.(from, to, T.gun.dmg > 3 ? 'rifle' : 'pistol', .7);
   } else if (T.shell && d < T.shell.range) {
     u.cool = T.shell.every * (.8 + Math.random() * .4);
     shellAt(u, {x: p.x + (Math.random() - .5) * 13, y: elevation(p.x, p.z), z: p.z + (Math.random() - .5) * 13}, T.shell.R, T.shell.rocket)
@@ -342,7 +341,9 @@ function driveGround(u, dt, p, d) {
   while (u.path.length > 1 && dist(u, u.path[0]) < 4) u.path.shift();
   const next = u.path[0];
   // Stop short of a player on foot (to arrest); ram a player in a car.
-  const stop = hub.walker ? 6 : u.hl + 2.4;
+  const stop = hub.walker ? u.crew > 0 || u.out ? 13 : 6 : u.hl + 2.4;
+  // Its officers are out: the car waits for them.
+  if (u.out) { u.v = Math.max(0, u.v - 14 * dt); u.x += Math.sin(u.a) * u.v * dt; u.z -= Math.cos(u.a) * u.v * dt; u.y = elevation(u.x, u.z) + .05; return }
   let target = Math.min(T.speed, hub.walker ? 11 : T.speed), want = Math.atan2(next.x - u.x, -(next.z - u.z));
   const turn = wrap(want - u.a);
   u.a += Math.max(-2.2 * dt, Math.min(2.2 * dt, turn));
@@ -433,18 +434,71 @@ function fly(u, dt, p) {
 }
 
 // ---- crimes, stars, arrest, escape, death ----
-function crime(kind) {
-  const add = HEAT[kind] ?? 1, civil = !(kind in TYPES) && kind !== 'cop';
+// Somebody has to see it. In front of the police it counts at once; anyone
+// else needs a few seconds to get clear and make the call, and until then
+// the player can stop them, or simply be gone when the patrol arrives.
+let call = null, noise = 0, threat = 99, quiet = 0;
+const BADGES = [7, 11, 12, 14];
+const awake = u => !u.idle && !u.dying;
+function copNear(p, r) {
+  for (const u of units) if (awake(u) && dist(u, p) < r && (u.T.air || clearLine(u, p))) return u;
+  for (const n of hub.gunmen?.cops || []) if (n.live && n.st !== 1 && dist(n, p) < r && clearLine(n, p)) return n;
+  for (const c of trafficCars) if (BADGES.includes(c.kind) && !c.loose && !c.dead && dist(c, p) < r * .75 && clearLine(c, p)) return c;
+  return null
+}
+function crime(kind, who = null) {
+  if (kind in TYPES || kind === 'cop' || kind === 'robo') return charge(HEAT[kind] ?? 1, false);
+  const p = player();
+  if (copNear(p, 60)) return charge(HEAT[kind] ?? 1, true);
+  witness(kind, who || p)
+}
+function witness(kind, at) {
+  const add = HEAT[kind] ?? 1;
+  if (call) { call.heat += add; call.kind = kind; return }
+  const near = npcs.filter(n => n.live && n !== at && n.st !== 1 && n.mode !== 'hands' && dist(n, at) < 42 && (dist(n, at) < 14 || clearLine(n, at))).sort((a, b) => dist(a, at) - dist(b, at)).slice(0, 5);
+  if (!near.length) return;
+  const n = near[Math.floor(Math.random() * near.length)];
+  n.call = 1;
+  call = {n, t: 0, long: 8 + Math.random() * 4, heat: add, kind, x: at.x, z: at.z}
+}
+const SAID = {shot: 'Avisan de disparos', jack: 'Denuncian un coche robado', car: 'Denuncian un coche quemado'};
+function phone(dt, p) {
+  noise = Math.max(0, noise - dt * .05); threat += dt; quiet += dt;
+  if (!call) return;
+  const n = call.n;
+  call.t += dt;
+  if (n.live && (n.st === 1 || !n.call)) { call = null; hub.teleportNotice?.('El testigo no ha podido llamar'); return }
+  // First away from there, then standing still with the phone.
+  if (n.live && call.t > 2.6 && n.mode !== 'phone' && n.mode !== 'hands') { n.st = 0; n.mode = 'phone'; n.mt = 12 }
+  if (call.t < call.long) return;
+  const {heat: add, kind, x, z} = call; call = null; n.call = 0;
+  if (Math.hypot(p.x - x, p.z - z) > 130) { hub.teleportNotice?.('La policía llega tarde · Ya no estás allí'); return }
+  charge(add, true, SAID[kind] || 'Te han denunciado')
+}
+// A shot in the open: people run, and only a good many of them, or one that
+// the police hear themselves, bring anybody.
+function shot(p, loud) {
+  if (hub.flat || hub.action?.interior.position || !hub.police.blame) return;
+  threat = 0;
+  const cop = copNear(p, Math.min(90, loud * .8));
+  if (stars) { if (cop) lost = 0; return }
+  if (cop) { noise += .45; if (noise < 1) { hub.gunmen?.shout(cop, '¡Baja el arma!'); return } noise = 0; return charge(HEAT.shot, true, 'Has disparado delante de la policía') }
+  if (loud < 30 || !npcs.some(n => n.live && dist(n, p) < loud * .7)) return;
+  noise += .11;
+  if (noise >= 1) { noise = 0; witness('shot', p) }
+}
+function charge(add, civil, why) {
   if (civil) { if (heat < CIVIL_CAP) heat = Math.min(CIVIL_CAP, heat + add) }
   else heat += add;
   heat = Math.min(heat, NEED[7] + 40);
   const s = starsFor(heat);
-  if (s > stars) { stars = s; hub.teleportNotice?.(s === 5 ? 'Búsqueda 5 · Sale el Ejército' : 'Búsqueda ' + s) }
+  if (s > stars) { stars = s; hub.teleportNotice?.(s === 5 ? 'Búsqueda 5 · Sale el Ejército' : (why ? why + ' · ' : '') + 'Búsqueda ' + s); spawnT = Math.max(spawnT, s === 1 ? 4 : 1.5) }
   lost = 0
 }
 // result: 'arrest', 'escape' or 'dead', passed on to play/action.js.
 function clear(message, result) {
-  heat = stars = lost = arrest = 0;
+  heat = stars = lost = arrest = noise = 0; call = null; threat = 99;
+  hub.gunmen?.dismiss();
   for (const u of [...units]) if (!u.idle) remove(u);
   if (message) hub.teleportNotice?.(message);
   if (result) hub.police.onEnd?.(result)
@@ -461,8 +515,8 @@ function setStars(n) {
   // Time for the first patrol to arrive before the search can go cold.
   lost = -12
 }
-// Called by play/action.js after a shop robbery: at least two stars.
-function robbery() { heat = Math.max(heat, NEED[2]); crime('shot') }
+// Called by play/action.js after a shop robbery: the shopkeeper rings at once.
+function robbery() { heat = Math.max(heat, NEED[1]); charge(1, true, 'Salta la alarma') }
 
 function tick(dt) {
   if (hub.flat) return false;
@@ -471,10 +525,11 @@ function tick(dt) {
   hurtT = Math.max(0, hurtT - dt);
   fromT = Math.max(0, fromT - dt);
   // Health comes back slowly once out of trouble.
-  if (hurtT <= 0 && hp < 100 && (!stars || lost > 2)) hp = Math.min(100, hp + dt * 3);
+  if (quiet > 6 && hp > 0 && hp < 100 && (!stars || lost > 2)) hp = Math.min(100, hp + dt * 3);
   // Units wanted for this level; extra ones leave once far away.
   const sea = afloat(), want = (sea ? FLEET : ROSTER)[stars], have = {};
   watch(dt, p, sea);
+  phone(dt, p);
   for (const u of units) if (!u.dying && !u.idle) have[u.type] = (have[u.type] || 0) + 1;
   spawnT -= dt;
   if (spawnT <= 0) for (const type in want) if ((have[type] || 0) < want[type]) { dispatch(type); spawnT = 2.5; break }
@@ -497,14 +552,17 @@ function tick(dt) {
       const extra = !u.guard && (have[u.type] || 0) > (want[u.type] || 0);
       if (extra && d > 110) { remove(u); have[u.type]--; continue }
       if (d > (u.T.sea ? 480 : 320)) { remove(u); continue }
+      if (u.out && !hub.gunmen?.crewOf(u)) { u.out = 0; u.v = 0 }
       u.T.air ? fly(u, dt, p) : u.T.sea ? sail(u, dt, p, d) : driveGround(u, dt, p, d);
-      if (stars && !extra) {
+      // Up close to somebody on foot the officers get out.
+      if (stars && hub.walker && u.crew > 0 && !sea && d < 27 && u.v < 5 && clearLine(u, p)) { u.out = u.crew; for (let i = 0; i < u.crew; i++) hub.gunmen?.officer(u, i); u.crew = 0 }
+      if (stars && !extra && !u.out) {
         u.cool -= dt;
         if (u.cool <= 0 && (u.T.air || u.T.sea || clearLine(u, p))) fire(u, p, d)
       }
       if (d < (u.T.air ? 140 : u.T.sea ? 240 : 70) && (u.T.air || (u.T.sea ? sea && seaLine(u, p) : d < 25 || clearLine(u, p)))) seen = true;
       // Nobody is arrested on a roof or up a crane.
-      if (u.T.arrests && Math.abs(p.y - u.y) < 5) nearestCop = Math.min(nearestCop, u.T.sea ? sea ? d - 11 : Infinity : d)
+      if (u.T.arrests && Math.abs(p.y - u.y) < 5 && !(hub.walker && u.out)) nearestCop = Math.min(nearestCop, u.T.sea ? sea ? d - 11 : Infinity : d)
     }
     animateModel(u.group, u.idle || u.dying ? 0 : u.v, dt, u.T.air && !u.idle && !u.dying);
     if (u.skin) {
@@ -531,10 +589,13 @@ function tick(dt) {
     if (e.from) { const k = 1 - Math.max(0, e.t) / e.total; e.obj.position.set(e.from.x + (e.to.x - e.from.x) * k, e.from.y + (e.to.y - e.from.y) * k + Math.sin(k * Math.PI) * 6, e.from.z + (e.to.z - e.from.z) * k) }
     if (e.t <= 0) {
       if (e.to) policeBlast(e.to.x, e.to.y + .3, e.to.z, e.R);
-      scene.remove(e.obj); e.obj.geometry.dispose(); if (e.obj.material !== tracerMat) e.obj.material.dispose();
+      scene.remove(e.obj); e.obj.geometry.dispose(); e.obj.material.dispose();
       effects.splice(i, 1)
     }
   }
+  const grab = hub.gunmen?.nearest(p) ?? Infinity;
+  if (grab < 40) seen = true;
+  if (grab < 2.3 && threat > 1.5) nearestCop = 0;
   if (stars) {
     // Arrest: a patrol beside a player on foot or stopped, at 1-2 stars.
     arrest = stars <= 2 && nearestCop < 6 && (hub.walker || Math.abs(hub.speed) < 3) ? arrest + dt : 0;
@@ -568,7 +629,7 @@ function watch(dt, p, sea) {
 const escapeTime = () => 5 + stars * 3;
 // The line action.js shows under the stars.
 function status() {
-  if (!stars) return '';
+  if (!stars) return call ? 'Un testigo está llamando · ' + Math.max(1, Math.ceil(call.long - call.t)) + ' s' : '';
   if (arrest) return 'Detención en ' + Math.ceil(3 - arrest) + ' s';
   if (lost > 0) return 'Escapa en ' + Math.ceil(escapeTime() - lost) + ' s';
   const p = player();
@@ -582,6 +643,6 @@ function blastPlayer(x, y, z, R) {
   if (d < R) hurt(Math.round((1 - d / R) * 70))
 }
 
-hub.police = {units, route, tick, crime, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, park, takeUnit, vehicleModel, setStars, TYPES, god: false, blame: true,
+hub.police = {units, route, tick, crime, shot, clearLine, get threat() { return threat }, get call() { return call }, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, park, takeUnit, vehicleModel, setStars, TYPES, god: false, blame: true,
   get stars() { return stars }, get lost() { return lost }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
 export { route, units, tick, crime, robbery, destroyed, blastPlayer, status };

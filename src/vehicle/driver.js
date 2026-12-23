@@ -3,6 +3,7 @@ import { WEAPONS } from '../core/weapons.js';
 import { streetKinds } from './kinds.js';
 import { PI, abs, atan2, cos, hypot, max, min, sin } from '../core/network.js';
 import { T, blob, box, mesh, quad, scene } from '../scene/world.js';
+import { gunMesh, setGun } from '../scene/gunmodels.js';
 import { ANKLE, BONE, HIP, HIPX, createHero, cycleLength, dutyOf, legIK } from '../scene/people.js';
 register({ get driver() { return driver }, set driver(v) { driver = v }, get makeDriver() { return makeDriver }, set makeDriver(v) { makeDriver = v }, get poseDriver() { return poseDriver }, set poseDriver(v) { poseDriver = v }, get aimWindowArm() { return aimWindowArm } });
 
@@ -12,89 +13,12 @@ register({ get driver() { return driver }, set driver(v) { driver = v }, get mak
 let driver;
 function makeDriver() {
   const root=new T.Group(), {mesh:figure,bones,triangles}=createHero(hub.hero);
-  const chest=bones[BONE.chest], elbow=bones[BONE.foreR];
-  function loft(rows,color,n=10) {
-    let prev;
-    for (const [y,w,d,z=0] of rows) {
-      const row=[];
-      for (let j=0; j<n; j++) {
-        const a=j*2*PI/n;
-        row.push([cos(a)*w,y,z+sin(a)*d])
-      }
-      if (prev) for (let j=0; j<n; j++) {
-        const k=(j+1)%n;
-        quad(prev[j],prev[k],row[k],row[j],color,.88+.1*cos(j*2*PI/n))
-      }
-      prev=row
-    }
-  }
-  function joint(parent,x,y,z) {
-    const part=mesh();
-    part.position.set(x,y,z);
-    parent.add(part);
-    return part
-  }
-  // Pistol in the hand: barrel along the forearm, grip hanging below.
-  box(0,-.2,0,.04,.24,.05,0x222428);
-  box(0,-.06,.03,.034,.1,.04,0x3a2a1c);
-  const gun=joint(elbow,0,-.3,0);
-  const mk=(parent,y)=>{ const o=new T.Object3D(); o.position.set(0,y,0); parent.add(o); return o };
-  const muzzle=mk(gun,-.2);
-  // Submachine gun: short body, stubby barrel, long magazine below.
-  box(0,-.26,0,.045,.4,.06,0x2b2d31);
-  box(0,-.52,0,.022,.28,.022,0x222428);
-  box(0,-.3,.1,.03,.06,.15,0x222428);
-  box(0,.02,0,.03,.18,.045,0x3a2a1c);
-  const smg=joint(elbow,0,-.3,0);
-  const sm=mk(smg,-.6);
-  // Shotgun: long barrel, wooden pump under it, wooden stock.
-  box(0,-.6,0,.04,.75,.04,0x222428);
-  box(0,-.48,.035,.06,.22,.045,0x3a2a1c);
-  box(0,-.1,0,.05,.3,.075,0x3a2a1c);
-  box(0,-.3,0,.055,.14,.06,0x2b2d31);
-  const shotgun=joint(elbow,0,-.3,0);
-  const gm=mk(shotgun,-.98);
-  // Rifle: long barrel along the forearm, stock back, magazine below.
-  box(0,-.62,0,.034,.7,.034,0x222428);
-  box(0,-.05,0,.05,.32,.07,0x3a2a1c);
-  box(0,-.3,.035,.04,.1,.06,0x2b2d31);
-  box(0,-.6,-.03,.014,.12,.014,0x111214);
-  const rifle=joint(elbow,0,-.3,0);
-  const rm=mk(rifle,-.97);
-  // Sniper: very long barrel, big scope on top, thick stock.
-  box(0,-.8,0,.03,.95,.03,0x222428);
-  box(0,-.4,-.065,.045,.3,.045,0x111214);
-  box(0,-.4,-.04,.015,.05,.03,0x2b2d31);
-  box(0,-.04,0,.055,.4,.08,0x2f3a26);
-  box(0,-.3,.03,.035,.08,.05,0x2b2d31);
-  const sniper=joint(elbow,0,-.3,0);
-  const sn=mk(sniper,-1.28);
-  // Grenade held in the hand.
-  blob(0,-.03,0,.055,.07,.055,0x4d5a3a,8);
-  box(0,-.1,0,.02,.03,.02,0x222428);
-  box(.05,-.03,0,.01,.07,.02,0x9a9a9a);
-  const nade=joint(elbow,0,-.3,0);
-  const nm=mk(nade,-.03);
-  // RPG: round tube resting on the right shoulder, aimed with the
-  // body; rear venturi behind, conical warhead in front, two grips below.
-  loft([[.5,.085,.085],[.42,.06,.06],[-.55,.06,.06]],0x4d5a3a,10);
-  loft([[-.55,.045,.045],[-.62,.075,.075],[-.78,.07,.07],[-.92,.012,.012]],0x6b3a2a,10);
-  box(0,-.2,.1,.03,.07,.1,0x222428);
-  box(0,-.42,.09,.03,.06,.08,0x222428);
-  box(-.07,-.1,-.04,.02,.12,.05,0x2b2d31);
-  const rpg=joint(chest,.17,.47,0);
-  const pm=mk(rpg,-.92);
-  const fist=mk(elbow,-.3);
-  // Sticky bomb held in the hand.
-  box(0,-.06,0,.13,.05,.17,0x3a3d40);
-  box(0,-.01,0,.03,.015,.03,0xff2010);
-  const lapa=joint(elbow,0,-.3,0);
-  const lm=mk(lapa,-.04);
-  const guns=[fist,gun,smg,shotgun,rifle,sniper,rpg,nade,lapa];
-  guns.forEach((g,i)=>g.visible=i===1);
+  // What she carries: one mesh in the figure's own space, placed by carry().
+  const held=gunMesh(1), muzzle=new T.Object3D();
+  held.add(muzzle);
+  root.add(held);
   root.add(figure);
-  root.userData={guns,rpg,triangles,bones,torso:chest,head:bones[BONE.head],
-    muzzles:[fist,muzzle,sm,gm,rm,sn,pm,nm,lm], muzzle,
+  root.userData={figure,held,muzzle,triangles,bones,torso:bones[BONE.chest],head:bones[BONE.head],up:0,
     // Animation state: gait phase (0..1), smoothed speed, the pose on screen
     // and the one being left behind.
     anim:{phase:0,speed:0,now:0,x:null,z:0,act:'',kind:'',from:null,shown:null,blend:1,span:.16,idle:0,braid:[0,0,0,0],spin:0,lastH:0,lastY:0,vy:0,stamp:0,side:0,along:1}};
@@ -269,33 +193,89 @@ function poseFor(o,act,k,v,a,p,t) {
 const HANDS={climb:1,hang:1,swim:1,dive:1,vault:1,roll:1,enter:1,exit:1};
 const GAITS={walk:1,run:1,sprint:1};
 
-// Hold the chosen weapon: overrides the arms (and turns the head) of a pose.
-// o's spine lean is taken back out so that the barrel follows the camera.
-function hold(o,p,kind,ud) {
-  const lean=o[RX]+o[SX], R=LEG[0], L=LEG[1], up=p.aim>0, pitch=p.pitch||0;
-  if (kind==='rpg') {
-    // Tube on the shoulder, hands on the grips under it.
-    ud.rpg.rotation.x=1.5+pitch*.3-lean;
-    arm(o,0,.25+pitch*.2-lean,.12,2.3); arm(o,1,1.15+pitch*.3-lean,-.42,.7)
-  } else if (kind==='fist') {
+// Fists and things to throw move the arms of the pose; everything else is
+// carried by carry() once the pose is on the skeleton.
+function hold(o,p,kind) {
+  const lean=o[RX]+o[SX], up=p.aim>0, pitch=p.pitch||0;
+  if (kind==='fist') {
     if (hub.punchT>0) {
-      // Straight punch behind the shoulder, guard up with the left.
-      const k=sin(PI*clamp(hub.punchT/.25)); o[SY]+=.45*k; o[NY]-=.40*k;
-      arm(o,0,mix(1.0,1.5,k)+pitch*.3-lean,.05,mix(1.7,0,k)); arm(o,1,.8-lean,-.3,1.9)
+      // Left and right in turn, straight from behind the shoulder.
+      const k=sin(PI*clamp(hub.punchT/.25)), i=hub.punchHand ? 1 : 0, s=i ? -1 : 1;
+      o[SY]+=.45*k*s; o[NY]-=.40*k*s;
+      arm(o,i,mix(1.0,1.5,k)+pitch*.3-lean,.05,mix(1.7,0,k)); arm(o,1-i,.8-lean,-.3,1.9)
     }
   } else if (kind==='throw') {
     // Hand raised beside the head; swings forward when thrown.
     if (up || hub.throwT>0 || p.aiming) { const k=hub.throwT>0 ? 1-hub.throwT/.3 : 0; arm(o,0,2.5-k*1.5+pitch*.2-lean,.2,1.5-k*1.3) }
-  } else {
-    const long=kind==='long', ready=long && !up;
-    if (up || ready) { o[R+AX]=(ready ? .92 : 1.5)+pitch*.3-lean; o[R+AZ]=ready ? .02 : .04; o[R+EL]=0; o[R+AY]=0 }
-    if (kind==='pistol') {
-      // The left hand comes across to steady the pistol.
-      if (up) arm(o,1,1.38+pitch*.3-lean,-.42,.22)
-    } else if (ready) arm(o,1,.95+pitch*.3-lean,-.46,.55);
-    else if (up || kind==='smg') { arm(o,1,1.35+pitch*.3-lean,-.44,long ? .25 : .5); if (!up) arm(o,0,1.2+pitch*.3-lean,.04,.2) }
   }
-  if (up) { o[SY]*=.35; o[SZ]*=.4; o[NX]=pitch*.55-lean*.8 }
+  if (up) { o[SY]*=.35; o[SZ]*=.4; o[NX]=pitch*.62-lean*.8 }
+}
+
+// ---- carrying a weapon ----
+// The gun is placed first, where the eye and the shoulder want it, and both
+// arms are then solved to reach it, so it points exactly where the camera
+// does, straight up included.
+const mA=new T.Matrix4(), mB=new T.Matrix4(), chestM=new T.Matrix4(), chestI=new T.Matrix4(), qA=new T.Quaternion(), qB=new T.Quaternion(), qC=new T.Quaternion(),
+  v1=new T.Vector3(), v2=new T.Vector3(), v3=new T.Vector3(), v4=new T.Vector3(), ONE=new T.Vector3(1,1,1), eul=new T.Euler(0,0,0,'YXZ'), UPPER=.265, FORE=.275;
+// From the shoulders to the grip when aiming, and from the hips at rest:
+// [x, y, z] and the angles the barrel then has [down, across].
+const CARRY={pistol:{aim:[.035,.055,-.47]}, smg:{aim:[.105,.045,-.33], rest:[.17,.02,-.21], tip:[-.55,.30]}, long:{aim:[.125,.045,-.245], rest:[.15,.05,-.19], tip:[-.50,.62]}, rpg:{aim:[.15,.075,-.13], rest:[.17,.42,-.12], tip:[.22,.06]}};
+// Turn one arm so that its palm is at `to` (figure space), elbow towards `pole`.
+function reach(B,i,to,pole,w) {
+  if (w<=0) return;
+  const u=B[i ? BONE.upperL : BONE.upperR], S=u.position, T1=v1.copy(to).applyMatrix4(chestI).sub(S);
+  const d=clamp(T1.length(),.12,UPPER+FORE-.004), dir=T1.normalize(), k=clamp((UPPER*UPPER+d*d-FORE*FORE)/(2*UPPER*d),-1,1);
+  const q=v2.copy(pole).addScaledVector(dir,-pole.dot(dir)).normalize(), U=v3.copy(dir).multiplyScalar(k).addScaledVector(q,Math.sqrt(1-k*k));
+  // The forearm, and the frame whose -Y is the upper arm and whose X is the hinge.
+  const F=v4.copy(dir).multiplyScalar(d).addScaledVector(U,-UPPER).normalize(), bend=Math.acos(clamp(F.dot(U),-1,1));
+  F.addScaledVector(U,-F.dot(U)).normalize();
+  const Y=U.negate(), Z=F.negate(), X=v2.crossVectors(Y,Z);
+  mB.makeBasis(X,Y,Z); qC.setFromRotationMatrix(mB);
+  u.quaternion.slerp(qC,w);
+  B[i ? BONE.foreL : BONE.foreR].rotation.x+=(bend-B[i ? BONE.foreL : BONE.foreR].rotation.x)*w
+}
+const poleR=new T.Vector3(.75,-1,.25), poleL=new T.Vector3(-.55,-1,.15), handAt=new T.Vector3(), aimAt=new T.Vector3(), g=new T.Vector3();
+function carry(ud,p,kind,act,dt) {
+  const B=ud.bones, held=ud.held, st=hub.gunState?.() || {weapon:1,mods:0,reload:0,kick:0,draw:0}, w=WEAPONS[st.weapon], out=!HANDS[act];
+  held.visible=out && kind!=='fist' && !!kind && !(w.thrown && (!hub.armoury.rounds[st.weapon] || hub.throwT>0 && hub.throwT<.15));
+  const info=setGun(held,st.weapon,st.mods);
+  ud.muzzle.position.set(0,info.y,info.muzzle-.02);
+  if (!held.visible) { ud.up=0; return }
+  for (const i of [BONE.pelvis,BONE.chest]) B[i].updateMatrix();
+  chestM.multiplyMatrices(B[BONE.pelvis].matrix,B[BONE.chest].matrix); chestI.copy(chestM).invert();
+  // Where the pose alone would leave the hand.
+  B[BONE.upperR].updateMatrix(); B[BONE.foreR].updateMatrix();
+  mA.multiplyMatrices(chestM,B[BONE.upperR].matrix).multiply(B[BONE.foreR].matrix); mA.decompose(v1,qA,v2);
+  handAt.set(0,-FORE,0).applyMatrix4(mA);
+  qB.copy(qA).multiply(qC.set(-.7071,0,0,.7071));
+  const C=CARRY[kind];
+  if (!C) { held.position.copy(handAt); held.quaternion.copy(kind==='throw' ? qA : qB); return }
+  const aim=p.aim>0 || p.aiming;
+  ud.up+=((aim ? 1 : 0)-ud.up)*min(1,dt*(aim ? 16 : 7)); if (abs(ud.up-(aim ? 1 : 0))<.004) ud.up=aim ? 1 : 0;
+  const k=ease(ud.up), pitch=p.pitch||0, side=wrap(p.yaw-p.heading), kick=st.kick, load=st.reload>0 ? sin(PI*clamp(st.reload)) : 0;
+  // At rest: a pistol hangs from the hand, a long gun crosses the body.
+  if (C.rest) {
+    const run=act==='run' || act==='sprint' ? 1 : 0, beat=sin(ud.anim.phase*2*PI);
+    g.set(C.rest[0]+.03*run*beat,C.rest[1]+.10*run+.018*run*abs(beat),C.rest[2]-.03*run).applyMatrix4(B[BONE.chest].matrix).applyMatrix4(B[BONE.pelvis].matrix);
+    qB.setFromEuler(eul.set(C.tip[0]+.5*run*(kind==='rpg' ? 0 : 1),C.tip[1]+.25*run,0))
+  } else g.copy(handAt);
+  // Aiming: about the middle of the shoulders, along the camera.
+  aimAt.set(0,B[BONE.upperR].position.y,0).applyMatrix4(chestM);
+  qA.setFromEuler(eul.set(pitch+.10*kick-.35*load,-side,.35*load));
+  v1.set(C.aim[0],C.aim[1]-.10*load,C.aim[2]+.05*kick).applyQuaternion(qA);
+  // Steeply up or down the grip comes in towards the body.
+  aimAt.add(v1); aimAt.y-=.04*abs(sin(pitch));
+  g.lerp(aimAt,k); qB.slerp(qA,k);
+  if (st.draw>0) g.y-=.25*st.draw;
+  held.position.copy(g); held.quaternion.copy(qB);
+  reach(B,0,v1.set(.004,-.035,.028).applyQuaternion(qB).add(g),poleR,C.rest ? 1 : k);
+  if (info.left) {
+    v3.set(...info.left).applyQuaternion(qB).add(g);
+    // Down to the belt and back with a magazine.
+    if (load) { const f=clamp(load*1.6); v4.set(-.16,1.0,-.12); v3.lerp(v4,f*.85) }
+    aimAt.copy(v3);
+    reach(B,1,aimAt,poleL,C.rest ? 1 : max(k,load))
+  }
 }
 
 function poseDriver(p,h,visible) {
@@ -339,7 +319,7 @@ function poseDriver(p,h,visible) {
   }
   const o=target, T01=clamp(p.actT ?? (now-a.since)/.5);
   poseFor(o,act,T01,v,a,p,now);
-  if (kind) hold(o,p,kind,ud);
+  if (kind) hold(o,p,kind);
   a.blend=min(1,a.blend+dt/a.span);
   if (!a.shown) a.shown=Float32Array.from(o);
   else if (a.blend<1 && a.from) {
@@ -349,6 +329,7 @@ function poseDriver(p,h,visible) {
     if (a.from[RX]<-4 && o[RX]>-2) a.shown[RX]=wrap(a.from[RX])+(o[RX]-wrap(a.from[RX]))*k
   } else a.shown.set(o);
   apply(ud,a.shown,p,act);
+  carry(ud,p,kind,act,dt);
   driver.position.set(p.x,h,p.z);
   driver.rotation.y=-p.heading;
   // Hair: the braid lags behind turns, bounces with steps and lifts in a fall.
@@ -364,9 +345,7 @@ function poseDriver(p,h,visible) {
   const B=ud.bones, lean=S[RX]+S[SX]+S[NX];
   B[BONE.braid1].rotation.set(clamp(-q[0]-lean*.6,-1.5,.12),0,q[2]*.6); B[BONE.braid2].rotation.set(clamp(-q[0]*.8,-1,.25),0,q[2]*.7);
   // Blink every few seconds.
-  driver.children[0].material.uniforms.blink.value=(now*.31)%1<.035 || (now*.17+.4)%1<.02 ? 1 : 0;
-  ud.guns.forEach((g,i)=>g.visible=i===wi && (!HANDS[act] || i===0));
-  ud.muzzle=ud.muzzles[wi] || ud.muzzles[1]
+  driver.userData.figure.material.uniforms.blink.value=(now*.31)%1<.035 || (now*.17+.4)%1<.02 ? 1 : 0;
 }
 // Write a pose to the skeleton.
 function apply(ud,o,p,act) {
@@ -400,28 +379,10 @@ function makeWindowArm() {
   box(0,-.045,-.13,.075,.085,.36,skin);
   blob(0,-.01,-.34,.045,.05,.055,skin,8);
   root.add(mesh());
-  const gun=(parts,tip)=>{
-    for (const [x,y,z,w,h,d,c] of parts) box(x,y,z,w,h,d,c);
-    const g=mesh();
-    const muzzle=new T.Object3D();
-    muzzle.position.set(0,.02,tip);
-    g.add(muzzle);
-    g.userData.muzzle=muzzle;
-    root.add(g);
-    return g
-  };
-  const guns=[
-    null,
-    gun([[0,0,-.44,.035,.045,.2,metal],[0,-.08,-.37,.03,.09,.04,wood]],-.55),
-    gun([[0,-.01,-.48,.045,.06,.32,metal],[0,-.13,-.44,.025,.12,.03,metal],[0,0,-.68,.02,.02,.1,metal]],-.74),
-    gun([[0,0,-.6,.035,.035,.6,metal],[0,-.05,-.55,.05,.045,.2,wood],[0,-.03,-.3,.05,.06,.2,wood]],-.92),
-    gun([[0,0,-.6,.03,.03,.55,metal],[0,-.03,-.42,.05,.07,.25,metal],[0,-.13,-.45,.03,.1,.05,metal],[0,-.03,-.22,.05,.07,.18,wood]],-.9),
-    gun([[0,0,-.75,.028,.028,.8,metal],[0,.04,-.45,.04,.04,.25,0x111214],[0,-.04,-.25,.05,.08,.3,0x2f3a26]],-1.16),
-    gun([[0,-.03,-.45,.11,.11,1.05,0x4d5a3a],[0,-.03,-1.02,.13,.13,.18,0x6b3a2a]],-1.1),
-    gun([[0,-.03,-.4,.1,.1,.1,0x4d5a3a]],-.42),
-    gun([[0,-.03,-.4,.14,.06,.1,0x3a3d40]],-.42)
-  ];
-  root.userData.guns=guns;
+  const held=gunMesh(1), muzzle=new T.Object3D();
+  held.position.set(0,-.012,-.355);
+  held.add(muzzle); root.add(held);
+  root.userData={held,muzzle};
   root.rotation.order='YXZ';
   root.visible=false;
   hub.car.add(root);
@@ -454,9 +415,10 @@ function aimWindowArm(dir,weapon) {
   windowArm.userData.sleeves.forEach((s,i)=>s.position.set((i ? 1 : -1)*(half+.07),sill,seat-.12));
   windowArm.userData.sleeves.forEach((s,i)=>s.visible=(i===1)===right);
   windowArm.rotation.set(Math.asin(max(-1,min(1,armDir.y))),atan2(-armDir.x,-armDir.z),0);
-  windowArm.userData.guns.forEach((g,i)=>g && (g.visible=i===weapon));
+  const info=setGun(windowArm.userData.held,weapon,hub.armoury.mods[weapon]);
+  windowArm.userData.muzzle.position.set(0,info.y,info.muzzle-.02);
   windowArm.visible=true;
-  return windowArm.userData.guns[weapon]?.userData.muzzle || null
+  return windowArm.userData.muzzle
 }
 
 export { driver, makeDriver, poseDriver, windowArm, makeWindowArm, aimWindowArm };

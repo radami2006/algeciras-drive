@@ -11,7 +11,7 @@ const GROUPS = [
     ['F', 'Bajar o saltar en marcha'], ['R', 'Volver a la calle']]],
   ['Lancha', [['W S', 'Gas y marcha atrás'], ['A D', 'Timón'], ['Espacio', 'Parar'], ['F', 'Bajar o echarse al agua'], ['R', 'Volver al amarre']]],
   ['Avioneta', [['W S', 'Más y menos potencia'], ['E Q', 'Subir y bajar el morro'], ['A D', 'Virar'], ['Espacio', 'Frenar en tierra'], ['F', 'Bajar, ya parada'], ['R', 'Volver a la pista']]],
-  ['Armas', [['Tab', 'Elegir arma'], ['Rueda', 'Cambiar de arma'], ['1 – 9', 'Arma directa'], ['X', 'Detonar bombas lapa']]],
+  ['Armas', [['Tab', 'Elegir arma'], ['Rueda', 'Cambiar de arma'], ['1 – 9', 'Arma directa'], ['X', 'Detonar bombas lapa'], ['C', 'Primera o tercera persona'], ['K', 'Entrar en la armería']]],
   ['Cámara libre', [['G', 'Entrar y salir'], ['W A S D', 'Moverse'], ['E Q', 'Subir y bajar'], ['Mayús', 'Ir más rápido'], ['H', 'Ocultar todo']]],
   ['General', [['M', 'Mapa, ruta y viaje'], ['C', 'Cambiar cámara'], ['K', 'Puertas y mostradores'], ['V', 'Sonido'], ['Esc', 'Pausa'], ['F1', 'Controles']]]
 ];

@@ -758,6 +758,14 @@ const archetypes = [
       B.loft([[.95, .166, .134, .002, BONE.pelvis], [1.0, .164, .132, .002]], {n: 8, color: 0x1a1b1d});
       B.box(.185, .90, 0, .05, .17, .09, {bone: BONE.pelvis, color: 0x1a1b1d});
       B.loft([[1.10, .172, .134, .000, BONE.chest], [1.36, .186, .118, .000]], {n: 8, color: 0xc9d63a})
+    }})},
+  // Policía Nacional and Local: navy and blue, dark vest, cap.
+  {name: 'policia', cast: true, arms: [FREE, FREE], faces: [1, 5, 0], hair: DARK, tops: [0x24314f], bottoms: [0x182036], tall: [.98, 1.04], wide: [1, 1.05],
+    build: () => person({chest: 1.05, sleeve: 'short', top: T_PLAIN, hair: 'cap', hatColor: 0x18213a, shoes: 0x15161a, boots: true, props(B) {
+      B.loft([[.95, .166, .134, .002, BONE.pelvis], [1.0, .164, .132, .002]], {n: 8, color: 0x141519});
+      B.box(.185, .90, 0, .05, .17, .09, {bone: BONE.pelvis, color: 0x141519});
+      B.loft([[1.06, .174, .137, .000, BONE.chest], [1.35, .187, .121, .000]], {n: 8, color: 0x12161f});
+      B.box(0, 1.29, .124, .19, .045, .012, {bone: BONE.chest, color: 0xc9cfd6}); B.box(0, 1.29, -.124, .10, .03, .012, {bone: BONE.chest, color: 0xc9cfd6})
     }})}
 ];
 
@@ -979,4 +987,4 @@ function dress(n, kind) {
   n.gait = [0, 0, 0, n.look.face]; n.armR = [...a.arms[0]]; n.armL = [...a.arms[1]]; n.head = [0, 0, -(a.stoop || 0), 0]
 }
 
-export { BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createHero, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };
+export { SHADE, BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createHero, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };

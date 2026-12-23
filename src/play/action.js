@@ -4,6 +4,8 @@ import { interior } from '../districts/interior.js';
 import * as police from './police.js';
 import './admin.js';
 import './story.js';
+import { nearShop, openShop } from './gunshops.js';
+import * as gunmen from './gunmen.js';
 
 const prompt=document.createElement('button'), status=document.createElement('div');
 for(const el of [prompt,status]) {
@@ -38,9 +40,13 @@ function choice() {
   if(interior.position) return interior.exit?['Salir de casa',interior.leave]:[];
   const p=player(),[a,b]=home.local(p);
   if(hub.walker && Math.abs(a)<2.6 && b>0 && b<2.8)
-    return patrols.length?['Pierde a la policía para entrar']:['Entrar en casa',interior.enter];
+    return hub.police.stars?['Pierde a la policía para entrar']:['Entrar en casa',interior.enter];
   if(Math.abs(a)<5 && b>0 && b<13)
     return home.busy?['Verja en movimiento…']:[(home.open?'Cerrar':'Abrir')+' verja',home.toggle];
+  const stash=gunmen.prompt(p);
+  if(stash) return stash;
+  const arms=hub.walker && nearShop(p);
+  if(arms) return police.units.length && hub.police.stars ? [arms.name+' · Cerrado mientras te busquen'] : ['Entrar en '+arms.name,()=>openShop(arms)];
   const s=shopNear(p);
   if(till) return ['Cancelar atraco',()=>{till=null}];
   if(s && hub.walker) {
@@ -73,7 +79,7 @@ function tick(dt) {
       till=null;
     }
   }
-  const active=police.tick(dt), telling=hub.story.tick(dt);
+  const armed=gunmen.tick(dt), active=police.tick(dt) || armed, telling=hub.story.tick(dt);
   const wanted=police.status() && police.status()+(loot?' · Botín '+loot+' €':'');
   const floor=interior.position;
   text(status,till?'Atraco · '+Math.floor(elapsed/3*100)+' % · Quédate junto al mostrador':
@@ -82,5 +88,4 @@ function tick(dt) {
   return !!(till || active || telling || home.busy);
 }
 hub.action={interact,tick,interior,home,shops,patrols,get cash(){return cash}, set cash(v){cash=v},
-  reportShot(){ if(!interior.position) police.crime('shot') },
-  get locked(){return !!(till || police.units.length || interior.position)}};
+  get locked(){return !!(till || hub.police.stars || interior.position)}};

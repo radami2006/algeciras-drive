@@ -59,6 +59,8 @@ function update() {
   const hp = Math.max(0, Math.min(100, police?.hp ?? 100)), level = police?.stars || 0;
   scale('hull', hp / 100, 'Y');
   set('hullState', hp > 50 ? 'ok' : hp > 25 ? 'low' : 'bad', v => { $('condition').dataset.state = v });
+  const vest = hub.armoury?.vest || 0;
+  if (set('vestOn', vest > .5, v => { $('vest').hidden = !v }) || vest) scale('plate', vest / 100, 'Y');
   const stamina = walker?.stamina ?? 1;
   scale('tide', stamina, 'X');
   $('tideLine').classList.toggle('on', !!walker && stamina < .98);

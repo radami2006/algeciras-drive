@@ -3,7 +3,9 @@ import { sfxContext } from '../vehicle/engine.js';
 
 // Small synthesized effects. Nodes are created per sound and left to the
 // garbage collector; everything is silent while the sound toggle is off.
-let noiseBuf;
+let noiseBuf, level = 1;
+// Play `fn` as heard from far away: k from 0 to 1.
+function faint(k, fn) { level = k; try { fn() } finally { level = 1 } }
 function noise(ac) {
   if (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate) {
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
@@ -14,13 +16,14 @@ function noise(ac) {
 }
 function burst(ac, t, dur, type, freq, gain, delay = 0, q = 0.7) {
   const s = noise(ac), f = ac.createBiquadFilter(), g = ac.createGain();
-  f.type = type; f.frequency.value = freq; f.Q.value = q;
+  f.type = type; f.frequency.value = freq; f.Q.value = q; gain *= level;
   g.gain.setValueAtTime(gain, t + delay); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur);
   s.connect(f); f.connect(g); g.connect((hub.master || ac.destination));
   s.start(t + delay, Math.random() * .5); s.stop(t + delay + dur + .02)
 }
 function tone(ac, t, f0, f1, dur, gain, type = 'sine', delay = 0) {
   const o = ac.createOscillator(), g = ac.createGain();
+  gain *= level;
   o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(f1, t + delay + dur);
   g.gain.setValueAtTime(gain, t + delay); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur);
   o.connect(g); g.connect((hub.master || ac.destination)); o.start(t + delay); o.stop(t + delay + dur + .02)
@@ -125,9 +128,38 @@ function dry() {
   const ac = sfxContext(); if (!ac) return;
   burst(ac, ac.currentTime, .02, 'bandpass', 2900, .13, 0, 4)
 }
-function tick(kill) {
+function tick(kill, head) {
   const ac = sfxContext(); if (!ac) return;
-  tone(ac, ac.currentTime, kill ? 620 : 1250, kill ? 330 : 1100, kill ? .12 : .035, .09, 'triangle')
+  const t = ac.currentTime;
+  if (head) { tone(ac, t, 2350, 2300, .16, .07); tone(ac, t, 3520, 3480, .1, .035) }
+  if (kill) { tone(ac, t, 620, 300, .13, .11, 'triangle'); burst(ac, t, .05, 'bandpass', 900, .1, .02, 2) }
+  else if (!head) tone(ac, t, 1250, 1100, .035, .09, 'triangle')
+}
+// A suppressed shot: the action and a cough of gas.
+function hush() {
+  const ac = sfxContext(); if (!ac) return;
+  const t = ac.currentTime;
+  burst(ac, t, .07, 'bandpass', 1100, .16, 0, .8); tone(ac, t, 170, 80, .05, .1); burst(ac, t, .02, 'bandpass', 3200, .07, .03, 3)
+}
+function shellIn() {
+  const ac = sfxContext(); if (!ac) return;
+  const t = ac.currentTime;
+  burst(ac, t, .03, 'bandpass', 1900, .12, .16, 3); burst(ac, t, .035, 'bandpass', 1100, .14, .3, 3)
+}
+// A round going past the ear, and the wheel moving one notch.
+function crack() {
+  const ac = sfxContext(); if (!ac) return;
+  const t = ac.currentTime;
+  burst(ac, t, .025, 'highpass', 5200, .16); burst(ac, t, .16, 'bandpass', 2600, .06, .01, 1.6)
+}
+function notch() {
+  const ac = sfxContext(); if (!ac) return;
+  burst(ac, ac.currentTime, .012, 'bandpass', 3400, .07, 0, 4)
+}
+function till() {
+  const ac = sfxContext(); if (!ac) return;
+  const t = ac.currentTime;
+  burst(ac, t, .03, 'bandpass', 2400, .1, 0, 3); tone(ac, t, 1480, 1470, .3, .05, 'sine', .05); tone(ac, t, 1975, 1960, .35, .045, 'sine', .12)
 }
 function horn() {
   const ac = sfxContext(); if (!ac) return;
@@ -201,4 +233,4 @@ function ring() {
   const ac = sfxContext(); if (!ac) return;
   for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) tone(ac, ac.currentTime, i % 2 ? 1175 : 988, i % 2 ? 1175 : 988, .07, .06, 'square', r * .95 + i * .075)
 }
-export { clink, ring, reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };
+export { faint, hush, shellIn, crack, notch, till, clink, ring, reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };

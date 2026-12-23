@@ -121,3 +121,14 @@ La luz ambiente sale de `skyFill(normal)` en `skystate.js`: cielo, lado del sol 
 Descartado para gráficas integradas: antialias temporal y reflejos en espacio de pantalla.
 
 `?efectos=0` desactiva la pasada para comparar. «Medir rendimiento», en la pausa, muestra fps y milisegundos de GPU. Los tiempos con WebGL por software no valen. Presupuesto en una gráfica integrada: 3 ms para los efectos en Medio.
+
+## Armas y tiroteos
+
+- `core/weapons.js`: tabla de armas y mejoras (`MODS`, un bit cada una).
+- `play/armoury.js` (`hub.armoury`): lo que se tiene, balas, mejoras y chaleco. Va en la cookie de la partida (`run.g`).
+- `scene/gunmodels.js`: los modelos. De ellos salen también los dibujos de la rueda, el HUD y la tienda (`gunPicture`).
+- `scene/viewmodel.js`: arma y manos en primera persona. En tercera, `carry()` en `vehicle/driver.js` coloca el arma y resuelve los brazos.
+- `scene/gunplay.js`: disparo, recarga, retroceso, impactos, rueda y explosivos. `hub.shotFx` es el fogonazo y el ruido de los disparos ajenos.
+- `play/gunmen.js` (`hub.gunmen`): vigilantes de los cuatro alijos y agentes que bajan del coche. No aparecen alijos durante una misión.
+- `play/gunshops.js`: el mostrador. Los locales los levanta `districts/comercios.js` y deja las puertas en `hub.gunshops`.
+- Policía: un disparo no da estrellas por sí solo. Tiene que oírlo o verlo un agente, o llamar un testigo (`police.js`, `shot`, `witness`, `phone`), que tarda de 8 a 12 s y se puede evitar.

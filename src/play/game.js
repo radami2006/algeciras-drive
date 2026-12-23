@@ -7,7 +7,8 @@ import { getOption, setOption } from '../core/save.js';
 import { applyGraphics, loading3D, quality, ready3D, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
 import { drawFlat, coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './flat.js';
-import { updatePeds, trigger, cycleWeapon, selectWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/pedestrians.js';
+import { updatePeds } from '../scene/pedestrians.js';
+import { trigger, cycleWeapon, selectWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/gunplay.js';
 import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
 import { setTyres, deceleration, downshift, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
@@ -214,9 +215,9 @@ $('flip').onclick=()=>{ mouse.flip=!mouse.flip; $('flip').setAttribute('aria-pre
 function lookAround(dx,dy) {
   dx*=mouse.k; dy*=mouse.k*(mouse.flip ? -1 : 1);
   if (flight || hub.walker) {
-    const p=flight || hub.walker, limit=flight ? 1.555 : 1.35;
+    const p=flight || hub.walker, limit=flight ? 1.555 : 1.42;
     // Slow the look in proportion to the zoom (aiming, sniper scope).
-    const zoom=flight ? 1 : min(1,Math.tan(hub.camera.fov*PI/360)/Math.tan(31.5*PI/180));
+    const zoom=flight ? 1 : min(1,Math.tan(hub.camera.fov*PI/360)/hub.camera.zoom/Math.tan(31.5*PI/180));
     p.yaw+=dx*(flight ? -.004 : .005*zoom);
     p.pitch=max(-limit,min(limit,p.pitch-dy*.004*zoom))
   } else {
@@ -268,7 +269,7 @@ document.addEventListener('click',()=>setTimeout(autoLock),true);
 const setAim = on => {
   const w=hub.walker;
   if (!w) return;
-  if (on && !w.aiming) aimClick();
+  if (on && !w.aiming && hub.weapon) aimClick();
   w.aiming=on
 };
 document.addEventListener('mousedown',e=>{
@@ -856,7 +857,8 @@ function gps(big = false) {
       c.stroke();
     }
   }
-  if (!hub.flat) hub.story?.chart(c,scale,big,px,pz);
+  hub.radarYaw = -yaw;
+  if (!hub.flat) { hub.shopMarks?.(c,scale,big,px,pz); hub.story?.chart(c,scale,big,px,pz) }
   if (hub.walker && !flight && hypot(px-x,pz-z)*scale>36) {
     c.save();
     c.translate(x,z);
@@ -1031,6 +1033,7 @@ function menu(m) {
   $('menu').hidden = m !== 'pause';
   $('help').hidden = m !== 'controls';
   $('atlas').hidden = m !== 'map';
+  $('shop').hidden = m !== 'shop';
   clearTarget();
   if (m === 'map') {
     atlasView = homeView();
@@ -1039,7 +1042,8 @@ function menu(m) {
 }
 $('map').onclick = $('radar').onclick = () => menu('map');
 $('pause').onclick = () => menu('pause');
-$('resume').onclick = $('back').onclick = closeMenu;
+$('resume').onclick = $('back').onclick = $('shopLeave').onclick = closeMenu;
+hub.openMenu = menu;
 $('restart').onclick = () => hub.action?.locked || hub.story?.active ? closeMenu() : spawn();
 $('vehicle').onclick = () => toggleVehicle();
 $('returnCar').onclick = () => toggleVehicle(true);

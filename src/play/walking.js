@@ -15,7 +15,7 @@ register({ get walker() { return walker }, set walker(v) { walker = v }, get boa
 let walker = null;
 const boardingRange = 4.6, streetRange = 3.4;
 // Metres per second on foot and in the water.
-const CROUCH=1.25, WALK=2.3, RUN=5, SPRINT=7.4, AIM=1.25;
+const CROUCH=1.25, WALK=2.3, RUN=5, SPRINT=7.4, AIM=1.9;
 const SWIM=1.6, CRAWL=2.9, FLOAT=1.35;
 const COYOTE=.11, BUFFER=.16, DOUBLE_TAP=340;
 const wrap=a=>atan2(sin(a),cos(a));
@@ -340,7 +340,7 @@ function walkStep(dt) {
   if (!p.aiming && p.aimK<.002) p.aimK=0;
   if (p.aiming) p.aim=max(p.aim||0,.3);
   p.yaw+=(axis('arrowright','e')-axis('arrowleft','q'))*dt*1.95;
-  p.pitch=max(-1.35,min(1.35,p.pitch+(axis('arrowup')-axis('arrowdown'))*dt*1.4));
+  p.pitch=max(-1.42,min(1.42,p.pitch+(axis('arrowup')-axis('arrowdown'))*dt*1.4));
   if (!hub.keys.shift) {
     if (p.shifted) p.shiftUp=performance.now();
     p.sprint=false
@@ -476,7 +476,7 @@ function steer(p,wish,dt) {
   const fixed=wish?.speed, hurry=!!wish && fixed===undefined && !!hub.keys.shift && !p.aiming;
   if (hurry && !p.air) p.crouch=false;
   p.fast=hurry && !!p.sprint && !p.tired && !p.air;
-  let top=fixed ?? (p.aiming ? AIM : p.crouch ? CROUCH : hurry ? (p.sprint && !p.tired ? SPRINT : RUN) : WALK);
+  let top=fixed ?? (p.aiming ? p.crouch ? CROUCH : AIM : p.crouch ? CROUCH : hurry ? (p.sprint && !p.tired ? SPRINT : RUN) : WALK);
   if (p.landing>0) { p.landing-=dt; top*=.45 }
   // Wading slows the legs down.
   if (!p.air && !p.track && deepSea(p.x,p.z)) top*=1-.55*max(0,min(1,-p.y));
@@ -484,7 +484,8 @@ function steer(p,wish,dt) {
   const gain=p.air ? (wish ? 5 : .6) : wish ? 16 : 20;
   const dx=tx-p.vx, dz=tz-p.vz, d=hypot(dx,dz), step=gain*dt;
   if (d<=step) { p.vx=tx; p.vz=tz } else { p.vx+=dx/d*step; p.vz+=dz/d*step }
-  if (p.aiming) p.heading+=wrap(p.yaw-p.heading)*min(1,dt*18);
+  // With the gun up, after a shot too, the body faces where it points.
+  if (p.aiming || p.aim>0 && !p.boarding) p.heading+=wrap(p.yaw-p.heading)*min(1,dt*18);
   else if (wish && fixed!==0) {
     const rate=(p.air ? 4 : hypot(p.vx,p.vz)>RUN ? 7 : 11)*dt;
     p.heading+=max(-rate,min(rate,wrap(atan2(wish.x,-wish.z)-p.heading)))
@@ -693,8 +694,11 @@ function walkCamera() {
   follow('fov',p.act==='sprint' ? 1 : p.act==='run' ? .3 : 0,4,.004);
   follow('low',p.crouch || p.act==='roll' ? 1 : 0,8,.004);
   const under=submerged(p);
-  const pitch=p.thirdPerson ? min(.6,max(-1.15,p.pitch)) : p.pitch;
-  const k=p.aimK||0, dist=4.2-2.4*k;
+  const pitch=p.pitch, armed=!!hub.weapon;
+  // Aiming brings the camera to the right shoulder. Looking up it would go
+  // into the ground behind her, so it closes in and looks past the shoulder.
+  const k=p.aimK||0, pivot=1.42-.10*k-.45*c.low, low=pitch>0 ? (pivot-.42)/Math.tan(max(.02,pitch)) : 99;
+  const dist=min(4.2-2.65*k,low/cos(pitch));
   let distance=p.thirdPerson ? trackClearance(c.x,c.z,p.yaw,dist*cos(pitch),p.track,h+1.3) : 0;
   if (distance && !p.task && h<deckHeight(hub.x,hub.z,carPassage)+1 && (p.x-hub.x)**2+(p.z-hub.z)**2<7**2) {
     // Keep the outside camera on the player's side when backing into
@@ -705,23 +709,25 @@ function walkCamera() {
       break
     }
   }
-  const outside=distance>1 && !hub.action?.home.inPorch(p);
+  const outside=distance>(pitch>.6 ? .1 : .8) && !hub.action?.home.inPorch(p);
   // In at once when something is behind the player, out again gently.
-  if (!outside || distance<c.dist) c.dist=outside ? distance : 1;
-  else follow('dist',distance,5);
+  if (!outside || distance<c.dist-.6 && !p.aiming) c.dist=outside ? distance : 1;
+  else follow('dist',distance,distance<c.dist ? 16 : 7);
   let back=outside ? c.dist : 0;
   // Over-the-shoulder: shift the camera right so the character sits left.
-  let lat=outside ? .7 : 0;
+  let lat=outside ? ((armed ? .62 : .5)+.03*k)*min(1,.35+c.dist/2.4) : 0;
   if (lat) { const room=trackClearance(c.x,c.z,p.yaw-PI/2,lat+.25,p.track,h+1.3); if (room<lat+.25) lat=max(0,room-.25) }
   const at=()=>[c.x-sin(p.yaw)*back+cos(p.yaw)*lat,c.z+cos(p.yaw)*back+sin(p.yaw)*lat];
   let [X,Z]=at();
   for (let i=0; i<8 && back && !p.track && insideSolid(X,Z,h+1.3); i++) { back*=.75; lat*=.6; [X,Z]=at() }
   const floor=walkTop(X,Z,deckHeight(X,Z,p.track),h,.05);
-  let eye=outside ? max(under ? -Infinity : floor+.55,c.y+1.34-.14*k-.45*c.low-back*Math.tan(pitch)) : c.y+1.66-.6*c.low;
+  let eye=outside ? max(under ? -Infinity : floor+.34,c.y+pivot+.14*k-back*Math.tan(pitch)) : c.y+1.64-.6*c.low;
   if (p.track && !p.track.bridge) eye=min(eye,floor+4.36);
   if (p.water!=null) eye=under ? max(min(eye,p.water-.25),deckHeight(X,Z,null)+.3) : max(eye,p.water+.4);
   hub.camera.position.set(X,eye,Z);
-  hub.camera.rotation.set(pitch,-p.yaw,0,'YXZ');
+  const sway=hub.aimSway;
+  hub.camera.rotation.set(max(-1.5,min(1.5,pitch+(sway?.y||0))),-p.yaw-(sway?.x||0),0,'YXZ');
+  p.inside=!outside;
   if (p.aiming || p.aim>0 && !p.moving && !p.task && !p.hang) p.heading=p.yaw;
   // Aiming moves in; a sprint opens the view a little.
   const zoom=(1+.3*k)*(1-.085*c.fov);
