@@ -7,6 +7,7 @@ import { armour } from '../scene/seawall.js';
 import { beam, block, face, free, paintRunway, raise, tube } from '../scene/monument.js';
 import { FERRY, ferry } from '../scene/harbour.js';
 import { yardFinish } from './puertovivo.js';
+import './tangersuelo.js';
 
 // The landmarks of Tangier: minarets, the walls of the kasbah, the church,
 // the ferry at the port, two lighthouses and the airport. Positions follow
@@ -130,7 +131,7 @@ paintRunway(tangerRunway);
   solidBox(x, z, 7, 7, 0)
 }
 // The port and its moles.
-armour([800, 14500, 4300, 16500]);
+armour([800, 14500, 1250, 15480]);
 raise();
 
 (hub.yardGrounds ||= []).push(...areas.filter(([k]) => k === 'apron').map(([, p]) => p));
