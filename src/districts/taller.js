@@ -116,15 +116,15 @@ const taller = (() => {
     }
     box(mid, RIDGE, 0, .5, .16, 2 * V, 0x8fa5a8);
     // Inside: floor, lining, beams and lamps.
-    quad([U1, .05, D], [U2, .05, D], [U2, .05, -D], [U1, .05, -D], 0x85827a, .8);
+    quad([U1, .05, D], [U2, .05, D], [U2, .05, -D], [U1, .05, -D], 0x98958c, 1.1);
     const lining = (a, b, k) => {
       quad([a[0], .05, a[1]], [b[0], .05, b[1]], [b[0], 1.3, b[1]], [a[0], 1.3, a[1]], 0x3d747c, k);
       quad([a[0], 1.3, a[1]], [b[0], 1.3, b[1]], [b[0], EAVES, b[1]], [a[0], EAVES, a[1]], 0xd8d1bf, k)
     };
-    lining([U1 + .05, -D + .32], [U2 - .32, -D + .32], .72);
-    lining([U1 + .05, D], [U1 + .05, -D + .3], .62);
-    lining([U2 - .32, -D + .3], [U2 - .32, D], .6);
-    tri([U1, EAVES, -D + .33], [U2, EAVES, -D + .33], [mid, RIDGE, -D + .33], 0xd8d1bf, .6);
+    lining([U1 + .05, -D + .32], [U2 - .32, -D + .32], 1.15);
+    lining([U1 + .05, D], [U1 + .05, -D + .3], .95);
+    lining([U2 - .32, -D + .3], [U2 - .32, D], .9);
+    tri([U1, EAVES, -D + .33], [U2, EAVES, -D + .33], [mid, RIDGE, -D + .33], 0xd8d1bf, .95);
     for (const v of [-4, 0, 4]) { box(mid, EAVES - .3, v, U2 - U1 - .4, .22, .16, 0x7a8a8c); box(mid, EAVES, v, .14, RIDGE - EAVES - .1, .14, 0x7a8a8c) }
     for (const u of [.4, 7.7]) for (const v of [-2.4, 2.4]) {
       const y = EAVES - .36;

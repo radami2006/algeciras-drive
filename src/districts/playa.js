@@ -47,8 +47,9 @@ const playa = (() => {
 
   // ----------------------------------------------------------- parasols --
   const CLOTH = [0x2f7fa8, 0xd0503a, 0xf0c24a, 0x3f8f62, 0xe88a3a, 0xf2efe4, 0xb23a5e, 0x5fb0b5];
+  // Heights here are relative to the ground at the parasol, as in add().
   function parasol(x, z, r, a, tone, other, detail) {
-    const y = elevation(x, z), n = detail ? 8 : 5, lean = .22, cx = x + lean * cos(a), cz = z + lean * sin(a);
+    const y = 0, n = detail ? 8 : 5, lean = .22, cx = x + lean * cos(a), cz = z + lean * sin(a);
     quad([x - .025, y, z], [x + .025, y, z], [cx + .025, y + 2.05, cz], [cx - .025, y + 2.05, cz], 0xe4e2da, 1);
     if (detail) quad([x, y, z - .025], [x, y, z + .025], [cx, y + 2.05, cz + .025], [cx, y + 2.05, cz - .025], 0xe4e2da, .85);
     for (let i = 0; i < n; i++) {
@@ -56,11 +57,10 @@ const playa = (() => {
       tri([cx, y + 2.12, cz], [cx + r * cos(b), Y(b), cz + r * sin(b)], [cx + r * cos(c), Y(c), cz + r * sin(c)], i & 1 ? other : tone, .96 + .12 * sin(b))
     }
   }
-  function towel(x, z, a, tone, stripe) {
-    const y = elevation(x, z) + .05, u = [cos(a), sin(a)], v = [-u[1], u[0]], q = (s, t) => { const X = x + u[0] * s + v[0] * t, Z = z + u[1] * s + v[1] * t; return [X, elevation(X, Z) + .05, Z] };
+  function towel(x, z, a, tone, stripe, base) {
+    const u = [cos(a), sin(a)], q = (s, t, lift = .05) => { const X = x + u[0] * s - u[1] * t, Z = z + u[1] * s + u[0] * t; return [X, elevation(X, Z) - base + lift, Z] };
     quad(q(-.9, -.42), q(.9, -.42), q(.9, .42), q(-.9, .42), tone, 1.05);
-    for (const s of [-.7, .55]) quad(q(s, -.42).map((k, i) => i === 1 ? k + .015 : k), q(s + .16, -.42).map((k, i) => i === 1 ? k + .015 : k), q(s + .16, .42).map((k, i) => i === 1 ? k + .015 : k), q(s, .42).map((k, i) => i === 1 ? k + .015 : k), stripe, 1.05);
-    return y
+    for (const s of [-.7, .55]) quad(q(s, -.42, .065), q(s + .16, -.42, .065), q(s + .16, .42, .065), q(s, .42, .065), stripe, 1.05)
   }
   function chair(x, z, a, tone) {
     localFrame(x, z, a, () => {
@@ -77,7 +77,7 @@ const playa = (() => {
       parasol(x, z, 1 + .25 * r, a, tone, other, detail);
       if (!detail) return;
       const n = low ? 1 : 2 + (r > .6), b = -.35 + .7 * luck(i, 5);
-      for (let k = 0; k < n; k++) towel(x - 1.2 + k * 1.15, z + (k % 2 ? 1.15 : -1.05), b + .12 * k, CLOTH[(floor(r * 40) + k * 3) % 8], 0xf3efe2);
+      for (let k = 0; k < n; k++) towel(x - 1.2 + k * 1.15, z + (k % 2 ? 1.15 : -1.05), b + .12 * k, CLOTH[(floor(r * 40) + k * 3) % 8], 0xf3efe2, elevation(x, z));
       if (low) return;
       box(x + .55, .01, z + .2, .42, .32, .28, luck(i, 9) < .5 ? 0x2f6fa0 : 0xd0503a, r); box(x + .55, .33, z + .2, .44, .06, .3, 0xf3f1ea, r);
       if (r > .45) for (const s of [-1, 1]) chair(x + 1.5, z + s * .55, PI / 2 + .3 * s, CLOTH[(floor(r * 70) + 2) % 8])

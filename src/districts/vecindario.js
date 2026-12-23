@@ -78,7 +78,8 @@ const vecindario = (() => {
         const m = a + w * leaf[0], half = w * leaf[1], top = sill + H * leaf[2];
         if (doors) {
           if (q > .22) door(m, half, sill, top, q, s, face);
-          if (family === 'pesca' || family === 'adosado' || family === 'obra') canopy(m, half, top, H, s, slab, pt, light);
+          if (family === 'pesca' || family === 'adosado' || family === 'obra') canopy(m, family === 'adosado' ? w * .37 : half + .35, top, family === 'adosado', s, slab, pt, light);
+          if (family === 'adosado' && s >= .5) face(m - w * .36, m + w * .36, sill + H * .815, sill + H * .925, 0xefe9da, .035);
           if (s > .3) lampAndNumber(m + half + .3, sill, slab, s);
           if (!low && q < .55) pot(pt(m - half - .42, 0, .34), street(m), q);
         } else if (garage) {
@@ -126,9 +127,11 @@ const vecindario = (() => {
     else if (kind === 2) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) face(a + W * (i + .1) / 4, a + W * (i + .9) / 4, y + H * (j + .14) / 4, y + H * (j + .86) / 4, j === 3 ? 0x2b3a46 : k, .055, j === 3 ? 1 : .8);
     else { face(a + W / 2 - .02, a + W / 2 + .02, y, Y, k, .055, .5); for (const c of [.08, .58]) face(a + W * c, a + W * (c + .34), y + H * .66, y + H * .9, 0x2b3a46, .055) }
   }
-  function canopy(m, half, y, H, s, slab, pt, light) {
-    const a = m - half - .35, b = m + half + .35, Y = y + .2;
-    if (s < .25) return;
+  function canopy(m, reach, y, drawn, s, slab, pt, light) {
+    // The panel of the terraced houses already shows a row of tiles, which a
+    // canopy has to cover whole or leave alone.
+    const a = m - reach, b = m + reach, Y = y + .2;
+    if (s < (drawn ? .5 : .25)) return;
     if (s < .5) slab(a, b, Y, .12, .8, 0xe9e2d0);
     else if (s < .78) {
       // Two rows of roof tiles on brackets.
