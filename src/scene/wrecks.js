@@ -3,10 +3,11 @@ import { hub } from '../core/hub.js';
 import { cos, hypot, sin } from '../core/network.js';
 import { scene } from './world.js';
 import { streetKinds } from '../vehicle/kinds.js';
-import { trafficCars, knock, loosen } from './traffic.js';
+import { trafficCars, abandon, knock, loosen, stall } from './traffic.js';
 
-// Car damage. Every street car, parked or in traffic, has hit points. Shots
-// wear them down; a badly hit car smokes from the bonnet, then catches fire
+// Car damage. Every street car, parked or in traffic, has hit points. Crashes
+// and shots wear them down, most of all shots at the engine; tyres can be
+// burst and whoever sits inside can be hit through the glass (shootCar); a badly hit car smokes from the bonnet, then catches fire
 // and blows up a few seconds later. Explosions hurt every car around them,
 // so one wreck can set off the next. A rocket or a sticky bomb on the car
 // destroys it at once. The wreck is thrown up, lands burnt black and burns
@@ -39,12 +40,105 @@ function inside(c, x, y, z, pad = 0) {
   const by = baseY(c);
   if (y < by - pad || y > by + tall(c) + pad) return false;
   const dx = x - c.x, dz = z - c.z;
-  return Math.abs(dx * cos(c.a) + dz * sin(c.a)) < (c.hw ?? .95) + pad && Math.abs(dx * sin(c.a) - dz * cos(c.a)) < half(c) + pad
+  return Math.abs(dx * cos(c.a) + dz * sin(c.a)) < (c.hw ?? streetKinds[c.kind].wide / 2) + pad && Math.abs(dx * sin(c.a) - dz * cos(c.a)) < half(c) + pad
 }
 function carAt(list, x, y, z, pad) {
   for (const c of list) if (!c.dead && inside(c, x, y, z, pad)) return c;
   return null
 }
+
+// Where a ray (from o along the unit vector d) enters a car: the lower body
+// up to the bonnet, or the cabin above it. The hit is in the car's own axes
+// (x right, y up, z towards the tail); face is the side it went in by.
+function rayCar(c, o, d) {
+  const u = cos(c.a), v = sin(c.a), dx = o.x - c.x, dz = o.z - c.z, by = baseY(c);
+  const p = [dx * u + dz * v, o.y - by, dz * u - dx * v], r = [d.x * u + d.z * v, d.y, d.z * u - d.x * v];
+  const k = c.T && c.type !== 'patrol' ? null : streetKinds[c.kind], s = k?.shape, w = c.hw ?? k.wide / 2, l = half(c);
+  const boxes = s ? [[-w, w, .16, s.cowl + .03, -l, l], [-w * .9, w * .9, s.cowl, s.H, s.glass[0], s.box ? l : s.glass[3]]] : [[-w, w, 0, tall(c), -l, l]];
+  let best = null;
+  boxes.forEach((b, i) => {
+    let t0 = -Infinity, t1 = Infinity, face = 0;
+    for (let k = 0; k < 3; k++) {
+      if (Math.abs(r[k]) < 1e-9) { if (p[k] < b[k * 2] || p[k] > b[k * 2 + 1]) return; continue }
+      let a = (b[k * 2] - p[k]) / r[k], z = (b[k * 2 + 1] - p[k]) / r[k], f = -(k + 1);
+      if (a > z) { [a, z] = [z, a]; f = k + 1 }
+      if (a > t0) { t0 = a; face = f }
+      t1 = Math.min(t1, z)
+    }
+    if (t0 > t1 || t1 < 0) return;
+    if (!best || t0 < best.t) best = {t: t0, face, cabin: i === 1, x: p[0] + r[0] * t0, y: p[1] + r[1] * t0, z: p[2] + r[2] * t0, p, r}
+  });
+  return best
+}
+// The player's own car, left standing while on foot, stops bullets as well.
+const own = {own: true, crew: null, x: 0, z: 0, a: 0};
+function ownCar() {
+  if (!hub.walker || hub.craft || !hub.car) return null;
+  const T = hub.police?.TYPES[hub.vehicleType];
+  return Object.assign(own, {x: hub.x, z: hub.z, a: hub.angle, kind: hub.carKind ?? 0, T, type: hub.vehicleType, hw: T?.hw, hl: T?.hl, h: T?.h, matrix: hub.car.matrixWorld, skin: own.skin ?? hub.carSkin})
+}
+const SEAT_Y = .52;
+// A round that went in at h (from rayCar). Returns what it did: 'glass',
+// 'tyre', 'metal'; hurt and killed when it found somebody.
+function shootCar(c, h, dmg) {
+  const out = {on: 'metal', hurt: false, killed: false, head: false};
+  if (c.dead) return out;
+  const s = c.T && c.type !== 'patrol' ? null : streetKinds[c.kind]?.shape, l = half(c);
+  if (s && !c.own && !h.cabin && Math.abs(h.face) === 1 && h.y < s.r * 2) {
+    const i = Math.abs(h.z - s.axle[0] + l) < s.r ? 0 : Math.abs(h.z + s.axle[1] - l) < s.r ? 1 : -1;
+    if (i >= 0) {
+      const bit = 1 << (i * 2 + (h.x > 0 ? 1 : 0));
+      if (!((c.flat || 0) & bit)) { c.flat = (c.flat || 0) | bit; out.on = 'tyre' }
+      return scare(c), out
+    }
+  }
+  if (h.cabin) out.on = 'glass';
+  if (c.own) { hub.wear = Math.max(0, hub.wear - dmg * (h.cabin ? .1 : h.z < -l * .42 ? .6 : .2)); return out }
+  // Whoever sits near the line of the shot. Doors take the sting out of it.
+  const seats = streetKinds[c.kind]?.body?.seats, crew = c.crew?.length ? c.crew : null;
+  if (s && seats && crew) for (const who of crew) {
+    if (who.dead) continue;
+    const q = seats[who.seat], e = [q[0] - h.x, q[1] + SEAT_Y - h.y, q[2] - h.z], t = e[0] * h.r[0] + e[1] * h.r[1] + e[2] * h.r[2];
+    const miss = Math.hypot(...e.map((v, k) => (v - h.r[k] * t) * (k === 1 ? .62 : 1)));
+    if (t < 0 || miss > .27) continue;
+    const y = h.y + h.r[1] * t - q[1];
+    out.hurt = true; out.head = y > .56;
+    who.hp = (who.hp ?? 28) - dmg * (h.cabin ? .9 : .5) * (out.head ? 2.6 : 1);
+    if (who.hp <= 0) { who.dead = out.killed = true; casualty(c, who) }
+    break
+  }
+  // The police on their way keep only a head count.
+  else if (isPatrol(c) && c.type === 'patrol' && c.crew > 0 && h.cabin) {
+    c.wounds = (c.wounds || 0) + dmg * .9; out.hurt = true;
+    if (c.wounds > 40) { c.wounds = 0; c.crew--; out.killed = true; hub.police.crime('cop'); if (!c.crew) c.idle = true }
+  }
+  const engine = !h.cabin && h.z < -l * .42;
+  // Bullets set a street car on fire; it is the fire that blows it up.
+  const worn = dmg * (!s ? 1 : engine ? .75 : h.cabin ? .12 : .3);
+  c.hp ??= fullHp(c);
+  damageCar(c, s ? Math.min(worn, c.hp - 1) : worn);
+  scare(c);
+  return out
+}
+function casualty(c, who) {
+  const police = !!streetKinds[c.kind].uniform && streetKinds[c.kind].beacon && streetKinds[c.kind].band !== 'ambulance';
+  if (hub.police?.blame !== false) hub.police?.crime(police ? 'cop' : 'kill', {x: c.x, z: c.z});
+  // Nobody at the wheel: it rolls on, and the others get out when it stops.
+  if (who.seat === 0) stall(c)
+}
+function scare(c) {
+  if (!Array.isArray(c.crew) || c.guide) return;
+  c.fear = 12;
+  if (c.loose && !c.bail) c.bail = .5
+}
+// Crumpled by a crash that changed its speed by dv: it can be left smoking,
+// but it takes fire to blow a car up.
+hub.dentCar = (c, dv) => {
+  if (c.dead || dv < 4) return;
+  c.hp ??= fullHp(c);
+  const floor = Math.min(c.hp, fullHp(c) * (FIRE_AT + .04));
+  c.hp = Math.max(floor, c.hp - (dv - 4) * 4); damaged.add(c)
+};
 
 // Take hp off a car; at zero it blows up (now, or a moment later when the
 // blast of another car set it off).
@@ -57,7 +151,11 @@ function damageCar(c, amount, delay = 0) {
     c.hp = 0;
     if (delay) { if (!pending.some(p => p.c === c)) pending.push({c, t: delay}) }
     else destroyCar(c)
-  } else if (c.hp < fullHp(c) * FIRE_AT && c.fuse == null) c.fuse = FUSE
+  } else if (c.hp < fullHp(c) * FIRE_AT && c.fuse == null) {
+    c.fuse = FUSE;
+    // They do not wait for it.
+    if (Array.isArray(c.crew) && !c.guide) { if (!c.loose) stall(c); c.bail = .6 }
+  }
 }
 
 function destroyCar(c) {
@@ -108,6 +206,8 @@ function blastCars(x, y, z, R, direct, power) {
 function swapPending(from, to) { for (const p of pending) if (p.c === from) p.c = to }
 // A parked car shoved off its spot keeps its damage on the loose body.
 hub.carMoved = (from, to) => {
+  hub.marksMoved?.(from, to);
+  if (to && from.flat) to.flat = from.flat;
   if (!damaged.has(from)) return;
   damaged.delete(from);
   if (to) { to.hp = from.hp; to.fuse = from.fuse; damaged.add(to); swapPending(from, to) }
@@ -196,4 +296,4 @@ function updateWrecks(dt) {
   return damaged.size > 0 || pending.length > 0 || puffs.some(p => p.live)
 }
 
-export { carsNear, carAt, damageCar, destroyCar, blastCars, updateWrecks };
+export { carsNear, carAt, ownCar, rayCar, shootCar, damageCar, destroyCar, blastCars, updateWrecks };

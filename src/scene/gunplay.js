@@ -10,7 +10,7 @@ import { armoury } from '../play/armoury.js';
 import { gunPicture } from './gunmodels.js';
 import { setView, viewMuzzle, viewShown } from './viewmodel.js';
 import { cry, everyone, flee, knock, topple } from './pedestrians.js';
-import { carsNear, carAt, damageCar, blastCars, updateWrecks } from './wrecks.js';
+import { carsNear, carAt, ownCar, rayCar, shootCar, damageCar, blastCars, updateWrecks } from './wrecks.js';
 
 // Shooting: which weapon is out, its ammunition, recoil and spread, where
 // each round goes and what it leaves behind, and the wheel to choose one.
@@ -360,9 +360,38 @@ function eject(at, right) {
   if (shells.length > 28) shells.shift()
 }
 function hole(at, n) {
+  dents.delete(holeAt);
   Q.setFromUnitVectors(Z, n); M.compose(V.copy(at).addScaledVector(n, .012), Q, U.setScalar(.75 + Math.random() * .5));
   holes.setMatrixAt(holeAt, M); holeAt = (holeAt + 1) % 70; holes.count = Math.min(70, Math.max(holes.count, holeAt || 70)); holes.instanceMatrix.needsUpdate = true
 }
+// A hole in a car goes where the car goes: kept in its own axes.
+const dents = new Map(), L = new THREE.Matrix4();
+function dent(c, h, glass) {
+  const n = V.set(0, 0, 0).setComponent(Math.abs(h.face) - 1, Math.sign(h.face));
+  Q.setFromUnitVectors(Z, n);
+  const slot = holeAt, local = new THREE.Matrix4().compose(U.set(h.x, h.y, h.z).addScaledVector(n, .015), Q, new THREE.Vector3().setScalar(glass ? 1.5 : .8 + Math.random() * .3));
+  holeAt = (holeAt + 1) % 70; holes.count = Math.min(70, Math.max(holes.count, holeAt || 70));
+  if (c.own) { if (c.skin !== hub.carSkin) hub.marksMoved(c, null); c.skin = hub.carSkin }
+  dents.set(slot, {c, local}); keepDent(slot)
+}
+function keepDent(slot) {
+  const d = dents.get(slot);
+  holes.setMatrixAt(slot, d.c.matrix ? L.multiplyMatrices(d.c.matrix, d.local) : L.makeScale(0, 0, 0)); holes.instanceMatrix.needsUpdate = true
+}
+hub.marksMoved = (from, to) => { for (const [slot, d] of dents) if (d.c === from) { if (to) d.c = to; else { d.c = {}; keepDent(slot); dents.delete(slot) } } };
+function followDents() {
+  for (const [slot, d] of dents) {
+    if (d.c.own) { if (d.c.skin === hub.carSkin) keepDent(slot); else { d.c = {}; keepDent(slot); dents.delete(slot) } continue }
+    if (hub.trafficCars.includes(d.c) || hub.police?.units.includes(d.c)) { if (d.c.dead) d.c = {}; keepDent(slot) }
+    else if (!hub.parkedNear?.().includes(d.c)) d.c = {}, keepDent(slot);
+    if (!d.c.matrix) dents.delete(slot)
+  }
+}
+// Sparks and bits of glass where two cars meet (traffic.js).
+hub.sparks = (x, y, z, k) => {
+  if (!flashes) setupFx();
+  for (let i = 0; i < 2 + k * 5; i++) chip(V.set(x + (Math.random() - .5) * 1.1, y + (Math.random() - .3) * .5, z + (Math.random() - .5) * 1.1), i % 3 ? 0xffd27a : 0xe8f3f4, .15 + k * .35, .2 + Math.random() * .2, .6)
+};
 // Which way the surface that a round met faces: up on the ground, and on a
 // wall away from whatever is solid around the point.
 function facing(at, track) {
@@ -371,6 +400,7 @@ function facing(at, track) {
   const l = hypot(x, z); return l < .6 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(x / l, 0, z / l)
 }
 function stepMarks(dt) {
+  if (dents.size) followDents();
   busy = Math.max(0, busy - dt);
   if (flashes) for (const f of flashes) if (f.visible && (f.userData.t -= dt) <= 0) f.visible = false;
   if (streaks) for (const s of streaks) {
@@ -408,26 +438,31 @@ function march(p, c, d, maxT, npcsToo) {
   const flat = d.x * d.x + d.z * d.z;
   if (npcsToo && flat > 1e-6) for (const n of everyone()) {
     if (!n.live || n.st === 1) continue;
-    const ox = c.x - n.x, oz = c.z - n.z, b = ox * d.x + oz * d.z, disc = b * b - flat * (ox * ox + oz * oz - .11);
+    const ox = c.x - n.x, oz = c.z - n.z, b = ox * d.x + oz * d.z, disc = b * b - flat * (ox * ox + oz * oz - (p.car ? .17 : .11));
     if (disc < 0) continue;
     const u = (-b - Math.sqrt(disc)) / flat, y = c.y + d.y * u;
     if (u > from && u < end && y > n.y && y < n.y + top(n) + .08) { end = u; victim = n }
   }
-  const mx = c.x + d.x * maxT / 2, mz = c.z + d.z * maxT / 2, cars = carsNear(mx, mz, maxT / 2 + 4);
+  // Street cars too, by the shape of their body.
+  const mx = c.x + d.x * maxT / 2, mz = c.z + d.z * maxT / 2;
+  let into = null;
+  const near = carsNear(mx, mz, maxT / 2 + 4), mine = p.car ? null : ownCar();
+  if (mine) near.push(mine);
+  for (const o of near) {
+    const h = rayCar(o, c, d);
+    if (h && h.t > from - .8 && h.t < end) { end = Math.max(h.t, from); victim = null; car = o; into = h }
+  }
   const blocked = u => {
     const x = c.x + d.x * u, y = c.y + d.y * u, z = c.z + d.z * u;
-    car = null;
-    if (y <= deckHeight(x, z, p.track) || y < 0 && overWater(x, z) || insideBuilding(x, z, y)) return true;
-    return !!(cars.length && (car = carAt(cars, x, y, z)))
+    return y <= deckHeight(x, z, p.track) || y < 0 && overWater(x, z) || insideBuilding(x, z, y)
   };
   for (; t < end; t += .6) if (blocked(t)) {
     // Close in on the surface itself.
     let lo = Math.max(from, t - .6), hi = t;
     for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (blocked(mid)) hi = mid; else lo = mid }
-    blocked(hi);
-    return {t: hi, victim: null, car, solid: true}
+    return {t: hi, victim: null, car: null, solid: true}
   }
-  return {t: end, victim, car: null, solid: !!victim}
+  return {t: end, victim, car, into, solid: !!victim || !!car}
 }
 // Height of the crown: people behind cover squat (gait 2).
 const top = n => 1.72 * (n.tall || 1) - (n.gait?.[2] || 0);
@@ -480,18 +515,26 @@ function fire() {
   if (w.rocket) return rocket(p, c, d, cam, w);
   const m = muzzlePos(new THREE.Vector3(), cam), dir = new THREE.Vector3(), at = new THREE.Vector3(), first = viewShown();
   const victims = new Map();
-  let carHits = 0, wrecked = false, solid = false;
+  let carHits = 0, wrecked = false, solid = false, crewHit = false, headIn = false;
   for (let i = 0; i < w.pellets; i++) {
     const a = Math.random() * 2 * PI, r = stray * .5 * Math.sqrt(Math.random());
     dir.copy(d).addScaledVector(V.set(1, 0, 0).applyQuaternion(cam.quaternion), cos(a) * r).addScaledVector(U.set(0, 1, 0).applyQuaternion(cam.quaternion), sin(a) * r).normalize();
     const hit = march(p, c, dir, w.range + 6, true), {t, victim, car} = hit;
     const near = w.range * .35, dmg = w.dmg * (t <= near ? 1 : 1 - (1 - (w.far ?? .6)) * Math.min(1, (t - near) / (w.range - near)));
-    if (car) { damageCar(car, dmg); carHits++; wrecked ||= !!car.dead }
     at.copy(c).addScaledVector(dir, t);
+    let struck = null;
+    if (car) { struck = shootCar(car, hit.into, dmg); carHits++; wrecked ||= !!car.dead || struck.killed; headIn ||= struck.head; if (struck.hurt) crewHit = true }
     if (w.pellets === 1 || i % 2 === 0) streakAt(m, at);
     if (hit.solid) {
       solid = true;
-      if (victim) chip(at, 0x8d3326, .26); else if (car) chip(at, 0xffd27a, .3, .18);
+      if (victim) chip(at, 0x8d3326, .26); else if (car) {
+        // Glass goes white, tyres sigh, and metal sparks and keeps the hole.
+        const glass = struck.on === 'glass';
+        chip(at, glass ? 0xe8f3f4 : struck.on === 'tyre' ? 0x2a2a2a : 0xffd27a, glass ? .5 : .3, glass ? .32 : .18);
+        if (struck.hurt && w.pellets < 3) chip(at, 0x8d3326, .2);
+        if (struck.on === 'tyre') sound.hush();
+        if (w.pellets === 1 || i % 2 === 0) dent(car, hit.into, glass)
+      }
       else if (at.y > .02 || !overWater(at.x, at.z)) { const n = facing(at, p.track); hole(at, n); if (w.pellets === 1 || i % 3 === 0) chip(at.addScaledVector(n, .08), 0xb9b2a4, .5, .5, .3) } else chip(at, 0xe6f2f2, .7, .5, 1.2)
     }
     if (victim) {
@@ -522,8 +565,9 @@ function fire() {
     const k = w.push * (w.pellets > 1 ? Math.max(.3, 1 - hypot(n.x - p.x, n.z - p.z) / w.range) * 1.6 : 1);
     knock(n, v.x / l * k, v.z / l * k); topple(n, p)
   }
-  if (victims.size || carHits) landed(down || wrecked, head);
-  if (victims.size) cry(); else if (solid) impact();
+  if (loud > 30) hub.alarm?.(p.x, p.z, 26);
+  if (victims.size || carHits) landed(down || wrecked, head || headIn);
+  if (victims.size || crewHit) cry(); else if (solid) impact();
   if (carHits) thud();
   (fitted & 1 ? sound.hush : sound[w.snd])();
   if (!own && w.mag && !rounds[weapon]) { held = false; if (spare[weapon]) setTimeout(() => { if (!rounds[weapon]) reload() }, 260) }

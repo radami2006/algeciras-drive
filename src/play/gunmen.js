@@ -177,6 +177,7 @@ function fire(n, p, d) {
   const odds = skill * max(.12, 1.15 - d / 48) * (walker ? speed > 4 ? .5 : speed > 1 ? .75 : 1 : .55) * (walker && p.crouch ? .75 : 1) * (n.fresh > 0 ? .35 : 1), hit = random() < odds;
   const off = hit ? .12 : .5 + random() * 1.1, a = random() * 2 * PI;
   hub.shotFx(muzzle, {x: p.x + cos(a) * off + (hit ? 0 : (p.x - n.x) * .4), y: y + 1.2 + (random() - .4) * off, z: p.z + sin(a) * off + (hit ? 0 : (p.z - n.z) * .4)}, w.snd, .45);
+  hub.alarm?.(n.x, n.z, 26);
   if (hit) hub.police.hurt((n.weapon === 4 ? 6 : n.weapon === 2 ? 4 : 7) * (walker ? 1 : .6), n)
 }
 

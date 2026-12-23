@@ -122,6 +122,14 @@ Descartado para gráficas integradas: antialias temporal y reflejos en espacio d
 
 `?efectos=0` desactiva la pasada para comparar. «Medir rendimiento», en la pausa, muestra fps y milisegundos de GPU. Los tiempos con WebGL por software no valen. Presupuesto en una gráfica integrada: 3 ms para los efectos en Medio.
 
+## Choques y tiros a coches
+
+- `src/scene/bodies.js` reparte el golpe entre dos coches por masa, velocidad de ambos y punto de contacto; lo usan el jugador, el tráfico, los coches sueltos y la policía (`traffic.js`).
+- Un coche golpeado resbala, rebota en las paredes y vuelve a su calle al pararse. Si el golpe fue fuerte, sus ocupantes se bajan.
+- Los choques dejan un coche humeando, pero no lo hacen explotar. Hace falta fuego.
+- `rayCar` y `shootCar` (`wrecks.js`): cristales, ocupantes, ruedas, motor y chapa. Las balas incendian un coche; a los 4,5 s explota.
+- Los conductores aceleran si oyen tiros y salen corriendo si no pueden avanzar.
+
 ## Armas y tiroteos
 
 - `core/weapons.js`: tabla de armas y mejoras (`MODS`, un bit cada una).

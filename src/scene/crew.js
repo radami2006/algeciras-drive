@@ -96,7 +96,9 @@ const seatM = new THREE.Matrix4();
 // Put person i of the mesh in a seat [x, y, z] of a car at the matrix (or
 // null: the mesh already hangs from the car).
 function seatCrew(mesh, i, car, seat, who) {
-  seatM.makeScale(who.size, who.size, who.size).setPosition(seat[0], seat[1], seat[2]);
+  // Shot at the wheel: slumped over it.
+  if (who.dead) seatM.makeRotationX(-.62).setPosition(seat[0], seat[1], seat[2] - .04);
+  else seatM.makeScale(who.size, who.size, who.size).setPosition(seat[0], seat[1], seat[2]);
   if (car) seatM.premultiply(car);
   mesh.setMatrixAt(i, seatM);
   const a = mesh.geometry.attributes;

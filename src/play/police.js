@@ -293,7 +293,9 @@ function hurt(amount, from) {
   // The vest takes most of it while it lasts.
   const A = hub.armoury, held = Math.min(A?.vest || 0, amount * .7);
   if (held > 0) A.vest -= held;
-  hp -= amount - held; hurtT = .5; quiet = 0;
+  // The bodywork stops part of it, and the engine pays.
+  if (from && !hub.walker && !hub.craft && !hub.vehicleType) { hub.wear = Math.max(0, hub.wear - amount * .7); amount *= .8 }
+  hp -= Math.max(0, amount - held); hurtT = .5; quiet = 0;
   if (hp <= 0) die()
 }
 function shellAt(u, target, R, rocket) {
@@ -341,13 +343,16 @@ function driveGround(u, dt, p, d) {
   while (u.path.length > 1 && dist(u, u.path[0]) < 4) u.path.shift();
   const next = u.path[0];
   // Stop short of a player on foot (to arrest); ram a player in a car.
-  const stop = hub.walker ? u.crew > 0 || u.out ? 13 : 6 : u.hl + 2.4;
+  const stop = hub.walker ? u.crew > 0 || u.out ? 13 : 6 : Math.abs(hub.speed) > 4 ? -4 : u.hl + 2.4;
   // Its officers are out: the car waits for them.
   if (u.out) { u.v = Math.max(0, u.v - 14 * dt); u.x += Math.sin(u.a) * u.v * dt; u.z -= Math.cos(u.a) * u.v * dt; u.y = elevation(u.x, u.z) + .05; return }
   let target = Math.min(T.speed, hub.walker ? 11 : T.speed), want = Math.atan2(next.x - u.x, -(next.z - u.z));
   const turn = wrap(want - u.a);
   u.a += Math.max(-2.2 * dt, Math.min(2.2 * dt, turn));
   if (Math.abs(turn) > .6) target *= .45;
+  if (u.flat) target *= .4;
+  // On the bumper of a car on the move they nudge it rather than fly at it.
+  if (stop < 0 && d < 14) target = Math.min(target, Math.abs(hub.speed) + 7);
   if (d < stop + 4) target *= Math.max(0, (d - stop) / 4);
   u.v += Math.max(-14 * dt, Math.min(7 * dt, target - u.v));
   const nx = u.x + Math.sin(u.a) * u.v * dt, nz = u.z - Math.cos(u.a) * u.v * dt;
@@ -356,13 +361,12 @@ function driveGround(u, dt, p, d) {
   else if (!insideBuilding(nx, u.z, elevation(nx, u.z) + 1)) u.x = nx;
   else if (!insideBuilding(u.x, nz, elevation(u.x, nz) + 1)) u.z = nz;
   else u.v *= .3;
-  // Never inside the player's car, nor inside another unit.
-  const gap = u.hl + (hub.walker ? 1.5 : 2.3), dp = dist(u, p);
-  if (dp < gap) {
+  // Never over a player on foot (cars meet in scene/traffic.js), nor inside
+  // another unit.
+  const gap = u.hl + 1.5, dp = dist(u, p);
+  if (hub.walker && dp < gap) {
     const k = (gap - dp) / (dp || 1);
     u.x += (u.x - p.x) * k; u.z += (u.z - p.z) * k;
-    // Rammed into the player's car: both lose speed, a tank crushes.
-    if (!hub.walker && u.v > 4) { hub.speed *= .9; if (u.type === 'tank') hurt(15) }
     u.v *= .5
   }
   for (const o of units) {

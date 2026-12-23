@@ -59,7 +59,18 @@ hub.jolt = v => {
   kick = min(1, max(kick, (v-3)/18));
   if (v > 5) wear = max(0, wear-(v-5)*1.9)
 };
-register({ get wear() { return wear }, set wear(v) { wear = v } });
+register({ get wear() { return wear }, set wear(v) { wear = v }, get course() { return speed ? vAng : angle }, set course(v) { vAng = v } });
+// Shoved by another car (scene/traffic.js): moved and turned as far as the
+// walls allow. False when something solid stopped it.
+hub.shiftCar = (dx, dz, turn) => {
+  const a=angle+turn, lift=hub.carPassage || cy===null ? 0 : max(0,cy-deckHeight(x+dx,z+dz,null));
+  const to=resolveMove(x+dx,z+dz,a,false,false,hub.carPassage,lift);
+  if (!to || hypot(to.x-x-dx,to.z-z-dz)>.5) return false;
+  x=to.x; z=to.z; angle=a; vAng+=turn;
+  if (hub.walker) cy=null;
+  invalidate();
+  return !to.contact
+};
 let x, z, angle, camAngle, speed, steer, near, mode = '',
   view = 0,
   keys = {};
