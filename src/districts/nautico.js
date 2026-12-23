@@ -481,11 +481,13 @@ const nautico = (() => {
       box(0, y + 2.4, -.6, 2.3, .3, .14, 0x35536b);
       box(1.02, y + .1, -1.35, .07, 2.1, 1.4, 0x6f8898)
     });
-    const p0 = T4(x, z, a, 0, -.4), p1 = T4(x, z, a, 0, gang);
-    const ramp = rampObstacle(plate(x, z, a, -.75, .75, -.4, gang + .3), { x0: p0[0], z0: p0[1], x1: p1[0], z1: p1[1], y0: ground + .05, y1: ON });
-    ramp.disabled = true;
-    for (let v = gang; v < L; v += 30) floorObstacle(plate(x, z, a, -half, half, v, min(L, v + 30)), ON);
-    if (head) floorObstacle(plate(x, z, a, -head / 2, head / 2, L - .2, L + 2), ON);
+    // Solid underfoot, like the quays: a gangway in short steps, then decks.
+    const deck = (p, y) => { floorObstacle(p, y).fill = true };
+    for (let v = 0; v < gang; v += .5) deck(plate(x, z, a, -.8, .8, v, v + .52), ground + .06 + (ON - ground - .06) * min(1, (v + .25) / gang));
+    // The gate lets people through, not cars.
+    for (const s of [-1, 1]) low1(plate(x, z, a, min(s * .98, s * 2.4), max(s * .98, s * 2.4), -.7, -.5), 1.9);
+    for (let v = gang; v < L; v += 30) deck(plate(x, z, a, -half, half, v, min(L, v + 30)), ON);
+    if (head) deck(plate(x, z, a, -head / 2, head / 2, L - .2, L + 2), ON);
     // Boats along both sides, two to each bay between fingers.
     for (const side of [-1, 1]) {
       let v = gang + 2.2, n = 0;
@@ -509,7 +511,7 @@ const nautico = (() => {
         if (fingers && n++ % 2) {
           const f = T4(x, z, a, side * (half + fingers / 2), v + .3);
           localFrame(f[0], f[1], a, () => { box(0, .2, 0, fingers, ON - .24, .55, EDGE); if (!low) box(side * (fingers / 2 - .3), ON - .04, 0, .1, .5, .1, 0xd9dddc) });
-          floorObstacle(plate(x, z, a, ...(side > 0 ? [half, half + fingers] : [-half - fingers, -half]), v, v + .6), ON - .04);
+          deck(plate(x, z, a, ...(side > 0 ? [half, half + fingers] : [-half - fingers, -half]), v, v + .6), ON - .04);
           v += .7
         }
       }
