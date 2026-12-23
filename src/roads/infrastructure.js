@@ -140,7 +140,22 @@ function tunnelWalls(section,detail,j) {
     }
     roadBand(a,b,r,0,r-side*.36,.16,0x777e81);
     roadBand(a,b,r-side*.36,.16,r-side*.36,0,0xeee7d2);
-    if (detail && j%2===0) roadBand(a,b,r-side*.09,.5,r-side*.09,.57,0xffb538,1.35)
+    if (detail && j%2===0 && !a.grade && !b.grade) roadBand(a,b,r-side*.09,.5,r-side*.09,.57,0xffb538,1.35)
+  }
+}
+// Where a cutting comes out, the slab ends in a straight edge over ground that
+// folds every six metres. Sew that edge to the ground just past the cut.
+function rampJoint({a,b,dx,dz,track}) {
+  const p=a.grade ? a : b,out=a.grade ? -.5 : .5,w=track.half,steps=8;
+  const edge=[-w,0,w].map(r=>roadPoint(p,r)[1]);
+  const at=i=>{
+    const r=w*(i/steps*2-1),t=i/steps*2,k=min(1,floor(t));
+    const x=p.x+p.u*r,z=p.z+p.v*r,X=x+dx*out,Z=z+dz*out;
+    return [[x,edge[k]+(edge[k+1]-edge[k])*(t-k),z],[X,elevation(X,Z)+.02,Z]]
+  };
+  for (let i=0;i<steps;i++) {
+    const [q,Q]=at(i),[r,R]=at(i+1);
+    quad(q,r,R,Q,0x686868)
   }
 }
 function bridgeDeck(section,detail,j) {
@@ -199,6 +214,7 @@ function buildStructures(cell,id,detail) {
       roadBand(a,b,0,0,side*w,0,0x686868);
       if (detail) roadBand(a,b,side*(w-.63),.016,side*(w-.49),.016,0xecebdd)
     }
+    if (!bridge && a.grade!==b.grade) rampJoint(section);
     if (bridge) bridgeDeck(section,detail,j);
     else tunnelWalls(section,detail,j);
     if (detail) for (let i=1;i<lanes;i++) {
