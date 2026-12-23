@@ -51,7 +51,7 @@ function hall(x, z, W, L, eaves, rise, wall, detail, roof = TILE) {
   if (detail) box(x, eaves + rise + .02, z - L / 2, .36, .2, L + .5, 0x9c5334)
 }
 // The mapped outline as the lower body, so that walls and collisions agree.
-function body(p, h, wall, roof, detail) {
+function body(p, h, wall, roof, detail, blind) {
   const n = p.length / 2; let t = 0;
   for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; t += p[i] * p[j + 1] - p[j] * p[i + 1] }
   const g = Math.sign(t);
@@ -62,7 +62,8 @@ function body(p, h, wall, roof, detail) {
     if (!detail) continue;
     quad(at(0, .7, .03), at(d, .7, .03), at(d, 0, .03), at(0, 0, .03), 0xb7a88b, f);
     quad(at(-.2, h - .1, .3), at(d + .2, h - .1, .3), at(d + .2, h + .12, .3), at(-.2, h + .12, .3), 0xded3bb, f); quad(at(-.2, h - .1, 0), at(d + .2, h - .1, 0), at(d + .2, h - .1, .3), at(-.2, h - .1, .3), 0xded3bb, .6);
-    // High windows, deep in the wall.
+    // High windows, deep in the wall, but none behind an added front.
+    if (blind && hypot((x + X) / 2 - blind[0], (z + Z) / 2 - blind[1]) < 9) continue;
     for (let s = 3; s < d - 2; s += 5.2) { quad(at(s - .55, h - 2.6, .04), at(s + .55, h - 2.6, .04), at(s + .55, h - .9, .04), at(s - .55, h - .9, .04), 0xd8cbb0, f); quad(at(s - .38, h - 2.42, .06), at(s + .38, h - 2.42, .06), at(s + .38, h - 1.08, .06), at(s - .38, h - 1.08, .06), DARK, 1.2) }
   }
   polygon(p, h + .1, roof)
@@ -75,7 +76,7 @@ function bell(x, y, z, r = .42) { cylinder(x, z, y, r, r * 1.5, 0x7a5a2e, 8); cy
   // Middle of the front, which looks on to the Plaza de la Iglesia.
   const X = -4758.6, Z = -6129.4, a = atan2(-.4, -.915);
   if (hit) models.set(hit[1], (h, p, detail) => {
-    body(p, 6.8, LIME, 0xa85c3a, detail);
+    body(p, 6.8, LIME, 0xa85c3a, detail, [X, Z]);
     localFrame(X, Z, a, () => {
       hall(0, -3, 12, 41, 10.6, 3.2, LIME, detail);
       hall(0, -33, 21, 9, 9.6, 2.6, LIME, detail);
@@ -120,7 +121,7 @@ function bell(x, y, z, r = .42) { cylinder(x, z, y, r, r * 1.5, 0x7a5a2e, 8); cy
 {
   const hit = find(5030, -8860), X = 5016, Z = -8859.5, a = atan2(1, -.05);
   if (hit) models.set(hit[1], (h, p, detail) => {
-    body(p, 8.4, LIME, 0xa85c3a, detail);
+    body(p, 8.4, LIME, 0xa85c3a, detail, [X, Z]);
     localFrame(X, Z, a, () => {
       hall(0, -.4, 11.5, 33, 13, 3.6, LIME, detail);
       hall(0, -21, 21, 9, 12, 3, LIME, detail);
