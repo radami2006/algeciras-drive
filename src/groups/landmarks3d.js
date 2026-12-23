@@ -28,6 +28,7 @@ import '../districts/mirador.js';
 import '../districts/bahia.js';
 import '../districts/rock.js';
 import '../districts/gibraltar.js';
+import '../districts/lalinea.js';
 import '../districts/tanger.js';
 import '../districts/italia.js';
 import '../districts/cementerio.js';

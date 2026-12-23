@@ -3,7 +3,6 @@ import { elevation } from '../core/terrain.js';
 import { abs, areas, cos, floor, hypot, max, min, nearest, sin } from '../core/network.js';
 import { insideBuilding, insideRing } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
-import { cityOutline, makeOutline, partitionScenery } from '../scene/panorama.js';
 import { landMask, landPixel } from '../scene/landcover.js';
 import { T, add, scene } from '../scene/world.js';
 import { atm, atmGLSL } from '../scene/skystate.js';
@@ -205,7 +204,7 @@ for (const [x, y, z, r] of bushes) add(x, z, detail => {
         vec3 N=normalize(cross(dFdx(fine),dFdy(fine)));
         vec3 view=cameraPosition-w; if(dot(N,view)<0.) N=-N;
         float d=length(view);
-        vec3 lit=mix(vec3(.115,.152,.066),vec3(.215,.25,.115),t)*skyLightRaw(max(0.,.35+.65*dot(N,sunVec)))*1.1;
+        vec3 lit=mix(vec3(.115,.152,.066),vec3(.215,.25,.115),t)*(.75+.6*fract(t*7.))*skyLightRaw(max(0.,.45+.55*dot(N,sunVec)))*1.6;
         ${mist}
       }`
   }));
@@ -237,18 +236,6 @@ hub.groundDetails = (c, x, z, detail) => {
   }
   base(c, x, z, detail)
 };
-
-// ---- the city from afar ----
-// Its outline was built before precincts.js corrected the storeys.
-{
-  const fresh = makeOutline();
-  cityOutline.geometry.dispose();
-  cityOutline.geometry = fresh.geometry;
-  cityOutline.userData.reduced = fresh.userData.reduced;
-  cityOutline.geometry.setDrawRange(0, low ? fresh.userData.reduced : Infinity);
-  fresh.material.dispose();
-  partitionScenery(cityOutline, cityOutline.geometry, 650, fresh.userData.reduced)
-}
 
 const rock = { cliffs, bushes, triangles: index.length / 3, inWild, steepAt: (x, z) => steep[Math.round((z - REGION[1]) / CELL) * cols + Math.round((x - REGION[0]) / CELL)] || 0 };
 export { gradient, noise, rock };

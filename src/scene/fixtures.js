@@ -55,6 +55,8 @@ function replace(x, z, height) {
   const b = buildings.find(([, p]) => Math.abs(p[0] - x) < .8 && Math.abs(p[1] - z) < .8);
   if (!b) { console.warn('No building at', x, z); return null }
   gone.add(b[1]);
+  // The far outline leaves it out: the district draws it at any distance.
+  b[0] = 3;
   if (height !== undefined) for (const list of solids.values()) for (const o of list) if (o.p === b[1]) { o.rise = height; o.roof = undefined }
   return b[1]
 }
@@ -81,6 +83,21 @@ function arch(e, t, w, y, Y, k, r = .05, glow = 0) {
   const p = (s, h) => [e.x + e.u * s + e.nx * r, h, e.z + e.v * s + e.nz * r], q = [p(t - w / 2, y), p(t + w / 2, y)];
   for (let i = 0; i <= 8; i++) q.push(p(t + cos(i * PI / 8) * w / 2, Y - w / 2 + sin(i * PI / 8) * w / 2));
   face(q, k, glow)
+}
+
+// Nearest wall to a point that is at least d long: where it is and the angle
+// of a board that hangs on it.
+function wall(x, z, d = 3, reach = 40) {
+  let best = null;
+  for (const [, p] of buildings) {
+    if (Math.abs(p[0] - x) > 90 || Math.abs(p[1] - z) > 90 || gone.has(p)) continue;
+    for (const e of edgesOf(ringOf(p))) {
+      if (e.d < d) continue;
+      const t = max(d / 2, min(e.d - d / 2, (x - e.x) * e.u + (z - e.z) * e.v)), X = e.x + e.u * t, Z = e.z + e.v * t, q = hypot(X - x, Z - z);
+      if (q < (best?.q ?? reach) && !built(X + e.nx * .8, Z + e.nz * .8)) best = { x: X + e.nx * .1, z: Z + e.nz * .1, a: Math.atan2(-e.nx, e.nz), q, nx: e.nx, nz: e.nz }
+    }
+  }
+  return best
 }
 
 // ---- quays ----
@@ -218,4 +235,4 @@ function paint(box, layers, keep = true) {
   }
 }
 
-export { arch, bench, built, clearOf, edgesOf, flag, frame, group, insideRing, lantern, paint, pane, prism, quays, rampart, replace, ringOf, spot };
+export { arch, bench, built, clearOf, edgesOf, flag, frame, group, insideRing, lantern, paint, pane, prism, quays, rampart, replace, ringOf, spot, wall };

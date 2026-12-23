@@ -1,4 +1,5 @@
 import { cos, floor, hypot, max, sin } from '../core/network.js';
+import { floorObstacle } from '../core/roam.js';
 import { elevation } from '../core/terrain.js';
 import { beam, block, face } from './monument.js';
 
@@ -94,6 +95,8 @@ function pontoon(x, z, X, Z, { size = 9, sides = [1, -1], mix = .5, wide = 2, fi
     boat(bx, bz, l, a + (s > 0 ? 1 : -1) * Math.PI / 2 * (r * 29 % 1 < .7 ? 1 : -1), kind, bx + bz)
   }
   for (let t = 6; t < d; t += 12) block(x + u * t, .5, z + v * t, .22, .95, .22, 0xe9ecec, a);
+  const p = u * wide * .6, q = v * wide * .6;
+  floorObstacle([x - q, z + p, X - q, Z + p, X + q, Z - p, x + q, z - p], .56);
   return max(1, n)
 }
 

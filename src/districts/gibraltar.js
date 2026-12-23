@@ -1,6 +1,6 @@
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, cos, floor, hypot, max, min, nearest, sin } from '../core/network.js';
-import { floorObstacle, localObstacle, solidBox, solidCircle } from '../core/roam.js';
+import { localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low, lite } from '../core/graphics.js';
 import { hub } from '../core/hub.js';
 import { PARADES } from '../scene/precincts.js';
@@ -277,15 +277,11 @@ group(9000, () => {
 });
 
 // ---- marinas ----
-quays([[7030, -2120, 7900, -250], [7080, -3500, 7830, -2850]]);
+quays([[7030, -2120, 7900, -250]]);
 armour([6450, -250, 8150, 1900]);
 // Pontoons after OpenStreetMap; the boats on them are generic.
 const fill = low || lite ? .45 : .82;
-const deck = (x, z, X, Z, options = {}) => {
-  pontoon(x, z, X, Z, { fill, ...options });
-  const d = hypot(X - x, Z - z), u = (X - x) / d * 1.2, v = (Z - z) / d * 1.2;
-  floorObstacle([x - v, z + u, X - v, Z + u, X + v, Z - u, x + v, z - u], .56)
-};
+const deck = (x, z, X, Z, options = {}) => { pontoon(x, z, X, Z, { fill, ...options }) };
 group(1500, () => {
   // Marina Bay and Ocean Village.
   deck(7420, -2205, 7658, -2208, { size: 11, sides: [1], mix: .4 });
