@@ -871,6 +871,13 @@ function openGround(x, z) {
   for (const [u, v] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (solids.get(key(x + u, z + v, obstacleCell))?.some(o => insideRing(x + u, z + v, o.p))) return false;
   return [[14, 0], [-14, 0], [0, 14], [0, -14]].every(([u, v]) => elevation(x + u, z + v) > 1)
 }
+// The same, at spots given by another harbour: [x, z, angle], a bay each.
+function lorries(spots, share = .62) {
+  const bays = spots.flatMap(([x, z, a]) => [-1.85, 1.85].map(u => [...world(x, z, a, u, -7), ...world(x, z, a, u, 7)]));
+  lines(bays, .16, '#d6d5d0');
+  for (const [x, z, a] of spots) if (rnd() < (lite ? share * .7 : share)) trailer(x, z, a);
+  publish(420)
+}
 waiting(GALERA, 46);
 waiting(ISLA, 58);
 publish(420);
@@ -1261,4 +1268,4 @@ updateHarbour(0);
 const port = { stacked, tanks: tanks.size, climb, jumps, sail, course };
 register({ get port() { return port } });
 
-export { updateHarbour, climb, jumps, voyage, wake, yardFinish };
+export { lorries, updateHarbour, climb, jumps, voyage, wake, yardFinish };

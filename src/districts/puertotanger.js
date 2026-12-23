@@ -5,7 +5,7 @@ import { floorObstacle, insideBuilding, solidBox, solidCircle } from '../core/ro
 import { lite, low } from '../core/graphics.js';
 import { palm } from '../scene/vegetation.js';
 import { T, add, box, cover, cylinder, mesh, quad, scene, tri } from '../scene/world.js';
-import { yardFinish } from './puertovivo.js';
+import { lorries, yardFinish } from './puertovivo.js';
 import { QUAY, pave, roadGap, wet } from './tangersuelo.js';
 import { board, clear, glazing, hall, lattice, lettering, publish, site } from './tangerkit.js';
 
@@ -168,10 +168,8 @@ publish();
 // ---- the open ground ----
 // Car park, planted islands and palms along the drives of the port.
 {
-  const bays = new Path2D(), box2 = [1790, 15590, 1990, 15790];
-  const row = (x, z, a, n) => { const u = cos(a), v = sin(a); for (let i = 0; i <= n; i++) { const X = x + u * i * 2.6, Z = z + v * i * 2.6; if (roadGap(X, Z) < 6) continue; bays.moveTo(X, Z); bays.lineTo(X - v * 5, Z + u * 5); bays.lineTo(X - v * 5 + u * .16, Z + u * 5 + v * .16); bays.lineTo(X + u * .16, Z + v * .16); bays.closePath() } };
-  for (let k = 0; k < 4; k++) row(1885, 15700 + k * 19, -.02, 40);
-  cover(...box2, 'zones', { path: bays, color: '#e4e2d6', edge: 0 });
+  // Semitrailers in the lanes for the ferry.
+  lorries([15703, 15722].flatMap(z => Array.from({ length: 21 }, (_, i) => [2008 + i * 3.7, z, 0])).filter(([x, z]) => roadGap(x, z) > 3 && !insideBuilding(x, z, 3) && !insideBuilding(x, z - 7, 3) && !wet(x + 4, z) && Math.abs(x - 2045) > 5));
   // Paving in front of the terminal and round the basin of the marina.
   pave([1965, 15660, 1996, 15655, 2003, 15672, 2046, 15668, 2056, 15640, 2070, 15640, 2070, 15690, 1968, 15690], '#cbbfa8');
   pave([1905, 15592, 1950, 15560, 1984, 15584, 1994, 15650, 1965, 15652, 1930, 15640], '#7f9a5c');

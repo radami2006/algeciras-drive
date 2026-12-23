@@ -108,7 +108,7 @@ podido repetir.
   (`raiseField`). En la salida, de 812.000 a unos 240.000 triángulos. La carga
   medida en la nube pasa de unos 30 s a unos 26 s; antes de Tánger eran 19 s.
 
-Pendiente: explanada del puerto de Tánger algo vacía y afueras secas, costa en
+Pendiente: afueras de Tánger secas (la explanada del puerto ya tiene aparcamiento y remolques), costa en
 pico junto al cañón de Gibraltar, fachada de la iglesia de San Roque aproximada,
 Santa Margarita casi sin cambios, y fluidez sin medir en un ordenador real.
 
