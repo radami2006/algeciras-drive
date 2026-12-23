@@ -142,11 +142,13 @@ function streets() {
 // and east limits of the dense town: medina, new town, beach and Malabata.
 const DENSE = [[700, 15440, 1760, 16500], [500, 16400, 5050, 17760], [2000, 17700, 3900, 18500], [5500, 15400, 6700, 16700]];
 function paved() {
-  const step = lite ? 2 : 1, W = floor(atlasWidth / step), cells = landMask.image.data;
+  const step = lite ? 2 : 1, W = floor(atlasWidth / step), cells = landMask.image.data, c = orthophoto.image.getContext('2d');
   for (const [x0, z0, x1, z1] of DENSE) for (let x = x0; x < x1; x += 12 * step) for (let z = z0; z < z1; z += 12 * step) {
     const k = 4 * (floor((x + 10563) / (12 * step)) + W * floor((gridDepth + (z - southZ + 3) / 12) / step));
     if (cells[k] + cells[k + 1] < 46 || elevation(x, z) < 1.2) continue;
-    cells[k] = max(cells[k], 235); cells[k + 1] = 0
+    cells[k] = max(cells[k], 235); cells[k + 1] = 0;
+    c.fillStyle = 'rgba(158,155,148,.7)';
+    c.fillRect(floor((x + 10563) / 12), gridDepth + floor((z - southZ + 3) / 12), step, step)
   }
 }
 function distant() {

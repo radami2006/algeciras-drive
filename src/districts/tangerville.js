@@ -5,6 +5,7 @@ import { insideBuilding, insideRing, solidBox, solidCircle } from '../core/roam.
 import { lite, low } from '../core/graphics.js';
 import { palm } from '../scene/vegetation.js';
 import { T, add, blob, box, cover, cylinder, mesh, quad, scene, tri } from '../scene/world.js';
+import { cityOutline } from '../scene/panorama.js';
 import { yardFinish } from './puertovivo.js';
 import { bare, pave, roadGap, town, wet } from './tangersuelo.js';
 import { board, clear, cone, glazing, hall, lattice, lettering, near, publish, site, wallAt } from './tangerkit.js';
@@ -17,6 +18,34 @@ import { board, clear, cone, glazing, hall, lattice, lettering, near, publish, s
 const rnd = (a, b = 0) => { const s = sin(a * 53.117 + b * 71.331) * 43758.5453; return s - floor(s) };
 const pick = (r, list) => list[min(list.length - 1, floor(r * list.length))];
 const under = (x, z) => near.some(([, p]) => Math.abs(p[0] - x) < 130 && Math.abs(p[1] - z) < 130 && insideRing(x, z, p));
+
+// ---- the old city from afar ----
+// The far volumes hold one house for every forty metres; here every house of
+// the medina and the centre is needed, or its hill looks bare from the sea.
+if (!lite) {
+  const drawn = new Set(), A = cityOutline.geometry.attributes.anchor.array, id = p => Math.round(p[0] * 10) + '_' + Math.round(p[1] * 10);
+  for (let i = 0; i < A.length; i += 32) drawn.add(id([A[i], A[i + 1]]));
+  const points = [], anchors = [], index = [];
+  for (const [h, p] of near) {
+    if (p[0] < 560 || p[0] > (low ? 1760 : 3000) || p[1] < 15450 || p[1] > (low ? 16500 : 17800) || drawn.has(id(p))) continue;
+    let dx = 0, dz = 1, longest = 0, l = Infinity, r = -Infinity, n = Infinity, f = -Infinity;
+    for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, a = p[j] - p[i], b = p[j + 1] - p[i + 1], d = hypot(a, b); if (d > longest) { dx = a / d; dz = b / d; longest = d } }
+    for (let i = 0; i < p.length; i += 2) { const u = p[i] * dx + p[i + 1] * dz, v = p[i + 1] * dx - p[i] * dz; l = min(l, u); r = max(r, u); n = min(n, v); f = max(f, v) }
+    if ((r - l) * (f - n) < 24) continue;
+    const o = points.length / 3, base = elevation(p[0], p[1]), tint = .6 * rnd(p[0], p[1]);
+    for (const y of [-6, h]) for (const [u, v] of [[l, n], [r, n], [r, f], [l, f]]) { points.push(u * dx - v * dz, base + y, u * dz + v * dx); anchors.push(p[0], p[1], tint, base) }
+    for (let j = 0; j < 4; j++) { const a = o + j, b = o + (j + 1) % 4; index.push(a, b, b + 4, a, b + 4, a + 4) }
+    index.push(o + 4, o + 5, o + 6, o + 4, o + 6, o + 7)
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  g.setAttribute('anchor', new T.Float32BufferAttribute(anchors, 4));
+  g.setIndex(index);
+  g.computeBoundingSphere();
+  const m = new T.Mesh(g, [].concat(cityOutline.material)[0]);
+  m.layers.mask = cityOutline.layers.mask; m.renderOrder = cityOutline.renderOrder;
+  scene.add(m)
+}
 
 // ---- the Corniche ----
 // The promenade follows the inland edge of the sand.
