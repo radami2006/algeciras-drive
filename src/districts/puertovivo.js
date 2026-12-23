@@ -308,7 +308,8 @@ for (const ring of [TERMINAL, GALERA, ISLA]) slab(ring, APRON);
   for (const [kind, p] of urbanData.paths) {
     const xs = p.filter((q, i) => !(i & 1)), zs = p.filter((q, i) => i & 1), n = xs.length;
     const all = yard => xs.every((x, i) => insideRing(x, zs[i], yard));
-    // The first one starts at the kerb outside the yard and ends in its middle.
+    // The first one starts at the kerb outside the yard and ends in its middle:
+    // it is left out.
     const bare = kind < 3 && (p[0] === -155 && p[1] === -219.8 || yards.some(all) || all(galera) && (max(...xs) > 150 || max(...zs) < -150));
     for (let i = floor((min(...xs) - 9) / 120); i <= floor((max(...xs) + 9) / 120); i++)
       for (let j = floor((min(...zs) - 9) / 120); j <= floor((max(...zs) + 9) / 120); j++) {
@@ -316,9 +317,9 @@ for (const ring of [TERMINAL, GALERA, ISLA]) slab(ring, APRON);
         if (bare) tile.walks.splice(at, 1);
         else seen.set(id, at + 1)
       }
-    if (bare) for (let i = 1; i < n; i++) strips.push([xs[i - 1], zs[i - 1], xs[i], zs[i]])
+    if (bare && p[0] !== -155) for (let i = 1; i < n; i++) strips.push([xs[i - 1], zs[i - 1], xs[i], zs[i]])
   }
-  lines(strips, 1.9, '#a2a19c')
+  lines(strips, 1.9, '#989894')
 }
 
 // ------------------------------------------------------ container stacks --
