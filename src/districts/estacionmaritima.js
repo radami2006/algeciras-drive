@@ -108,17 +108,10 @@ const estacion = (() => {
     quad(...top, c, 1.12)
   }
 
-  // Landward and side walls: a glazed ground floor between piers, then ribbon
-  // windows under a sun-shade on every floor, in the terminal's blue and ochre.
-  function land(pt, d, H, light, n, detail) {
-    const bay = d / max(1, Math.round(d / 7.1)), count = Math.round(d / bay), flip = n > 0;
+  // Ribbon windows under a sun-shade on every floor above height from.
+  function ribbons(pt, d, from, H, light, detail) {
     const strip = (y, Y, r, c, f = 1) => quad(pt(0, y, r), pt(d, y, r), pt(d, Y, r), pt(0, Y, r), c, light * f);
-    front(pt(0, .5), pt(d, .5), pt(d, 4.1), pt(0, 4.1), 61, max(1, Math.round(d / 3.2)), 1, light, flip);
-    strip(4.1, 4.9, .06, 0x1f6f7a);
-    quad(pt(0, 4.1, 1.5), pt(d, 4.1, 1.5), pt(d, 4.1, 0), pt(0, 4.1, 0), 0xc9c8bd, .8);
-    quad(pt(0, 4.35, 1.5), pt(d, 4.35, 1.5), pt(d, 4.35, 0), pt(0, 4.35, 0), 0xe7e5da, 1.1);
-    strip(4.1, 4.35, 1.5, 0xf0eee4);
-    for (let y = 4.9; y < H - 2.4; y += 3.75) {
+    for (let y = from; y < H - 2.4; y += 3.75) {
       const Y = min(H - .1, y + 3.75), sill = y + 1, head = min(Y - .5, sill + 1.75);
       strip(y, sill, .02, 0xe6e2d4);
       strip(sill, head, -.12, 0x1d3540, 1.1);
@@ -133,6 +126,18 @@ const estacion = (() => {
         if (detail) quad(pt(t - .05, sill, -.02), pt(t + .05, sill, -.02), pt(t + .05, head, -.02), pt(t - .05, head, -.02), 0xd9d8ce, light)
       }
     }
+  }
+  // Landward and side walls: a glazed ground floor between piers, then ribbon
+  // windows under a sun-shade on every floor, in the terminal's blue and ochre.
+  function land(pt, d, H, light, n, detail) {
+    const bay = d / max(1, Math.round(d / 7.1)), count = Math.round(d / bay), flip = n > 0;
+    const strip = (y, Y, r, c, f = 1) => quad(pt(0, y, r), pt(d, y, r), pt(d, Y, r), pt(0, Y, r), c, light * f);
+    front(pt(0, .5), pt(d, .5), pt(d, 4.1), pt(0, 4.1), 61, max(1, Math.round(d / 3.2)), 1, light, flip);
+    strip(4.1, 4.9, .06, 0x1f6f7a);
+    quad(pt(0, 4.1, 1.5), pt(d, 4.1, 1.5), pt(d, 4.1, 0), pt(0, 4.1, 0), 0xc9c8bd, .8);
+    quad(pt(0, 4.35, 1.5), pt(d, 4.35, 1.5), pt(d, 4.35, 0), pt(0, 4.35, 0), 0xe7e5da, 1.1);
+    strip(4.1, 4.35, 1.5, 0xf0eee4);
+    ribbons(pt, d, 4.9, H, light, detail);
     // Piers from the pavement to the parapet, and downpipes near the player.
     for (let k = 0; k <= count; k++) {
       const t = max(.35, min(d - .35, k * bay)), w = .35;
@@ -144,9 +149,9 @@ const estacion = (() => {
 
   // ------------------------------------------------------- the extrusion --
   // Walls of one footprint: an anchored piece per edge so far cells stream with
-  // the nearest edge. cell is the facade atlas tile, rows the storeys.
-  function walls(p, H, cell, opts = {}) {
-    const n = sign(p), rowH = 3.1, rows = max(1, Math.round(H / rowH));
+  // the nearest edge.
+  function walls(p, H, opts = {}) {
+    const n = sign(p);
     for (let i = 0; i < p.length; i += 2) {
       const j = (i + 2) % p.length, x = p[i], z = p[i + 1], X = p[j], Z = p[j + 1], d = hypot(X - x, Z - z);
       if (d < .4) continue;
@@ -157,14 +162,16 @@ const estacion = (() => {
         const light = .8 + .24 * (v - u * .65) * n;
         if (d < 2.1) { quad(pt(0, 0), pt(d, 0), pt(d, H), pt(0, H), colour.concrete, light); return }
         quad(pt(0, 0), pt(d, 0), pt(d, .5), pt(0, .5), 0x77746c, light);
-        const cols = max(1, Math.round(d / 3.56));
         if (opts.harbour && facing > .55 && d > 8) {
           // Water side: tall glazing below, a cream fascia and the upper hall.
           front(pt(0, .5), pt(d, .5), pt(d, 5.9), pt(0, 5.9), 61, max(1, Math.round(d / 3.2)), 2, light, n > 0);
           quad(pt(0, 5.9), pt(d, 5.9), pt(d, 6.9), pt(0, 6.9), 0xd8d6cc, light);
-          front(pt(0, 6.9), pt(d, 6.9), pt(d, H - .1), pt(0, H - .1), cell, cols, max(1, rows - 2), light, n > 0)
+          ribbons(pt, d, 6.9, H, light, detail)
         } else if (d < 6) {
-          front(pt(0, .5), pt(d, .5), pt(d, H - .1), pt(0, H - .1), cell, cols, rows, light, n > 0)
+          // Short returns and the lift towers: the same floors, without piers.
+          front(pt(0, .5), pt(d, .5), pt(d, 4.1), pt(0, 4.1), 61, max(1, Math.round(d / 3.2)), 1, light, n > 0);
+          quad(pt(0, 4.1), pt(d, 4.1), pt(d, 4.9), pt(0, 4.9), 0x1f6f7a, light);
+          ribbons(pt, d, 4.9, H, light, detail)
         } else land(pt, d, H, light, n, detail);
         quad(pt(0, H - .1), pt(d, H - .1), pt(d, H + .75, .12), pt(0, H + .75, .12), colour.white, light);
         quad(pt(0, H + .75, .12), pt(d, H + .75, .12), pt(d, H + .75), pt(0, H + .75), 0xcfd1cc, light);
@@ -209,14 +216,14 @@ const estacion = (() => {
   }
 
   // ------------------------------------------------------------- terminal --
-  walls(TERM, 12.4, 54, { harbour: true });
+  walls(TERM, 12.4, { harbour: true });
   roofOf(TERM, 12.4 + .02, colour.roof);
   roofDetail(TERM, 12.5, 1301);
-  walls(WING, 18.9, 54, { harbour: true });
+  walls(WING, 18.9, { harbour: true });
   roofOf(WING, 18.9 + .02, colour.roof);
   roofDetail(WING, 19, 2711);
   for (const t of [TOWER_W, TOWER_E]) {
-    walls(t, 18.9, 54);
+    walls(t, 18.9);
     roofOf(t, 18.92, colour.roof);
     const [x, z] = centre(t);
     // Lift motor room and aerial on the stair towers.
