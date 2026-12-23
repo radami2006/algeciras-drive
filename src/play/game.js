@@ -192,7 +192,7 @@ function fly(dt,now,force) {
   hub.sunUniforms.carOrigin.value.set(50000,0,50000);
   hub.car.visible = false;
   hub.updateBay(p.x,p.z,-f.yaw);
-  hub.renderer.render(hub.scene,hub.camera);
+  hub.post.draw(hub.scene,hub.camera);
   if (!$('flightHelp').hidden && (force || now-hudTime>65 || !Object.keys(keys).length)) {
     setText('flightPosition','X ' + p.x.toFixed(1) + ' · Z ' + p.z.toFixed(1) +
       ' · Altura ' + (p.y-groundHeight).toFixed(1) + ' m');
@@ -637,7 +637,7 @@ function render() {
   hub.updateBay(px,pz,hub.walker?.yaw ?? camAngle);
   if (!hub.walker || (x-px)**2+(z-pz)**2<120**2) hub.reflectSurroundings();
   else hub.resetProbe();
-  hub.renderer.render(hub.scene, hub.camera)
+  hub.post.draw(hub.scene,hub.camera)
 }
 
 // Police and army vehicles are bigger: the camera sits further back and

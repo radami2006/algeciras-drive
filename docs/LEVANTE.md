@@ -106,3 +106,18 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
 - Armas: `mag` y `load` en `core/weapons.js`; `hub.reload`, `hub.ammo`, `hub.trigger`.
 - Coche: `hub.wear` (100 nuevo, por debajo de 45 pierde fuerza) y `hub.jolt(v)`.
 - Costa: `scene/seawall.js` pone escollera donde el relieve acaba en el agua.
+
+## Imagen: pasada final y luz
+
+`src/scene/post.js` pinta la escena en un destino propio con MSAA x4 y la termina en una pasada. `hub.post.draw(escena, cámara)` sustituye a `renderer.render` en todo lo que se ve en pantalla.
+
+- Ligero: solo la curva de color.
+- Medio: curva, bruma con sol, resplandor y sombras de contacto con 5 muestras.
+- Alto: lo mismo con 8 muestras, relieve de cerca y, si se activa en la pausa, desenfoque de movimiento.
+- Auto quita las sombras de contacto antes de bajar la resolución, y no repite durante un rato un nivel que ya fue lento.
+
+La luz ambiente sale de `skyFill(normal)` en `skystate.js`: cielo, lado del sol y rebote del suelo. No hay mapa HDRI porque la hora y el tiempo cambian. El relieve (`relief` en `daylight.js`) se deduce de la propia textura.
+
+Descartado para gráficas integradas: antialias temporal y reflejos en espacio de pantalla.
+
+`?efectos=0` desactiva la pasada para comparar. «Medir rendimiento», en la pausa, muestra fps y milisegundos de GPU. Los tiempos con WebGL por software no valen. Presupuesto en una gráfica integrada: 3 ms para los efectos en Medio.

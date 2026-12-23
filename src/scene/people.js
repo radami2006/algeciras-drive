@@ -435,7 +435,7 @@ const HEROES = {nerea: [nereaGeometry, nereaTexture], saul: [saulGeometry, saulT
 const SHADE = `
   vec3 litPerson(vec3 t,vec3 N,vec3 world,float ao){
     float lit=1.-shelter(world,N);
-    vec3 ambient=skyAmbient*1.04*(.66+.2*N.y)*ao;
+    vec3 ambient=skyFill(N)*.88*ao;
     // Light bounced up from warm pavements.
     ambient+=sunTint*vec3(.11,.095,.07)*max(0.,.35-N.y)*ao;
     float d=dot(N,sunVector);

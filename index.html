@@ -39,6 +39,11 @@ body.flying #game{cursor:grab}body.flying #game:active{cursor:grabbing}
 #quality button{height:36px;margin:0;flex:1;font-size:15px;border-radius:8px;box-shadow:none}
 #quality button[aria-pressed=true]{color:var(--mint);background:#144642;border-color:#57f2ccbf}
 #quality button:disabled{opacity:.42;cursor:default}
+#quality+#qualityInfo+.extras{display:flex;gap:6px;margin-top:8px}
+.extras button{height:32px;margin:0;flex:1;font-size:14px;border-radius:8px;box-shadow:none}
+.extras button[aria-pressed=true]{color:var(--mint);background:#144642;border-color:#57f2ccbf}
+#meter{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums;color:#eef6fa;background:#0b1a24d9;border-radius:6px;pointer-events:none;white-space:nowrap}
+#meter[hidden]{display:none}
 #qualityInfo{font-size:14px;color:#c5d5e0;margin-top:8px;line-height:1.3}
 #menu footer{margin-top:16px;line-height:1.1;color:#acc3d2}
 #menu footer a{display:block;margin-top:3px}
@@ -273,12 +278,14 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <div id="cross" hidden><i></i><i></i><i></i><i></i></div><svg id="hit" viewBox="-16 -16 32 32"><path d="M-12-12-5-5M12-12 5-5M-12 12-5 5M12 12 5 5"/></svg>
 <div id="toast" class="glass" hidden></div>
 <a id="credit" href="https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign" target="_blank">Relieve y ortofoto derivados de MDT y PNOA © IGN · CC BY 4.0</a>
+<div id="meter" hidden></div>
 <div id="overlay" hidden><section class="glass panel" id="menu">
 <small>LEVANTE</small><h1>Pausa</h1>
 <div id="video"><small id="graphicsLabel">GRÁFICOS</small>
 <div id="quality" role="group" aria-labelledby="graphicsLabel">
 <button data-quality="auto">Auto</button><button data-quality="lite">Ligero</button><button data-quality="low">Medio</button><button data-quality="high">Alto</button><button data-quality="2d">2D</button>
-</div><div id="qualityInfo" role="status"></div></div>
+</div><div id="qualityInfo" role="status"></div>
+<div class="extras"><button id="motionBlur" aria-pressed="false">Desenfoque al correr</button><button id="meterOn" aria-pressed="false">Medir rendimiento</button></div></div>
 <button class="primary" id="resume">Seguir</button>
 <div class="tune"><label for="mouseK">Ratón</label><input id="mouseK" type="range" min=".3" max="2.5" step=".05"><button id="flip" aria-pressed="false">Invertir eje</button>
 <label for="volume">Volumen</label><input id="volume" type="range" min="0" max="1" step=".02"><span></span>

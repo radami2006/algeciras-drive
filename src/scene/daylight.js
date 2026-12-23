@@ -133,6 +133,18 @@ const lightGLSL = atmGLSL + `
     float beam=exp(-dot(q,q)*1.9)*smoothstep(1.6,6.,along)*(1.-smoothstep(26.,62.,along));
     return vec3(1.,.93,.76)*beam*headK*1.15/(1.+along*.022);
   }
+  // Fine relief up close: the paint itself says where the grain, the joints
+  // and the window recesses are, so no second texture has to be read.
+  vec3 relief(vec3 n,vec3 p,vec3 paint,float depth){
+    float k=depth*(1.-smoothstep(9.,34.,length(p)));
+    if(eco||k<=0.)return n;
+    float h=dot(sqrt(max(paint,vec3(0.))),vec3(.3,.59,.11));
+    vec3 a=dFdx(p),b=dFdy(p),r=cross(b,n),s=cross(n,a);
+    float det=dot(a,r);
+    vec3 g=sign(det)*(dFdx(h)*r+dFdy(h)*s)*k;
+    g*=min(1.,.7*abs(det)/(length(g)+1e-9));
+    return normalize(abs(det)*n-g);
+  }
   float shelter(vec3 pos,vec3 n){
     if(shadowStep==0.)return 0.;
     vec3 uvw=(sunMatrix*vec4(pos+n*(shadowStep*142.),1.)).xyz*.5+.5;
@@ -230,9 +242,10 @@ function lightMaterial(mat, kind) {
       '#include <begin_vertex>\n vStreetPos=(modelMatrix*vec4(position,1.)).xyz;\n vFine=vStreetPos-cameraPosition;');
     shader.fragmentShader = lightGLSL + shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 normalW=normalize(cross(dFdx(vFine),dFdy(vFine)));
-      float sunlight=sunFacing(normalW);
       float shade=shelter(vStreetPos,normalW);
-      vec3 ambient=skyAmbient*(.85+.15*normalW.y);
+      vec3 fineN=${kind==='ground'?'relief(normalW,vFine,diffuseColor.rgb,.028)':kind==='architecture'?'relief(normalW,vFine,diffuseColor.rgb,.05)':'normalW'};
+      float sunlight=sunFacing(fineN);
+      vec3 ambient=skyFill(fineN);
       vec3 direct=sunTint*sunlight;
       ${kind==='foliage'?`
         // Leaves transmit some light from behind and scatter it through the crown.
@@ -242,6 +255,20 @@ function lightMaterial(mat, kind) {
       `:''}
       outgoingLight*=ambient+direct*(1.-shade);
       outgoingLight+=diffuseColor.rgb*(lampLight(vStreetPos)*3.+headLight(vStreetPos)*1.5);
+      ${kind==='architecture' && mat!==facadeMaterial?`
+        // Panes on the painted sheets are dark and slightly blue: they mirror
+        // the sky, more so at a grazing angle, and flash back the sun.
+        vec3 tint0=diffuseColor.rgb;
+        float bluish=(tint0.b-tint0.r)/(tint0.b+.004);
+        float pane0=smoothstep(.24,.4,bluish)*(1.-smoothstep(.8,.9,bluish))*(1.-smoothstep(.12,.22,tint0.g))*(1.-abs(normalW.y));
+        if(pane0>.02){
+          vec3 look0=normalize(vFine),R0=reflect(look0,normalW);
+          float skim=pow(1.-clamp(dot(-look0,normalW),0.,1.),4.);
+          vec3 seen=mix(skyAmbient*.3,pow(skyEnv(R0),vec3(2.2)),smoothstep(-.12,.2,R0.y));
+          outgoingLight=mix(outgoingLight,seen,pane0*(.14+.6*skim)*(1.-.5*nightK));
+          outgoingLight+=sunTint*pow(max(0.,dot(R0,sunVector)),260.)*pane0*1.6*(1.-shade)*(1.-nightK);
+        }
+      `:''}
       ${kind==='architecture'?(mat===facadeMaterial?facadeLights:sheetLights):''}
       ${kind==='ground'?`
         vec3 delta=vStreetPos-carOrigin;
@@ -253,7 +280,7 @@ function lightMaterial(mat, kind) {
           float t=clamp(-dot(offset,castDir)/dot(castDir,castDir),0.,1.61);
           float width=.133+.118*smoothstep(.55,1.04,t)-.1*smoothstep(1.37,1.6,t);
           float shadow=1.-smoothstep(width-.055,width+.082,length(offset+castDir*t));
-          outgoingLight*=1.-.56*shadow*(1.-shade);
+          outgoingLight*=1.-.56*(1.-.85*lampK)*shadow*(1.-shade);
           outgoingLight*=.45+.55*smoothstep(.06,.43,length(offset));
         }
         vec2 shift=vec2(dot(castDir,carHeading.yx),dot(castDir,vec2(-carHeading.x,carHeading.y)));
@@ -261,19 +288,28 @@ function lightMaterial(mat, kind) {
         float top=length(max(abs(local+shift*1.22)-vec2(.72,1.12),vec2(0.)));
         float projected=min(shell,top);
         float wheel=length(max(abs(abs(local)-vec2(.89,1.355))-vec2(.105,.146),vec2(0.)));
-        outgoingLight*=1.-.65*(1.-smoothstep(.04,.221,projected))*(1.-shade);
+        // By lamplight the moon's shadow of the car hardly shows.
+        outgoingLight*=1.-.65*(1.-.9*lampK)*(1.-smoothstep(.04,.221,projected))*(1.-shade);
         outgoingLight*=(.19+.81*smoothstep(.05,.69,ao))*(.23+.77*smoothstep(0.,.26,wheel));
         if(tailGlow>0.){
           vec2 offset=(vec2(abs(local.x)*.8,local.y)-vec2(.42,2.35))*vec2(.95,.62);
           outgoingLight+=vec3(.2,.008,.005)*tailGlow*pow(max(0.,1.-length(offset)),2.);
         }
         vec3 viewRay=normalize(vStreetPos-cameraPosition);
-        float sparkle=max(0.,dot(reflect(viewRay,normalW),sunVector));
+        float sparkle=max(0.,dot(reflect(viewRay,fineN),sunVector));
         float glint=clamp(diffuseColor.r*6.,.24,1.);
         outgoingLight+=sunTint*.085*pow(sparkle,13.)*glint*(1.-shade);
         // Wet asphalt mirrors the sky at grazing angles.
-        float wetSheen=wetK*(.1+.5*pow(1.-clamp(dot(-viewRay,normalW),0.,1.),3.));
-        outgoingLight=mix(outgoingLight,pow(skyEnv(reflect(viewRay,normalW)),vec3(2.2))*.75,wetSheen);
+        float low0=1.-clamp(dot(-viewRay,normalW),0.,1.);
+        float wetSheen=wetK*(.1+.5*pow(low0,3.));
+        #ifdef PUDDLES
+          // Standing water is flat and clear: a sharper mirror than wet tar.
+          wetSheen=mix(wetSheen,.16+.76*pow(low0,2.6),min(1.,puddle));
+        #endif
+        vec3 wetN=normalize(mix(normalW,fineN,.5));
+        outgoingLight=mix(outgoingLight,pow(skyEnv(reflect(viewRay,wetN)),vec3(2.2))*.78,wetSheen);
+        // Lamps drawn out over the wet street towards the eye.
+        if(wetSheen>.02&&lampK>.02)outgoingLight+=lampLight(vStreetPos+reflect(viewRay,normalW)*3.)*(wetSheen*.45+wetK*.1);
         float horizonFade=smoothstep(38.,540.,length(cameraPosition-vStreetPos));
         outgoingLight=mix(outgoingLight,pow(hazeTint,vec3(2.2)),.3*horizonFade);
       `:''}

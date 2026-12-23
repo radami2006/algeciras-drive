@@ -76,7 +76,7 @@ const material = new THREE.ShaderMaterial({
     void main(){
       vec3 N=normalize(vN);
       float lit=1.-shelter(vWorld+vec3(0.,.5,0.),vec3(0.,1.,0.));
-      vec3 c=vTint*(skyAmbient*(.8+.25*N.y)+sunTint*.55*sunFacing(N)*lit+lampLight(vWorld)*1.2);
+      vec3 c=vTint*(skyFill(N)+sunTint*.55*sunFacing(N)*lit+lampLight(vWorld)*1.2);
       gl_FragColor=vec4(mix(c,pow(hazeTint,vec3(2.2)),smoothstep(72.,eco?286.:514.,length(cameraPosition-vWorld))),1.);
       #include <colorspace_fragment>
     }`

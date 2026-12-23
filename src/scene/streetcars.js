@@ -65,7 +65,7 @@ const BODY = kind => lightGLSL + SKY + (kind.band ? liveryGLSL(kind) : '') + `
         ${kind.band ? 'if(is(6.)){t=livery(vBody,normalize(vFace));painted=1.;}' : ''}
         t=mix(t,vec3(.05,.045,.04)+min(t,vec3(1.))*.05,burnt);
         float lit=1.-shelter(vWorld,N);
-        vec3 ambient=skyAmbient*1.04*(.62+.17*N.y);
+        vec3 ambient=skyFill(N)*.79;
         vec3 sun=sunTint*.82*sunFacing(N)*lit;
         sun+=lampLight(vWorld)*1.5+headLight(vWorld)*(.25+.75*max(0.,dot(N,vec3(-carHeading.x,0.,carHeading.y))));
         vec3 c=t*(ambient+sun);

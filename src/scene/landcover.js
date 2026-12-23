@@ -204,7 +204,7 @@ function matchHills(material) {
           vec3 pigmentL=landCover(p.xz,photo,d).rgb;
           float track=texture2D(landMask,atlasUV(p.xz)).a;
           pigmentL=mix(pigmentL,vec3(.118),smoothstep(.3,.75,track)*(1.-.6*smoothstep(400.,1500.,d)));
-          vec3 lit=pigmentL*(skyAmbient*(.85+.15*N.y)+sunTint*pow(sun,.74));
+          vec3 lit=pigmentL*(skyFill(N)+sunTint*pow(sun,.74));
           lit=mix(lit,pow(hazeTint,vec3(2.2)),.3*smoothstep(38.,540.,d));
           land=mix(land,pow(max(lit,vec3(0.)),vec3(1./2.2)),coverage*(1.-.45*smoothstep(1500.,6000.,d)));
         }`)

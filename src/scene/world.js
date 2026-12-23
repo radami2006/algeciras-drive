@@ -283,7 +283,12 @@ function roadShader(shader) {
     }
     diffuseColor.rgb*=max(vec3(.24),grain);
     // Rain darkens asphalt and pools in the low spots.
-    float puddle=smoothstep(.5,.66,texture2D(roadPhoto,uv*.021).r+.5*texture2D(grassPhoto,uv*.011).r-.18)*wetK*asphalt;
+    #define PUDDLES
+    // Long, uneven pools: a few waves bent by one another.
+    vec2 pool=vStreetPos.xz*.31;
+    pool+=1.3*sin(pool.yx*.83+vec2(1.7,.4));
+    float lie=sin(pool.x)*sin(pool.y*.77+1.)+.45*sin(pool.x*2.3+pool.y*1.1)*sin(pool.y*2.7-pool.x*.6);
+    float puddle=smoothstep(.52,.86,lie+.5*(texture2D(grassPhoto,uv*.09).r-.43))*wetK*asphalt;
     diffuseColor.rgb*=1.-.4*wetK*(.6+.4*asphalt)-.25*puddle;
   `)
 }

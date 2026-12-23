@@ -222,7 +222,7 @@ const MARK_FRAGMENT = lightGLSL + `
     vec4 t=texture2D(sheet,vuv); if(t.a<.35) discard;
     vec3 V=normalize(cameraPosition-vWorld), N=normalize(vN); if(!gl_FrontFacing) N=-N;
     float lit=1.-shelter(vWorld,N);
-    vec3 c=t.rgb*(skyAmbient*1.04*(.62+.17*N.y)+sunTint*.82*sunFacing(N)*lit+lampLight(vWorld)*1.5);
+    vec3 c=t.rgb*(skyFill(N)*.79+sunTint*.82*sunFacing(N)*lit+lampLight(vWorld)*1.5);
     c+=skyAmbient*(.05+.35*pow(1.-max(0.,dot(N,V)),4.));
     gl_FragColor=vec4(mix(c,pow(hazeTint,vec3(2.2)),smoothstep(72.,eco?286.:514.,length(cameraPosition-vWorld))),1.);
     #include <colorspace_fragment>

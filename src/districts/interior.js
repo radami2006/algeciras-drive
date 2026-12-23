@@ -111,7 +111,7 @@ function render() {
   camera.updateProjectionMatrix();
   camera.position.set(pos.x,pos.y+1.62,pos.z);
   camera.rotation.set(hub.walker.pitch,-hub.walker.yaw,0,'YXZ');
-  hub.renderer.render(room,camera);
+  hub.post.draw(room,camera,true);
 }
 export const interior={enter,leave,step,render,get position(){return pos},
   get exit(){return pos && pos.y===0 && Math.abs(pos.x)<1.3 && pos.z>4.3}};

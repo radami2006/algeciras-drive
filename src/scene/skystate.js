@@ -41,6 +41,12 @@ export const atmGLSL = `
   uniform vec4 lamps[${LAMPS}];
   // Light for raw (display-space) shaders: dome ambient plus sun by s.
   vec3 skyLightRaw(float s){return skyAmbient*1.55+sunTint*s*.42;}
+  // The light a face gets from all around: the dome above, brighter on the side
+  // of the sun, and what the sunlit ground sends back from below.
+  vec3 skyFill(vec3 n){
+    vec3 ground=skyAmbient*.52+sunTint*vec3(.088,.078,.062);
+    return mix(ground,skyAmbient*1.02,n.y*.5+.5)*(.93+.15*dot(n,sunVec));
+  }
   // How bright the day looks relative to a clear noon (water, mountains).
   vec3 dayRel(){return clamp(skyLightRaw(.25)/vec3(.65,.76,.91),vec3(.07),vec3(1.15));}
   vec3 skyEnv(vec3 R){

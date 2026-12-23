@@ -17,4 +17,5 @@ import '../districts/fuerzasarmadas.js';
 import '../scene/streetlife.js';
 import '../districts/arriete.js';
 import '../scene/harbour.js';
+import '../scene/post.js';
 register(urbanData);

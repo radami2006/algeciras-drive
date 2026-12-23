@@ -408,7 +408,8 @@ const facadeMaterial = makeFronts();
 // Railings. The share of each pixel that the bars cover is worked out exactly
 // and turned into MSAA samples, so a distant balcony shows a light veil and
 // not a thick black line. Without MSAA the bars are cut out with discard.
-const msaa = (gl?.getParameter(gl.SAMPLES) || 0) > 1;
+// The scene is drawn into the multisampled target of post.js.
+const msaa = !!gl && new URLSearchParams(location.search).get('efectos') !== '0';
 const rails = new T.MeshBasicMaterial({ color: 0x323937, side: T.DoubleSide, alphaToCoverage: msaa });
 rails.onBeforeCompile = shader => {
   shader.vertexShader = 'varying vec2 railUV;\n' + shader.vertexShader.replace(

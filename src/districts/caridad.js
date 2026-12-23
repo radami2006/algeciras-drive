@@ -393,7 +393,7 @@ const caridad = (() => {
   texture.flipY = false;
   texture.anisotropy = 4;
   const skin = new T.MeshBasicMaterial({ map: texture, vertexColors: true, side: T.DoubleSide });
-  const gl = hub.renderer?.getContext(), msaa = (gl?.getParameter(gl.SAMPLES) || 0) > 1;
+  const msaa = new URLSearchParams(location.search).get('efectos') !== '0';
   const patch = cutout => shader => {
     if (cutout && msaa) shader.fragmentShader = 'float ironwork=1.;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a=ironwork;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
