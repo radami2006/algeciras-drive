@@ -16,7 +16,9 @@ import { collide, meet, overlap } from './bodies.js';
 // that has been knocked about rejoins the nearest road once it stops, unless
 // it was hit too hard to go on: then its people get out. One that lands on
 // its roof, or a parked car shoved off its spot (loose), stays where it is.
-const COUNT = 26, NEAR = 70, FAR = 230, GONE = 280;
+// How many cars drive about; the admin panel changes it.
+hub.trafficCount = 26;
+const NEAR = 70, FAR = 230, GONE = 280;
 const EVERYDAY = [0, 0, 0, 1, 1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 6, 8, 9, 9, 10, 7, 11, 12, 0, 1, 5];
 const PAINTS = [0xf2f2ef, 0xf2f2ef, 0xb9bec4, 0x8d939a, 0x1c1f24, 0x1c1f24, 0xb3191f, 0x1f4e9a, 0x2d6e9e, 0x2f5d3a, 0xe0b21a, 0xd46a1c, 0x6d2433];
 const cars = [];
@@ -261,7 +263,7 @@ function updateTraffic(dt) {
   const moving = cars.filter(c => !c.loose).length;
   let budget = 3;
   let running = moving;
-  while (running < COUNT && budget--) {
+  while (running < hub.trafficCount && budget--) {
     running++;
     const c = spawnCar(px, pz, !cars.spawned ? 25 : NEAR);
     if (c) cars.push(c)

@@ -492,6 +492,7 @@ function shot(p, loud) {
   if (noise >= 1) { noise = 0; witness('shot', p) }
 }
 function charge(add, civil, why) {
+  if (hub.police.off) return;
   if (civil) { if (heat < CIVIL_CAP) heat = Math.min(CIVIL_CAP, heat + add) }
   else heat += add;
   heat = Math.min(heat, NEED[7] + 40);
@@ -520,7 +521,7 @@ function setStars(n) {
   lost = -12
 }
 // Called by play/action.js after a shop robbery: the shopkeeper rings at once.
-function robbery() { heat = Math.max(heat, NEED[1]); charge(1, true, 'Salta la alarma') }
+function robbery() { if (hub.police.off) return; heat = Math.max(heat, NEED[1]); charge(1, true, 'Salta la alarma') }
 
 function tick(dt) {
   if (hub.flat) return false;
@@ -647,6 +648,6 @@ function blastPlayer(x, y, z, R) {
   if (d < R) hurt(Math.round((1 - d / R) * 70))
 }
 
-hub.police = {units, route, tick, crime, shot, clearLine, get threat() { return threat }, get call() { return call }, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, park, takeUnit, vehicleModel, setStars, TYPES, god: false, blame: true,
+hub.police = {units, route, tick, crime, shot, clearLine, get threat() { return threat }, get call() { return call }, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, park, takeUnit, vehicleModel, setStars, TYPES, god: false, off: false, blame: true,
   get stars() { return stars }, get lost() { return lost }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
 export { route, units, tick, crime, robbery, destroyed, blastPlayer, status };

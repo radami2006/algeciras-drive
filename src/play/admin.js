@@ -1,89 +1,226 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { insideBuilding } from '../core/roam.js';
+import { freeSpot, insideBuilding } from '../core/roam.js';
+import { WEAPONS } from '../core/weapons.js';
+import { missions } from '../story/missions.js';
 import { streetKinds } from '../scene/streetcars.js';
 import { loosen } from '../scene/traffic.js';
 
-// F2: an admin panel to put any vehicle in front of the player (empty, to
-// take with F), set the wanted level, heal and turn on god mode.
+// F2: the admin panel, for trying things out. One tab per subject; every
+// button acts at once and the panel stays open. Switches show their state.
 const NAMES = {saloon: 'Berlina', compact: 'Compacto', sports: 'Deportivo', crossover: 'Crossover', pickup: 'Pickup', hatchback: 'Hatchback',
-  taxi: 'Taxi', police: 'Policía Local', nacional: 'Policía Nacional', guardia: 'Guardia Civil', delivery: 'Furgoneta reparto', van: 'Furgoneta', ambulance: 'Ambulancia'};
+  taxi: 'Taxi', police: 'Policía Local', nacional: 'Policía Nacional', guardia: 'Guardia Civil', delivery: 'Furgoneta de reparto', van: 'Furgoneta', ambulance: 'Ambulancia',
+  petit: 'Petit taxi', surete: 'Sûreté'};
 const UNITS = [['patrol', 'Patrulla'], ['swat', 'Blindado policial'], ['jeep', 'Todoterreno del Ejército'], ['tank', 'Tanque'], ['heli', 'Helicóptero policial'],
   ['gunship', 'Helicóptero artillado']];
 const PAINTS = [0xb3191f, 0x1f4e9a, 0xf2f2ef, 0x1c1f24, 0xe0b21a, 0x2f5d3a, 0xd46a1c];
+const RATE = hub.clock?.rate ?? 1 / 60;
 
+const style = document.createElement('style');
+style.textContent = `
+#admin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(860px,94vw);height:min(600px,88vh);display:grid;grid-template:auto 1fr auto/180px 1fr;background:#0c2a31f7;color:var(--cal,#f4ecdb);font:16px Texto,Arial;box-shadow:0 14px 50px #06191ecc}
+#admin[hidden]{display:none}
+#admin header{grid-column:1/3;display:flex;justify-content:space-between;align-items:baseline;padding:18px 22px 12px}
+#admin h1{margin:0;font:850 34px/1 Rotulo,Arial}
+#admin button{all:unset;box-sizing:border-box;cursor:pointer;font:600 15px/1.2 Texto,Arial;color:inherit}
+#admin button:focus-visible{outline:2px solid var(--mint,#e6a92f)}
+#admin nav{all:unset;display:flex;flex-direction:column;background:#06191e80;overflow:auto}
+#admin nav button{padding:12px 22px}
+#admin nav button:hover{background:#17424b}
+#admin nav button.on{background:var(--mint,#e6a92f);color:#0c2a31}
+#admin main{overflow:auto;padding:4px 22px 20px}
+#admin h2{margin:16px 0 8px;font:850 20px/1 Rotulo,Arial}
+#admin .row{display:flex;flex-wrap:wrap;gap:6px}
+#admin .row button{padding:9px 13px;background:#17424b}
+#admin .row button:hover{background:#235c67}
+#admin .row button.on{background:var(--mint,#e6a92f);color:#0c2a31}
+#admin .row button:disabled{opacity:.45;cursor:default}
+#admin footer{grid-column:1/3;padding:10px 22px;background:#06191e80;font-size:14px;font-variant-numeric:tabular-nums;display:flex;gap:22px;flex-wrap:wrap}`;
+document.head.append(style);
 const panel = document.createElement('div');
-panel.hidden = true;
-panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;background:#0b2433f2;color:#fff;border:1px solid #ffffff44;' +
-  'border-radius:14px;padding:16px 18px;font:600 14px Barlow,sans-serif;max-width:min(92vw,640px);max-height:86vh;overflow:auto;box-shadow:0 10px 40px #0008';
+panel.id = 'admin'; panel.hidden = true;
+panel.innerHTML = '<header><h1>Administración</h1><button>Cerrar</button></header><nav></nav><main></main><footer></footer>';
 document.body.append(panel);
-const section = title => {
-  const h = document.createElement('div');
-  h.textContent = title;
-  h.style.cssText = 'margin:12px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9fd8ff';
-  panel.append(h);
-  const row = document.createElement('div');
-  row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
-  panel.append(row);
-  return row
+const [head, tabs, body, foot] = panel.children;
+head.lastChild.onclick = () => toggle(false);
+// Clicks and the wheel in the panel are not shots nor weapon changes.
+for (const type of ['mousedown', 'pointerdown', 'click', 'wheel']) panel.addEventListener(type, e => e.stopPropagation());
+
+const live = []; // what refresh() keeps up to date
+let page, row;
+const tab = name => {
+  const here = document.createElement('div'), b = document.createElement('button');
+  page = here; here.hidden = tabs.children.length > 0;
+  b.textContent = name; b.classList.toggle('on', !here.hidden);
+  b.onclick = () => { for (const p of body.children) p.hidden = p !== here; for (const t of tabs.children) t.classList.toggle('on', t === b); body.scrollTop = 0; b.blur() };
+  tabs.append(b); body.append(here)
 };
-const button = (row, label, act) => {
+const section = title => {
+  const h = document.createElement('h2'); h.textContent = title;
+  row = document.createElement('div'); row.className = 'row';
+  page.append(h, row)
+};
+// on: lit while it returns true. can: usable while it returns true.
+const button = (label, act, {on, can} = {}) => {
   const b = document.createElement('button');
   b.textContent = label;
-  b.style.cssText = 'background:#ffffff18;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px 10px;font:600 13px Barlow,sans-serif;cursor:pointer';
-  b.onmouseenter = () => b.style.background = '#ffffff30';
-  b.onmouseleave = () => b.style.background = '#ffffff18';
-  b.onclick = e => { e.stopPropagation(); act(b) };
+  b.onclick = () => { act(); b.blur(); refresh(); hub.invalidate() };
   row.append(b);
-  return b
+  if (on || can) live.push(() => { if (on) b.classList.toggle('on', !!on()); if (can) b.disabled = !can() })
 };
-const title = document.createElement('div');
-title.innerHTML = '<b style="font-size:18px">Panel de administración</b> <span style="opacity:.6;font-size:12px">F2 o Esc para cerrar</span>';
-panel.append(title);
+const note = text => hub.teleportNotice(text);
+const free = () => !hub.story?.active;
+const where = () => hub.walker || {x: hub.x, z: hub.z};
 
-// A free spot about 7 m in front of the player, facing across their way.
-function ahead() {
-  const w = hub.walker, yaw = w ? w.yaw : hub.angle;
-  const x0 = w ? w.x : hub.x, z0 = w ? w.z : hub.z;
-  for (const d of [7, 10, 5, 13]) {
-    const x = x0 + Math.sin(yaw) * d, z = z0 - Math.cos(yaw) * d;
-    if (!insideBuilding(x, z, elevation(x, z) + 1)) return {x, z, a: yaw + Math.PI / 2}
+// Built the first time it opens, when every other part of the game is there.
+let built = false;
+function build() {
+  built = true;
+  // ---- player ----
+  tab('Jugador');
+  section('Estado');
+  button('Curar', () => { hub.police.hp = 100 });
+  button('Invencible', () => { hub.police.god = !hub.police.god }, {on: () => hub.police?.god});
+  button('Chaleco', () => { hub.armoury.vest = 100 });
+  button('Reparar el coche', () => { hub.wear = 100; note('Coche reparado') });
+  section('Dinero');
+  for (const n of [1000, 10000, 100000]) button('+' + n.toLocaleString('es-ES', {useGrouping: 'always'}) + ' €', () => { hub.action.cash += n });
+  button('Sin dinero', () => { hub.action.cash = 0 });
+  section('Personaje');
+  for (const [id, name] of [['nerea', 'Nerea'], ['saul', 'Saúl']]) button(name, () => { hub.hero = id; hub.rewear?.() }, {on: () => (hub.hero || 'nerea') === id, can: free});
+
+  // ---- weapons ----
+  tab('Armas');
+  section('Arsenal');
+  button('Todas, con munición', () => { hub.armoury.everything(); note('Arsenal completo') });
+  button('Munición infinita', () => { hub.armoury.endless = !hub.armoury.endless }, {on: () => hub.armoury.endless});
+  button('Todos los accesorios', () => { WEAPONS.forEach((w, i) => { for (const m of w.mods || []) hub.armoury.fit(i, m) }) });
+  button('Quitar accesorios', () => hub.armoury.mods.fill(0));
+  section('Dar un arma');
+  WEAPONS.forEach((w, i) => { if (i) button(w.name, () => {
+    hub.armoury.give(i, w.keep);
+    if (hub.walker) hub.selectWeapon(i)
+  }, {on: () => hub.armoury.has(i)}) });
+
+  // ---- vehicles ----
+  // A free spot about 7 m in front of the player, facing across their way.
+  function ahead() {
+    const w = hub.walker, yaw = w ? w.yaw : hub.angle, {x: x0, z: z0} = where();
+    for (const d of [7, 10, 5, 13]) {
+      const x = x0 + Math.sin(yaw) * d, z = z0 - Math.cos(yaw) * d;
+      if (!insideBuilding(x, z, elevation(x, z) + 1)) return {x, z, a: yaw + Math.PI / 2}
+    }
+    return {x: x0 + Math.sin(yaw) * 7, z: z0 - Math.cos(yaw) * 7, a: yaw + Math.PI / 2}
   }
-  return {x: x0 + Math.sin(yaw) * 7, z: z0 - Math.cos(yaw) * 7, a: yaw + Math.PI / 2}
-}
-const cars = section('Coches');
-streetKinds.forEach((kind, i) => button(cars, NAMES[kind.name] || kind.name, () => {
-  if (!kind.batch) return hub.teleportNotice('Modelo cargando…');
-  const at = ahead(), paint = kind.fixed && kind.livery ? kind.livery.getHex() : PAINTS[Math.floor(Math.random() * PAINTS.length)];
-  // An empty car: a loose body, which nobody drives.
-  loosen(i, paint, at.x, at.z, at.a).knocked = 1e9;
-  hub.teleportNotice(NAMES[kind.name] + ' listo');
-  hub.invalidate()
-}));
-const units = section('Policía y ejército');
-for (const [type, name] of UNITS) button(units, name, () => {
-  const at = ahead();
-  hub.police?.park(type, at.x, at.z, at.a);
-  hub.teleportNotice(name + ' listo');
-  hub.invalidate()
-});
-const wanted = section('Nivel de búsqueda');
-for (let n = 0; n <= 7; n++) button(wanted, n ? n + ' ★' : 'Sin estrellas', () => hub.police?.setStars(n));
-const player = section('Jugador');
-button(player, 'Curar', () => { if (hub.police) hub.police.hp = 100 });
-button(player, 'Todas las armas', () => { hub.armoury?.everything(); hub.teleportNotice('Arsenal completo') });
-button(player, '+10.000 €', () => { if (hub.action) hub.action.cash += 10000 });
-const god = button(player, 'Modo dios: no', b => {
-  hub.police.god = !hub.police.god;
-  b.textContent = 'Modo dios: ' + (hub.police.god ? 'sí' : 'no')
-});
+  tab('Vehículos');
+  section('Coches');
+  streetKinds.forEach((kind, i) => button(NAMES[kind.name] || kind.name, () => {
+    if (!kind.batch) return note('Modelo cargando…');
+    const at = ahead(), paint = kind.fixed && kind.livery ? kind.livery.getHex() : PAINTS[Math.floor(Math.random() * PAINTS.length)];
+    // An empty car: a loose body, which nobody drives.
+    loosen(i, paint, at.x, at.z, at.a).knocked = 1e9;
+    note((NAMES[kind.name] || kind.name) + ' listo')
+  }));
+  section('Policía y ejército');
+  for (const [type, name] of UNITS) button(name, () => {
+    const at = ahead();
+    hub.police.park(type, at.x, at.z, at.a);
+    note(name + ' listo')
+  });
+  section('Ir junto a un barco o un avión');
+  // On foot beside it: boats need water and planes a runway.
+  const onFoot = then => {
+    if (!hub.walker) hub.toggleVehicle();
+    let tries = 0;
+    const wait = () => { if (hub.walker && !hub.walker.task) then(); else if (++tries < 40) setTimeout(wait, 100); else note('Sal antes del vehículo') };
+    wait()
+  };
+  for (const c of hub.fleet || []) button(c.kind.name + ' · ' + c.place, () => {
+    const near = c.home.land && c.x === c.home.x && c.z === c.home.z ? c.home.land : freeSpot(c.x + Math.cos(c.a) * 4, c.z + Math.sin(c.a) * 4, 0, true);
+    if (!near) return note('No hay sitio al lado');
+    onFoot(() => { hub.walker.yaw = Math.atan2(c.x - near.x, near.z - c.z); hub.teleport({x: near.x, z: near.z}); note(c.kind.name + ' · ' + c.place) })
+  }, {can: () => free() && hub.craft !== c});
 
+  // ---- police ----
+  tab('Policía');
+  section('Nivel de búsqueda');
+  for (let n = 0; n <= 7; n++) button(n ? n + ' ★' : 'Ninguno', () => { if (n) hub.police.off = false; hub.police.setStars(n) }, {on: () => hub.police?.stars === n});
+  section('Comportamiento');
+  button('Que no me busquen', () => { hub.police.off = !hub.police.off; if (hub.police.off) hub.police.clear('') }, {on: () => hub.police?.off});
+  section('Alijos vigilados');
+  for (const s of hub.gunmen?.spots || []) button(s.name.replace(/^Alijo de /, ''), () => {
+    const at = freeSpot(s.x + 38, s.z, 0, true) || freeSpot(s.x, s.z + 38, 0, true);
+    if (at) onFoot(() => { hub.teleport(at); note(s.name) })
+  }, {can: free});
+  button('Reponer los alijos', () => { for (const s of hub.gunmen.spots) s.taken = false; note('Alijos repuestos') });
+
+  // ---- traffic ----
+  tab('Tráfico');
+  section('Cantidad de coches');
+  for (const [n, name] of [[0, 'Ninguno'], [12, 'Poco'], [26, 'Normal'], [45, 'Mucho']]) button(name, () => {
+    hub.trafficCount = n;
+    // Fewer cars show at once; those of a mission stay.
+    const cars = hub.trafficCars;
+    for (let i = cars.length - 1, over = cars.filter(c => !c.loose && !c.guide).length - n; i >= 0 && over > 0; i--) if (!cars[i].loose && !cars[i].guide) { cars.splice(i, 1); over-- }
+  }, {on: () => hub.trafficCount === n});
+  section('Limpieza');
+  button('Quitar coches sueltos y restos', () => {
+    const cars = hub.trafficCars;
+    for (let i = cars.length - 1; i >= 0; i--) if (cars[i].loose && !cars[i].guide) cars.splice(i, 1);
+    note('Calles despejadas')
+  }, {can: free});
+  button('Explotar el coche más cercano', () => {
+    const p = where(), d = c => Math.hypot(c.x - p.x, c.z - p.z), c = hub.trafficCars.filter(c => !c.dead && !c.guide).sort((a, b) => d(a) - d(b))[0];
+    if (c && d(c) < 120) { hub.police.blame = false; hub.wreck(c); hub.police.blame = true } else note('No hay ninguno cerca')
+  }, {can: free});
+
+  // ---- time and weather ----
+  tab('Hora y tiempo');
+  section('Hora');
+  for (const [h, name] of [[7.5, 'Amanecer'], [12, 'Mediodía'], [17, 'Tarde'], [20.5, 'Atardecer'], [0, 'Medianoche']]) button(name, () => hub.setHour(h, true));
+  section('Paso del tiempo');
+  for (const [k, name] of [[0, 'Parado'], [1, 'Normal'], [20, 'Rápido']]) button(name, () => { hub.clock.rate = RATE * k }, {on: () => Math.abs(hub.clock.rate - RATE * k) < 1e-9, can: free});
+  section('Cielo');
+  for (const [id, name] of [['despejado', 'Despejado'], ['levante', 'Levante'], ['poniente', 'Poniente'], ['lluvia', 'Lluvia']]) button(name, () => hub.setWeather(id, true), {on: () => hub.weather?.kind === id});
+
+  // ---- missions ----
+  tab('Misiones');
+  section('Empezar');
+  for (const m of missions) button(m.id + ' · ' + m.title, () => {
+    hub.police.clear(''); hub.spawn(m.start.x, m.start.z, m.start.a); hub.police.hp = 100;
+    toggle(false); hub.story.begin(m.id)
+  }, {can: () => free() && !hub.action?.locked});
+  section('En curso');
+  button('Abandonar la misión', () => hub.story.fail('quit'), {can: () => !!hub.story?.mission});
+
+  // ---- places ----
+  tab('Viajar');
+  section('Lugares');
+  hub.places.forEach(([name], i) => button(name, () => hub.goPlace(i), {can: free}));
+  section('Armerías');
+  hub.gunshops.forEach((s, i) => button(s.name + ' ' + (i + 1), () => {
+    const at = freeSpot(s.x, s.z, 0, true);
+    if (at) onFoot(() => { hub.teleport(at); note(s.name) })
+  }, {can: free}));
+}
+
+function refresh() {
+  for (const f of live) f();
+  const p = where(), h = hub.clock?.hour ?? 0, cars = hub.trafficCars;
+  foot.textContent = '';
+  for (const t of ['x ' + p.x.toFixed(0) + '  z ' + p.z.toFixed(0), String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'),
+    'Vida ' + Math.round(hub.police?.hp ?? 0), 'Coche ' + Math.round(hub.wear) + ' %', (hub.action?.cash ?? 0) + ' €', 'Tráfico ' + cars.filter(c => !c.loose).length + ' + ' + cars.filter(c => c.loose).length + ' sueltos'])
+    foot.append(Object.assign(document.createElement('span'), {textContent: t}))
+}
+let timer = 0;
 function toggle(open = panel.hidden) {
   panel.hidden = !open;
-  if (open) { hub.releaseMouse?.(); god.textContent = 'Modo dios: ' + (hub.police?.god ? 'sí' : 'no') }
+  clearInterval(timer);
+  if (open) { if (!built) build(); hub.releaseMouse?.(); hub.trigger?.(false); refresh(); timer = setInterval(refresh, 400) }
 }
 window.addEventListener('keydown', e => {
-  if (e.key === 'F2') { e.preventDefault(); if (!hub.flat) toggle() }
-  else if (e.key === 'Escape' && !panel.hidden) toggle(false)
+  if (e.key === 'F2') { e.preventDefault(); if (!panel.hidden || !hub.flat && hub.playing()) toggle() }
+  // Esc closes this panel only, not into the pause menu.
+  else if (e.key === 'Escape' && !panel.hidden) { e.stopImmediatePropagation(); toggle(false) }
 }, true);
 hub.admin = {toggle, get open() { return !panel.hidden }};

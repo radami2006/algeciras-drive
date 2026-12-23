@@ -491,7 +491,7 @@ function fire() {
     // A shell gun can be fired half loaded.
     if (loading > 0) { if (w.shells && rounds[weapon]) loading = 0; else return }
     if (rounds[weapon] <= 0) { held = false; if (!w.thrown) dry(); return reload() }
-    rounds[weapon]--
+    if (!armoury.endless) rounds[weapon]--
   }
   cool = w.cool; sinceShot = 0; busy = 1.5;
   if (!flashes) setupFx();

@@ -57,7 +57,7 @@ let wear = 100, wornKind = -1, smokeT = 0;
 let kick = 0;
 hub.jolt = v => {
   kick = min(1, max(kick, (v-3)/18));
-  if (v > 5) wear = max(0, wear-(v-5)*1.9)
+  if (v > 5 && !hub.police?.god) wear = max(0, wear-(v-5)*1.9)
 };
 register({ get wear() { return wear }, set wear(v) { wear = v }, get course() { return speed ? vAng : angle }, set course(v) { vAng = v } });
 // Shoved by another car (scene/traffic.js): moved and turned as far as the
@@ -268,7 +268,7 @@ document.addEventListener('pointerlockerror',()=>{
 // key press asks again until the player releases it with Esc.
 let wantLock=true, autoTry=false;
 function autoLock() {
-  if (!wantLock || !playing() || opening || document.hidden || document.pointerLockElement) return;
+  if (!wantLock || hub.admin?.open || !playing() || opening || document.hidden || document.pointerLockElement) return;
   const canvas=$(hub.flat ? 'flat' : 'game');
   if (!canvas.requestPointerLock) return;
   autoTry=true;
@@ -1319,6 +1319,7 @@ const goPlace = i => {
   teleportNotice(n)
 };
 // The list picks a place on the chart; the buttons below act on it.
+hub.goPlace = goPlace;
 const placeButtons = places.map(([n, X, Z], i) => {
   if (SHORES[n]) {
     const head = document.createElement('h2');

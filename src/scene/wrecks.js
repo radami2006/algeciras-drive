@@ -93,7 +93,7 @@ function shootCar(c, h, dmg) {
     }
   }
   if (h.cabin) out.on = 'glass';
-  if (c.own) { hub.wear = Math.max(0, hub.wear - dmg * (h.cabin ? .1 : h.z < -l * .42 ? .6 : .2)); return out }
+  if (c.own) { if (!hub.police?.god) hub.wear = Math.max(0, hub.wear - dmg * (h.cabin ? .1 : h.z < -l * .42 ? .6 : .2)); return out }
   // Whoever sits near the line of the shot. Doors take the sting out of it.
   const seats = streetKinds[c.kind]?.body?.seats, crew = c.crew?.length ? c.crew : null;
   if (s && seats && crew) for (const who of crew) {
@@ -296,4 +296,5 @@ function updateWrecks(dt) {
   return damaged.size > 0 || pending.length > 0 || puffs.some(p => p.live)
 }
 
+hub.wreck = destroyCar;
 export { carsNear, carAt, ownCar, rayCar, shootCar, damageCar, destroyCar, blastCars, updateWrecks };
