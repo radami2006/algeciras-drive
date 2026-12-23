@@ -104,7 +104,7 @@ minaret(-1927, 18356, 6, 34, 0xf3ead6, 0xd2b68a, 0x3f8f7b);
 // ---- the airport ----
 paintRunway(tangerRunway);
 {
-  const [x, z] = site(-7560, 22560, 14, true), y = elevation(x, z) - .5;
+  const [x, z] = site(-7440, 22665, 14, true), y = elevation(x, z) - .5;
   block(x, y, z, 7, 24, 7, 0xeeeae0);
   block(x, y + 24, z, 11, .8, 11, 0xd8d3c6);
   block(x, y + 24.8, z, 9, 3.4, 9, 0x2f4b57);

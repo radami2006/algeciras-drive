@@ -209,6 +209,14 @@ const GLASS = glazing('#9ab8c2', '#30505c'), LATTICE = lattice('#f3f0e6', '#2740
     }
     if (air) board(lettering('TANGER', 'طنجة', '#1d4f6b', '#ffffff', '#ffffff', '800', 'Verdana, sans-serif'), air, y, 14, H - 5, air.d / 2, .55, 2500, .8)
   }
+  // Car park, and the forecourt with its palms.
+  pave([-7752, 22462, -7446, 22434, -7440, 22470, -7500, 22518, -7672, 22512, -7745, 22516], '#6f6f6d');
+  const bays = new Path2D();
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 74; i++) { const x = -7664 + i * 2.7, z = 22468 + r * 15 - i * .24; if (roadGap(x, z) < 1 || roadGap(x, z + 5) < 1) continue; bays.rect(x, z, .16, 5) }
+  cover(-7670, 22440, -7460, 22510, 'zones', { path: bays, color: '#e4e2d6', edge: 0 });
+  pave([-7682, 22556, -7506, 22545, -7509, 22600, -7650, 22610, -7682, 22614], '#cbbfa8');
+  pave([-7852, 22604, -7682, 22592, -7682, 22622, -7815, 22632, -7852, 22668], '#cbbfa8');
+  for (let i = 0; i < 12; i++) for (const o of [0, 26]) { const x = -7520 - i * 26, z = 22571 + i * 2 + o; if (roadGap(x, z) > 2.5 && !under(x, z) && !insideBuilding(x, z, elevation(x, z) + 1)) { add(x, z, () => palm(x, z, 8.5)); solidCircle(x, z, .3) } }
   // Lead-in lines and stands on the apron.
   const path = new Path2D(), STANDS = [[-7581, 22784, -7590, 22682], [-7646, 22792, -7655, 22689], [-7711, 22797, -7721, 22694], [-7776, 22798, -7784, 22698], [-7868, 22803, -7876, 22701], [-7968, 22809, -7975, 22708]];
   const stroke = (x, z, X, Z, w) => { const l = hypot(X - x, Z - z), u = (X - x) / l * w / 2, v = (Z - z) / l * w / 2; path.moveTo(x - v, z + u); path.lineTo(X - v, Z + u); path.lineTo(X + v, Z - u); path.lineTo(x + v, z - u); path.closePath() };

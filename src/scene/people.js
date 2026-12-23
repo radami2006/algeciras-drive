@@ -651,11 +651,11 @@ const archetypes = [
   // The people of Tangier (south: only spawned beyond the strait): djellabas
   // with their hood down the back, a knitted cap, headscarves with a tunic.
   {name: 'djellaba', south: true, arms: [FREE, FREE], faces: [5, 7, 2, 1], hair: [...DARK, ...GREY], tops: [0xd9d0ba, 0x7a6248, 0x8f9190, 0x4d5a4c, 0x5f4a3c, 0xefe9da], bottoms: [0xd9d0ba, 0x7a6248, 0x8f9190, 0x4d5a4c, 0x5f4a3c, 0xefe9da], match: true, tall: [.95, 1.04], wide: [1, 1.1], pace: 1.05,
-    build: () => person({belly: .012, chest: 1.05, hem: .74, legs: 'skirt', skirtTo: .15, hair: 'short', shoes: 0xd8b04a, props: hoodDown})},
+    build: () => person({belly: .012, chest: 1.05, hips: 1.22, legs: 'skirt', skirtTo: .15, hair: 'short', shoes: 0xd8b04a, props: hoodDown})},
   {name: 'elder', south: true, arms: [FREE, [.03, .1, .2, .6]], stoop: .1, faces: [2, 7, 5], hair: GREY, tops: [0xe9e2cf, 0x6b5a48, 0x9a9c98, 0x54606a], bottoms: [0xe9e2cf, 0x6b5a48, 0x9a9c98, 0x54606a], match: true, tall: [.92, 1], wide: [1, 1.1], pace: .82,
-    build: () => person({belly: .02, hem: .74, legs: 'skirt', skirtTo: .15, hair: 'beanie', hatColor: 0xf3efe4, shoes: 0xe6cf8a, props: hoodDown})},
+    build: () => person({belly: .02, hips: 1.22, legs: 'skirt', skirtTo: .15, hair: 'beanie', hatColor: 0xf3efe4, shoes: 0xe6cf8a, props: hoodDown})},
   {name: 'lalla', south: true, arms: [FREE, [.03, .1, .2, .6]], faces: [3, 0, 4], hair: [0xe8dfcd, 0x3f6d7a, 0x8a4b5c, 0x5d6b4c, 0xd9b8a6, 0x4a4660], tops: [0x3f7f86, 0x8c4a5e, 0x6b7f4e, 0xb98a5a, 0x59618a, 0x9a6f7f], bottoms: [0x3f7f86, 0x8c4a5e, 0x6b7f4e, 0xb98a5a, 0x59618a, 0x9a6f7f], match: true, tall: [.88, .98], wide: [.96, 1.08], pace: 1.05,
-    build: () => person({bust: .012, hips: 1.05, hem: .74, legs: 'skirt', skirtTo: .13, hair: 'scarf', noEars: true, shoes: 0x3a2f2c, props(B) {
+    build: () => person({bust: .012, hips: 1.22, legs: 'skirt', skirtTo: .13, hair: 'scarf', noEars: true, shoes: 0x3a2f2c, props(B) {
       hoodDown(B);
       B.box(-.27, .98, -.02, .09, .22, .28, {bone: BONE.pelvis, color: 0x7c4a2c, uv: T_BAG})
     }})},
