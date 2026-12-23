@@ -308,7 +308,8 @@ for (const ring of [TERMINAL, GALERA, ISLA]) slab(ring, APRON);
   for (const [kind, p] of urbanData.paths) {
     const xs = p.filter((q, i) => !(i & 1)), zs = p.filter((q, i) => i & 1), n = xs.length;
     const all = yard => xs.every((x, i) => insideRing(x, zs[i], yard));
-    const bare = kind < 3 && (yards.some(all) || all(galera) && (max(...xs) > 150 || max(...zs) < -150));
+    // The first one starts at the kerb outside the yard and ends in its middle.
+    const bare = kind < 3 && (p[0] === -155 && p[1] === -219.8 || yards.some(all) || all(galera) && (max(...xs) > 150 || max(...zs) < -150));
     for (let i = floor((min(...xs) - 9) / 120); i <= floor((max(...xs) + 9) / 120); i++)
       for (let j = floor((min(...zs) - 9) / 120); j <= floor((max(...zs) + 9) / 120); j++) {
         const id = i * 10000 + j, at = seen.get(id) || 0, tile = pavement.get(id);

@@ -316,11 +316,14 @@ const nautico = (() => {
   solid(rect(199.9, 1435, 211.1, 1454.1), 4.1);
 
   // ------------------------------------------------- boats, bow to -z ----
+  // Beyond a few hundred metres each boat keeps its hull, cabin and mast.
+  let distant = false;
   // Plan stations of a hull: length, breadth at deck, breadth at waterline.
   function shell(L, beam, h, colour, stripe, deck = 0xe9e6dc, sail = false) {
     const S = sail ? [[-.5, .03, .02, 1.12], [-.34, .56, .4, 1.06], [-.12, .92, .76, 1], [.14, 1, .82, .97], [.5, .7, .5, 1]] :
       [[-.5, .05, .02, 1.2], [-.38, .6, .34, 1.12], [-.2, .92, .7, 1.04], [.08, 1, .86, 1], [.5, .94, .84, .97]];
     let last = null;
+    if (distant) S.splice(1, 2);
     for (const [v, r, q, y] of S) {
       const w = beam * r / 2, f = beam * q / 2, z = v * L, k = v < -.3 ? z + L * .05 : z;
       const p = [[-w, h * y, z], [-(w * .6 + f * .4), h * .42, (z + k) / 2], [-f, .06, k], [-f * .8, -.4, k], [f * .8, -.4, k], [f, .06, k], [w * .6 + f * .4, h * .42, (z + k) / 2], [w, h * y, z]];
@@ -333,7 +336,11 @@ const nautico = (() => {
     quad(last[0], last[7], last[6], last[1], colour, .92);
     quad(last[1], last[6], last[5], last[2], colour, .84)
   }
-  const outboard = (z, x = 0) => { box(x, .55, z, .4, .8, .5, 0x22282b); box(x, -.4, z + .1, .16, 1, .28, 0x2c3336) };
+  const outboard = (z, x = 0) => {
+    if (distant) return;
+    box(x, .55, z, .4, .8, .5, 0x22282b);
+    box(x, -.4, z + .1, .16, 1, .28, 0x2c3336)
+  };
   const MODELS = [
     // Pilothouse boat for a day's fishing: the most usual one here.
     { l: 6.9, w: 2.5, share: .3, draw() {
@@ -435,10 +442,10 @@ const nautico = (() => {
   const ON = .62, decks = MODELS.map(() => []), WOOD = 0xb39b7c, EDGE = 0xd9d6cb;
   const T4 = (x, z, a, u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)];
   const plate = (x, z, a, u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].flatMap(([u, v]) => T4(x, z, a, u, v));
-  let berths = 0;
+  let berths = 0, basin = 0;
   function moor(model, x, z, a) {
     const m = MODELS[model], grown = .93 + .14 * hash(x, z);
-    decks[model].push([x, z, a, grown]);
+    decks[model].push([x, z, a, grown, basin]);
     berths++;
     const l = m.l * grown / 2, w = m.w * grown / 2;
     const p = [[0, -l], [w * .85, -l * .45], [w, l], [-w, l], [-w * .85, -l * .45]].flatMap(([u, v]) => T4(x, z, a, u, v));
@@ -446,6 +453,7 @@ const nautico = (() => {
   }
   PIERS.forEach(([x, z, X, Z, head, fingers, taken, sails], index) => {
     const L = hypot(X - x, Z - z), a = atan2(-(X - x), Z - z), gang = fingers ? 11 : 8.5, half = fingers ? 1.15 : 1, club = index > PIERS.length - 3;
+    basin = index < 7 ? 0 : index < 11 ? 1 : 2;
     const ground = elevation(x, z);
     // Local v runs from the shore to the head.
     localFrame(x, z, a, () => {
@@ -581,23 +589,47 @@ const nautico = (() => {
   // An Optimist as an ornament on the front lawn.
   add(163.9, 1386.4, () => { optimist(163.9, 1386.4, .4, true); cylinder(163.9, 1386.4, .01, 1.6, .18, 0xd6d1c2, 10) });
 
-  // One draw call per model and side of the dock.
+  // One draw call per model and basin, with a plainer set for the distance.
   const M = new T.Matrix4(), Q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), tint = new T.Color();
+  const CENTRES = [[113, 1010], [-70, 1048], [20, 1280]], near = CENTRES.map(() => new T.Group()), far = CENTRES.map(() => new T.Group());
+  CENTRES.forEach(([x, z], i) => {
+    const lod = new T.LOD();
+    lod.position.set(x, 0, z);
+    for (const group of [near[i], far[i]]) group.position.set(-x, 0, -z);
+    lod.addLevel(near[i], 0);
+    lod.addLevel(far[i], lite ? 200 : 380);
+    scene.add(lod)
+  });
+  const PLAIN = [
+    [6.8, 2.5, .95, 0xf4f3ee, 0x27506a, () => box(0, .95, -.45, 1.65, 1.35, 2, 0x8b9698)],
+    [5.7, 2.2, .75, 0xf4f3ee, 0x8d2f28, () => box(.2, .75, .5, .9, .8, 1.4, 0x9ba2a0)],
+    [6.1, 2.3, .8, 0xefeee8, 0x27506a, () => box(0, .8, .4, 1.5, .55, 4.2, 0x2b5f94)],
+    [9.8, 3.1, 1.15, 0xf6f5f0, 0x8d2f28, () => { box(0, 1.1, -.6, 1.7, .45, 3.3, 0xf6f5f0); box(0, 2.2, 1, .3, .34, 3.9, 0x27508a); cylinder(0, -1, 1.1, .09, 12.6, 0xdfe3e4, 4) }],
+    [11.8, 3.5, 1.3, 0x27405c, 0xb9382e, () => { box(0, 1.1, -.7, 2, .6, 4, 0xf6f5f0); box(0, 2.2, 1.2, .3, .34, 4.7, 0xe9e6dc); cylinder(0, -1.2, 1.1, .09, 15.4, 0xdfe3e4, 4) }],
+    [11.6, 3.7, 1.55, 0xf7f6f2, 0x24333c, () => { box(0, 1.55, .4, 3, 1, 5.6, 0x9aa5a8); box(0, 2.55, .9, 3.1, .3, 5.6, 0xf7f6f2); box(0, 2.85, .6, 2.5, .5, 2.8, 0xf0eee6) }],
+    [5.6, 2.1, .85, 0x2f6f88, 0xb9382e, () => box(0, .9, .3, 1.1, .8, 1.1, 0xf0eee6)]
+  ];
   MODELS.forEach((m, i) => {
     m.draw();
-    const g = mesh(yardFinish).geometry;
-    for (const half of [0, 1]) {
-      const list = decks[i].filter(q => (q[1] > 1150) === !!half);
-      if (!list.length) continue;
-      const fleet = new T.InstancedMesh(g, yardFinish, list.length);
-      list.forEach(([x, z, a, k], n) => {
-        fleet.setMatrixAt(n, M.compose(new T.Vector3(x, hash(z, x) * .05, z), Q.setFromAxisAngle(UP, -a), new T.Vector3(k, k, k)));
-        const s = .9 + .1 * hash(x, z * 3);
-        fleet.setColorAt(n, tint.setRGB(s, s * (.98 + .02 * hash(z)), s * (.94 + .06 * hash(x))))
-      });
-      fleet.computeBoundingSphere();
-      fleet.layers.enable(1);
-      scene.add(fleet)
+    const full = mesh(yardFinish).geometry;
+    distant = true;
+    shell(...PLAIN[i].slice(0, 5), 0xe0dccf, !!m.sail);
+    PLAIN[i][5]();
+    distant = false;
+    const plain = mesh(yardFinish).geometry;
+    for (let b = 0; b < CENTRES.length; b++) {
+      const list = decks[i].filter(q => q[4] === b);
+      if (list.length) for (const [g, group] of [[full, near[b]], [plain, far[b]]]) {
+        const fleet = new T.InstancedMesh(g, yardFinish, list.length);
+        list.forEach(([x, z, a, k], n) => {
+          fleet.setMatrixAt(n, M.compose(new T.Vector3(x, hash(z, x) * .05, z), Q.setFromAxisAngle(UP, -a), new T.Vector3(k, k, k)));
+          const s = .9 + .1 * hash(x, z * 3);
+          fleet.setColorAt(n, tint.setRGB(s, s * (.98 + .02 * hash(z)), s * (.94 + .06 * hash(x))))
+        });
+        fleet.computeBoundingSphere();
+        fleet.layers.enable(1);
+        group.add(fleet)
+      }
     }
   });
 
@@ -633,7 +665,7 @@ const nautico = (() => {
   // Labels need the height of the ground under them, already in place here.
   waterfrontLabel(142, 1401.5, PI, 0, 6.42, .1, 15.5, .72, NAME, '#1d3f66');
   waterfrontLabel(128.3, 1404.9, PI / 2, 0, 6.35, .1, 6.3, .5, 'REAL CLUB NÁUTICO', '#1d3f66');
-  waterfrontLabel(139.2, 1412.2, PI / 2, 0, 2.95, 1.42, 3.8, .3, 'RCNA', '#1d3f66');
+  waterfrontLabel(139.2, 1412.2, PI / 2, 0, 3.17, 2.4, 1.6, .36, 'RCNA', '#1d3f66');
   waterfrontLabel(211.1, 1452.1, -PI / 2, 0, 3.3, .1, 3.6, .5, 'ESCUELA DE VELA', '#1d3f66');
 
   // Flags beside the northern lawn.
@@ -806,7 +838,8 @@ const nautico = (() => {
   };
   // Nothing wild grows on the grounds, the mole or the pavement.
   const clear = hub.keepClear;
-  hub.keepClear = (x, z) => x > 125 && x < 236 && z > 1370 && z < 1459 || x > 150 && x < 198 && z > 1208 && z < 1430 || !!clear?.(x, z);
+  hub.keepClear = (x, z) => x > 125 && x < 236 && z > 1370 && z < 1459 || x > 150 && x < 198 && z > 1208 && z < 1430 ||
+    x > -152 && x < -124 && z > 945 && z < 1292 || x > -152 && x < 230 && z > 945 && z < 968 || !!clear?.(x, z);
 
   return { piers: PIERS.length, berths, gate: GATE, pool: POOL }
 })();
