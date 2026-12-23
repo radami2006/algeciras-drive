@@ -14,6 +14,13 @@ import { streetPoint } from '../districts/paseo.js';
 import { cristina } from '../districts/cristina.js';
 register({ get cityPoints() { return cityPoints }, set cityPoints(v) { cityPoints = v }, get paintPaths() { return paintPaths }, set paintPaths(v) { paintPaths = v }, get giveWaySign() { return giveWaySign }, set giveWaySign(v) { giveWaySign = v }, get roundaboutSign() { return roundaboutSign }, set roundaboutSign(v) { roundaboutSign = v }, get placeYield() { return placeYield }, set placeYield(v) { placeYield = v }, get paintYield() { return paintYield }, set paintYield(v) { paintYield = v }, get trafficSignal() { return trafficSignal }, set trafficSignal(v) { trafficSignal = v }, get markedCrossing() { return markedCrossing }, set markedCrossing(v) { markedCrossing = v }, get busPole() { return busPole }, set busPole(v) { busPole = v }, get mappedTree() { return mappedTree }, set mappedTree(v) { mappedTree = v } });
 
+// Everything west of the N-357 is taken for open country (markings.js), dirt
+// verges included; the streets of Los Barrios are not.
+for (const r of routes) if (r.country && r.urban && r.parts.length && !r.structure) {
+  const n = r.parts.filter(s => bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)).length;
+  if (n > r.parts.length / 2) r.country = false
+}
+
 // Extra features use the same metre grid as the roads. Keep paths walkable
 // and separate from the street index so R still returns to a full road.
 function cityPoints(type, fn) {
