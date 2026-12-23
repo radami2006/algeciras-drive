@@ -12,7 +12,6 @@ import { parked, parkingColors } from '../scene/streets.js';
 import { barrios } from '../scene/barrios.js';
 import { blockedAt, cane, grove, oleander, palm, shrub, stonePine } from '../scene/vegetation.js';
 import { seat } from '../scene/waterfront.js';
-import { taller } from './taller.js';
 import { PLACES, RIVER, WAYS } from './campovias.js';
 
 // The towns between Algeciras and La Linea: Los Barrios, Palmones, Guadarranque,
@@ -64,11 +63,12 @@ if (elevations) {
     if (z > -4112 || z > -4744 && x > 736 - (z + 4740) * 1.3) continue;
     const wet = insideRing(x, z, outer) && !insideRing(x, z, isle), d = min(rim(x, z, outer), rim(x, z, isle));
     if (!wet && d > 16) continue;
-    const at = j * gridWidth + i, gap = roadGap(x, z);
-    if (gap < 9 || elevations[at] > 90) continue;
-    // The town side is a promenade: keep its level and let the bank fall fast.
-    const y = wet ? -min(2.6, d * .13 + .06) : elevations[at] > 34 ? d * .42 + .1 : d * .075 + .05;
-    elevations[at] = wet ? min(elevations[at], Math.round(y * 20)) : min(elevations[at], Math.max(1, Math.round(y * 20)))
+    const at = j * gridWidth + i, gap = roadGap(x, z), h = elevations[at];
+    if (gap < 6 || h > 90) continue;
+    // One even fall through the waterline: steeper steps show the grid. On the
+    // town side it also fills the older, wider channel.
+    const town = !wet && x > 40 && x < 735 && z < -4985 + (x - 62) * .27;
+    elevations[at] = Math.round(20 * (wet ? min(h / 20, -min(2.6, d * .15)) : town ? d < 12 ? d * .15 : max(1.8, h / 20) : max(.05, min(h / 20, d * .08))))
   }
 }
 
@@ -131,7 +131,7 @@ for (const row of WAYS.split(',')) {
     const line = (width, color, dash = []) => { c.setLineDash(dash); c.lineWidth = width; c.strokeStyle = color; c.stroke(path) };
     if (kind === 5) { line(3.9, '#a58e67'); line(2.7, '#b7a07a'); line(.8, '#94875f', [3.1, 1.2]) }
     else {
-      line(w + .4, JOINT); line(w, kind === 1 ? '#c0b5a3' : PAVE);
+      line(w + .4, JOINT); line(w, kind === 1 ? '#bab0a1' : PAVE);
       if (kind === 1) line(.5, '#a19685');
       if (kind === 2) line(w - .2, '#7f766a', [.13, .3]);
     }
@@ -317,7 +317,7 @@ for (const row of PLACES.split(',')) {
   const clipped = (c, fill, more) => { c.save(); c.fillStyle = fill; c.fill(path); c.clip(path); c.translate(cx, cz); c.rotate(a); more(c); c.restore() };
   if (kind === 0) {
     plazas.push({ n, b, size, mx, mz, a });
-    paint(b, 6, c => { clipped(c, '#c4b9a7', c => { c.lineWidth = .16; c.strokeStyle = '#a4988666'; ruled(c, 1.5, true); c.lineWidth = .45; c.strokeStyle = '#a08a76'; ruled(c, 6, true) }); c.strokeStyle = '#a08a76'; c.lineWidth = .8; c.stroke(path) });
+    paint(b, 6, c => { clipped(c, '#beb3a4', c => { c.lineWidth = .16; c.strokeStyle = '#a4988666'; ruled(c, 1.5, true); c.lineWidth = .45; c.strokeStyle = '#a08a76'; ruled(c, 6, true) }); c.strokeStyle = '#a08a76'; c.lineWidth = .8; c.stroke(path) });
     if (size < 180) continue;
     const sort = ['orange', 'palm', 'orange', 'plane'][floor(luck(mx, mz) * 4)];
     let k = 0;
@@ -364,7 +364,7 @@ function playground(x, z, a, inside) {
   }))
 }
 function cemetery(n, b, path, a, P, R, inside) {
-  paint(b, 6, c => { c.fillStyle = '#c3bba9'; c.fill(path) });
+  paint(b, 6, c => { c.fillStyle = '#b1a89b'; c.fill(path) });
   for (let i = 0, j = n.length - 2; i < n.length; j = i, i += 2) {
     const l = hypot(n[i] - n[j], n[i + 1] - n[j + 1]), k = Math.ceil(l / 8);
     for (let q = 0; q < k; q++) {
