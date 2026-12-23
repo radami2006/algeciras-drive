@@ -1,5 +1,5 @@
 import { hub, register } from '../core/hub.js';
-import { PI, abs, cos, floor, hypot, max, min, sea, sin } from '../core/network.js';
+import { PI, abs, cos, floor, hypot, junctions, max, min, roads, sea, sin } from '../core/network.js';
 import { gridWidth } from '../core/terrain.js';
 import { insideRing } from '../core/roam.js';
 import { low } from '../core/graphics.js';
@@ -383,6 +383,29 @@ function workboat(x,z,a,kind,shade=0) {
   })
 }
 
+// Some mapped roads run to the very edge of a quay. They stop a car's length
+// short of it, at a row of concrete barriers (quayEnds, drawn in puertovivo.js).
+const quayEnds=[];
+for (const [k,j] of [...junctions]) {
+  if (j.count!==1 || j.a<-520 || j.a>1700 || j.b<-2000 || j.b>1200) continue;
+  const s=j.links[0], start=s.x===j.a && s.z===j.b, cut=4.5;
+  if (s.d<cut+1) continue;
+  for (const [a,b] of quayRuns) for (let i=a;i<b;i++) {
+    if (rocky(i)) continue;
+    const x=sea[2*i], z=sea[2*i+1], u=sea[2*i+2]-x, v=sea[2*i+3]-z, l=hypot(u,v), t=((j.a-x)*u+(j.b-z)*v)/l;
+    if (t<-1 || t>l+1 || abs((j.b-z)*u-(j.a-x)*v)/l>1 || !junctions.has(k)) continue;
+    quayEnds.push([i,max(5.5,min(l-5.5,t))]);
+    const X=j.a+(start ? s.X-s.x : s.x-s.X)*cut/s.d, Z=j.b+(start ? s.Z-s.z : s.z-s.Z)*cut/s.d;
+    const p=roads[s.route.id][2], n=start ? 0 : p.length-2;
+    if (p[n]===j.a && p[n+1]===j.b) { p[n]=X; p[n+1]=Z }
+    if (start) { s.x=X; s.z=Z; s.start+=cut } else { s.X=X; s.Z=Z; s.route.length-=cut }
+    s.d-=cut;
+    j.a=X; j.b=Z;
+    junctions.delete(k);
+    junctions.set(X+','+Z,j)
+  }
+}
+
 // Cars along the promenade of El Saladillo: bays on the landward side of the
 // road, as in the orthophoto. The boats and pontoons are in nautico.js.
 const promenadeBays=[[-126,1294.6,.3917,45],[-13.6,1341.1,.4037,32]];
@@ -541,4 +564,4 @@ function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
   renderer.setRenderTarget(target)
 }
 
-export { QUAY, quayRuns, rocky, promenadeBays, CRANE, cranes, shipDecks, FERRY, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };
+export { QUAY, quayRuns, quayEnds, rocky, promenadeBays, CRANE, cranes, shipDecks, FERRY, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };

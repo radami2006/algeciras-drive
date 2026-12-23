@@ -8,7 +8,7 @@ import { T, box, camera, col, cover, cylinder, mesh, quad, scene, tri } from '..
 import { partitionScenery, skyRegion } from '../scene/panorama.js';
 import { localFrame } from '../scene/landmarks.js';
 import { riprap } from '../scene/seawall.js';
-import { CRANE, FERRY, QUAY, cranes, ferry, girder, harbour, quayRuns, rocky, shipDecks, workboat } from '../scene/harbour.js';
+import { CRANE, FERRY, QUAY, cranes, ferry, girder, harbour, quayEnds, quayRuns, rocky, shipDecks, workboat } from '../scene/harbour.js';
 import { sunUniforms, lightGLSL } from '../scene/daylight.js';
 
 // The working port: quay walls, container yards, a climbing route up to a
@@ -252,6 +252,22 @@ for (const ring of [TERMINAL, GALERA, ISLA, LLANO]) {
   const pts = ring.map(q => new T.Vector2(...q));
   for (const f of T.ShapeUtils.triangulateShape(pts, []))
     face(...[f[0], f[1], f[2], f[2]].map(k => [pts[k].x, QUAY - .1, pts[k].y]), 0x9d9b92, 1, [-1.5, 0, -1.5, 1])
+}
+// Concrete barriers where a road ends at the water, red and white in turn.
+for (const [i, at] of quayEnds) {
+  const [x, z, X, Z] = sea.slice(2 * i, 2 * i + 4), l = hypot(X - x, Z - z), u = (X - x) / l, v = (Z - z) / l;
+  // o: distance from the edge towards the land.
+  const p = (t, o, y) => [x + u * t + v * o, y, z + v * t - u * o], O = 1.15, y = QUAY + .02;
+  for (let k = -3; k < 3; k++) {
+    const t = max(0, at + k * 1.85) + .03, T = t + 1.79, c = k & 1 ? 0xb9382e : 0xe6e3d8;
+    const ring = e => [[-.3, 0], [-.3, .14], [-.12, .36], [-.09, .85], [.09, .85], [.12, .36], [.3, .14], [.3, 0]].map(([o, h]) => p(e, O + o, y + h));
+    const a = ring(t), b = ring(T);
+    for (let j = 0; j < 7; j++) quad(a[j], b[j], b[j + 1], a[j + 1], c, [.7, .78, .84, 1.08, .98, .92, .84][j]);
+    for (const e of [a, b]) { quad(e[0], e[1], e[6], e[7], c, .7); quad(e[1], e[2], e[5], e[6], c, .7); quad(e[2], e[3], e[4], e[5], c, .7) }
+  }
+  const s = max(0, at - 5.55), e = at + 5.55;
+  const o = localObstacle([[s, O - .3], [e, O - .3], [e, O + .3], [s, O + .3]].flatMap(([t, q]) => { const w = p(t, q, 0); return [w[0], w[2]] }), 'wall');
+  o.height = .87
 }
 publish(5000);
 
