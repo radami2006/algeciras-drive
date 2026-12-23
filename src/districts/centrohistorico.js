@@ -1735,8 +1735,8 @@ const centro = (() => {
       c.strokeStyle = '#c3bdb2';
       c.lineWidth = 8.5;
       c.stroke();
-      c.strokeStyle = '#9d978c';
-      c.lineWidth = .32;
+      c.strokeStyle = '#b1aa9e';
+      c.lineWidth = .12;
       c.stroke()
     }
     fillRing(c, MERCED, '#cdbfa8');

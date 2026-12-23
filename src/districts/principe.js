@@ -5,7 +5,7 @@ import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.j
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cover, cylinder, polygon, quad, tri } from '../scene/world.js';
 import { fanPalm, grove, palm, shrub } from '../scene/vegetation.js';
-import { barrios, terrace } from '../scene/barrios.js';
+import { barrios, partySkin, terrace } from '../scene/barrios.js';
 import { front, frontQuad, solidFaces } from '../scene/facades.js';
 import { crossingNear, parked, parkingColors } from '../scene/streets.js';
 import { seat } from '../scene/waterfront.js';
@@ -1085,6 +1085,8 @@ const principe = (() => {
         }
       }
       if (S.crown) panel(e, 0, d, top - 2.6, top - .12, .04, S.crown);
+      // Party walls show patches, pipes and small windows above the shops.
+      if (!open && d > 2.4 && floors > 2) partySkin({ ax: e.x, az: e.z, bx: e.x + e.u * d, bz: e.z + e.v * d, d, nx: e.nx, nz: e.nz }, ground + 3, top - .12, wallColor, floors, detail);
       if (!open || d < 2.2) continue;
 
       const bays = max(1, Math.round(d / (key_ === 'school' || S.pattern === 'ribbon' ? 2.6 : 3.3))), w = d / bays;

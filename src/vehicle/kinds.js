@@ -62,11 +62,12 @@ const streetKinds = [
 const SOUTH = {6: 13, 7: 14, 10: 9, 11: 14, 12: 14};
 const localKind = (i, x, z) => z < 10200 ? i : SOUTH[i] ?? (Math.abs(Math.sin(x * 3.7 + z * 1.3)) < .2 ? 13 : i);
 const weights = [0, 0, 0, 1, 1, 1, 2, 5, 3, 3, 3, 4, 4, 5, 5, 6, 0, 1, 8, 9, 9, 0, 1, 3, 5, 7, 5, 1, 10, 9, 0, 1, 11, 5, 3, 12];
-// Patrol cars among the parked ones: one in ten of those the weights give.
-const PATROLS = new Set([7, 11, 12]);
+// Patrol cars and ambulances among the parked ones: one in ten of those the
+// weights give.
+const SERVICES = new Set([7, 10, 11, 12]);
 function pickKind(x, z) {
   const i = weights[Math.floor(Math.abs(Math.sin(x * 7.31 + z * 3.17)) * 1000) % weights.length];
-  return localKind(PATROLS.has(i) && Math.abs(Math.sin(x * 1.93 + z * 5.71)) > .156 ? i % 6 : i, x, z)
+  return localKind(SERVICES.has(i) && Math.abs(Math.sin(x * 1.93 + z * 5.71)) > .156 ? i % 6 : i, x, z)
 }
 
 export { localKind, streetKinds, pickKind };

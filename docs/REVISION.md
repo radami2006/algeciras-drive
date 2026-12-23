@@ -80,9 +80,12 @@ Mapa, barrido de todas las calles (1.747 km, una muestra cada 8 m):
 - Puerto: Real Club Náutico y puerto deportivo de El Saladillo según la ortofoto,
   Estación Marítima con ventanas, Isla Verde con acopios, y barreras donde seis
   calles acababan en el agua.
+- Oeste: puente de la A-7 sobre Sagrado Corazón, rampas de La Menacha del 25 % al
+  11 %, medianeras con murales, uralita y ventanas, solares con huertos y obras,
+  farolas y coches en los barrios, y barandillas lejanas sin rayas negras.
 - Vehículos: embarcaciones, avioneta, helicópteros, blindados y tanque propios.
   La búsqueda 7 la cubre el Ejército.
-- Barrido del norte del Estrecho (1.268 km): 1 punto de 184.422, el bordillo de
+- Barrido del norte del Estrecho (1.268 km): 1 punto de 184.424, el bordillo de
   una rotonda en (-276,312). Dentro de edificios: 0.
 
 Pendiente en estas zonas: tres pistas irregulares sin marcar, el carril cortado

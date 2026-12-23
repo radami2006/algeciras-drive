@@ -393,7 +393,9 @@ const caridad = (() => {
   texture.flipY = false;
   texture.anisotropy = 4;
   const skin = new T.MeshBasicMaterial({ map: texture, vertexColors: true, side: T.DoubleSide });
+  const gl = hub.renderer?.getContext(), msaa = (gl?.getParameter(gl.SAMPLES) || 0) > 1;
   const patch = cutout => shader => {
+    if (cutout && msaa) shader.fragmentShader = 'float ironwork=1.;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a=ironwork;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       float cell=floor(vMapUv.x/128.);
       vec2 raw=vec2(vMapUv.x-cell*128.,vMapUv.y);
@@ -403,7 +405,7 @@ const caridad = (() => {
         vec2 p=fract(raw);
         vec2 slot=vec2(mod(cell,8.),floor((cell+.5)*.125));
         vec4 texel=textureGrad(map,(slot+.006+.988*p)*.125,dx*.123,dy*.123);
-        ${cutout ? 'if(texel.a<.3) discard;' : ''}
+        ${cutout ? (msaa ? 'if(texel.a<.06) discard; ironwork=texel.a;' : 'if(texel.a<.3) discard;') : ''}
         base=texel.rgb;
         if(cell<7.5){
           vec4 r=cell<.5?vec4(.27,.172,.73,.703):cell<1.5?vec4(.281,.11,.719,.96):cell<2.5?vec4(.27,.172,.73,.703):
@@ -434,7 +436,8 @@ const caridad = (() => {
   skin.customProgramCacheKey = () => 'caridad-walls';
   lightMaterial(skin, 'architecture');
   // Railings get their own program: discard would cost the walls their early depth test.
-  const ironwork = new T.MeshBasicMaterial({ map: texture, vertexColors: true, side: T.DoubleSide });
+  // With MSAA their coverage follows the texture, so far bars fade instead of thickening.
+  const ironwork = new T.MeshBasicMaterial({ map: texture, vertexColors: true, side: T.DoubleSide, alphaToCoverage: msaa });
   ironwork.onBeforeCompile = patch(true);
   ironwork.customProgramCacheKey = () => 'caridad-rails';
   lightMaterial(ironwork, 'architecture');
