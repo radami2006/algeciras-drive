@@ -37,8 +37,8 @@ así que no hacen falta figuras nuevas en la calle.
 ### P03 · Cuarenta y siete metros
 - **Dónde:** muelle de la grúa (93, -447) y su punta (240,2, -389,1), a 47 m. **Cuándo:** 02:20, despejado.
 - **La da:** Toñi.
-- **Pasos:** 1) entrar en el muelle; 2) trepar por los contenedores de borde amarillo hasta la grúa; 3) mirar desde arriba; 4) bajar con una patrulla avisada; 5) despistarla y volver.
-- **Mal:** caerse; bajar deprisa y encontrarse la patrulla al pie.
+- **Pasos:** 1) entrar en el muelle; 2) trepar por los contenedores de borde amarillo hasta la grúa; 3) mirar desde arriba; 4) bajar; 5) al tocar el suelo salta la alarma: correr al coche, despistar a la patrulla y volver.
+- **Mal:** caerse; quedarse al pie de la grúa hasta que llega la patrulla.
 - **Recompensa:** Nerea sabe qué hace Saúl. Casa -2, Rastro +1. **Abre:** P05.
 - **Mecánicas:** trepar, mirador de la grúa, una estrella, escapar.
 - *Toñi:* «Desde abajo no vas a ver nada. Desde la grúa se ve hasta la conciencia.»

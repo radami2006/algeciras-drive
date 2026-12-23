@@ -134,10 +134,10 @@ export const missions = [
         [N, 'Ahí estás. Y ese coche no es de la estiba.'],
         [N, 'No llevas nada, Saúl. Solo miras. ¿Qué estás mirando?']
       ]},
-      {type: 'goto', on: 'foot', x: 118, z: -444, r: 14, text: 'Baja de la grúa', police: 1, say: [
+      {type: 'goto', on: 'foot', x: 104, z: -445, r: 8, text: 'Baja de la grúa y vuelve al coche'},
+      {type: 'lose', save: true, police: 1, text: 'Corre al coche y despista a la patrulla', say: [
         [T, 'Te han visto desde la garita. Sal ya, y no me conoces.']
       ]},
-      {type: 'lose', text: 'Despista a la patrulla'},
       {type: 'goto', on: 'any', ...TALLER, text: 'Vuelve al taller'}
     ],
     outro: [
