@@ -152,6 +152,20 @@ const cementerio = (() => {
       if (per) {
         const f = g.face;
         box(0, y0 + H, -f * (T / 2 - .2), len + .1, .14, .7, 0xcfcbbf);
+        // Street side: grey dado, piers every few metres and rain marks.
+        const out = -f * T / 2;
+        box(0, y0 - .6, out, len, 1.35, .1, 0xaeaa9f);
+        const piers = max(1, Math.round(len / 5.5));
+        for (let i = 0; i < piers; i++) {
+          const X = -len / 2 + (i + .5) * len / piers;
+          box(X, y0 - .6, out, .5, H + .78, .24, 0xe4dfd1);
+          box(X, y0 + H + .14, out, .66, .12, .4, 0xb98a63);
+          if (!detail || low) continue;
+          for (let k = 0; k < 4; k++) {
+            const x = X + .5 + r() * (len / piers - 1.1), w = .1 + .22 * r(), h = .5 + 1.3 * r(), z = out - f * .012;
+            if (x + w < len / 2) quad([x, y0 + H - h, z], [x + w * .6, y0 + H - h, z], [x + w, y0 + H, z], [x, y0 + H, z], 0xcdc8ba, 1)
+          }
+        }
         // Monopitch roof from the wall over the walk, on slender posts.
         const yb = y0 + H - .05, yf = y0 + 3.05, zb = -f * (T / 2 + .1), zf = f * (T / 2 + WALK + .05);
         quad([-len / 2, yb, zb], [len / 2, yb, zb], [len / 2, yf, zf], [-len / 2, yf, zf], GREY_ROOF, .92);

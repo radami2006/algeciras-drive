@@ -5,6 +5,7 @@ import { floorObstacle, insideRing, localObstacle, rampObstacle, solidBox, solid
 import { low } from '../core/graphics.js';
 import { T, box, cells, col, colors, cylinder, disc, meshIndices, polygon, pos, quad, tri } from '../scene/world.js';
 import { shrub } from '../scene/vegetation.js';
+import { terrace } from '../scene/barrios.js';
 import { front, frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { waterfrontLabel } from '../scene/waterfront.js';
@@ -869,7 +870,7 @@ const verboom = (() => {
     const level = G(...ring[0]), top = level + h, rnd = generator(floor(abs(ring[0][0] * 37 + ring[0][1])));
     const west = kind === 'west';
     const wall = west ? 0xbb6c50 : 0xa4523f, cream = west ? 0xe6d9bd : 0xece4cf, white = 0xf0ede4;
-    polygon(ring.flat(), top, west ? 0xb46e52 : 0xbdb3a2);
+    terrace(ring.flat(), top, west ? 0xc08a70 : 0xd6cbb8);
     for (const e of edges(ring)) {
       const ground = t => G(e.x + e.u * t, e.z + e.v * t);
       // Fronts onto the square stand on the deck; the rest follow the street.

@@ -5,6 +5,7 @@ import { insideRing, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { box, cells, polygon, quad } from '../scene/world.js';
 import { front } from '../scene/facades.js';
+import { blockedAt, boulder, clearOfRoads, palmetto, shrub, stonePine, wildOlive } from '../scene/vegetation.js';
 import { parked, parkingColors } from '../scene/streets.js';
 register({ get estacionhospital() { return estacionhospital } });
 
@@ -248,6 +249,33 @@ const estacionhospital = (() => {
       box(p[0], g + .9, p[1], 1.2, 1.5, 3.14, 0x3c4a52, AR)
     });
     solidBox(p[0], p[1], 5.2, 3.3, AR)
+  }
+
+  // ----------------------------------------------------------- the hill --
+  // Open ground south of the yard: thickets of wild olive and mastic with a few
+  // stone pines on the crest, gathered in clumps so that the slope keeps its
+  // clearings. Positions are approximate.
+  {
+    const r = gen(8123), hill = [[-1085, 455], [-1040, 445], [-960, 425], [-880, 428], [-845, 470], [-862, 500], [-905, 540],
+      [-930, 585], [-975, 592], [-1010, 555], [-1060, 515]].flat();
+    const east = [[-838, 505], [-800, 520], [-790, 560], [-808, 592], [-862, 606], [-908, 590], [-880, 545]].flat();
+    const fits = (x, z, d) => (insideRing(x, z, hill) || insideRing(x, z, east)) && clearOfRoads(x, z, d) && !blockedAt(x, z, 2);
+    for (let i = 0; i < 46; i++) {
+      const cx = -1085 + 300 * r(), cz = 425 + 182 * r();
+      if (!fits(cx, cz, 9)) continue;
+      const n = 4 + floor(r() * 6), pines = r() < .3;
+      for (let k = 0; k < n; k++) {
+        const a = r() * 2 * PI, d = 2 + 8 * r(), x = cx + d * cos(a), z = cz + d * sin(a), q = r(), s = r();
+        if (!fits(x, z, 5)) continue;
+        site(x, z, detail => {
+          const y = G(x, z);
+          if (q < .34) (pines ? stonePine : wildOlive)(x, z, pines ? 6.5 + 3 * s : 2.8 + 1.8 * s, y, detail);
+          else if (q < .82) shrub(x, y, z, .8 + .8 * s, .8 + .9 * s, detail);
+          else if (q < .93) palmetto(x, y, z, .7 + .5 * s, detail);
+          else boulder(x, y, z, .5 + .7 * s, detail)
+        })
+      }
+    }
   }
 
   // ----------------------------------------------------------- forecourt --

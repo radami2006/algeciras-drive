@@ -555,7 +555,7 @@ const caridad = (() => {
   }
 
   function cap(ring, y, color) {
-    polygon(ring.flat(), y, color)
+    terrace(ring.flat(), y, color)
   }
 
   // Plinth that follows the pavement, so no wall floats on a slope.
@@ -759,7 +759,7 @@ const caridad = (() => {
     const tiled = (o.style === 1 || floors <= 2) && rnd() < .72;
     if (!o.edges) o.edges = edges(o.ring).map(F => ({ F, kind: facing(F) }));
     const cover = [0xcba58e, 0xe0d4c6, 0xbd9883, 0xd6b89e][floor(rnd() * 4)];
-    if (tiled) cap(o.ring, top, 0xb96f4f); else terrace(o.ring.flat(), top, cover);
+    terrace(o.ring.flat(), top, tiled ? 0xc08a70 : cover);
     let index = 0;
     for (const { F, kind } of o.edges) {
       index++;
@@ -788,7 +788,7 @@ const caridad = (() => {
         else id = q < .34 ? 16 : q < .6 ? 14 : q < .8 ? 15 : q < .91 ? 12 : 13;
         for (const g of o.signs)
           if (g.F === F && g.s > s0 - .2 && g.s < s1 + .2) id = g.front;
-        skinFace(F, s0, s1, sill, min(lintel, top), id, detail ? 1 : cols, 1, .015, id === 14 || id === 16 ? tint : 0xffffff);
+        skinFace(F, s0, s1, sill, min(lintel, top), id, detail ? 1 : cols, 1, .015, id === 11 || id === 14 || id === 16 ? tint : 0xffffff);
         plinth(framer([F.pt(s0, 0)[0], F.pt(s0, 0)[2]], [F.pt(s1, 0)[0], F.pt(s1, 0)[2]]), sill);
         if (lintel < upper - .05) skinFace(F, s0, s1, lintel, upper, 21, 1, 1, 0, tint);
         if (detail && street && !low && (id === 13 || id === 17) && q * 7 % 1 < .6 && !o.signs.some(g => g.F === F)) {
@@ -1053,7 +1053,17 @@ const caridad = (() => {
         rows.push(row)
       }
       for (let i = 0; i < nu; i++) {
-        for (let j = 0; j < n1 + n2; j++) quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], white, (i % 2 ? .79 : .83) - (j === n1 - 1 ? .06 : 0));
+        // Painted concrete: each panel takes the light of its own slope, with a
+        // darker line of dirt along the groin and at the foot of the skylight.
+        for (let j = 0; j < n1 + n2; j++) {
+          const p = rows[i][j], q = rows[i + 1][j], o = rows[i][j + 1];
+          const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = o[0] - p[0], vy = o[1] - p[1], vz = o[2] - p[2];
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const l = (ny < 0 ? -1 : 1) / (hypot(nx, ny, nz) || 1);
+          nx *= l; ny *= l; nz *= l;
+          const lit = .5 + .24 * ny + .34 * nz - .2 * nx - (j === n1 - 1 ? .05 : j === n1 ? .03 : j === 0 ? .04 : 0);
+          quad(p, q, rows[i + 1][j + 1], o, 0xf0ece1, lit)
+        }
         const a = rows[i][n1 + n2], b = rows[i + 1][n1 + n2], down = (p, h) => [p[0], p[1] - h, p[2]];
         quad(a, b, down(b, .2), down(a, .2), 0xe2dfd6, .95)
       }
@@ -1114,7 +1124,19 @@ const caridad = (() => {
           tx(F.pt(s0, Y - .62, 2.45), F.pt(s1, Y - .62, 2.45), F.pt(s1, Y, .1), F.pt(s0, Y, .1), cell, 2, 1, 1.06, tint);
           tx(F.pt(s0, Y - .86, 2.45), F.pt(s1, Y - .86, 2.45), F.pt(s1, Y - .62, 2.45), F.pt(s0, Y - .62, 2.45), cell, 2, 1, .92, tint);
           if (!detail) continue;
-          block(F, s0 + .1, s1 - .1, g - .3, g + .86, .75, 1.65, 0xd9d6cc);
+          // Trestle with an oilcloth skirt, a wooden top and crates at its foot.
+          const cloth = [0x2f6d5c, 0xb5432f, 0x2c5f86, 0xd9a02e][(i + k * 3) % 4];
+          block(F, s0 + .14, s1 - .14, g - .3, g + .78, .8, 1.6, cloth);
+          if (!low) for (let c = 0; c < 6; c++) {
+            const w0 = (s1 - s0 - .28) / 6;
+            face(F, s0 + .14 + c * w0, s0 + .14 + (c + .45) * w0, g - .1, g + .78, cloth, 1.61, .72)
+          }
+          block(F, s0 + .06, s1 - .06, g + .78, g + .86, .74, 1.68, 0x8a6238);
+          if (!low) for (let c = 0; c < 2; c++) if (hash(k * 5 + i, c) < .7) {
+            const a0 = s0 + .25 + c * 1.05;
+            block(F, a0, a0 + .62, g - .1, g + .3, 1.72, 2.12, 0xa47a4a);
+            heap(F, a0 + .04, a0 + .58, g + .28, .16, 1.76, 2.08, [0xe99a22, 0x5f8f2f, 0xd8432f][(i + c) % 3])
+          }
           const goods = [0xd8432f, 0xe99a22, 0x5f8f2f, 0xe9d24a, 0x8d3a5f, 0x3f6b2c, 0xc9a06a], cols = low ? 2 : 3, cw = (s1 - s0 - .34) / cols;
           for (let c = 0; c < cols; c++) for (let d = 0; d < 2; d++)
             heap(F, s0 + .19 + c * cw, s0 + .15 + (c + 1) * cw, g + .86, .24 - d * .08, .78 + d * .42, 1.18 + d * .42, goods[floor(hash(k * 7 + i, c * 3 + d) * goods.length)]);

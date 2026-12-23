@@ -5,6 +5,7 @@ import { insideRing, localObstacle, obstacleCell, solidBox, solidCircle, solids 
 import { low } from '../core/graphics.js';
 import { T, add, box, cells, cylinder, disc, pick, polygon, quad, tri } from '../scene/world.js';
 import { leafQuad, shrub, spray, stem } from '../scene/vegetation.js';
+import { terrace } from '../scene/barrios.js';
 import { front, frontTint } from '../scene/facades.js';
 import { arcFace, localFrame } from '../scene/landmarks.js';
 import { parked, parkingColors, zebra } from '../scene/streets.js';
@@ -153,7 +154,7 @@ const reconquista = (() => {
   }
 
   function flat(r, y, color) {
-    polygon(r.flat(), y, color)
+    terrace(r.flat(), y, color)
   }
 
   // A facade panel from the shared atlas with a per-channel tint.

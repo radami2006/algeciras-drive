@@ -5,7 +5,7 @@ import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.j
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cylinder, disc, polygon, quad, tri } from '../scene/world.js';
 import { fanPalm, grove, palm, shrub } from '../scene/vegetation.js';
-import { terrace } from '../scene/barrios.js';
+import { terrace as roofDeck } from '../scene/barrios.js';
 import { front } from '../scene/facades.js';
 import { cross, localFrame } from '../scene/landmarks.js';
 import { seat } from '../scene/waterfront.js';
@@ -129,9 +129,10 @@ const centro = (() => {
   const inZone = (x, z) => x > -1150 && z < 40 && z > northZ(x) && x < avenueX(z) - 5.5;
 
   // ------------------------------------------- local texture sheet --
-  // One 2048 x 3072 px sheet: 48 cells of 256 px, 64 fascias of 512 x 64 px and
-  // 16 more cells below them. One extra draw call per streamed cell.
-  const SHEET = 2048, SHEET_H = 3072;
+  // One 2048 x 3584 px sheet: 48 cells of 256 px, 64 fascias of 512 x 64 px,
+  // 16 more cells and 32 fascias for the shops that no map names. One extra
+  // draw call per streamed cell.
+  const SHEET = 2048, SHEET_H = 3584;
   const CELL = {
     winOpen: 0, winHalf: 1, winShut: 2, oldOpen: 3, oldShut: 4, doorAlu: 5, doorOld: 6, doorShut: 7,
     cierre: 8, portal: 9, portalAlu: 10, shop: 11, cafe: 12, shutter: 13, bank: 14, pharmacy: 15,
@@ -142,6 +143,7 @@ const centro = (() => {
     ayStone: 48, ayBrick: 49, ayWindow: 50, ayUpper: 51, ayArch: 52, ayDoor: 53, chapelStone: 54, crismon: 55,
     chapelDoor: 56, pacoGlass: 57, pacoWall: 58, hedge: 59, fountainTile: 60, casa: 61, statue: 62, paving: 63
   };
+  const fasciaTop = i => (i < 64 ? 1536 : 2048) + floor(i / 4) * 64;
   const cellTop = id => id < 48 ? floor(id / 8) * 256 : 2560 + floor((id - 48) / 8) * 256;
   const sheet = document.createElement('canvas');
   sheet.width = SHEET;
@@ -301,9 +303,29 @@ const centro = (() => {
           fill(x - 34, 26, 68, 68, g);
           fill(x - 8, 56, 16, 6, '#fff0c0')
         }
-        fill(18, 170, 220, 78, '#5b3b2a');
-        fill(18, 164, 220, 8, '#9c7652');
-        for (let k = 0; k < 7; k++) fill(30 + k * 30, 120 + rnd() * 20, 12, 44, '#3a2c22')
+        fill(10, 210, 236, 38, '#4a3a2e');
+        // Back bar with bottles, the counter with its stools and one table.
+        for (const y of [92, 122]) {
+          for (let x = 20; x < 158; x += 8) fill(x, y - 12 - rnd() * 8, 5, 20, pk(['#3f6b4a', '#8a4a24', '#c79a3a', '#d8d2c2', '#6e2a28']) + 'd0');
+          fill(16, y + 8, 146, 4, '#6b4a30')
+        }
+        fill(16, 158, 150, 60, '#6b452c');
+        for (let x = 20; x < 164; x += 18) fill(x, 166, 14, 46, '#7d5335');
+        fill(12, 152, 158, 8, '#c9a072');
+        fill(40, 136, 22, 16, '#b9bfc0');
+        fill(96, 140, 34, 12, '#e6dcc4');
+        for (const x of [30, 72, 114]) { fill(x, 188, 20, 5, '#2b221c'); fill(x + 8, 193, 3, 34, '#2b221c') }
+        fill(180, 40, 66, 208, '#1d2226a0');
+        fill(180, 40, 4, 208, '#8d6b48');
+        fill(186, 128, 4, 40, '#d9c08a');
+        fill(200, 78, 32, 44, '#20352c');
+        for (let j = 0; j < 6; j++) fill(204, 84 + j * 6, 14 + rnd() * 10, 2, '#e8e4d4');
+        for (const [x, w] of [[-20, 40], [130, 22]]) {
+          S.fillStyle = '#cfe2ea1e';
+          S.beginPath();
+          S.moveTo(x + 90, 12); S.lineTo(x + 90 + w, 12); S.lineTo(x + w, 248); S.lineTo(x, 248);
+          S.fill()
+        }
       } else if (kind === 'bank') {
         fill(10, 12, 236, 236, '#7d96a0');
         glass(14, 16, 228, 228, false);
@@ -315,65 +337,110 @@ const centro = (() => {
         glass(20, 30, 216, 210, false);
         for (let y = 80; y < 236; y += 40) fill(24, y, 208, 4, '#cdd6d3');
         for (let y = 50; y < 230; y += 40) for (let x = 28; x < 228; x += 14) fill(x, y, 10, 26, pk(['#f2f2f2', '#a8d3c4', '#e0b5b5', '#bcd0e8']))
-      } else if (kind === 'shop2') {
-        // fashion: three dressed mannequins against a pale back wall
-        fill(10, 12, 236, 236, '#cfc9bd');
-        fade(10, 12, 236, 90, '#00000055', '#00000000');
-        for (let k = 0; k < 3; k++) {
-          const x = 52 + k * 76, c = pk(['#2b2b31', '#8a2f36', '#3c5874', '#c9a77c', '#e9e4dc', '#56704f']);
-          fill(x - 2, 200, 4, 40, '#55585a');
-          fill(x - 24, 98, 48, 66, c);
-          fill(x - 19, 164, 38, 56, pk(['#1f242c', '#6b5a45', '#d8cfbf', '#38485c']));
-          fill(x - 33, 102, 10, 58, c);
-          fill(x + 23, 102, 10, 58, c);
-          S.fillStyle = '#e8dfd2';
-          S.beginPath();
-          S.ellipse(x, 78, 14, 19, 0, 0, PI * 2);
-          S.fill()
+      } else {
+        // A lit interior seen through the glass, with the door on the right.
+        fade(10, 12, 236, 236, '#4d463d', '#8b7f6d');
+        fill(10, 206, 236, 42, '#6c5f50');
+        fade(10, 12, 236, 44, '#1b1a1a', '#1b1a1a00');
+        for (const x of [40, 92, 144, 210]) {
+          const g = S.createRadialGradient(x, 24, 1, x, 24, 40);
+          g.addColorStop(0, '#fff0c8a0');
+          g.addColorStop(1, '#fff0c800');
+          fill(x - 40, 14, 80, 60, g);
+          fill(x - 5, 18, 10, 3, '#fff6dc')
         }
-        fade(10, 12, 120, 236, '#ffffff38', '#ffffff00', true)
-      } else if (kind === 'shop3') {
-        // gifts and goods on low stepped displays
-        fill(10, 12, 236, 236, '#e4ded0');
-        fade(10, 12, 236, 110, '#00000060', '#00000008');
-        for (let row = 0; row < 3; row++) {
-          const y = 150 + row * 38;
-          fill(20 + row * 6, y, 216 - row * 12, 34, pk(['#b79a72', '#8f7a5c', '#cbb894']));
-          for (let x = 32 + row * 6; x < 214; x += 34) {
-            const h = 20 + rnd() * 30, w = 18 + rnd() * 10;
-            fill(x, y - h, w, h, pk(['#d5b04a', '#7f9f6e', '#c75b39', '#f1ece0', '#6f8fb0', '#a8668a']))
+        const wares = ['#c75b39', '#d5b04a', '#5f8f86', '#3c5874', '#efe8d8', '#8a4a5e', '#7b8b58', '#c9a77c'];
+        if (kind === 'shop2') {
+          // Fashion: a rail at the back and three dressed figures in front.
+          fill(18, 92, 150, 3, '#c9c4ba');
+          for (let x = 22; x < 164; x += 8) fill(x, 95, 6, 34 + rnd() * 20, pk(wares) + 'c0');
+          for (let k = 0; k < 3; k++) {
+            const x = 42 + k * 50, c = pk(wares), d = pk(['#23262d', '#4a3f35', '#c9bda8', '#2f4358']);
+            fill(x - 1, 196, 3, 34, '#3b3a38');
+            S.fillStyle = d;
+            S.beginPath();
+            S.moveTo(x - 10, 158); S.lineTo(x + 10, 158); S.lineTo(x + (k % 2 ? 17 : 9), 210); S.lineTo(x - (k % 2 ? 17 : 9), 210);
+            S.fill();
+            S.fillStyle = c;
+            S.beginPath();
+            S.moveTo(x - 5, 112);
+            S.quadraticCurveTo(x - 17, 114, x - 18, 126); S.lineTo(x - 19, 156); S.lineTo(x - 12, 157); S.lineTo(x - 11, 134);
+            S.lineTo(x - 11, 164); S.lineTo(x + 11, 164); S.lineTo(x + 11, 134); S.lineTo(x + 12, 157); S.lineTo(x + 19, 156);
+            S.lineTo(x + 18, 126); S.quadraticCurveTo(x + 17, 114, x + 5, 112);
+            S.fill();
+            S.fillStyle = '#e4d8c6';
+            S.beginPath();
+            S.ellipse(x, 101, 6.5, 9, 0, 0, PI * 2);
+            S.fill();
+            fill(x - 2, 108, 4, 6, '#e4d8c6')
+          }
+          fill(14, 228, 152, 14, '#d9d0bf');
+          fill(14, 228, 152, 3, '#f3ecdf')
+        } else if (kind === 'shop3') {
+          // Books and gifts: shelves to the ceiling and a low table.
+          for (let row = 0; row < 4; row++) {
+            const y = 88 + row * 36;
+            for (let x = 18; x < 164;) {
+              const w = 4 + rnd() * 9, h = 14 + rnd() * 14;
+              fill(x, y - h, w - 1, h, pk(wares));
+              x += w
+            }
+            fill(14, y, 154, 4, '#3f2f22')
+          }
+          for (const x of [14, 90, 165]) fill(x, 58, 4, 150, '#3f2f22');
+          fill(26, 214, 128, 26, '#5b4230');
+          for (let x = 32; x < 146; x += 16) fill(x, 204, 12, 10, pk(wares))
+        } else if (kind === 'shop4') {
+          // Service office: posters on the glass, a desk and two screens.
+          fill(20, 168, 140, 44, '#c9c2b4');
+          fill(20, 164, 140, 5, '#8d6b48');
+          for (const x of [44, 104]) {
+            fill(x, 142, 30, 20, '#1d2429');
+            fill(x + 2, 144, 26, 15, '#7fb2c6');
+            fill(x + 13, 162, 4, 4, '#1d2429')
+          }
+          for (let k = 0; k < 4; k++) {
+            const x = 18 + k * 37, y = 66 + (k % 2) * 6;
+            fill(x, y, 31, 44, '#f4f1e8');
+            fill(x + 3, y + 3, 25, 23, pk(wares));
+            for (let j = 0; j < 3; j++) fill(x + 3, y + 30 + j * 4, 25 - j * 6, 2, '#8b8f90')
+          }
+        } else {
+          // General store: stacked shelves behind baskets of goods.
+          for (let row = 0; row < 3; row++) {
+            const y = 98 + row * 34;
+            for (let x = 18; x < 160; x += 13) fill(x, y - 20 - rnd() * 5, 10, 22, pk(wares));
+            fill(14, y, 154, 5, '#cfc6b4')
+          }
+          for (let k = 0; k < 4; k++) {
+            fill(18 + k * 38, 206, 32, 30, '#7a5636');
+            for (let j = 0; j < 6; j++) fill(20 + k * 38 + (j % 3) * 10, 198 + floor(j / 3) * 5, 8, 8, wares[(k * 2 + 1) % 8])
           }
         }
-        fade(10, 12, 130, 236, '#ffffff30', '#ffffff00', true)
-      } else if (kind === 'shop4') {
-        // counter, desk and posters of a service office
-        fill(10, 12, 236, 236, '#dfe2e0');
-        fade(10, 12, 236, 80, '#00000050', '#00000000');
-        for (let k = 0; k < 3; k++) {
-          fill(26 + k * 74, 58, 58, 78, '#f7f7f4');
-          fill(32 + k * 74, 66, 46, 40, pk(['#5d88a8', '#c78a4a', '#6f9a78', '#a35b5b']));
-          fill(32 + k * 74, 114, 46, 6, '#9aa0a0')
+        // Door leaf.
+        fill(174, 40, 72, 208, '#2b3338b0');
+        fill(174, 40, 72, 5, '#c4c8c4');
+        fill(174, 40, 4, 208, '#c4c8c4');
+        fill(182, 130, 4, 44, '#e8e4d8');
+        fill(196, 84, 30, 20, '#f1ede2');
+        fill(200, 89, 22, 3, '#a2543a');
+        fill(200, 95, 16, 2, '#7b7f80');
+        // The street and the sky on the glass.
+        S.save();
+        S.beginPath();
+        S.rect(10, 12, 236, 236);
+        S.clip();
+        for (const [x, w, c] of [[-30, 46, '#cfe2ea20'], [40, 16, '#cfe2ea2a'], [150, 60, '#cfe2ea1c']]) {
+          S.fillStyle = c;
+          S.beginPath();
+          S.moveTo(x + 90, 12); S.lineTo(x + 90 + w, 12); S.lineTo(x + w, 248); S.lineTo(x, 248);
+          S.fill()
         }
-        fill(30, 178, 150, 60, '#8a8f8e');
-        fill(30, 172, 150, 8, '#c8a87e');
-        fill(196, 150, 36, 88, '#3b4247');
-        fade(10, 12, 130, 236, '#ffffff38', '#ffffff00', true)
-      } else {
-        // general store: display podium and hanging stock
-        fill(10, 12, 236, 236, '#c9bfae');
-        fade(10, 12, 236, 120, '#00000066', '#00000010');
-        for (let k = 0; k < 4; k++) {
-          const x = 30 + k * 55, h = 60 + rnd() * 50;
-          fill(x, 58, 40, h, pk(['#d0a76e', '#627b6b', '#925745', '#c4a99e', '#e4ddd0', '#4f6279']));
-          fill(x + 16, 46, 8, 12, '#2c2c2c')
-        }
-        fill(20, 196, 216, 46, '#7d6a52');
-        fill(20, 190, 216, 8, '#e9e1d2');
-        for (let k = 0; k < 5; k++) fill(34 + k * 42, 168 + rnd() * 8, 28, 24, pk(['#2b2b2b', '#b44a3a', '#e8e1cf', '#3c5874']));
-        fade(10, 12, 130, 236, '#ffffff30', '#ffffff00', true)
+        fade(10, 12, 236, 236, '#a9c3cf38', '#2b343a40');
+        S.restore()
       }
       fill(0, 0, 256, 12, '#3a3c3b');
-      for (const x of [10, 126, 242]) fill(x - 2, 12, 5, 244, '#b9bbb6');
+      for (const x of kind === 'bank' || kind === 'pharmacy' ? [10, 126, 242] : [10, 172, 244]) fill(x - 2, 12, 5, 244, '#b9bbb6');
       fill(10, 238, 236, 18, '#4b4d4b')
     };
     draw(CELL.shop, shopfront('shop'));
@@ -1037,7 +1104,7 @@ const centro = (() => {
     names.forEach((n, i) => {
       if (i >= 64) return;
       const [text, kind] = n.split('|'), [back, ink, face] = LIVERY[kind];
-      const x = (i % 4) * 512, y = 1536 + floor(i / 4) * 64;
+      const x = (i % 4) * 512, y = fasciaTop(i);
       S.fillStyle = back;
       S.fillRect(x, y, 512, 64);
       S.fillStyle = '#00000030';
@@ -1068,6 +1135,35 @@ const centro = (() => {
       shopSigns.push(n)
     })
   }
+  // Invented names for the other shops, grouped by what the window shows.
+  const HIGH_STREET = {
+    [CELL.shop]: ['Casa Tarajal', 'El Baúl de Lola', 'Bazar Bocana', 'Todo Hogar Rizo', 'Mercería La Bobina', 'Droguería Marisma', 'Ferretería Pestillo'],
+    [CELL.shop2]: ['Modas Azahar', 'Trajes Bonanza', 'Vestidos Coral', 'Peletería Duna', 'Lencería Nube', 'Uniformes Ancla', 'Ropa Vaivén'],
+    [CELL.shop3]: ['Regalos Caracola', 'Papelería Tintero', 'Juguetes Peonza', 'Libros La Gaviota', 'Cerámica Aljibe', 'Perfumes Jazmín'],
+    [CELL.shop4]: ['Viajes Rumbo Sur', 'Gestoría Compás', 'Seguros La Boya', 'Pisos Media Luna', 'Relojería Minutero', 'Foto Destello'],
+    [CELL.cafe]: ['Café Marejada', 'Bar Tío Curro', 'Tapas El Noray', 'Bodega Mosto', 'Heladería Brisa', 'Cervecería Tajo']
+  };
+  const nameless = {};
+  {
+    const styles = [['#17191b', '#f2eee4'], ['#5b2a26', '#f6e3c2'], ['#1f3f4a', '#f4efe0'], ['#e9e3d4', '#2b2f33'], ['#33452f', '#f3e8c9'],
+      ['#efe9dc', '#7a2f28'], ['#26364f', '#e9d6a0'], ['#8a5a2c', '#fff3dc']];
+    let i = 64;
+    for (const [cell, names] of Object.entries(HIGH_STREET)) nameless[cell] = names.map(name => {
+      const [back, ink] = styles[(i * 5 + floor(i / 8)) % 8], x = (i % 4) * 512, y = fasciaTop(i);
+      S.fillStyle = back;
+      S.fillRect(x, y, 512, 64);
+      S.fillStyle = '#ffffff20';
+      S.fillRect(x, y, 512, 3);
+      S.fillStyle = '#00000038';
+      S.fillRect(x, y + 58, 512, 6);
+      S.font = (i % 3 ? 'bold' : 'italic bold') + ' 38px ' + (i % 2 ? 'Georgia' : 'Arial');
+      S.textAlign = 'center';
+      S.textBaseline = 'middle';
+      S.fillStyle = ink;
+      S.fillText(name, x + 256, y + 33, 460);
+      return i++
+    })
+  }
   const signIndex = (text, kind) => shopSigns.indexOf(text + '|' + kind);
   const texture = new T.CanvasTexture(sheet);
   texture.colorSpace = T.SRGBColorSpace;
@@ -1087,7 +1183,7 @@ const centro = (() => {
       const i = cell - 100;
       x0 = (i % 4) * 512 + 2;
       x1 = x0 + 508;
-      y0 = 1536 + floor(i / 4) * 64 + 2;
+      y0 = fasciaTop(i) + 2;
       y1 = y0 + 60;
     } else {
       // A range beyond one cell repeats the tile instead of sampling its neighbours.
@@ -1318,11 +1414,14 @@ const centro = (() => {
     const gf = level + (floors === 1 ? h - .35 : min(h - .2, rec.old ? 3.9 : 3.6));
     const st = floors > 1 ? (top - .4 - gf) / (floors - 1) : 0;
     const rnd = generator(floor(rec.cx * 31 + rec.cz * 17));
-    if (rec.tiled) polygon(p, top, rec.roof); else terrace(p, top, rec.roof);
+    roofDeck(p, top, rec.tiled ? 0xc08a70 : rec.roof);
     for (const e of list) {
       const g0 = G(e.x, e.z), g1 = G(e.X, e.Z), { pt, d } = e;
       if (!e.front || !detail) {
-        quad(pt(0, g0 - .6), pt(d, g1 - .6), pt(d, top + parapet), pt(0, top + parapet), wall, e.light * (e.front ? 1 : .93));
+        const y = min(g0, g1) - .6;
+        if (detail) tq(pt(0, y), pt(d, y), pt(d, top + parapet), pt(0, top + parapet), CELL.stucco, tint(wall, e.light * (e.front ? 1 : .93)), 0,
+          max(1, Math.round(d / 7)), 0, max(1, Math.round((top + parapet - y) / 7)));
+        else quad(pt(0, y), pt(d, y), pt(d, top + parapet), pt(0, top + parapet), wall, e.light * (e.front ? 1 : .93));
         if (!e.front) {
           if (detail) gable(rec, e, top);
           continue
@@ -1381,7 +1480,13 @@ const centro = (() => {
             cell = l[3];
             awning = l[4];
             sign = signIndex(named.text, named.kind)
-          } else if (kind === 'cafe' && r0 > .58) awning = r0 > .61 ? CELL.awnGreen : CELL.awnRed;
+          } else if (kind !== 'shutter' || r0 > .74) {
+            const list = nameless[kind === 'shutter' ? CELL.shop : cell];
+            // Neighbours along a street never share a name.
+            const [sx, , sz] = e.pt(m, 0);
+            sign = list[(Math.round((sx * .8 + sz * 1.2) / 3.1) + (e.nx > 0 ? 1 : 0) + 7000) % list.length]
+          }
+          if (!named && kind === 'cafe' && r0 > .58) awning = r0 > .61 ? CELL.awnGreen : CELL.awnRed;
           // Marble or tiled stall riser at the slope's low end.
           quad(pt(a + .1, street - .6, .04), pt(b - .1, street - .6, .04), pt(b - .1, y0, .04), pt(a + .1, y0, .04), 0x9a958c, e.light);
           panelOn(e, m - ow / 2, m + ow / 2, y0, y1, .05, cell);
@@ -2077,7 +2182,15 @@ const centro = (() => {
         }
         quad(e.pt(0, hy, .2), e.pt(e.d, hy, .2), e.pt(e.d, hy + .5, .2), e.pt(0, hy + .5, .2), 0xb3ada3, e.light)
       }
-      polygon(hall.flat(), hy + .45, 0xa9a39a)
+      // Paved deck with lanterns over the halls and the plant by the tower.
+      roofDeck(hall.flat(), hy + .3, 0xc9bca9);
+      for (let k = 0; k < 4; k++) {
+        const z = -10.5 - k * 9.6, x = -16.4 - k * 1.1;
+        box(x, hy + .3, z, 2.6, .75, 4.6, 0xb7b1a6);
+        box(x, hy + 1.05, z, 2.3, .14, 4.3, 0x6f8c98);
+        if (detail) for (const s of [-1.1, 0, 1.1]) box(x, hy + 1.18, z + s, 2.34, .05, .07, 0xd4d2ca)
+      }
+      if (detail) for (const [x, z] of [[-22.6, -40], [-25.2, -37.4]]) box(x, hy + .3, z, 1.5, 1.1, 1.1, 0xc4c6c2)
     })
   }
   site(LP[0], LP[1], detail => palma(detail));
@@ -2177,7 +2290,7 @@ const centro = (() => {
         if (hypot(e.x + 681.6, e.z + 214.7) < .2) continue;
         tq(e.pt(0, F - 2.5, 0), e.pt(e.d, F - 2.5, 0), e.pt(e.d, Y(9.7), 0), e.pt(0, Y(9.7), 0), CELL.ayStone, e.light, 0, max(1, e.d / 4), 0, 6)
       }
-      polygon(AY_RING.p, Y(9.7), 0xb98f78)
+      roofDeck(AY_RING.p, Y(9.7), 0xc99a80)
     }
     frame(AY[0], AY[1], AY[2], () => {
       for (const s of [-1, 1]) {
@@ -2343,7 +2456,7 @@ const centro = (() => {
       hi = max(hi, G(x, z))
     }
     const top = max(base + 7.4, hi + 4.4);
-    polygon(rec.p, top, 0xd5d0c6);
+    roofDeck(rec.p, top, 0xe2dccf);
     for (const e of edges(ring)) {
       const n = max(1, Math.round(e.d / 4.1)), w = e.d / n;
       for (let k = 0; k < n; k++) {
