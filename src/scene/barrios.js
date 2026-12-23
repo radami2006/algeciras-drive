@@ -3,6 +3,7 @@ import { elevation } from '../core/terrain.js';
 import { inTanger, PI, abs, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
 import { insideBuilding, insideRing, localObstacle } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
+import { adjusted, inGibraltar, paradeAt } from './precincts.js';
 import { surfaces } from './photography.js';
 import { T, cells, colors, meshIndices, polygon, pos, quad, tri } from './world.js';
 import { palm, shrub } from './vegetation.js';
@@ -11,17 +12,18 @@ register({ get barrios() { return barrios } });
 // Neighbourhood architecture. Every cadastral footprint keeps its outline and
 // height; its position, storeys, area and neighbours choose one of ten families
 // of building, and each wall is read as street front, rear, party wall, blind
-// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 16 panels.
+// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 19 panels.
 // The character of each quarter is an interpretation of its period and building
 // type. No particular house is copied, and no photograph or map tile is used.
 // Shops, murals and the stadium name are inventions of this game.
-const FIRST = 112, ROWS = 16;
+const FIRST = 112, ROWS = 19;
 const ID = {
   render: 0, patch: 1, vents: 2, ghost: 3, rear: 4, gallery: 5, foam: 6, kitchen: 7,
   pesca: 8, chalet: 12, bloque: 16, ladrillo: 20, reciente: 24, adosado: 28, obra: 32, nave: 36,
   civic: 40, panel: 42, hedge: 45, seats: 46, name: 47,
   tile: 48, azotea: 49, bitumen: 50, deck: 51, shop: 52, cloth: 58, boards: 59,
-  stand: 60, gate: 61, concrete: 62, lamps: 63, mural: 64, souk: 80, pub: 88, mural2: 96, uralita: 112, citara: 113, advert: 114, piece: 118, slit: 124
+  stand: 60, gate: 61, concrete: 62, lamps: 63, mural: 64, souk: 80, pub: 88, mural2: 96, uralita: 112, citara: 113, advert: 114, piece: 118, slit: 124,
+  georgian: 128, regency: 132, estate: 136, tower: 140, yard: 144, barrack: 146, rubble: 147, high: 148
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -527,6 +529,82 @@ function barrioAtlas() {
     for (let y = 32; y < 256; y += 64) for (let x = 32; x < 256; x += 64) { oval(x, y, 27, 27, '#c9cdc9'); oval(x, y, 22, 22, '#fdf6d8') }
   };
 
+  // Over the border: Genoese shutters, sash windows and Regency ironwork of the
+  // old town, housing estates of the sixties to the nineties, glass towers on
+  // the reclaimed land, and the vaulted barracks. After the descriptions of the
+  // Gibraltar Heritage Trust (gibraltarheritagetrust.org.gi, Old Town).
+  const stucco = (wear = .5) => { plaster('#fbf7ee', wear); fill(0, 0, 256, 6, '#ffffff'); fill(0, 6, 256, 3, '#5a4c3c30') };
+  const sash = (x, y, w, h) => {
+    win(x, y, w, h, '#f7f6f0', 2);
+    fill(x, y + h * .5 - 3, w, 6, '#f7f6f0');
+    for (const t of [.25, .75]) fill(x, y + h * t - 1, w, 3, '#f7f6f0')
+  };
+  // Louvred leaf with the hinged flap people lean out of.
+  const leaf = (x, y, w, h, a, b, out) => {
+    fill(x - 2, y - 2, w + 4, h + 4, '#2a2a2455'); slats(x, y, w, h, a, b, 7);
+    for (const t of [0, .56, .97]) fill(x, y + h * t, w, 6, a);
+    fill(x, y, 3, h, b); fill(x + w - 3, y, 3, h, b);
+    if (out) shape([[x + 2, y + h * .58], [x + w - 2, y + h * .58], [x + w + 4, y + h * .95], [x - 4, y + h * .95]], a)
+  };
+  const ironwork = (x, y, w, h) => {
+    fill(x, y, w, 5, '#1f2628'); fill(x, y + h - 6, w, 6, '#1f2628');
+    for (let t = x + 4; t < x + w; t += 14) { fill(t, y, 3, h, '#1f2628'); oval(t + 8, y + h * .5, 4, 8, '#1f2628') }
+  };
+  for (const [first, a, b, pub] of [[128, '#2f6b4a', '#1d4630', '#5a1f24'], [132, '#5f8fae', '#3d6782', '#23344e']]) {
+    art[first] = () => {
+      stucco(); fill(0, 214, 256, 42, '#cfc7b6'); fill(58, 30, 140, 226, '#efe8d8');
+      shape([[70, 92], [82, 56], [128, 40], [174, 56], [186, 92]], '#1a242b');
+      for (const x of [92, 126, 160]) fill(x, 46, 4, 46, '#f7f6f0');
+      door(80, 100, 96, pub, '#00000040'); fill(70, 92, 116, 8, '#ffffff')
+    };
+    art[first + 1] = () => { stucco(); fill(0, 214, 256, 42, '#cfc7b6'); sash(84, 66, 88, 116); bars(80, 62, 96, 124, '#23282a', 15); fill(70, 52, 116, 8, '#ffffff') };
+    art[first + 2] = () => { stucco(); sash(92, 58, 72, 124); leaf(46, 56, 40, 128, a, b); leaf(170, 56, 40, 128, a, b, true); fill(84, 44, 88, 7, '#ffffff') };
+    art[first + 3] = () => {
+      stucco(); win(88, 44, 80, 200, '#f7f6f0', 2, false); fill(88, 96, 80, 4, '#f7f6f0');
+      leaf(40, 42, 42, 204, a, b, true); leaf(174, 42, 42, 204, a, b); fill(80, 30, 96, 8, '#ffffff')
+    }
+  }
+  const estate = () => { plaster('#f7f4ec', .35); fill(0, 0, 256, 12, '#e3ded2'); fill(0, 12, 256, 3, '#4c433838') };
+  art[136] = () => {
+    estate(); fill(40, 26, 176, 230, '#d8d2c4'); fill(30, 14, 196, 18, '#8d9290'); glass(56, 44, 144, 212);
+    for (const x of [56, 124, 194]) fill(x, 44, 7, 212, '#e9e9e2'); fill(56, 128, 144, 6, '#e9e9e2')
+  };
+  art[137] = () => { estate(); fill(0, 206, 256, 50, '#b9b4a8'); win(50, 70, 156, 96, '#f4f4ef', 3) };
+  art[138] = () => { estate(); win(40, 58, 84, 110, '#f4f4ef', 2); win(160, 74, 54, 72, '#f4f4ef', 1); fill(242, 0, 7, 256, '#c9c5b8') };
+  art[139] = () => { estate(); fade(10, 18, 236, 232, '#77716a', '#b9b2a4'); win(30, 34, 196, 206, '#f4f4ef', 3, false) };
+  const curtain = () => { fill(0, 0, 256, 256, '#fafaf7'); fill(0, 0, 256, 16, '#ffffff'); fill(0, 16, 256, 4, '#8b949866') };
+  art[140] = () => {
+    fill(0, 0, 256, 256, '#d6d2c8'); fill(12, 16, 232, 240, '#3a4347'); glass(20, 26, 216, 230);
+    for (const x of [20, 74, 128, 182, 231]) fill(x, 26, 5, 230, '#c9d0d0'); fill(0, 0, 256, 18, '#e9ebe8'); fill(126, 140, 4, 60, '#e6e9e6')
+  };
+  art[141] = () => { fill(0, 0, 256, 256, '#d6d2c8'); for (let y = 0; y < 256; y += 42) fill(0, y, 256, 2, '#8f8a7e'); for (let x = 0; x < 256; x += 85) fill(x, 0, 2, 256, '#a8a395'); win(26, 60, 204, 130, '#5b6568', 3) };
+  art[142] = () => { curtain(); win(18, 30, 220, 178, '#dfe4e4', 3, false); fill(18, 210, 220, 26, '#8fb0ba') };
+  art[143] = () => { curtain(); fade(6, 20, 244, 236, '#5e6c72', '#c3ccce'); win(18, 28, 220, 222, '#dfe4e4', 2, false) };
+  // Backs of the old town: small sashes, iron pipes and patched limewash.
+  art[144] = () => { stucco(1.4); sash(104, 72, 52, 80); fill(28, 0, 8, 256, '#7d8a82'); fill(36, 0, 4, 256, '#00000028'); for (const y of [54, 190]) fill(25, y, 14, 6, '#56605a') };
+  art[145] = () => { stucco(1.8); for (let i = 0; i < 6; i++) oval(r() * 256, r() * 256, 20 + r() * 40, 10 + r() * 22, '#b8a88a22'); fill(160, 60, 26, 26, '#8d9290'); slats(163, 63, 20, 20, '#8d9290', '#4c5254', 6) };
+  const ashlar = (tones = ['#cbbd9f', '#bfae8c', '#d6c9ae', '#b5a585', '#c6b796']) => {
+    fill(0, 0, 256, 256, '#8f8267');
+    for (let y = 0, j = 0; y < 256; y += 21.33, j++) for (let x = -(j % 2) * 24; x < 256; x += 32 + (j * 7 % 3) * 5.33) {
+      fill(x + 1, y + 1, 30 + (j * 7 % 3) * 5.33, 19.4, choose(r(), tones)); fill(x + 1, y + 1, 30, 2, '#ffffff2a')
+    }
+    for (let i = 0; i < 16; i++) oval(r() * 256, r() * 256, 8 + r() * 26, 6 + r() * 16, r() < .5 ? '#5a4c3420' : '#efe6cf28')
+  };
+  art[146] = () => {
+    plaster('#f3e4c0', .4); fill(0, 236, 256, 20, '#b5a585');
+    fill(46, 118, 164, 138, '#cbbd9f'); c.fillStyle = '#cbbd9f'; c.beginPath(); c.arc(128, 122, 82, PI, 0); c.fill();
+    fill(62, 122, 132, 134, '#3a2b20'); c.fillStyle = '#3a2b20'; c.beginPath(); c.arc(128, 124, 66, PI, 0); c.fill();
+    glass(74, 128, 108, 128); fill(124, 70, 7, 186, '#2f4b3a'); fill(62, 124, 132, 7, '#2f4b3a'); for (const x of [70, 180]) fill(x, 128, 6, 128, '#2f4b3a')
+  };
+  art[147] = () => ashlar();
+  // Shop fronts that only the high street has.
+  shop(148, 'The Halfpenny Arms', '#f0d9a0', '#4a1f24', '#3a171b', () => {
+    fill(20, 168, 150, 52, '#5b2f22'); for (const x of [44, 84, 124]) { fill(x, 70, 2, 24, '#20262a'); oval(x + 1, 100, 10, 9, '#ffe2a0') }
+  });
+  shop(149, 'WATCHTOWER JEWELS', '#e8d9a8', '#17191c', '#2a2d31', shelves(['#e0c060', '#f1efe6', '#b9c3c6', '#c9a24a']));
+  shop(150, 'Miss Tansy · Tea', '#3d5a34', '#f3efe2', '#a9c0a4', crates(['#f1efe6', '#d98a4b', '#e0b36c', '#c94f62']));
+  shop(151, 'STRAITS TOBACCO', '#f7f2dc', '#1f4a7a', '#e6e2d6', shelves(['#b3352c', '#f1efe6', '#d29a34', '#1f4a7a']));
+
   // More finishes for walls without a street: corrugated fibre cement, bare
   // brick between concrete slabs, faded advertisements, painted pieces and a
   // column of bathroom windows. Every brand and signature is invented.
@@ -731,6 +809,7 @@ const barrioGLSL = `
           float streak=.5+.5*sin(vMapUv.x*7.+sin(vMapUv.x*2.3)*4.);
           diffuseColor.rgb*=1.-.3*streak*streak*exp(-vMapUv.y*.55);
         }else if(id==4.)id=column<.42?4.:column<.78?7.:5.;
+        else if(id==144.)id=column<.62?144.:145.;
         vec2 scale=vec2(.125,${(1 / ROWS).toFixed(4)});
         base=textureGrad(barrioSheet,(vec2(mod(id,8.),floor(id/8.))+.006+.988*p)*scale,dx*scale*.988,dy*scale*.988).rgb;
         vec4 hole=panes[int(id+.5)];
@@ -740,7 +819,7 @@ const barrioGLSL = `
             // Glass, frames and blinds do not take the colour of the wall.
             diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.34)));
             float blind=id>=24.&&id<28.?step(.7,die.x)*die.y:floor(die.x*die.x*24.)/23.;
-            if((id>=36.&&id<42.)||id==60.)blind=0.;
+            if((id>=36.&&id<42.)||id==60.||id>=128.)blind=0.;
             float dark=1.-smoothstep(.1,.2,max(base.r,base.g));
             if(q.y<blind){
               float slat=mix(smoothstep(.03,.32,fract(q.y*hole.w/5.)),.82,smoothstep(.003,.018,blur));
@@ -751,7 +830,7 @@ const barrioGLSL = `
               vec3 R=reflect(viewDir,normal);
               float fresnel=pow(1.-abs(dot(normal,viewDir)),3.);
               float edge=min(q.x,1.-q.x);
-              if(edge<die.y*.4 && !eco)base=mix(base,vec3(.55,.5,.41)*(.7+.3*sin(q.x*90.)),.55);
+              if(edge<die.y*(id>=128.?.3:.4) && !eco)base=mix(base,vec3(.55,.5,.41)*(.7+.3*sin(q.x*90.)),.55);
               base=mix(base,reflectedStreet(R),(.07+.2*die.z+.36*fresnel)*smoothstep(-.16,.33,R.y));
             }
             if(nightK>.02){
@@ -760,7 +839,7 @@ const barrioGLSL = `
               barrioGlow=bulb*on*dark*nightK*(.5+.45*die.x)*(.65+.35*q.y);
             }
           }
-        }else if((id>=52. && id<58. || id>=80. && id<96.) && p.y>.27 && p.y<.88 && nightK>.02){
+        }else if((id>=52. && id<58. || id>=80. && id<96. || id>=148.) && p.y>.27 && p.y<.88 && nightK>.02){
           barrioGlow=vec3(1.,.78,.46)*step(die.x,shopK)*nightK*(.12+.8*base);
         }else if(id==63.)barrioGlow=vec3(1.,.95,.8)*base*nightK*1.6;
       }else `;
@@ -770,8 +849,8 @@ const barrioGLSL = `
 // (up to two storeys) and taller buildings, by quarter. The first match wins.
 // Tangier borrows panels of the same atlas with its own colours and roofs.
 ID.medina = ID.pesca; ID.ville = ID.bloque; ID.douar = ID.obra;
-ID.georgian = ID.pesca; ID.regency = ID.bloque;
-const inGibraltar = (x, z) => x > 6900 && z > -2760 && z < 2600;
+const BRITISH = ['georgian', 'regency', 'estate', 'tower', 'garrison'];
+ID.garrison = ID.rubble; ID.palace = ID.civic;
 const FAMILIES = ['pesca', 'chalet', 'bloque', 'ladrillo', 'reciente', 'adosado', 'obra', 'nave', 'civic', 'panel'];
 const QUARTERS = [
   ['Getares', -1500, 2700, 700, 4400, [1, 11, 0, 0, 4, 5, 0], [0, 1, 1, 2, 9, 3, 0]],
@@ -786,6 +865,8 @@ const QUARTERS = [
   ['Costa norte', -1600, -4400, 700, -2650, [5, 6, 0, 0, 2, 8, 2], [0, 0, 3, 3, 9, 3, 0]],
   ['Las Flores', -3200, -2650, -1450, -950, [2, 4, 0, 3, 2, 9, 2], [0, 0, 4, 9, 5, 2, 0]],
   ['Ensanche norte', -1450, -2650, -300, -950, [2, 2, 2, 3, 2, 4, 2], [0, 0, 6, 7, 7, 0, 0]],
+  ['La Atunara', 8960, -5700, 10500, -4250, [13, 0, 0, 0, 0, 1, 5], [3, 0, 5, 2, 2, 1, 4]],
+  ['La Línea', 6900, -6500, 10500, -2760, [8, 0, 1, 1, 1, 3, 4], [1, 0, 6, 5, 4, 0, 2]],
   ['Afueras', -1e5, -1e5, 1e5, 1e5, [5, 6, 0, 0, 1, 2, 5], [1, 1, 5, 4, 3, 1, 3]]
 ];
 const draw = (weights, r) => {
@@ -807,8 +888,11 @@ const STYLE = {
   medina: { bay: 3.2, walls: [0xffffff, 0xfffdf4, 0xf7fbff, 0xffffff, 0xdcebf5, 0xfbeecb, 0xf4dcc8], trim: 0xf4f6f4, cornice: .06, roof: 'flat' },
   ville: { bay: 3.5, walls: [0xffffff, 0xfffaf0, 0xf7f2e4, 0xffffff, 0xf3e6cd, 0xe9eef0], trim: 0xfaf9f4, cornice: .18, roof: 'flat' },
   douar: { bay: 3.4, walls: [0xffffff, 0xf6efdf, 0xf0dcc0, 0xffffff, 0xf1cdb4, 0xdfe9ec, 0xf5e7b8], trim: 0xeeeade, cornice: .1, roof: 'flat' },
-  georgian: { bay: 3.1, walls: [0xf6d9a8, 0xf3bfa6, 0xcfe0ea, 0xfff4dc, 0xf7e7a9, 0xd9e6cf, 0xffffff], trim: 0xffffff, cornice: .3, roof: 'mixed' },
-  regency: { bay: 3.3, walls: [0xffe6bd, 0xf7c9ac, 0xd3e3ec, 0xffffff, 0xfbefc0, 0xe3ecd8], trim: 0xffffff, cornice: .32, roof: 'flat' },
+  georgian: { bay: 3.1, walls: [0xf6d9a8, 0xf3bfa6, 0xfff4dc, 0xf7e7a9, 0xe9c9b4, 0xffffff, 0xf4e2c4], trim: 0xffffff, cornice: .3, roof: 'mixed' },
+  regency: { bay: 3.3, walls: [0xffe6bd, 0xf7c9ac, 0xd3e3ec, 0xffffff, 0xfbefc0, 0xe3ecd8, 0xf2d3c9], trim: 0xffffff, cornice: .36, roof: 'mixed' },
+  estate: { bay: 3.6, walls: [0xffffff, 0xf6e4c4, 0xf2d6c0, 0xe4eaea, 0xf5edd6, 0xe9dcc8], trim: 0xf4f2ea, cornice: .12, roof: 'flat', panels: [0xb9cdd6, 0xe3b48f, 0xf4f2ea, 0xcfd9c0, 0xd9a08a] },
+  tower: { bay: 4, walls: [0xffffff, 0xf7f3ea, 0xeaeff0], trim: 0xffffff, cornice: .1, roof: 'flat' },
+  garrison: { bay: 4.6, walls: [0xffffff, 0xf4ead4], trim: 0xcbbd9f, cornice: .2, roof: 'flat' },
   nave: { bay: 5.4, walls: [0xffffff, 0xc4d2d4, 0xe3d9bf, 0xb7c9bd], trim: 0x5b6b70, cornice: .06, roof: 'deck' },
   civic: { bay: 4.2, walls: [0xffffff, 0xfbe9c6, 0xe6eeea], trim: 0xf4f0e2, cornice: .3, roof: 'flat' },
   panel: { bay: 3.6, walls: [0xffffff, 0xf2e6d2, 0xdfe6e4], trim: 0xc9c4b7, cornice: .08, roof: 'flat' }
@@ -873,6 +957,7 @@ function frameOf(p) {
 function planOf(h, p, style) {
   let plan = plans.get(p);
   if (plan) return plan;
+  h = adjusted.get(p) ?? h;
   if (!grid) survey();
   const twice = signOf(p), n = Math.sign(twice), area = abs(twice) / 2, box = frameOf(p), level = elevation(p[0], p[1]);
   const floors = max(1, Math.round((h - .6) / 3.05)), edges = [];
@@ -898,6 +983,9 @@ function planOf(h, p, style) {
       attached++;
       continue
     }
+    // A pedestrian street is a street front too.
+    const walk = paradeAt(mx, mz);
+    if (walk && ((walk.x - mx) * nx + (walk.z - mz) * nz) / (walk.d || 1) > .5 && neighbourTop(mx + nx * 2, mz + nz * 2, p) === -Infinity) { e.kind = 'front'; e.gap = max(.5, walk.d - walk.w); e.parade = walk.name; streets++; continue }
     const road = nearest(mx, mz);
     if (!road) continue;
     const dx = road.x - mx, dz = road.z - mz, facing = (dx * nx + dz * nz) / (road.dist || 1);
@@ -917,7 +1005,14 @@ function planOf(h, p, style) {
   else if (inTanger(p[1])) {
     family = style === 1 ? 'medina' : floors >= 9 && own < .4 ? 'panel' : floors >= 5 ? (own < .3 ? 'reciente' : 'ville') : own < .16 ? 'reciente' : 'douar'
   }
-  else if (inGibraltar(box.cx, box.cz)) family = floors >= 9 ? (own < .3 ? 'panel' : 'reciente') : floors > 3 ? 'regency' : area > 850 && detached ? 'civic' : 'georgian';
+  else if (inGibraltar(box.cx, box.cz)) {
+    // The walled town, the slopes south of it and Catalan Bay are old; the
+    // estates and towers stand on the isthmus and on reclaimed land.
+    const { cx, cz } = box, old = cx > 7690 && cz > -1650 && cz < 1000 && cx < 8300 || cx > 8780 && cz > -1260 && cz < -850 || cz > 1700 && floors < 4;
+    const marina = cx > 7560 && cx < 7860 && cz < -1780 && cz > -2060 || cx < 7420 && cz > -1600 && cz < -1300 || cx > 7520 && cx < 7700 && cz > -900 && cz < -350;
+    const garrison = [[7883, -1679], [7831, -1698], [7705, -1640], [7634, -1655], [7699, -1520], [7850, -1763], [7879, -1721], [7648, -1075], [7986, -578], [8006, -545], [7782, -417], [8013, -1465]].some(([x, z]) => hypot(cx - x, cz - z) < 9) || level > 105 && area < 900;
+    family = garrison ? 'garrison' : floors >= 10 || marina && floors >= 3 ? 'tower' : area > 900 && detached && floors < 5 && cz < -2050 ? 'nave' : old && floors < 7 ? (own < .55 ? 'georgian' : 'regency') : floors > 2 ? 'estate' : own < .5 ? 'georgian' : 'regency'
+  }
   else if (floors <= 3 && area > 850 && detached) family = 'civic';
   else if (floors >= 9 && own < .62) family = 'panel';
   else {
@@ -929,7 +1024,7 @@ function planOf(h, p, style) {
     if (family === 'chalet' && area < 45) family = 'pesca'
   }
   // The blind ends of a free-standing block.
-  if (floors >= 4 && detached && family !== 'reciente' && family !== 'civic')
+  if (floors >= 4 && detached && !BRITISH.includes(family) && family !== 'reciente' && family !== 'civic')
     for (const e of edges) if (e.kind !== 'none' && e !== main && e.d > 6 && e.d < 15 && e.d < box.len * .62) e.kind = 'gable';
   plan = { n, area, box, floors, edges, main, own, detached, family, level, tint: 0xffffff };
   plans.set(p, plan);
@@ -1002,6 +1097,12 @@ function backWall(e, plan, pt, y0, h, detail, light) {
   const flip = plan.n > 0, cols = max(1, Math.round(e.d / 3.4)), rows = max(1, Math.round(H / 3.05));
   const at = (t0, t1, a, b, id, C, R, tint, r = 0) =>
     sheet(pt(t0, a, r), pt(t1, a, r), pt(t1, b, r), pt(t0, b, r), id, C, R, tint, light, flip, own);
+  if (BRITISH.includes(plan.family)) {
+    // No roller paint, murals or washing lines on this side of the runway.
+    const id = plan.family === 'garrison' ? ID.rubble : plan.family === 'estate' ? ID.estate + 2 : plan.family === 'tower' ? ID.tower + 2 : e.kind === 'party' ? ID.yard + 1 : ID.yard;
+    at(0, e.d, y0, h - .15, e.kind === 'party' && id !== ID.rubble ? ID.yard + 1 : id, cols, rows, id === ID.rubble ? 0xffffff : wall);
+    return
+  }
   if (e.kind === 'rear' && e.d > 2.4) {
     at(0, e.d, y0, h - .15, ID.rear, cols, rows, wall);
     if (!detail) return;
@@ -1130,7 +1231,7 @@ function flatRoof(p, plan, h, detail, st) {
       }
     }
     if (low) continue;
-    if (family !== 'reciente' && clear(u - 3.4, 0, 1.5)) {
+    if (family !== 'reciente' && !BRITISH.includes(family) && clear(u - 3.4, 0, 1.5)) {
       for (const v of [-1.5, 1.5]) prism(W(u - 3.4, v, h), .07, 1.9, .07, 0x6b6f6e, box);
       if (r > .35) sheet(W(u - 3.4, -1.4, h + .9), W(u - 3.4, 1.4, h + .9), W(u - 3.4, 1.4, h + 1.8), W(u - 3.4, -1.4, h + 1.8), ID.cloth, 1, 1, 0xffffff, 1);
       quad(W(u - 3.4, -1.5, h + 1.8), W(u - 3.4, 1.5, h + 1.8), W(u - 3.4, 1.5, h + 1.83), W(u - 3.4, -1.5, h + 1.83), 0x4a4d4c)
@@ -1155,7 +1256,14 @@ function balcony(pt, a, b, y, out, family, light, st) {
     for (const t of [a, b]) quad(pt(t, y), pt(t, y, out), pt(t, H, out), pt(t, H), w, light * .8);
     return
   }
-  if (family === 'reciente') {
+  if (family === 'estate') {
+    // Solid fronts, one colour to each block.
+    const w = st.panels[floor(st.own * 97) % st.panels.length], H = top + .95;
+    quad(pt(a, top, out), pt(b, top, out), pt(b, H, out), pt(a, H, out), w, light);
+    for (const t of [a, b]) quad(pt(t, y), pt(t, y, out), pt(t, H, out), pt(t, H), w, light * .8);
+    return
+  }
+  if (family === 'reciente' || family === 'tower') {
     quad(pt(a, top, out), pt(b, top, out), pt(b, top + .9, out), pt(a, top + .9, out), 0x9dbcbf, light);
     quad(pt(a, top + .9, out + .02), pt(b, top + .9, out + .02), pt(b, top + .96, out + .02), pt(a, top + .96, out + .02), 0xe3e6e3, light)
   } else hub.front(pt(a, top, out), pt(b, top, out), pt(b, top + .93, out), pt(a, top + .93, out), 64, max(1, Math.round((b - a) / 1.9)), 1, light);
@@ -1164,22 +1272,55 @@ function balcony(pt, a, b, y, out, family, light, st) {
 
 const corner = [52, 53, 54, 55, 56, 57, ID.souk + 6, ID.souk + 7, ID.pub + 6, ID.pub + 7]; // the shops of this shore
 const awnings = [0x174a58, 0x4f7a3a, 0xc98aa0, 0xe0a93a, 0xa9672f, 0x8c3b2b];
+// Merlons and embrasures on the works of the garrison.
+function parapet(plan, h) {
+  for (const e of plan.edges) {
+    if (e.kind === 'none' || e.kind === 'hidden' || e.d < .5) continue;
+    const pt = (t, y, r = 0) => [e.x + e.u * t - e.nx * r, y, e.z + e.v * t - e.nz * r], n = max(1, Math.round(e.d / 5));
+    for (let i = 0; i < n; i++) {
+      const a = e.d * i / n, b = e.d * (i + (n > 1 ? .78 : 1)) / n;
+      quad(pt(a, h), pt(b, h), pt(b, h + 1), pt(a, h + 1), 0xcbbd9f, .95);
+      quad(pt(a, h, 1.1), pt(b, h, 1.1), pt(b, h + 1, 1.1), pt(a, h + 1, 1.1), 0xcbbd9f, .7);
+      quad(pt(a, h + 1), pt(b, h + 1), pt(b, h + 1, 1.1), pt(a, h + 1, 1.1), 0xd6c9ae, 1.08);
+      for (const t of [a, b]) quad(pt(t, h), pt(t, h, 1.1), pt(t, h + 1, 1.1), pt(t, h + 1), 0xb5a585, .8)
+    }
+  }
+}
+// The blocks of the old towns are single footprints that hold many houses.
+// Their street walls are cut into plots, each with its own door and colour.
+function plots(plan, e) {
+  if (e.kind === 'party' || e.kind === 'hidden' || e.kind === 'none' || e.d < 16) return [e];
+  const list = [];
+  for (let t = 0, k = 0; t < e.d - .1; k++) {
+    const luck = hash(e.x + k * 7, e.z, 31), left = e.d - t;
+    let d = 8.5 + luck * 7;
+    if (left < d + 7) d = left;
+    const own = hash(e.z + k * 5, e.x, 37), x = e.x + e.u * t, z = e.z + e.v * t;
+    list.push({ ...e, x, z, X: x + e.u * d, Z: z + e.v * d, d, mx: x + e.u * d / 2, mz: z + e.v * d / 2, i: e.i + k * 3, plot: true, own });
+    t += d
+  }
+  return list
+}
 function house(h, p, detail, style) {
+  h = adjusted.get(p) ?? h;
   const plan = planOf(h, p, style), st = STYLE[plan.family], { n, floors, family, own, main, level } = plan;
-  const base = ID[family], wall = plan.tint = choose(own * 31 % 1, st.walls), flip = n > 0;
+  st.own = own;
+  const tint = plan.tint = choose(own * 31 % 1, st.walls), flip = n > 0, terraced = family === 'georgian' || family === 'regency';
   const nave = family === 'nave', civic = family === 'civic', panel = family === 'panel';
   // A house that stands alone has its own windows all round.
-  const windowed = plan.detached && !nave && (floors <= 3 || family === 'reciente' || panel);
-  for (const e of plan.edges) {
+  const british = BRITISH.includes(family), garrison = family === 'garrison';
+  const windowed = plan.detached && !nave && (floors <= 3 || family === 'reciente' || panel || british);
+  for (const e of terraced && detail ? plan.edges.flatMap(e => plots(plan, e)) : plan.edges) {
     if (e.kind === 'none') continue;
-    const { x, z, d, u, v } = e, light = .8 + .24 * (v - u * .65) * n;
+    const { x, z, d, u, v } = e, light = .8 + .24 * (v - u * .65) * n, own = e.own ?? plan.own;
+    const wall = e.plot ? choose(own * 31 % 1, st.walls) : tint, base = e.plot && own * 7 % 1 < .5 ? ID.regency : ID[family], first = e === main || e.plot;
     const pt = (t, y, r = 0) => [x + u * t + v * n * r, y, z + v * t - u * n * r];
     const street = t => elevation(x + u * t, z + v * t) - level;
     const foot = min(street(0), street(d)) - .6;
     const flat = (a, b, y0, y1, id, C, R, tint = wall) => sheet(pt(a, y0), pt(b, y0), pt(b, y1), pt(a, y1), id, C, R, tint, light, flip, own);
     if (e.kind === 'hidden') { quad(pt(0, foot), pt(d, foot), pt(d, h - .15), pt(0, h - .15), 0xcfc6b4, light); continue }
     if (d < 2.1) {
-      flat(0, d, foot, h, family === 'ladrillo' ? ID.concrete : ID.render, d / 3.4, h / 3.05);
+      flat(0, d, foot, h, family === 'ladrillo' ? ID.concrete : garrison ? ID.rubble : british ? ID.yard + 1 : ID.render, d / 3.4, h / 3.05);
       continue
     }
     if (e.kind === 'party' || e.kind === 'gable' || e.kind === 'rear' && !windowed && !nave) {
@@ -1188,34 +1329,37 @@ function house(h, p, detail, style) {
       backWall(e, plan, pt, y0, h, detail, light)
     } else {
       const cols = max(1, Math.round(d / st.bay)), w = d / cols;
-      const ground = nave ? (h > 6.4 ? 5.2 : h - .2) : min(h - .18, family === 'reciente' || civic ? 3.6 : 3.25);
+      // On a sloping street every plot steps with the pavement.
+      const lift = e.plot ? (street(0) + street(d)) / 2 : 0;
+      const ground = e.plot ? min(h - .18, max(-6, lift) + 3.4) : nave ? (h > 6.4 ? 5.2 : h - .2) : min(h - .18, family === 'reciente' || civic || family === 'tower' ? 3.6 : 3.25);
       const doorBay = floor(cols * (cols > 3 ? .5 : own < .5 ? 0 : .99));
-      const trade = e.kind === 'front' && !nave && !civic && family !== 'chalet' && family !== 'adosado' && own * 13 % 1 < (floors > 2 ? .5 : .07);
+      const trade = e.kind === 'front' && !nave && !civic && family !== 'chalet' && family !== 'adosado' && (own * 13 % 1 < (british ? (family === 'estate' ? .1 : .3) : floors > 2 ? .5 : .07) || e.parade && own * 13 % 1 < .9) && !garrison;
       const pieces = detail ? cols : 1;
       for (let k = 0; k < pieces; k++) {
         const a = d * k / pieces, b = d * (k + 1) / pieces, C = cols / pieces, sa = street(a), sb = street(b);
         const sill = min(ground - 1.6, .11 + (sa + sb) / 2), r = hash(p[0] + k, p[1] + e.i, 2);
         let id = base + 1;
-        if (nave) id = e === main && detail && (k === doorBay || cols > 5 && k % 4 === 1) ? base : [37, 37, 38, 39][floor(own * 4)];
+        if (garrison) id = e.kind === 'front' && plan.area > 2500 && e.d > 60 ? ID.barrack : ID.rubble;
+        else if (nave) id = first && detail && (k === doorBay || cols > 5 && k % 4 === 1) ? base : [37, 37, 38, 39][floor(own * 4)];
         else if (civic) id = e === main && k === doorBay && detail ? base : base + 1;
         else if (panel) id = e.kind === 'front' && k % 5 === 2 && detail ? ID.bloque : ID.panel + 2;
-        else if (e === main && detail && (floors > 2 ? k % 6 === min(cols - 1, 2) : k === doorBay)) id = base;
-        else if (trade && r < .6 && detail) {
+        else if (first && detail && (floors > 2 && !e.plot ? k % 6 === min(cols - 1, 2) : k === doorBay)) id = base;
+        else if (trade && r < (e.parade ? .86 : .6) && detail) {
           const n = floor(own * 600) + e.i + k;
-          id = inTanger(p[1]) ? ID.souk + n % 6 : inGibraltar(p[0], p[1]) ? ID.pub + n % 6 : corner[n % corner.length]
+          id = inTanger(p[1]) ? ID.souk + n % 6 : inGibraltar(p[0], p[1]) ? (n % 10 < 6 ? ID.pub + n % 10 : ID.high + n % 10 - 6) : corner[n % corner.length]
         }
         else if (family === 'chalet') id = e.kind === 'front' && cols > 3 && k === 0 && detail ? base + 3 : base + 1;
         else if (family === 'obra' || family === 'douar' || family === 'adosado') id = e === main && cols > 1 && detail && r < .6 ? base + 1 : base + 2;
-        const isShop = id >= ID.shop && id < ID.cloth || id >= ID.souk && id < ID.pub + 8;
+        const isShop = id >= ID.shop && id < ID.cloth || id >= ID.souk && id < ID.pub + 8 || id >= ID.high;
         quad(pt(a, min(sa, sill) - .6), pt(b, min(sb, sill) - .6), pt(b, sill), pt(a, sill),
           family === 'reciente' ? 0x5b5f60 : family === 'chalet' ? 0xa08a6c : 0x8d857a, light);
         flat(a, b, sill, ground, id, C, 1, isShop || id === 32 || id === 33 ? 0xffffff : wall);
         if (!detail || nave || low) continue;
-        if (isShop) {
-          const Y = ground - .72, k2 = awnings[(id - (id < ID.souk ? ID.shop : id < ID.pub ? ID.souk : ID.pub)) % 6];
+        if (isShop && !(british && r > .22)) {
+          const Y = ground - .72, k2 = awnings[(id - (id < ID.souk ? ID.shop : id < ID.pub ? ID.souk : id < ID.high ? ID.pub : ID.high)) % 6];
           quad(pt(a + .1, Y, .02), pt(b - .1, Y, .02), pt(b - .1, Y - .4, 1.05), pt(a + .1, Y - .4, 1.05), k2, 1.05);
           quad(pt(a + .1, Y - .4, 1.05), pt(b - .1, Y - .4, 1.05), pt(b - .1, Y - .58, 1.05), pt(a + .1, Y - .58, 1.05), k2, .9)
-        } else if (id === base && ['bloque', 'ville', 'regency', 'ladrillo', 'reciente'].includes(family))
+        } else if (id === base && ['bloque', 'ville', 'regency', 'estate', 'tower', 'ladrillo', 'reciente'].includes(family))
           lump(pt, (a + b) / 2, ground - .5, min(2.8, w * .9), .14, 1.1, st.trim, light);
         else if (id === base && family === 'chalet') {
           // Tiled porch on two posts.
@@ -1224,9 +1368,9 @@ function house(h, p, detail, style) {
         }
       }
       if (nave ? h > 6.4 : floors > 1) {
-        const top = h - .15, rows = nave ? max(1, Math.round((top - ground) / 5)) : floors - 1, step = (top - ground) / rows;
-        const win = nave ? 37 : civic ? base + 1 : panel ? base : base + 2, alt = panel ? base + 1 : base + 3, groups = [];
-        if (nave || civic || cols < 2 || family === 'obra' || family === 'douar' || e.kind === 'rear' && floors < 4)
+        const top = h - .15, rows = nave ? max(1, Math.round((top - ground) / 5)) : e.plot ? max(1, Math.round((top - ground) / 3.05)) : floors - 1, step = (top - ground) / rows;
+        const win = garrison ? (e.kind === 'front' && plan.area > 2500 && e.d > 60 ? ID.georgian + 1 : ID.rubble) : nave ? 37 : civic ? base + 1 : panel ? base : base + 2, alt = panel ? base + 1 : base + 3, groups = [];
+        if (nave || civic || garrison || cols < 2 || family === 'obra' || family === 'douar' || e.kind === 'rear' && floors < 4)
           groups.push([0, cols, (family === 'obra' || family === 'douar') && own * 41 % 1 < .22 ? 35 : win]);
         else {
           // Window and terrace columns alternate with a rhythm of each building.
@@ -1239,9 +1383,9 @@ function house(h, p, detail, style) {
         }
         for (const [k0, k1, id] of groups) {
           flat(k0 * w, k1 * w, ground, top, id, k1 - k0, rows);
-          if (!detail || id !== alt || nave || civic || family === 'pesca' || family === 'medina' || family === 'georgian' || family === 'obra' || family === 'douar') continue;
+          if (!detail || id !== alt || nave || civic || garrison || family === 'pesca' || family === 'medina' || family === 'obra' || family === 'douar') continue;
           for (let j = 0; j < rows; j++)
-            balcony(pt, k0 * w + .12, k1 * w - .12, ground + j * step + .02, family === 'reciente' ? 1.35 : family === 'adosado' ? .75 : 1.05, family, light, st)
+            balcony(pt, k0 * w + .12, k1 * w - .12, ground + j * step + .02, family === 'reciente' || family === 'tower' ? 1.35 : family === 'adosado' || family === 'georgian' || family === 'regency' ? .75 : 1.05, family, light, st)
         }
         // Owner-built upper floors oversail the ground floor.
         if (detail && !low && family === 'obra' && e.kind === 'front') lump(pt, d / 2, ground - .06, d, .2, .5, st.trim, light)
@@ -1261,7 +1405,7 @@ function house(h, p, detail, style) {
     box.dep > 3.5 && box.dep < 17 && ratio > (plan.detached ? .78 : .94);
   if (tiled) {
     polygon(p, h - .02, 0xb9694c);
-    const W = pitchedRoof(plan, h, wall), rise = min(2, box.dep * .2);
+    const W = pitchedRoof(plan, h, tint), rise = min(2, box.dep * .2);
     if (detail && !low) {
       const f = W(box.len * .22, box.dep * .18, h + .2);
       prism(f, .6, rise + .7, .6, st.trim, box);
@@ -1271,11 +1415,12 @@ function house(h, p, detail, style) {
   }
   flatRoof(p, plan, h, detail, st);
   if (nave) return;
+  if (family === 'garrison') { parapet(plan, h); return }
   const railing = own * 29 % 1 < (family === 'reciente' ? .55 : .14);
   for (const e of plan.edges) {
     if (e.kind === 'none' || e.kind === 'hidden' || e.d < .3) continue;
     const pt = (t, y) => [e.x + e.u * t, y, e.z + e.v * t], top = h + (railing ? .35 : .85);
-    quad(pt(0, h), pt(e.d, h), pt(e.d, top), pt(0, top), family === 'ladrillo' ? 0xb0634a : wall, .92);
+    quad(pt(0, h), pt(e.d, h), pt(e.d, top), pt(0, top), family === 'ladrillo' ? 0xb0634a : tint, .92);
     if (detail && railing && e.d > 1) hub.front(pt(0, top), pt(e.d, top), pt(e.d, top + .7), pt(0, top + .7), 64, max(1, Math.round(e.d / 1.9)), 1, 1)
   }
 }
