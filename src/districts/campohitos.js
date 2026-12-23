@@ -367,4 +367,16 @@ hub.building = (h, p, detail, style) => { const own = models.get(p); if (own) ow
   for (let i = 0; i < 46; i++) { const f = floor(i / 6), x = -190 + 760 * luck(f, 31) + 26 * (luck(i, 2) - .5), z = -5040 + 480 * luck(31, f) + 22 * (luck(2, i) - .5); if (mud(x, z)) add(x, z, detail => localFrame(x, z, luck(i, 4) * 6.28, () => { const w = 0xf6f4ee; for (const s of [-.06, .06]) box(s, .01, 0, .025, .5, .025, 0x33363a); box(0, .46, 0, .22, .24, .5, w); if (detail) { box(0, .66, .24, .07, .42, .07, w); box(0, 1.02, .3, .1, .1, .2, w); box(0, 1.05, .5, .04, .04, .24, 0x33363a) } })) }
 }
 
+// ---------------------------------------------- the small harbour of Puente Mayorga
+for (const z of [-5507, -5480]) {
+  const x0 = 4604, x1 = 4658, HULL = [0xf2efe6, 0x2f7f92, 0xe9e2cf, 0xb5442f, 0x33516b];
+  if (elevation((x0 + x1) / 2, z) > -.3) continue;
+  site((x0 + x1) / 2, z, detail => { for (let x = x0; x < x1; x += detail ? 1 : 9) box(x + (detail ? .5 : 4.5), .35, z, detail ? .92 : 9, .22, 2, floor(x) % 2 ? 0xa58a66 : 0x9a7f5c); for (let x = x0; x <= x1; x += 9) cylinder(x, z + 1.15, -3, .16, 5.2, 0x7b7f7e, 6) });
+  for (let x = x0 + 2; x < x1; x += 3.6) for (const s of [-1, 1]) {
+    const q = luck(x, z + s); if (q > .72 || elevation(x, z + s * 5) > -.4) continue;
+    const L = 5 + q * 3, Z = z + s * (1.6 + L / 2); solidBox(x, Z, 2, L, 0, 'wall');
+    site(x, Z, detail => localFrame(x, Z, s < 0 ? PI : 0, () => taller.boat(L, 2.1, 1, HULL[floor(q * 7) % 5], 0x3a3f40, q < .3 ? 1 : 0, detail, -.3)))
+  }
+}
+
 export { chapel, models, panel, raiseSheet, sheet };

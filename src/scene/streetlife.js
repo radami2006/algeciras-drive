@@ -1,10 +1,10 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, cos, floor, hypot, max, min, nearest, routes, segments, sin } from '../core/network.js';
+import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, routes, segments, sin } from '../core/network.js';
 import { solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { add, box, cover, cylinder, quad, tri } from './world.js';
-import { blockedAt, grove, palm, shrub } from './vegetation.js';
+import { bayTown, blockedAt, grove, palm, shrub } from './vegetation.js';
 import { arcFace, localFrame } from './landmarks.js';
 import { crossingNear, parked, parkedCars, parkingColors, zebra } from './streets.js';
 import { seat } from './waterfront.js';
@@ -231,15 +231,21 @@ for (const [hedge,p] of urbanData.rows) {
   }
 }
 
-// Everyday kerbs of the western quarters, from La Piñera to the Saladillo:
+// Everyday kerbs of the western quarters, from La Piñera to the Saladillo, and
+// of the towns round the bay:
 // lamp posts, municipal containers and cars parked in bays cut into the
 // pavement. Spacing and models are invented; nothing blocks a junction.
 {
   const luck = (a, b) => { const v = sin(a * 91.7 + b * 47.3) * 43758.5453; return v - floor(v) };
   const west = (x, z) => x > -5000 && x < -1310 && z > -1000 && z < 3500 && (x < -1840 || z > -680);
-  const taken = [], clear = (x, z, r) => taken.every(([X, Z, q]) => hypot(X - x, Z - z) > r + q);
+  const spots = new Map(), taken = { push(p) { const k = key(p[0], p[1], 8); if (!spots.has(k)) spots.set(k, []); spots.get(k).push(p) } };
+  const clear = (x, z, r) => {
+    const k = key(x, z, 8);
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const [X, Z, q] of spots.get(k + i * 10000 + j) || []) if (hypot(X - x, Z - z) <= r + q) return false;
+    return true
+  };
   const streets = segments.filter(s => s.name && s.d > 13 && s.w >= 4.5 && s.w <= 10 && !s.route.structure && !s.route.highwayRef &&
-    !s.route.ring && !s.route.lane && !s.route.country && west((s.x + s.X) / 2, (s.z + s.Z) / 2));
+    !s.route.ring && !s.route.lane && !s.route.country && (west((s.x + s.X) / 2, (s.z + s.Z) / 2) || bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)));
   // A place o metres out from the kerb, or nothing where it cannot stand.
   const kerb = (s, side, t, o, r) => {
     const nx = -s.dz * side, nz = s.dx * side, w = roadWidth(s) / 2 + o, x = s.x + s.dx * t + nx * w, z = s.z + s.dz * t + nz * w;
@@ -282,7 +288,7 @@ for (const [hedge,p] of urbanData.rows) {
     // One kerb of a street is for parking; the wide ones use both.
     const first = luck(s.name.length, s.name.charCodeAt(0)) < .5 ? 1 : -1;
     for (const side of s.w > 8 ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
-      if (luck(s.x + t, s.z + side) > .56) continue;
+      if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : .56)) continue;
       const p = kerb(s, side, t, .88, .86);
       if (!p || !p.home || abs(elevation(p.x + s.dx * 2, p.z + s.dz * 2) - elevation(p.x - s.dx * 2, p.z - s.dz * 2)) > .7) continue;
       if (blockedAt(p.x + s.dx * 1.9, p.z + s.dz * 1.9, .86) || blockedAt(p.x - s.dx * 1.9, p.z - s.dz * 1.9, .86) || !clear(p.x + s.dx * 2, p.z + s.dz * 2, 1) || !clear(p.x - s.dx * 2, p.z - s.dz * 2, 1)) continue;

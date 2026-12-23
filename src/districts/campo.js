@@ -1,6 +1,6 @@
 import { hub } from '../core/hub.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
-import { PI, abs, areas, atan2, buildings, cos, floor, hypot, index, key, max, min, sin } from '../core/network.js';
+import { PI, abs, areas, atan2, buildings, cos, floor, hypot, index, key, max, min, segments, sin } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, add, box, cells, cylinder, disc, pavement, quad, scene, tri } from '../scene/world.js';
@@ -10,7 +10,7 @@ import { localFrame } from '../scene/landmarks.js';
 import { roadWidth } from '../scene/markings.js';
 import { parked, parkingColors } from '../scene/streets.js';
 import { barrios } from '../scene/barrios.js';
-import { blockedAt, cane, grove, oleander, palm, shrub, stonePine } from '../scene/vegetation.js';
+import { bayTown, blockedAt, grove, oleander, palm, shrub, stonePine } from '../scene/vegetation.js';
 import { seat } from '../scene/waterfront.js';
 import { PLACES, RIVER, WAYS } from './campovias.js';
 
@@ -72,6 +72,21 @@ if (elevations) {
   }
 }
 
+// Beaches keep their line but lose the six-metre steps of the relief.
+if (elevations) for (const [kind, p] of areas) {
+  if (kind !== 'beach' || !inBay(p[0], p[1])) continue;
+  const [x0, z0, x1, z1] = boundsOf(p), nodes = [];
+  for (let j = floor((z0 - 20 + 9240) / 6); j <= (z1 + 20 + 9240) / 6; j++) for (let i = floor((x0 - 20 + 10560) / 6); i <= (x1 + 20 + 10560) / 6; i++) {
+    const x = i * 6 - 10560, z = j * 6 - 9240;
+    if (z > -4760 && x > 650 && x < 900 || !insideRing(x, z, p) && rim(x, z, p) > 16 || roadGap(x, z) < 9 || abs(elevations[j * gridWidth + i]) > 70) continue;
+    nodes.push(j * gridWidth + i)
+  }
+  for (let pass = 0; pass < 4; pass++) {
+    const next = nodes.map(k => { let t = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) t += max(-50, min(80, elevations[k + v * gridWidth + u])) * (2 - abs(u)) * (2 - abs(v)); return Math.round(t / 16) });
+    nodes.forEach((k, i) => { elevations[k] = next[i] })
+  }
+}
+
 // --------------------------------------------------------------- ground paint
 const layers = new Map(); // tile -> [order, draw]
 function paint([x, z, X, Z], order, draw) {
@@ -114,6 +129,11 @@ for (const [kind, p] of areas) {
     const path = pathOf(p);
     paint([b[0] - 5, b[1] - 5, b[2] + 5, b[3] + 5], 1, c => { c.strokeStyle = PAVE; c.lineJoin = 'round'; c.lineWidth = 9; c.stroke(path) })
   }
+}
+// In the middle of a town the pavement runs from the kerb to the front doors.
+for (const s of segments) if (!s.route.structure && !(s.route.highwayRef && !s.route.urban) && s.w < 17 && bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)) {
+  const w = roadWidth(s) + 9;
+  paint([min(s.x, s.X) - 9, min(s.z, s.Z) - 9, max(s.x, s.X) + 9, max(s.z, s.Z) + 9], 1, c => { c.strokeStyle = PAVE; c.lineCap = 'round'; c.lineWidth = w; c.beginPath(); c.moveTo(s.x, s.z); c.lineTo(s.X, s.Z); c.stroke() })
 }
 // Footways, pedestrian streets, flights of steps and tracks.
 const legs = new Map();
