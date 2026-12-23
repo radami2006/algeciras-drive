@@ -33,6 +33,8 @@ import '../districts/gibraltar.js';
 import '../districts/lalinea.js';
 import '../districts/campohitos.js';
 import '../districts/industria.js';
+import '../districts/carcel.js';
+import '../districts/comercios.js';
 import '../districts/tanger.js';
 import '../districts/italia.js';
 import '../districts/cementerio.js';

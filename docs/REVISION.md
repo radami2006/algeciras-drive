@@ -130,9 +130,16 @@ Comprobado: 0 puntos bloqueados en 100 km de calles de esa zona, las seis mision
 
 Cruce de los locales y edificios de Overture con capturas del juego. El edificio suele existir; falta su aspecto propio.
 
-1. **Cárcel de Botafuegos** (-4150, -1640): parece un barrio de casas; no tiene muro, torre ni verja. Al lado está el CIE (-4000, -1890).
-2. **Centros comerciales y supermercados:** Puerta Europa (-2081, -600), Las Palomas (-1984, -1525), Sotorrebolo (-1381, 1978) y los supermercados de barrio, sin rótulos ni entradas.
-3. **Servicios públicos:** comisaría (-1317, -3041), Guardia Civil (-1546, -3080), bomberos (-1933, 364) y juzgados.
-4. **Colegios, institutos, centros de salud, parroquias y polideportivos** de los barrios.
-5. **Restaurantes de comida rápida, gasolineras y tanatorio.**
+1. **Servicios públicos:** comisaría (-1317, -3041), Guardia Civil (-1546, -3080), bomberos (-1933, 364) y juzgados.
+2. **Colegios, institutos, centros de salud, parroquias y polideportivos** de los barrios.
+3. **Gasolineras y tanatorio.**
+4. **Edificio de Alamillos** (-869, -2814): hay un supermercado en los bajos, pero el edificio no está en los datos del juego.
 
+## Cárcel y comercios (23-12-2026)
+
+- **`src/districts/carcel.js`:** muro con garitas, doble valla, módulos con patio, torre de control, patio de entrada, aparcamiento de visitas y edificios anexos. Contornos de OpenStreetMap, trazado de muro y vallas de la ortofoto, torre y colores de fotos de prensa. Alturas aproximadas.
+- **`src/districts/comercios.js`:** dos centros comerciales, nueve supermercados en su parcela, diecisiete en bajos de edificios y cinco locales de comida rápida. Las posiciones salen del censo de Overture; nombres, colores y escaparates son inventados.
+- Las marquesinas de aparcamiento que el catastro da como edificios se dibujan ahora como marquesinas en Las Palomas, Sotorrebolo, la carretera de Málaga y La Gavia.
+- `src/districts/naves.js` reúne las piezas que comparten fábricas, cárcel y comercios.
+
+Comprobado: 373 km de calles alrededor, sin puntos bloqueados nuevos (queda el bordillo de la rotonda del puerto); las seis misiones terminan con el piloto automático; carga en unos 25 s con WebGL por software.

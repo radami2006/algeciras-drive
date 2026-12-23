@@ -1266,6 +1266,7 @@ const places = [
   ['Palmones', 560, -5180],
   ['Los Barrios', -4680, -6100],
   ['Refinería de la bahía', 3300, -6250],
+  ['Cárcel de Botafuegos', -3850, -1560],
   ['Acerinox', 1240, -5480],
   ['Térmica de Los Barrios', 1905, -5900],
   ['Astillero de Campamento', 5680, -4840],
