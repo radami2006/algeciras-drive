@@ -25,6 +25,9 @@ const bayCoast = [...BAY[3], ...TANGER[3]], tangerRunway = TANGER[4], inTanger =
 // The local street extract misspells the avenue name.
 for (const road of roads)
   if (road[0] === 'Paseo Juan Pérez Arriate') road[0] = 'Avenida Juan Pérez Arriete';
+// Two lanes of 3.3 m each way, as on the orthophoto: the planted median of the
+// avenue takes the rest.
+for (const road of roads) if (/^Avenida (de )?Carlos Cano$/.test(road[0])) { road[0] = 'Avenida Carlos Cano'; if (road[1] === 9) road[1] = 6.6 }
 const junctions = new Map(),
   segments = [],
   index = new Map(),

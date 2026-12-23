@@ -148,3 +148,11 @@ Comprobado: 373 km de calles alrededor, sin puntos bloqueados nuevos (queda el b
 - El Palacio de Justicia ya estaba hecho en `reconquista.js`; no se ha tocado.
 
 Comprobado: 407 km de calles de Algeciras sin bloqueos nuevos; las seis misiones terminan con el piloto automático.
+
+## Avenida Carlos Cano y acceso sur del puerto (23-12-2026)
+
+- **`src/districts/carloscano.js`:** mediana con setos, palmeras y farolas, arbolado del lado este y parque; marquesina de control del acceso sur con oficinas, cabinas y barreras; grúa antigua sobre el césped; vallas del puerto, del taller y del solar junto a la rotonda del club náutico.
+- La avenida figuraba con dos nombres en los datos y ahora tiene uno. Cada calzada pasa de 9 a 6,6 m, como en la ortofoto, para que quepa la mediana.
+- La marquesina es blanca, como en la ortofoto; en las fotos de prensa de 2022 aún era granate. Alturas, rótulo y trazado exacto de algunas vallas son aproximados.
+
+Comprobado: 29 km de calles alrededor sin puntos bloqueados; las seis misiones del prólogo terminan con el piloto automático.

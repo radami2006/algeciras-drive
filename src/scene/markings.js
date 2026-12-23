@@ -70,7 +70,7 @@ function prepareWays() {
     const flags = urbanData.ways[route.id] || 0;
     route.ring = !!(flags & 8);
     route.oneWay = !!(flags & 16) || route.ring;
-    route.lanes = (flags & 7) || (route.w >= 9 ? 2 : 1);
+    route.lanes = (flags & 7) || (route.w >= 9 || route.oneWay && route.name === 'Avenida Carlos Cano' ? 2 : 1);
     route.urban = !(flags & 32) || (route.name === 'N-350' && route.parts[0].x < -485);
     route.country = route.name === 'Avenida de Punta Carnero' ||
       route.parts[0].x < -4120 || route.parts[0].z > 4870 || lonely(route);
@@ -241,7 +241,7 @@ function placeMarkings() {
   placeLines(roadWidth);
   for (const s of segments) {
     if (s.route.structure || s.route.lane) continue;
-    if (s.w < 9 && !s.route.ring) continue;
+    if (s.w < 9 && !s.route.ring && s.name !== 'Avenida Carlos Cano') continue;
     const other = nearbyStreets(s);
     const w = roadWidth(s);
     for (const side of [-1,1]) {
