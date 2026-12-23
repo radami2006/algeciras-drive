@@ -19,7 +19,7 @@ const LIMIT = .195,       // steepest short step left where the mean gradient is
 // Bridges the terrain model removed. OSM way 252 is the A-7 slip road, a
 // bridge (layer 1) over the La Menacha lane: at the level of the motorway
 // beside it. Points are [x, z, height, radius].
-const FIXED = [[-1735.5, -3460, 6.3, 9], [-1726, -3468, 6.1, 7], [-1745, -3451, 6.4, 8],
+const FIXED = [[-1735.5, -3460, 6.3, 9], [-1726, -3466, 5.3, 6], [-1717, -3464, 4.3, 5], [-1731, -3474, 5.1, 5], [-1722, -3478, 4.4, 5], [-1745, -3451, 6.4, 8],
   // The foot of the A-7 embankment, where the Agua Marina underpass comes out.
   [-2225.5, -68, 12.2, 5], [-2220, -69, 12.7, 4], [-2130, -261, 16.5, 4],
   // A street under the A-7 viaduct south of Los Pastores, over a 5 m hump
