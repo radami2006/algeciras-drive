@@ -190,7 +190,7 @@ function makeOutline() {
   let reduced=0;
   for (const {cx,cz,dx,dz,left,right,north,south,h,p,k,score} of ordered) {
     const off=points.length/3, base=elevation(p[0],p[1]);
-    const tint=.5+.5*sin(p[0]*2.41+p[1]*9.7);
+    const tint=.5+.5*sin(p[0]*2.41+p[1]*9.7)+(k===3 ? 2 : 0); // two more for a works shed
     for (const y of [-6,h]) for (const [u,v] of [[left,north],[right,north],[right,south],[left,south]]) {
       points.push(cx+u*dx-v*dz,base+y,cz+u*dz+v*dx);
       anchors.push(p[0],p[1],tint,base)
@@ -236,9 +236,11 @@ function makeOutline() {
         float d=distance(w,cameraPosition);
         float t=info.x;
         vec3 wall=mix(vec3(.86,.814,.74),vec3(.71,.481,.357),smoothstep(.65,.97,t));
-        float window=step(.49,fract((w.y-info.y)/3.08))*step(.27,fract((w.x+w.z)*.26));
+        float shed=step(1.2,t);
+        wall=mix(wall,mix(vec3(.77,.76,.72),vec3(.6,.64,.65),fract(t*3.7))*(1.-.3*step(6.,w.y-info.y)*step(w.y-info.y,6.5)),shed);
+        float window=(1.-shed)*step(.49,fract((w.y-info.y)/3.08))*step(.27,fract((w.x+w.z)*.26));
         wall*=1.-.42*window*(1.-smoothstep(425.,1190.,d));
-        wall=mix(wall,vec3(.605,.523,.462),abs(N.y));
+        wall=mix(wall,mix(vec3(.605,.523,.462),vec3(.66,.65,.62),shed),abs(N.y));
         wall*=skyLightRaw(max(0.,dot(N,sunVec)))*1.1;
         vec3 air=hazeTint*vec3(.9,.93,.94);
         float mist=.215+.71*(1.-exp(-d*.00021));

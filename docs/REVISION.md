@@ -111,3 +111,28 @@ podido repetir.
 Pendiente: explanada del puerto de Tánger algo vacía y afueras secas, costa en
 pico junto al cañón de Gibraltar, fachada de la iglesia de San Roque aproximada,
 Santa Margarita casi sin cambios, y fluidez sin medir en un ordenador real.
+
+## Fábricas de la bahía (23-12-2026)
+
+Antes eran cajas de 7 m con ventanas de piso. Ahora están en `src/districts/fabricas.js`, con las piezas comunes en `planta.js`:
+
+- **Acerinox:** naves de chapa sobre los contornos reales, acería, dos torres de recocido, filtros de humos, escorias, bobinas y el carguero del muelle.
+- **Térmica de Los Barrios:** chimenea de unos 230 m, parque de carbón con cerchas rojas, caldera, cintas cubiertas y pantalán con descargador.
+- **Ciclos combinados:** San Roque, Campo de Gibraltar y Bahía de Algeciras, con sus chimeneas, calderas y torres de refrigeración.
+- **Guadarranque:** torres de resinas, silos y contenedores.
+- **Astillero de Campamento:** dique seco con un barco, dique flotante, grúas y tres barcos atracados.
+
+Los contornos salen de OpenStreetMap y la posición de las piezas, de la ortofoto. Las alturas y muchos colores son aproximados.
+
+Comprobado: 0 puntos bloqueados en 100 km de calles de esa zona, las seis misiones del prólogo terminan con el piloto automático y la carga sigue en unos 26 s con WebGL por software.
+
+## Lo que falta en Algeciras (censo del 23-12-2026)
+
+Cruce de los locales y edificios de Overture con capturas del juego. El edificio suele existir; falta su aspecto propio.
+
+1. **Cárcel de Botafuegos** (-4150, -1640): parece un barrio de casas; no tiene muro, torre ni verja. Al lado está el CIE (-4000, -1890).
+2. **Centros comerciales y supermercados:** Puerta Europa (-2081, -600), Las Palomas (-1984, -1525), Sotorrebolo (-1381, 1978) y los supermercados de barrio, sin rótulos ni entradas.
+3. **Servicios públicos:** comisaría (-1317, -3041), Guardia Civil (-1546, -3080), bomberos (-1933, 364) y juzgados.
+4. **Colegios, institutos, centros de salud, parroquias y polideportivos** de los barrios.
+5. **Restaurantes de comida rápida, gasolineras y tanatorio.**
+

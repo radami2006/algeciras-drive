@@ -11,7 +11,8 @@ let position = [], colour = [], sparks = [], hues = [];
 const beacons = [];
 const rgb = new T.Color();
 
-// glow: 0 lit by the sky, 1 a lamp at night, 2 always burning (the flare).
+// glow: 0 lit by the sky, 1 a lamp at night, 2 always burning (the flare),
+// -1 corrugated sheet with its joints and its dirt.
 function face(points, c, glow = 0) {
   rgb.set(c);
   for (let i = 2; i < points.length; i++) for (const p of [points[0], points[i - 1], points[i]]) {
@@ -124,10 +125,23 @@ const stone = new T.ShaderMaterial({
       vec3 view=cameraPosition-w;
       if(dot(N,view)<0.) N=-N;
       float d=length(view);
-      vec3 lit=c.rgb*skyLightRaw(max(0.,dot(N,sunVec)))*1.1*(.9+.1*N.y);
+      vec3 paint=c.rgb;
+      if(c.a<-.5){
+        // The angle is rounded: its last digits, times the size of the map, are noise.
+        float turn=floor(atan(N.x+1e-5,-N.z)*150.+.5)/150.;
+        vec2 across=vec2(cos(turn),sin(turn));
+        float u=dot(w.xz,across), near1=1.-smoothstep(25.,95.,d), near2=1.-smoothstep(160.,700.,d);
+        paint*=1.+.13*near1*sin(u*7.);
+        float sheet=floor(u/5.5), stain=fract(sin(sheet*91.7+floor(w.y/9.)*17.3)*4375.5);
+        paint*=1.-.1*near2*(stain-.4);
+        paint*=1.-.2*near2*step(.985,fract(u/5.5));
+        float run=fract(sin(floor(u*1.7)*12.98)*4375.5);
+        paint=mix(paint,vec3(.42,.3,.22),near1*.2*step(.86,run)*(1.-abs(N.y)));
+      }
+      vec3 lit=paint*skyLightRaw(max(0.,dot(N,sunVec)))*1.1*(.9+.1*N.y);
       float mist=.78*(1.-exp(-d*.00016));
       vec3 rgb=mix(lit,hazeTint*vec3(.9,.93,.94),mist);
-      float lamp=c.a>1.5 ? 1. : c.a*lampK;
+      float lamp=c.a>1.5 ? 1. : max(c.a,0.)*lampK;
       gl_FragColor=vec4(mix(rgb,c.rgb*1.25,lamp*(1.-mist*.5)),1.);
     }`
 });

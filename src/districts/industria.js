@@ -10,6 +10,8 @@ import { beam, block, face, raiseField, tube } from '../scene/monument.js';
 import { blockedAt } from '../scene/vegetation.js';
 import { inBay, luck, open, paint, pathOf, roadGap, site } from './campo.js';
 import { models } from './campohitos.js';
+import { ACERINOX, ASTILLERO, TERMICA } from './fabricas.js';
+import { STEEL, PALE, CREAM, GREY, PIPES, ground, lampAt, red, pipe, column, chimney, coolers, frame, furnace, drums, sphere, tank, corridors, rack, inRack } from './planta.js';
 
 // Heavy industry at the head of the bay: the Gibraltar-San Roque refinery and
 // its pier, the chemical works of Guadarranque, the combined-cycle plants and
@@ -20,11 +22,8 @@ import { models } from './campohitos.js';
 // One mesh, drawn at any distance, holds the bodies; cells add what is only
 // seen from the street.
 const SITES = [[2990,-5879,2973,-5862,2918,-5850,2887,-5819,2878,-5773,2886,-5746,2900,-5727,2932,-5707,2979,-5701,3013,-5667,3047,-5655,3095,-5662,3133,-5661,3163,-5684,3188,-5685,3204,-5671,3214,-5633,3230,-5609,3250,-5595,3278,-5586,3309,-5590,3351,-5612,3390,-5604,3431,-5616,3477,-5611,3494,-5620,3519,-5649,3563,-5659,3575,-5678,3571,-5745,3600,-5790,3620,-5800,3668,-5800,3688,-5790,3702,-5769,3706,-5728,3722,-5699,3837,-5711,3853,-5705,3866,-5688,3956,-5699,3975,-5708,4002,-5704,4020,-5710,4030,-5730,4022,-5810,4032,-5826,4051,-5834,4103,-5825,4128,-5799,4144,-5794,4193,-5808,4222,-5832,4265,-5832,4289,-5842,4309,-5842,4331,-5826,4346,-5775,4434,-5775,4463,-5764,4493,-5775,4520,-5761,4560,-5760,4599,-5748,4678,-5768,4694,-5802,4699,-5835,4734,-5859,4757,-5910,4756,-5930,4732,-5964,4752,-6026,4748,-6040,4726,-6067,4733,-6097,4757,-6117,4779,-6118,4840,-6056,4860,-6050,4900,-6079,4905,-6120,4880,-6146,4834,-6173,4833,-6191,4842,-6199,4838,-6213,4811,-6246,4797,-6252,4770,-6250,4736,-6265,4727,-6282,4727,-6322,4701,-6354,4672,-6372,4662,-6385,4662,-6442,4687,-6471,4711,-6526,4706,-6565,4717,-6590,4723,-6628,4714,-6649,4641,-6682,4620,-6699,4577,-6697,4553,-6710,4526,-6714,4500,-6736,4478,-6734,4463,-6722,4458,-6708,4477,-6667,4471,-6626,4507,-6575,4509,-6554,4487,-6524,4473,-6492,4449,-6478,4427,-6478,4409,-6495,4404,-6527,4388,-6553,4387,-6583,4358,-6633,4336,-6645,4312,-6671,4274,-6670,4246,-6687,4132,-6718,4116,-6731,4097,-6762,4042,-6788,4022,-6791,3992,-6782,3974,-6788,3964,-6799,3957,-6822,3984,-6875,3978,-6914,3960,-6933,3928,-6945,3904,-6963,3871,-6969,3839,-6954,3823,-6925,3825,-6845,3841,-6804,3831,-6771,3731,-6732,3690,-6727,3672,-6713,3649,-6673,3594,-6668,3565,-6646,3556,-6611,3570,-6565,3556,-6530,3557,-6493,3547,-6477,3494,-6457,3461,-6408,3423,-6402,3398,-6413,3381,-6459,3349,-6496,3304,-6484,3275,-6461,3256,-6419,3219,-6392,3196,-6339,3143,-6322,3119,-6303,3105,-6272,3102,-6225,3052,-6183,3049,-6156,3038,-6136,3052,-6088,3046,-6046,3034,-6032,2998,-6012,2982,-5984,2980,-5951,2997,-5909],[3888,-8267,3697,-8197,3690,-8172,3719,-8101,3745,-8095,3924,-8164,3931,-8177,3930,-8192,3906,-8254],[3433,-6743,3445,-6684,3457,-6671,3472,-6667,3493,-6676,3548,-6723,3579,-6733,3598,-6753,3597,-6790,3615,-6826,3615,-6845,3606,-6864,3576,-6881,3542,-6871,3528,-6852,3518,-6807,3441,-6759],[2275,-8012,2288,-7974,2324,-7919,2327,-7855,2353,-7821,2351,-7802,2330,-7764,2338,-7727,2449,-7606,2468,-7602,2509,-7621,2528,-7621,2545,-7607,2557,-7571,2550,-7550,2528,-7538,2310,-7535,2310,-7391,2302,-7259,2310,-7165,2301,-7070,2310,-7042,2310,-6887,2551,-6883,2557,-7524,2575,-7542,2618,-7550,2644,-7598,2705,-7626,2724,-7644,2762,-7712,2763,-7754,2805,-7791,2823,-7828,2826,-7870,2874,-7929,2878,-7975,2912,-8004,2923,-8033,2926,-8070,2972,-8100,2982,-8133,3013,-8165,3016,-8210,3029,-8225,3060,-8240,3065,-8265,3055,-8284,3038,-8291,3017,-8285,2994,-8268,2970,-8268,2955,-8279,2933,-8317,2906,-8324,2845,-8299,2814,-8309,2786,-8305,2759,-8312,2697,-8291,2653,-8308,2580,-8286,2551,-8287,2506,-8269,2485,-8281,2464,-8318,2440,-8323,2421,-8313,2372,-8254,2334,-8140,2285,-8109,2281,-8077,2260,-8043,2264,-8025],[2721,-7113,2693,-7130,2653,-7070,2653,-7044,2675,-7022,2685,-6998,2706,-6979,2721,-6975,2760,-6979,2803,-6951,2821,-6951,2839,-6960,2941,-7076,2939,-7094,2920,-7112,2894,-7120,2862,-7144,2816,-7141,2789,-7171,2742,-7115],[2312,-6336,2327,-6234,2335,-6222,2351,-6217,2464,-6237,2505,-6311,2526,-6324,2550,-6322,2563,-6314,2579,-6269,2597,-6256,2659,-6268,2718,-6295,2737,-6326,2768,-6346,2774,-6399,2790,-6419,2823,-6440,2836,-6475,2827,-6505,2788,-6554,2769,-6567,2738,-6574,2724,-6587,2719,-6699,2619,-6702,2603,-6717,2593,-6749,2575,-6767,2561,-6771,2543,-6765,2479,-6703,2401,-6699,2399,-6635,2378,-6600,2381,-6564,2373,-6551,2345,-6531,2341,-6487,2330,-6469,2330,-6385],[1674,-5632,1686,-5601,1713,-5589,1736,-5595,1769,-5616,1801,-5612,1836,-5620,2008,-5621,2010,-5846,1988,-5906,1702,-5909,1700,-5712,1694,-5697,1668,-5667],[1762,-7659,1749,-7588,1755,-7562,1777,-7542,1807,-7541,1837,-7561,1948,-7602,1963,-7625,1967,-7685,1951,-7708,1926,-7716,1832,-7681,1789,-7682],
-  // Quays of the steelworks and the power station, and the yard of Campamento.
-  [1375,-5440,1700,-5560,1760,-5560,1990,-5500,2180,-5560,2325,-5450,2325,-4775,1360,-4775],[5112,-4935,5440,-4930,5690,-4905,5690,-4605,5050,-4605]];
-const STEEL = 0x9ba1a0, PALE = 0xc9ccc8, CREAM = 0xe9e5d8, GREY = 0x959c9b, PIPES = [0xc3c6c1, 0xa8adab, 0xb9a27a, 0x8d9694, 0xd8d6cb, 0x9b6a4a];
+  ACERINOX, TERMICA, ASTILLERO];
 const inside = (x, z) => SITES.some(p => insideRing(x, z, p));
-const ground = (x, z) => elevation(x, z) - .4;
 // The refinery is laid out a little off the compass.
 const TILT = -.115, U = [cos(TILT), sin(TILT)], V = [-sin(TILT), cos(TILT)];
 
@@ -49,140 +48,12 @@ for (const [, p, style] of buildings) {
   paint([b[0] - 11, b[1] - 11, b[2] + 11, b[3] + 11], 1, c => { c.lineJoin = 'round'; c.lineWidth = 20; c.strokeStyle = '#8b8981'; c.stroke(path) })
 }
 
-// ---------------------------------------------------------------------- pieces
-const rail = (x, y, z, r, detail) => { // guard rail round a platform
-  if (!detail || low) return;
-  const n = max(8, Math.round(r * 1.2));
-  for (let i = 0; i < n; i++) {
-    const a = i * 2 * PI / n, b = a + 2 * PI / n, A = [x + r * cos(a), z + r * sin(a)], B = [x + r * cos(b), z + r * sin(b)];
-    for (const h of [.55, 1.05]) quad([A[0], y + h, A[1]], [B[0], y + h, B[1]], [B[0], y + h + .06, B[1]], [A[0], y + h + .06, A[1]], 0xd8c35a);
-    quad([A[0], y, A[1]], [A[0] + .06, y, A[1] + .06], [A[0] + .06, y + 1.1, A[1] + .06], [A[0], y + 1.1, A[1]], 0xd8c35a)
-  }
-};
-const lampAt = (x, y, z) => block(x, y, z, .5, .4, .5, 0xffdc9a, 0, 1);
-const red = (x, y, z) => block(x, y, z, .8, .8, .8, 0xff3a22, 0, 1);
-function pipe(a, b, r, c) { // six-sided, any direction
-  const d = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, w = b.map((v, i) => (v - a[i]) / d), h = hypot(w[0], w[2]);
-  const s = h > .01 ? [w[2] / h, 0, -w[0] / h] : [1, 0, 0], t = [w[1] * s[2] - w[2] * s[1], w[2] * s[0] - w[0] * s[2], w[0] * s[1] - w[1] * s[0]];
-  const at = (p, i) => { const q = i * PI / 3; return p.map((v, k) => v + r * (cos(q) * s[k] + sin(q) * t[k])) };
-  for (let i = 0; i < 6; i++) face([at(a, i), at(a, i + 1), at(b, i + 1), at(b, i)], c)
-}
-function drum(a, b, r, c) { // horizontal vessel with dished ends on two saddles
-  const n = 10, d = hypot(b[0] - a[0], b[2] - a[2]), u = (b[0] - a[0]) / d, v = (b[2] - a[2]) / d;
-  const at = (s, q, i) => { const w = i * 2 * PI / n; return [a[0] + u * s - v * q * cos(w), a[1] + q * sin(w), a[2] + v * s + u * q * cos(w)] };
-  for (const [s, q, S, Q] of [[-r * .5, r * .5, 0, r], [0, r, d, r], [d, r, d + r * .5, r * .5]]) for (let i = 0; i < n; i++) face([at(s, q, i), at(s, q, i + 1), at(S, Q, i + 1), at(S, Q, i)], c);
-  for (const s of [-r * .5, d + r * .5]) face(Array.from({ length: n }, (_, i) => at(s, r * .5, i)), c);
-  for (const s of [d * .2, d * .8]) block(a[0] + u * s, ground(a[0], a[2]), a[2] + v * s, .8, a[1] - ground(a[0], a[2]), r * 1.5, 0xa9a69b, atan2(v, u))
-}
-function column(x, z, r, h, c) {
-  const y = ground(x, z), n = r > 1.6 ? 12 : 8;
-  tube(x, y, z, r * 1.12, r * 1.05, 3, 0xa9a69b, n); tube(x, y + 3, z, r, r, h - 3 - r * .7, c, n); tube(x, y + h - r * .7, z, r, r * .45, r * .7, c, n);
-  const step = max(6, h / 5), a = luck(x, z) * 6;
-  for (let k = step; k < h - 2; k += step) { tube(x, y + k, z, r + 1.05, r + 1.05, .16, GREY, n); if (floor(k) % 2 || !low) lampAt(x + (r + 1) * cos(a), y + k + 1.4, z + (r + 1) * sin(a)) }
-  pipe([x + (r + .5) * cos(a + 2), y + 2, z + (r + .5) * sin(a + 2)], [x + (r + .5) * cos(a + 2), y + h + .6, z + (r + .5) * sin(a + 2)], .22 + r * .06, PALE);
-  pipe([x + (r + .5) * cos(a + 2), y + h + .6, z + (r + .5) * sin(a + 2)], [x, y + h - .2, z], .22 + r * .06, PALE);
-  if (h > 38) red(x, y + h, z);
-  solidCircle(x, z, r * 1.1, 'wall');
-  site(x, z, detail => {
-    for (let k = step; k < h - 2; k += step) rail(x, y + k + .16, z, r + 1, detail);
-    if (detail) { const X = x + (r + .35) * cos(a), Z = z + (r + .35) * sin(a); for (const s of [-.25, .25]) box(X - s * sin(a), y, Z + s * cos(a), .06, h - 1, .06, 0xd8c35a); if (!low) for (let k = .6; k < h - 1; k += .9) box(X, y + k, Z, .05, .05, .5, 0xd8c35a, a) }
-  })
-}
-function chimney(x, z, r, h, bands = 0, c = 0xc9c5ba) {
-  const y = ground(x, z), n = 14, m = 8, R = t => r * (1 - .42 * t);
-  for (let k = 0; k < m; k++) tube(x, y + h * k / m, z, R(k / m), R((k + 1) / m), h / m, bands && k > m - 4 ? k % 2 ? 0xb8402f : 0xe9e6dc : c, n, 0x2f2d2b);
-  for (const t of h > 60 ? [.5, .97] : [.9]) { tube(x, y + h * t, z, R(t) + 1.1, R(t) + 1.1, .2, GREY, n); red(x + R(t) + .8, y + h * t + .3, z); red(x - R(t) - .8, y + h * t + .3, z); site(x, z, detail => rail(x, y + h * t + .2, z, R(t) + 1.05, detail)) }
-  solidCircle(x, z, r, 'wall')
-}
-// Air coolers: a deck on legs, fans above and inclined bundles below.
-function coolers(x, z, a, L, W, h) {
-  const y = ground(x, z), u = cos(a), v = sin(a), at = (s, t) => [x + u * s - v * t, z + v * s + u * t], n = max(2, Math.round(L / 6));
-  block(x, y + h, z, L, 1.5, W, PALE, a); block(x, y + h - .5, z, L + 1.6, .25, W + 1.8, GREY, a);
-  for (let i = 0; i <= n; i++) for (const t of [-1, 1]) { const [X, Z] = at((i / n - .5) * L, t * W * .45); block(X, y, Z, .4, h, .4, GREY, a) }
-  for (let i = 0; i < n; i++) { const [X, Z] = at(((i + .5) / n - .5) * L, 0); tube(X, y + h + 1.5, Z, min(L / n, W) * .43, min(L / n, W) * .46, .9, 0xb1b6b3, 10, 0x3f4547); if (i % 2) lampAt(...[at(((i + .5) / n - .5) * L, W * .55)].flatMap(([X, Z]) => [X, y + h - 1, Z])) }
-  for (const t of [-.25, .1, .3]) { const A = at(-L / 2, t * W), B = at(L / 2, t * W); pipe([A[0], y + h * .55, A[1]], [B[0], y + h * .55, B[1]], .24, PIPES[floor(luck(x, t) * 6)]) }
-  for (let i = 0; i < 2; i++) solidBox(...at((i ? .5 : -.5) * L, 0), 1, W, a, 'wall')
-}
-// Open structure of beams with drums on its floors and a zigzag of stairs.
-function frame(x, z, a, L, W, floors, h = 5) {
-  const y = ground(x, z), u = cos(a), v = sin(a), at = (s, t) => [x + u * s - v * t, z + v * s + u * t], H = floors * h, m = max(1, Math.round(L / 7));
-  for (let i = 0; i <= m; i++) for (const t of [-.5, .5]) { const [X, Z] = at((i / m - .5) * L, t * W); block(X, y, Z, .45, H + .3, .45, 0xa29f93, a) }
-  for (let k = 1; k <= floors; k++) {
-    block(x, y + k * h, z, L + .5, .4, W + .5, 0x8d918e, a);
-    for (const t of [-.52, .52]) { const A = at(-L / 2, t * W), B = at(L / 2, t * W); face([[A[0], y + k * h + .4, A[1]], [B[0], y + k * h + .4, B[1]], [B[0], y + k * h + .55, B[1]], [A[0], y + k * h + .55, A[1]]], 0xd8c35a); lampAt(...(k % 2 ? [A[0], y + k * h - .8, A[1]] : [B[0], y + k * h - .8, B[1]])) }
-    if (k < floors + 1) { const q = luck(x + k, z), s = (q - .5) * L * .4; const A = at(s - L * .22, (luck(k, x) - .5) * W * .3), B = at(s + L * .22, (luck(k, x) - .5) * W * .3), r = min(1.5, h * .3); q < .5 ? tube(...[at(s, 0)].flatMap(([X, Z]) => [X, y + k * h + .4, Z]), r, r, h * .8, PALE, 9) : pipe([A[0], y + k * h + 1.6, A[1]], [B[0], y + k * h + 1.6, B[1]], r * .8, q > .75 ? CREAM : PALE) }
-  }
-  for (let k = 0; k < floors; k++) { const s = k % 2 ? 1 : -1, A = at(-s * L * .4, W * .5 + 1.1), B = at(s * L * .4, W * .5 + 1.1); beam([A[0], y + k * h, A[1]], [B[0], y + (k + 1) * h, B[1]], .9, GREY) }
-  solidBox(x, z, L, W, a, 'wall');
-  site(x, z, detail => { if (detail && !low) for (let k = 1; k <= floors; k++) for (const t of [-.52, .52]) for (let i = 0; i <= L; i += 2) { const [X, Z] = at(i - L / 2, t * W); box(X, y + k * h + .4, Z, .06, 1.1, .06, 0xd8c35a) } })
-}
-function furnace(x, z, a) {
-  const y = ground(x, z), u = cos(a), v = sin(a);
-  for (const s of [-5, 0, 5]) for (const t of [-3, 3]) block(x + u * s - v * t, y, z + v * s + u * t, .6, 2.6, .6, 0xa29f93, a);
-  block(x, y + 2.4, z, 12, 9, 7.4, 0xcfccc0, a); for (const s of [-6, -3, 0, 3, 6]) block(x + u * s, y + 2.4, z + v * s, .3, 9, 7.8, GREY, a);
-  block(x, y + 11.4, z, 9, 3, 4.4, 0xc4c1b5, a); block(x, y + 14.4, z, 5, 2.4, 3, 0xc4c1b5, a); chimney(x, z, 1.9, 42 + 12 * luck(x, z)); solidBox(x, z, 12, 7.4, a, 'wall')
-}
-function drums(x, z, a) {
-  const y = ground(x, z), u = cos(a), v = sin(a);
-  for (const t of [-4.2, 0, 4.2]) { const r = 1.1 + .7 * luck(x + t, z), L = 5 + 3 * luck(z, t); drum([x - u * L - v * t, y + r + 1.4, z - v * L + u * t], [x + u * L - v * t, y + r + 1.4, z + v * L + u * t], r, luck(t, x) < .5 ? CREAM : PALE); solidBox(x - v * t, z + u * t, L * 2, r * 2, a, 'wall') }
-}
-function sphere(x, z, r) {
-  const y = ground(x, z), Y = y + r * 1.18 + 1, n = 14, m = 8, P = (i, j) => { const b = PI * j / m - PI / 2, a = i * 2 * PI / n; return [x + r * cos(b) * cos(a), Y + r * sin(b), z + r * cos(b) * sin(a)] };
-  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) face(j ? j < m - 1 ? [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)] : [P(i, j), P(i + 1, j), P(i, m)] : [P(i, 0), P(i + 1, 1), P(i, 1)], 0xf2f0e8);
-  for (let i = 0; i < 9; i++) { const a = i * 2 * PI / 9, X = x + r * cos(a), Z = z + r * sin(a); tube(X, y, Z, .3, .3, Y - y, 0xd6d5cd, 6); const b = a + 2 * PI / 9, c = [x + r * cos(b), z + r * sin(b)]; beam([X, y + .6, Z], [c[0], Y - 1, c[1]], .09, GREY); beam([c[0], y + .6, c[1]], [X, Y - 1, Z], .09, GREY) }
-  tube(x, Y + r - .15, z, 1.5, 1.5, .3, GREY, 8); red(x, Y + r + .5, z);
-  // Stairs climb round the shell.
-  for (let i = 0; i < 12; i++) { const f = t => { const b = -.25 + 1.6 * t, a = 1 + 2.4 * t, q = (r + .5) * cos(b); return [x + q * cos(a), Y + (r + .5) * sin(b), z + q * sin(a)] }; beam(f(i / 12), f((i + 1) / 12), .7, 0x9aa09d) }
-  solidCircle(x, z, r * .98, 'wall');
-  site(x, z, detail => rail(x, Y + r + .15, z, 1.45, detail))
-}
-function tank(x, z, r, h, k) {
-  const y = elevation(x, z) - .8, n = r > 14 ? 20 : r > 5 ? 14 : 9, c = [0xf1efe6, 0xe9e7dc, 0xf1efe6, 0xdadcd6][floor(k * 4)], floating = r > 15;
-  tube(x, y, z, r, r, h + .8, c, n, floating ? 0x8f9593 : 0xdfdfd8);
-  tube(x, y + h * .93, z, r + .25, r + .25, .35, 0xa9aca9, n, floating ? 0x8f9593 : 0xbfc0bb);
-  if (!floating && r > 4) tube(x, y + h + .8, z, r, r * .12, r * .13, 0xe3e2da, n);
-  if (r > 6) { // stairs along a third of the shell, rust under the rim, one stripe
-    const a = k * 6.28, f = t => [x + (r + .5) * cos(a + 7 / r * 2 * t), y + .8 + h * t, z + (r + .5) * sin(a + 7 / r * 2 * t)];
-    for (let i = 0; i < 7; i++) beam(f(i / 7), f((i + 1) / 7), .8, 0x8f9493);
-    tube(x, y, z, r + .05, r + .05, 1.5, 0xa79f8c, n)
-  } else block(x + r + .3, y, z, .6, h + 1, .5, 0x8f9493);
-  solidCircle(x, z, r, 'wall');
-  site(x, z, detail => {
-    if (r > 5) rail(x, y + h + .85, z, r - .2, detail);
-    if (!detail) return;
-    if (r > 9 && !low) for (let i = 0; i < 18; i++) { const a = i * PI / 9 + .1, q = luck(i, x); quad([x + (r + .06) * cos(a), y + h * (.9 - .4 * q), z + (r + .06) * sin(a)], [x + (r + .06) * cos(a + .02), y + h * (.9 - .4 * q), z + (r + .06) * sin(a + .02)], [x + (r + .06) * cos(a + .025), y + h * .93, z + (r + .06) * sin(a + .025)], [x + (r + .06) * cos(a - .005), y + h * .93, z + (r + .06) * sin(a - .005)], 0xb99f80) }
-    const a = k * 6.28 + 3.6, e = r + 5; box(x + e * cos(a), y + .9, z + e * sin(a), 10, .45, .45, 0xc3c6c1, a); box(x + (r + 9) * cos(a), y + .6, z + (r + 9) * sin(a), 1, 1.5, 1, 0xb23a2c, a)
-  })
-}
-// Pipe corridor on steel bents: three levels, wide enough to walk under.
-const corridors = [];
-function rack(x, z, X, Z, W = 7, levels = 2, base = 5.2) {
-  const d = hypot(X - x, Z - z), u = (X - x) / d, v = (Z - z) / d, a = atan2(v, u), n = max(1, Math.round(d / 11));
-  corridors.push([x, z, X, Z, W]);
-  const at = (s, t) => [x + u * s - v * t, z + v * s + u * t], y = s => ground(...at(s, 0)) + base;
-  for (let i = 0; i < n; i++) {
-    const s = i * d / n, S = (i + 1) * d / n, c = at((s + S) / 2, 0), over = roadGap(...c) < 5;
-    if (blockedAt(...c, W * .3) || elevation(...c) < .6) continue;
-    for (const q of [s, ...(i === n - 1 ? [S] : [])]) for (const t of [-.5, .5]) {
-      const p = at(q, t * W); if (roadGap(...p) < 1) continue;
-      const g = ground(...p); block(p[0], g, p[1], .5, y(q) - g + (levels - 1) * 2.6 + .6, .5, 0x9b9a90, a); solidBox(p[0], p[1], .6, .6, a, 'wall')
-    }
-    const A = y(s) + (over ? 1.2 : 0), B = y(S) + (over && i < n - 1 ? 1.2 : 0);
-    for (let l = 0; l < levels; l++) {
-      const b = at(s, 0); block(b[0], A + l * 2.6, b[1], .45, .45, W + .6, GREY, a);
-      for (let j = 0, t = -W * .42; t < W * .44; j++) { const r = [.24, .4, .16, .3, .52, .2][floor(luck(j + l * 9, W) * 6)], o = t + r, P = at(s, o), Q = at(S, o); if (l < 1 || luck(j, l) > .25) pipe([P[0], A + .45 + r + l * 2.6, P[1]], [Q[0], B + .45 + r + l * 2.6, Q[1]], r, PIPES[floor(luck(l * 7 + j, 2) * 6)]); t += 2 * r + .22 }
-    }
-    if (i % 3 === 0) lampAt(...[at(s, W * .56)].flatMap(([X, Z]) => [X, A - .5, Z]))
-  }
-}
-const inRack = (x, z, r) => corridors.some(([a, b, c, d, w]) => { const u = c - a, v = d - b, t = max(0, min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); return hypot(x - a - u * t, z - b - v * t) < r + w / 2 });
-
 // ------------------------------------------------------------------- the layout
 const SPHERES = [[2847, -7030], [2844, -7068], [2865, -7049], [2829, -7010], [2826, -7049], [2808, -7030], [2790, -7010], [2812, -6991], [1794, -7584], [1801, -7639], [1926, -7673], [1891, -7659], [1883, -7621], [1855, -7645], [1847, -7606], [1920, -7635], [2870, -8213], [2849, -8205], [3766, -6706], [3780, -6688], [3410, -6323], [3440, -6271], [3497, -6303], [3563, -6298], [3594, -6322], [3595, -6256], [3626, -6279], [3630, -6241], [3571, -6351]];
 for (const [x, z, r, h] of bayTanks) SPHERES.some(([X, Z]) => hypot(X - x, Z - z) < 3.5) ? sphere(x, z, min(r, 12)) : tank(x, z, r, h, luck(x, z));
 // Round sheds on the map are tanks too.
 for (const [h, p, style] of buildings) {
-  if (style !== 3 || p.length < 16 || !inBay(p[0], p[1])) continue;
+  if (style !== 3 || p.length < 16 || !inBay(p[0], p[1]) || models.has(p)) continue;
   const n = p.length / 2; let x = 0, z = 0; for (let i = 0; i < n; i++) { x += p[2 * i] / n; z += p[2 * i + 1] / n }
   let r = 0, e = Infinity; for (let i = 0; i < n; i++) { const d = hypot(p[2 * i] - x, p[2 * i + 1] - z); r = max(r, d); e = min(e, d) }
   if (e < r * .9 || r > 45 || r < 2) continue;
@@ -195,7 +66,7 @@ run(3640, -6014, 3965, -6051, 8, 3); run(3640, -5932, 3965, -5969, 8, 3); run(36
 run(3633, -6010, 3652, -5835, 9, 3); run(3300, -6151, 3585, -6184, 7, 2); run(3280, -5843, 3585, -5880, 7, 2); run(3000, -5812, 3250, -5841, 6, 2);
 run(4015, -6218, 4310, -6253, 6, 2); run(3990, -6460, 4120, -6475, 6, 2); run(2420, -6560, 2700, -6560, 6, 2); run(3650, -5828, 3720, -5700, 7, 2);
 for (const c of [[3835, -5853, 4.2, 105, 1], [3908, -5823, 3.8, 88, 1], [3820, -6000, 3.2, 70, 0], [3808, -5820, 1.9, 46, 0], [3828, -5822, 1.9, 46, 0], [3848, -5824, 1.9, 46, 0], [3868, -5826, 1.9, 46, 0],
-  [4245, -5915, 3.4, 65, 0], [4245, -5985, 3.4, 65, 0], [4392, -6070, 3.4, 65, 0], [4392, -5890, 3.3, 60, 0], [2430, -7180, 3.4, 65, 0], [2430, -7120, 3.4, 65, 0], [4075, -6500, 2.4, 58, 0], [2560, -6600, 2.4, 52, 0], [1820, -5722, 7.6, 200, 1]]) {
+  [4075, -6500, 2.4, 58, 0], [2560, -6600, 2.4, 52, 0]]) {
   // Slide to the nearest free ground.
   for (let i = 0; i < 90; i++) { const q = 1.6 * Math.sqrt(i) * 1.6, a = i * 2.4, x = c[0] + q * cos(a), z = c[1] + q * sin(a); if (!open(x, z, c[2] + 1, 2) || inRack(x, z, c[2] + .5)) continue; chimney(x, z, ...c.slice(2)); break }
 }
@@ -211,7 +82,7 @@ function plant(x0, z0, X, Z, seed, dense = 1) {
     } else if (q < .75 && fits(x, z, 4.6, 4.6)) { const r = .6 + 1.1 * k; if (q < .5) column(x, z, r, 11 + 24 * luck(k, q), [CREAM, PALE, STEEL][floor(q * 6)]); else { const y = ground(x, z); tube(x, y, z, r, r, 3 + 4 * k, q < .62 ? CREAM : PALE, 9); pipe([x, y + 2.6 + 4 * k, z], [x + 3, y + 2.6 + 4 * k, z], .2, PALE); block(x + 3, y, z, .4, 2.8 + 4 * k, .4, GREY); solidCircle(x, z, r, 'wall') } }
   }
 }
-plant(3615, -6200, 3955, -6062, 1); plant(3625, -6030, 3972, -5812, 2); plant(4012, -6225, 4330, -6120, 3, .5); plant(3925, -6640, 4210, -6475, 4, .8); plant(4000, -6380, 4320, -6275, 5, .45); plant(2400, -6700, 2720, -6480, 6, .6); plant(2330, -6470, 2500, -6300, 7, .6); plant(4350, -6130, 4460, -5960, 8, .3); plant(4030, -6050, 4120, -5880, 9, .5); plant(1740, -5900, 1960, -5760, 10, .35);
+plant(3615, -6200, 3955, -6062, 1); plant(3625, -6030, 3972, -5812, 2); plant(4012, -6225, 4330, -6120, 3, .5); plant(3925, -6640, 4210, -6475, 4, .8); plant(4000, -6380, 4320, -6275, 5, .45); plant(2400, -6700, 2720, -6480, 6, .6); plant(2330, -6470, 2500, -6300, 7, .6); plant(4350, -6130, 4460, -5990, 8, .3); plant(4030, -6050, 4120, -5880, 9, .5); plant(2420, -8010, 2590, -7880, 11, .5); plant(2610, -8110, 2760, -7930, 12, .5); plant(2790, -8050, 2960, -7950, 13, .4);
 
 // The flare: a guyed lattice on the free ground west of the units.
 for (let i = 0; i < 200; i++) {
@@ -223,13 +94,6 @@ for (let i = 0; i < 200; i++) {
   for (let k = 0; k < 3; k++) { const a = k * 2 * PI / 3 + .5, X = x + 5 * cos(a), Z = z + 5 * sin(a); block(X, ground(X, Z), Z, 1, 1, 1, 0xa9a69b) }
   red(x + 1.4, y + H, z); solidCircle(x, z, 3.4, 'wall'); break
 }
-// Coal station: boiler house, domed store and covered conveyors.
-{
-  const y = ground(1790, -5655); let ok = open(1790, -5655, 20, 1);
-  if (ok) { for (let j = 0; j < 5; j++) { const f = t => 21 * Math.sqrt(1 - t * t); tube(1790, y + 3 + 14 * j / 5, -5655, f(j / 5), f((j + 1) / 5), 14 / 5, j % 2 ? 0xd6d6cf : 0xe3e2db, 18) } tube(1790, y, -5655, 21, 21, 3, 0xb7b3a6, 18); solidCircle(1790, -5655, 21, 'wall') }
-  if (open(1772, -5862, 14, 1)) { block(1772, ground(1772, -5862), -5862, 34, 58, 26, 0xa9b3b4); for (let k = 1; k < 8; k++) block(1772, ground(1772, -5862) + k * 7, -5862, 34.6, .5, 26.6, 0x7b8587); block(1772, ground(1772, -5862) + 58, -5862, 20, 6, 14, 0x8f9a9b); solidBox(1772, -5862, 34, 26, 0, 'wall') }
-}
-
 // ------------------------------------------------------------------------ pier
 // Trestle, side jetty and the long berth with its dolphins and loading arms.
 {
@@ -295,8 +159,10 @@ for (const q of wire) localObstacle(q, 'wall');
 // lattice is irregular and invented; it only uses ground that is still free.
 {
   const RUST = [0x8d5a3f, 0xa0714d, 0x7f7f7a, 0xb9a27a], CAN = [0x2f6f8c, 0xa5482f, 0x3f7a55, 0xd0c9b8, 0xc78a2e];
-  for (let gx = 1350; gx < 5700; gx += 21) for (let gz = -8320; gz < -4600; gz += 21) {
-    const x = gx + 9 * luck(gx, gz), z = gz + 9 * luck(gz, gx), q = luck(x, z), k = luck(z, x);
+  for (let gx = 80; gx < 5700; gx += 21) for (let gz = -8320; gz < -4600; gz += 21) {
+    const x = gx + 9 * luck(gx, gz), z = gz + 9 * luck(gz, gx), k = luck(z, x), own = [ACERINOX, TERMICA, ASTILLERO].some(p => insideRing(x, z, p));
+    // The plants of fabricas.js keep tidier yards.
+    const q = own ? luck(x, z) * 2.6 : luck(x, z); if (q > 1) continue;
     if (!inside(x, z) || !open(x, z, 7, 2) || inRack(x, z, 5) || !inside(x + 9, z) || !inside(x - 9, z) || !inside(x, z + 9) || !inside(x, z - 9)) continue;
     const a = TILT + (k < .4 ? PI / 2 : 0), u = cos(a), v = sin(a), y = ground(x, z), at = (s, t) => [x + u * s - v * t, z + v * s + u * t];
     if (q < .44) { // weeds have it back
