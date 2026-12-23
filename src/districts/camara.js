@@ -663,7 +663,8 @@ const camara = (() => {
     c.save();
     // Lawn, in short runs along 1.5 m rows.
     c.fillStyle = '#899968';
-    const x0 = max(x, -675), x1 = min(x + 120, -535), z0 = max(z, -1436), z1 = min(z + 120, -1340);
+    // The texture has a small margin; past the tile no pale seam shows.
+    const x0 = max(x - 3, -675), x1 = min(x + 123, -535), z0 = max(z - 3, -1436), z1 = min(z + 123, -1340);
     for (let Z = floor(z0 / 1.5) * 1.5; Z < z1; Z += 1.5) {
       let run = null;
       for (let X = floor(x0 / 1.5) * 1.5; X <= x1; X += 1.5) {

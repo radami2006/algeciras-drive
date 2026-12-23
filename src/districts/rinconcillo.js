@@ -1,13 +1,12 @@
 import { hub, register } from '../core/hub.js';
-import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, buildings, cos, floor, hypot, index, key, max, min, segments, sin } from '../core/network.js';
+import { elevation, elevations, gridWidth } from '../core/terrain.js';
+import { PI, abs, areas, atan2, buildings, cos, floor, hypot, index, key, max, min, segments, sin } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
-import { T, add, blob, box, cells, col, cylinder, disc, pavement, polygon, quad, tri } from '../scene/world.js';
+import { T, add, blob, box, cells, col, cylinder, disc, polygon, quad, tri } from '../scene/world.js';
 import { partySkin } from '../scene/barrios.js';
-import { grove, palm, shrub, tuft } from '../scene/vegetation.js';
+import { cane, grove, palm, shrub, tuft } from '../scene/vegetation.js';
 import { urbanData } from '../data/urban.js';
-import { paintPaths } from '../scene/streetlife.js';
 register({ get rinconcillo() { return rinconcillo }, get paintRinconcillo() { return paintRinconcillo }, set paintRinconcillo(v) { paintRinconcillo = v }, get finishRinconcillo() { return finishRinconcillo }, set finishRinconcillo(v) { finishRinconcillo = v }, get rinconcilloBuilding() { return rinconcilloBuilding }, set rinconcilloBuilding(v) { rinconcilloBuilding = v } });
 
 // El Rinconcillo and La Concha, from the north port access to the mouth of the
@@ -66,6 +65,20 @@ const rinconcillo = (() => {
     const [z0, b0, t0] = transects[i - 1], [z1, b1, t1] = transects[i];
     const q = max(0, min(1, (z - z0) / (z1 - z0)));
     return { bank: b0 + (b1 - b0) * q, line: t0 + (t1 - t0) * q + .65 * sin(z * .134) + .29 * sin(z * .37) }
+  }
+
+  // The relief comes up through the shallows as a row of six-metre teeth. Its
+  // nodes past the waterline go under, so the shore follows the sampled curve.
+  if (elevations) for (let z = -4734; z < -2726; z += 6) {
+    const { line } = shoreAt(z), row = (z + 9240) / 6 * gridWidth;
+    // Tilt the facet across the line so it meets the tide just there.
+    const last = floor(line / 6) * 6, dry = row + (last + 10560) / 6, t = max(.12, (line - last) / 6);
+    elevations[dry] = max(1, min(elevations[dry], Math.round(26 * t)));
+    const fall = elevations[dry] * (1 - t) / t;
+    for (let x = last + 6; x < line + 60; x += 6) {
+      const k = row + (x + 10560) / 6;
+      elevations[k] = min(elevations[k], -Math.round(max(2, fall) + (x - last - 6) * .9))
+    }
   }
 
   // ------------------------------------------------------------------ streets
@@ -705,6 +718,7 @@ const rinconcillo = (() => {
       if (hidden) continue;
       wallBand(s, foot, top + parapet, 0, tint);
       if (plinth && s.street) wallBand(s, foot, floor0 + .72, plinth, plinthTint, .022, 1.6);
+      else if (!s.party) wallBand(s, foot, floor0 + .5, 0, plinthTint, .02, 3, .94);
       if (parapet > .5) {
         // Coping, inner face of the parapet and a tiled brow over street fronts.
         wallBand(s, top + parapet, top + parapet + .07, 0, trim, .05);
@@ -733,7 +747,7 @@ const rinconcillo = (() => {
       const step = s.d / bays;
       const doorBay = s === front ? floor(r() * bays) : -1;
       const garageBay = s === front && !block && bays > 1 && r() < .62 ? (doorBay + 1) % bays : -1;
-      const blind = !s.street && r() < .2;
+      const blind = !s.street && r() < .1;
       for (let level = 0; level < h.floors; level++) {
         const y = floor0 + level * storey;
         for (let k = 0; k < bays; k++) {
@@ -759,7 +773,15 @@ const rinconcillo = (() => {
             opening(s, t, w, y - .2, y + 2.36, choose(r, [6, 6, 7]), .048);
             continue
           }
-          if (blind || !s.street && r() < .42 || h.area < 45) continue;
+          if (h.area < 45) continue;
+          if (blind || !s.street && r() < .34) {
+            // Bathrooms and larders: a small high window, or nothing.
+            if ((k * 3 + level + floor(h.cx)) % 4 === 0) {
+              opening(s, t, .74, y + 1.5, y + 2.24, 0, .028, 0xd8cfbb);
+              opening(s, t, .56, y + 1.58, y + 2.16, windowCell === 3 ? 2 : windowCell, .048)
+            }
+            continue
+          }
           if (level > 0 && block && (k + level) % 2 === 0 && s.d > 6 && s.street && !(level === 1 && signed.includes(s))) {
             // Balcony with a slab and an open railing.
             const w = min(2.4, step - .4);
@@ -1178,7 +1200,9 @@ const rinconcillo = (() => {
 
   // ---------------------------------------------------------------- furniture
   const clearSpot = (x, z, m = .25) => !houseAt(x, z) && roadGap(x, z) > m && elevation(x, z) > .2;
+  const posts = [];
   function prop(x, z, radius, draw, always = false) {
+    posts.push([x, z]);
     if (radius) solidCircle(x, z, radius);
     site(x, z, detail => {
       if (detail || always) draw(elevation(x, z), detail)
@@ -1811,8 +1835,10 @@ const rinconcillo = (() => {
       // Meet the inland edge without leaving a saw-tooth.
       const X = max(x, bank + .5 * sin(z * .31));
       n = position.length / 3;
-      position.push(X, elevation(X, z) + .045, z);
       const shore = line - X;
+      // The relief dips under the tide in six-metre facets before the
+      // waterline: keep the sand just clear of the sea up to the line.
+      position.push(X, max(elevation(X, z) + .045, shore > 0 ? min(.3, .03 + shore * .035) : -1), z);
       const veg = z < -3975 ? max(0, min(1, (shore - 14) / 20)) :
         z < -2700 ? max(0, min(1, (noise(X, z) - .3) * 1.6)) * max(0, min(1, (shore - 26) / 10)) : 0;
       const relief = max(0, min(1, (shore - 4) / 9));
@@ -1959,59 +1985,75 @@ const rinconcillo = (() => {
     c.lineTo(s.X, s.Z);
     c.stroke()
   };
-  // Pale earth and concrete behind the beach, instead of the city's paving.
-  const hinterland = [-560, -4060];
-  for (const [z, bank] of transects) if (z >= -4060) hinterland.push(bank, z);
-  hinterland.push(-520, -2140, -900, -2140, -900, -3600, -700, -4060);
-  groundPass(-900, -4065, 270, -2140, (c, detail, x, z) => {
-    c.save();
-    trace(c, hinterland);
-    c.clip();
-    c.fillStyle = '#e9dec8';
-    c.fillRect(x, z, 120, 120);
-    const r = generator(key(x, z));
-    // Sandy verges, packed earth and tufts of weed.
-    for (let i = 0; i < (detail ? 70 : 16); i++) {
-      const px = x + r() * 120, pz = z + r() * 120;
-      c.fillStyle = choose(r, ['#f0e2c2', '#e3d5bb', '#eee6d4', '#e6dcc0', '#a7ad77']);
+  // Everything unbuilt keeps the land cover of landcover.js, so the plots, the
+  // marsh and the verges grow the same grass and scrub as the rest of the city.
+  // Only the water is touched up: a muddy margin, darker water in the middle
+  // and cane along the banks.
+  const ponds = areas.filter(([kind, p]) => kind === 'water' && p[0] > -4200 && p[0] < 800 && p[1] > -5000 && p[1] < -1000).map(a => a[1]);
+  for (const p of ponds) {
+    const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
+    const bounds = [min(...xs) - 4, min(...zs) - 4, max(...xs) + 4, max(...zs) + 4];
+    // Banks shared with the next reach of the same stream are open water.
+    const banks = [];
+    let area = 0;
+    for (let i = 0; i < p.length; i += 2) {
+      const j = (i + 2) % p.length, d = hypot(p[j] - p[i], p[j + 1] - p[i + 1]);
+      area += (p[i] * p[j + 1] - p[j] * p[i + 1]) / 2;
+      if (d < .5) continue;
+      const mx = (p[i] + p[j]) / 2, mz = (p[i + 1] + p[j + 1]) / 2, u = (p[j] - p[i]) / d, v = (p[j + 1] - p[i + 1]) / d;
+      if (ponds.some(q => q !== p && (insideRing(mx - v, mz + u, q) || insideRing(mx + v, mz - u, q)))) continue;
+      banks.push({ x: p[i], z: p[i + 1], X: p[j], Z: p[j + 1], d, u, v })
+    }
+    const edge = (c, w, tone) => {
       c.beginPath();
-      c.ellipse(px, pz, 1.5 + r() * 5, 1 + r() * 3.5, r() * 3, 0, 2 * PI);
-      c.fill()
-    }
-    // Park, garden and scrub polygons on top of the new base.
-    const tile = pavement.get(key(x, z));
-    if (tile) for (const { path, color } of tile.zones) if (color !== '#d7c098') {
-      c.fillStyle = color === '#899968' ? '#98a472' : color;
-      c.fill(path)
-    }
-    c.restore();
-    // Footpaths again, above the base.
-    if (tile) paintPaths(c, tile)
-  });
-  // Patios, garden lawns and doorsteps around each house.
+      for (const b of banks) { c.moveTo(b.x, b.z); c.lineTo(b.X, b.Z) }
+      c.lineWidth = w;
+      c.strokeStyle = tone;
+      c.stroke()
+    };
+    groundPass(...bounds, c => {
+      c.lineCap = 'round';
+      edge(c, 2.6, '#9a845f')
+    });
+    groundPass(...bounds, c => {
+      c.lineCap = 'round';
+      trace(c, p);
+      c.fillStyle = '#3d6470';
+      c.fill();
+      c.clip();
+      edge(c, 7, '#426a72');
+      edge(c, 3, '#4d7273');
+      edge(c, 1, '#7c7a5e')
+    });
+    const r = generator(floor(p[0] * 13 + p[1])), out = Math.sign(area);
+    if (abs(area) > 260) for (const b of banks)
+      for (let t = 1 + r() * 4; t < b.d; t += 2.2 + r() * 5) {
+        const o = .5 + r() * 1.6, size = r(), x = b.x + b.u * t + b.v * o * out, z = b.z + b.v * t - b.u * o * out;
+        if (insideRing(x, z, p) || elevation(x, z) < .25 || roadGap(x, z) < 1.6 || ponds.some(q => insideRing(x, z, q))) continue;
+        site(x, z, detail => { if (detail || size > .6) cane(x, z, 1.7 + size * 1.7, elevation(x, z), detail) })
+      }
+  }
+  // Paved patios and doorsteps around each house.
   for (const h of houses) {
-    const green = hashed(h.cx + 3, h.cz)() < .3;
-    groundPass(h.cx + h.u0 - 9, h.cz - 24, h.cx + h.u1 + 9, h.cz + 24, c => {
+    const garden = hashed(h.cx + 3, h.cz)() < .4;
+    const reach = max(h.u1 - h.u0, h.v1 - h.v0) / 2 + 9;
+    groundPass(h.cx - reach, h.cz - reach, h.cx + reach, h.cz + reach, c => {
       trace(c, h.p);
       c.lineJoin = 'round';
-      c.lineWidth = green ? 5.4 : 3.2;
-      c.strokeStyle = green ? '#8d9b68' : h.area % 2 < 1 ? '#e4d3bb' : '#dcd8cf';
-      c.stroke();
-      c.lineWidth = 1.15;
-      c.strokeStyle = '#e6e2da';
+      if (!garden) {
+        c.lineWidth = 4.2;
+        c.strokeStyle = h.area % 2 < 1 ? '#c5b7a0' : '#bdb8ad';
+        c.stroke()
+      }
+      c.lineWidth = 1.5;
+      c.strokeStyle = '#c4beb1';
       c.stroke()
     })
   }
-  // Pavements and concrete lanes.
+  // Concrete lanes.
   for (const s of segments) {
     if (!inDistrict(s.x, s.z) && !inDistrict(s.X, s.Z)) continue;
     const bounds = [min(s.x, s.X) - 9, min(s.z, s.Z) - 9, max(s.x, s.X) + 9, max(s.z, s.Z) + 9];
-    groundPass(...bounds, c => {
-      c.lineCap = 'round';
-      c.lineWidth = s.w + 2;
-      c.strokeStyle = '#e6e3db';
-      stroke(c, s)
-    });
     if (!/Cabo (Salou|Machichaco)/.test(s.name)) continue;
     groundPass(...bounds, (c, detail) => {
       // Worn pale concrete with a central joint, patches and drain covers.
@@ -2053,11 +2095,21 @@ const rinconcillo = (() => {
     const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
     groundPass(min(...xs), min(...zs), max(...xs), max(...zs), c => {
       trace(c, p);
-      c.fillStyle = kind === 'asphalt' ? '#74757a' : '#e6d0a4';
+      c.fillStyle = kind === 'asphalt' ? '#66676a' : '#bda887';
       c.fill();
       c.lineWidth = .3;
-      c.strokeStyle = '#d8d3c6';
-      c.stroke()
+      c.strokeStyle = '#c9c3b4';
+      c.stroke();
+      if (kind !== 'asphalt') return;
+      c.lineWidth = .11;
+      c.strokeStyle = '#e4e1d6';
+      for (const [x, z, X, Z] of bayLines(p)) {
+        if (!insideRing(x, z, p) || !insideRing(X, Z, p)) continue;
+        c.beginPath();
+        c.moveTo(x, z);
+        c.lineTo(X, Z);
+        c.stroke()
+      }
     })
   }
   groundPass(-330, -3228, -290, -3174, (c, detail) => {
@@ -2118,56 +2170,18 @@ const rinconcillo = (() => {
     c.fill()
   });
 
-  // Open ground: the salt marsh behind the dunes, inside the municipal line,
-  // and the unbuilt plots that PNOA shows beside Avenida de la Mediana.
-  const marsh = [-1000, -4060, hinterland[2], -4060];
-  for (const [z, bank] of transects) if (z < -4060) marsh.unshift(bank, z);
-  marsh.unshift(-1000, -4800);
-  groundPass(-1000, -4800, 760, -4060, (c, detail, x, z) => {
-    c.save();
-    trace(c, marsh);
-    c.clip();
-    c.fillStyle = '#a89d80';
-    c.fillRect(x, z, 120, 120);
-    const r = generator(key(x, z) + 9);
-    for (let i = 0; i < (detail ? 90 : 20); i++) {
-      c.fillStyle = choose(r, ['#8f8469', '#9c9a6e', '#7f8058', '#b8ab8a', '#857966']);
-      c.beginPath();
-      c.ellipse(x + r() * 120, z + r() * 120, 3 + r() * 14, 2 + r() * 7, r() * 3, 0, 2 * PI);
-      c.fill()
-    }
-    const tile = pavement.get(key(x, z));
-    if (tile) for (const { path, color } of tile.zones) if (color === '#528392') {
-      c.fillStyle = color;
-      c.fill(path)
-    }
-    c.restore();
-    if (tile) paintPaths(c, tile)
-  });
-  // [outline, ground, speckle, cover, plants per 1000 m2]
+  // The unbuilt plots that PNOA shows beside Avenida de la Mediana.
+  // [outline, cover, plants per 1000 m2]
   const plots = [
-    [[-605,-3418, -520,-3410, -495,-3372, -497,-3342, -596,-3352], '#9fa56f', ['#7f9150', '#b9b27c', '#6f8246'], 'trees', 3.2],
-    [[-640,-3420, -600,-3418, -598,-3362, -635,-3360], '#d8c9a3', ['#a9a271', '#c6b88e', '#8d965d'], 'scrub', 7],
-    [[-637,-3450, -582,-3449, -582,-3425, -634,-3423], '#cdbd98', ['#b3a47d', '#e0d2ae'], 'scrub', 2.5],
-    [[-539,-3334, -488,-3327, -486,-3294, -539,-3296], '#c9b98f', ['#a89d6c', '#ddcfa8'], 'scrub', 3],
-    [[-539,-3290, -497,-3286, -495,-3243, -539,-3246], '#7e8b4f', ['#66763a', '#94a05e'], 'reeds', 55]
+    [[-605,-3418, -520,-3410, -495,-3372, -497,-3342, -596,-3352], 'trees', 3.2],
+    [[-640,-3420, -600,-3418, -598,-3362, -635,-3360], 'scrub', 7],
+    [[-637,-3450, -582,-3449, -582,-3425, -634,-3423], 'scrub', 2.5],
+    [[-539,-3334, -488,-3327, -486,-3294, -539,-3296], 'scrub', 3],
+    [[-539,-3290, -497,-3286, -495,-3243, -539,-3246], 'reeds', 55]
   ];
-  plots.forEach(([p, base, marks, cover, density], n) => {
+  plots.forEach(([p, cover, density], n) => {
     const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
     const x0 = min(...xs), x1 = max(...xs), z0 = min(...zs), z1 = max(...zs);
-    groundPass(x0, z0, x1, z1, (c, detail) => {
-      trace(c, p);
-      c.fillStyle = base;
-      c.fill();
-      c.clip();
-      const r = generator(4400 + n);
-      for (let i = 0; i < (detail ? 130 : 30); i++) {
-        c.fillStyle = choose(r, marks);
-        c.beginPath();
-        c.ellipse(x0 + r() * (x1 - x0), z0 + r() * (z1 - z0), 1 + r() * 5, .7 + r() * 3, r() * 3, 0, 2 * PI);
-        c.fill()
-      }
-    });
     const r = generator(6600 + n);
     const total = Math.round((x1 - x0) * (z1 - z0) / 1000 * density);
     for (let i = 0; i < total; i++) {
@@ -2206,24 +2220,37 @@ const rinconcillo = (() => {
   }
 
   // ------------------------------------------------------------------ parking
+  // Rows follow the longest side of each mapped car park.
+  function rows(p) {
+    let longest = 0, a = 0;
+    for (let i = 0; i < p.length; i += 2) {
+      const j = (i + 2) % p.length, d = hypot(p[j] - p[i], p[j + 1] - p[i + 1]);
+      if (d > longest) { longest = d; a = atan2(p[j + 1] - p[i + 1], p[j] - p[i]) }
+    }
+    const ca = cos(a), sa = sin(a);
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (let i = 0; i < p.length; i += 2) {
+      const u = p[i] * ca + p[i + 1] * sa, v = -p[i] * sa + p[i + 1] * ca;
+      u0 = min(u0, u); u1 = max(u1, u); v0 = min(v0, v); v1 = max(v1, v)
+    }
+    const list = [];
+    let row = 0;
+    for (let v = v0 + 2.7; v < v1 - 2.3; v += row++ % 2 ? 10 : 4.9) list.push(v);
+    return { ca, sa, u0, u1, list }
+  }
+  function bayLines(p) {
+    const { ca, sa, u0, u1, list } = rows(p), out = [];
+    for (const v of list)
+      for (let u = u0 + .35; u < u1; u += 2.7)
+        out.push([u * ca - (v - 2.4) * sa, u * sa + (v - 2.4) * ca, u * ca - (v + 2.4) * sa, u * sa + (v + 2.4) * ca]);
+    return out
+  }
   function parking(place) {
     const r = generator(8802);
     const paints = [0xd7d9d4, 0x859195, 0x234467, 0xefece6, 0x8f1819, 0x2d323d, 0xb2b9bc, 0xd7d8d1, 0x46494f, 0x5893a8, 0xe3e1dd, 0x9f9e96];
     for (const [p] of lots) {
-      // Rows follow the longest side of each mapped car park.
-      let longest = 0, a = 0;
-      for (let i = 0; i < p.length; i += 2) {
-        const j = (i + 2) % p.length, d = hypot(p[j] - p[i], p[j + 1] - p[i + 1]);
-        if (d > longest) { longest = d; a = atan2(p[j + 1] - p[i + 1], p[j] - p[i]) }
-      }
-      const ca = cos(a), sa = sin(a);
-      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-      for (let i = 0; i < p.length; i += 2) {
-        const u = p[i] * ca + p[i + 1] * sa, v = -p[i] * sa + p[i + 1] * ca;
-        u0 = min(u0, u); u1 = max(u1, u); v0 = min(v0, v); v1 = max(v1, v)
-      }
-      let row = 0;
-      for (let v = v0 + 2.7; v < v1 - 2.3; v += row++ % 2 ? 10 : 4.9)
+      const { ca, sa, u0, u1, list } = rows(p);
+      for (const v of list)
         for (let u = u0 + 1.7; u < u1 - 1.4; u += 2.7) {
           const x = u * ca - v * sa, z = u * sa + v * ca;
           const yaw = atan2(-sa, -ca) + (r() < .5 ? PI : 0);
@@ -2235,6 +2262,25 @@ const rinconcillo = (() => {
             return insideRing(X, Z, p) && !houseAt(X, Z) && roadGap(X, Z) > .35
           })) continue;
           place(x, z, yaw, tone)
+        }
+    }
+    // Neighbours' cars, two wheels up on the verge, along the side streets.
+    const verge = generator(4417), taken = [];
+    for (const s of segments) {
+      if (!inDistrict(s.x, s.z) || s.w < 5 || s.w > 7 || s.d < 13 || /Acceso Norte|Cabo (Salou|Machichaco)/.test(s.name)) continue;
+      const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d;
+      for (const side of [-1, 1])
+        for (let t = 6; t < s.d - 6; t += 6.1) {
+          const roll = verge(), tone = choose(verge, paints), turned = verge() < .5;
+          if (roll > .4) continue;
+          const o = side * (s.w / 2 + 1.02), x = s.x + u * t - v * o, z = s.z + v * t + u * o;
+          const spots = [[-2.2, -.8], [-2.2, .9], [0, .9], [2.2, .9], [2.2, -.8]].map(([a, b]) => [x + u * a - v * b * side, z + v * a + u * b * side]);
+          if (!spots.every(([X, Z]) => !houseAt(X, Z) && roadGap(X, Z) > .05 && walkGap(X, Z) > 1.6 && boardGap(X, Z) > 2 && !claimed(X, Z) &&
+            !inLot(X, Z) && !inAny(X, Z, pools) && !insideRing(X, Z, plaza) && !(Z > north && Z < south && X > shoreAt(Z).bank - 2))) continue;
+          if (posts.some(([a, b]) => abs(a - x) < 3 && abs(b - z) < 3) || taken.some(([a, b]) => hypot(a - x, b - z) < 5.6)) continue;
+          if (abs(elevation(spots[0][0], spots[0][1]) - elevation(spots[3][0], spots[3][1])) > .7) continue;
+          taken.push([x, z]);
+          place(x, z, atan2(u, -v) + (turned ? PI : 0), tone)
         }
     }
     // Neighbours' cars in the recess off Cabo Salou.
