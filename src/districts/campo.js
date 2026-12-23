@@ -113,6 +113,8 @@ for (const [kind, p] of areas) {
   if (!inBay(cx, cz)) continue;
   const path = pathOf(p);
   if (WILD[kind]) paint(b, 0, c => { c.fillStyle = c.strokeStyle = landBase; c.lineWidth = .6; c.fill(path); c.stroke(path) });
+  // Sand down to the water, which the smoothed relief moves a few metres.
+  else if (kind === 'beach') paint([b[0] - 13, b[1] - 13, b[2] + 13, b[3] + 13], .5, c => { c.strokeStyle = '#dcc795'; c.lineJoin = 'round'; c.lineWidth = 24; c.stroke(path) });
   else if (kind === 'park' || kind === 'garden' || kind === 'grass') {
     paint(b, 2, c => { c.fillStyle = '#899968'; c.fill(path) });
     parks.push([kind, p, b, areaOf(p)])
@@ -355,6 +357,14 @@ for (const row of PLACES.split(',')) {
       }
     }
     if (size > 800 && inside(mx, mz, 6) && open(mx, mz, 4)) { spaced(mx, mz, 1); fountain(mx, mz, size > 1800 ? 3.6 : 2.6) }
+    // Rows of trees with benches break up the larger ones.
+    if (size > 1300) for (let t = -R; t < R; t += 13) for (let q = -R; q < R; q += 11) {
+      const [x, z] = P(q, t);
+      if (!inside(x, z, 9) || !open(x, z, 1.6, 2) || !spaced(x, z, 5)) continue;
+      tree(x, z, sort, luck(x, z));
+      const [X, Z] = P(q + 3.2, t);
+      if (inside(X, Z, 6) && open(X, Z, 1.2, 2)) luck(z, x) < .75 ? bench(X, Z, a + PI / 2) : lamp(X, Z)
+    }
   } else if (kind === 1) {
     // Rows of bays either side of lanes, along the longest side.
     paint(b, 6, c => clipped(c, '#5d5d5d', c => {

@@ -302,22 +302,67 @@ function raiseSheet(pos, uv, mat) {
   const mid = find(974, -6199); if (mid) models.set(mid[1], (h, p, detail) => body(p, 96, 0x6f8894, 0x6f7c80, detail && false))
 }
 
+// ------------------------------------------------------------- public buildings
+// Whatever the map says about its walls, a town hall is not a block of flats:
+// tall framed windows on every side, a cornice, a parapet and a portal on the
+// front. Their plans are real, their elevations approximate.
+// A front that has to look on to its square: the longest wall on that side.
+const FACES = new Map();
+function frontOf(p, plan) {
+  const to = FACES.get(p);
+  if (!to) return plan.main || plan.edges.find(e => e.d > 4);
+  const { cx, cz } = plan.box, d = hypot(to[0] - cx, to[1] - cz);
+  return plan.edges.filter(e => e.nx || e.nz).sort((a, b) => b.d * (b.nx * (to[0] - cx) + b.nz * (to[1] - cz)) / d - a.d * (a.nx * (to[0] - cx) + a.nz * (to[1] - cz)) / d)[0] || plan.main
+}
+const COATS = [[0xf5efe1, 0xc9a566], [0xe9d3a4, 0xf4efe2], [0xf4f1e8, 0xa8684a], [0xe6d9c6, 0x8a9298], [0xdcb99a, 0xf4efe2]];
+function civic(h, p, detail, style) {
+  const plan = planOf(h, p, style), n = p.length / 2, H = max(4.4, min(h, 13)), floors = max(1, Math.round(H / 4)), F = (H - .5) / floors, [wall, trim] = COATS[floor(luck(p[0], p[1]) * COATS.length)], main = frontOf(p, plan);
+  let t = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; t += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1] }
+  const g = Math.sign(t), base = elevation(p[0], p[1]);
+  for (let i = 0; i < n; i++) {
+    const x = p[2 * i], z = p[2 * i + 1], j = (i + 1) % n, X = p[2 * j], Z = p[2 * j + 1], d = hypot(X - x, Z - z);
+    if (d < .05) continue;
+    const u = (X - x) / d, v = (Z - z) / d, f = .84 + .2 * (v - u * .65) * g, at = (s, y, r) => [x + u * s + v * g * r, y, z + v * s - u * g * r], foot = min(0, elevation(X, Z) - base, elevation(x, z) - base) - .8;
+    const panel = (s, S, y, Y, r, k, q = f) => quad(at(s, y, r), at(S, y, r), at(S, Y, r), at(s, Y, r), k, q);
+    const band = (y, Y, r, k) => { panel(-r, d + r, y, Y, r, k); quad(at(-r, Y, 0), at(d + r, Y, 0), at(d + r, Y, r), at(-r, Y, r), k, 1.1); quad(at(-r, y, 0), at(d + r, y, 0), at(d + r, y, r), at(-r, y, r), k, .6) };
+    panel(0, d, foot, H, 0, wall); panel(0, d, H, H + .9, 0, wall); quad(at(0, H, -.3), at(d, H, -.3), at(d, H + .9, -.3), at(0, H + .9, -.3), wall, f * .8); quad(at(0, H + .9, .06), at(d, H + .9, .06), at(d, H + .9, -.3), at(0, H + .9, -.3), trim);
+    // Downhill sides get further storeys below the first, down to the street.
+    const low0 = -floor(max(0, .6 - foot - .8) / F), ground = low0 * F; panel(0, d, foot, ground + .75, .05, trim); band(H - .15, H + .15, .32, trim);
+    if (d < 2.4) continue;
+    if (detail) { for (const s of [0, d - .5]) panel(s, s + .5, ground + .75, H - .15, .07, trim); for (let k = low0 + 1; k < floors; k++) band(k * F + .01, k * F + .2, .12, trim) }
+    const front = main && abs((x + X) / 2 - main.mx) + abs((z + Z) / 2 - main.mz) < .4, bays = max(1, floor((d - 1) / 3.3)), step = d / bays;
+    for (let b = 0; b < bays; b++) for (let k = low0; k < floors; k++) {
+      const s = (b + .5) * step, y = k * F + (k > low0 ? .75 : 1.05), Y = min(k * F + F - .75, y + 2.3), door = front && k === low0 && b === bays >> 1;
+      if (door) {
+        const G = max(ground, min(elevation(x, z), elevation(X, Z)) - base);
+        panel(s - 1.6, s + 1.6, G, G + 3.05, .12, trim); panel(s - 1.1, s + 1.1, G, G + 2.75, .16, 0x4a3326, 1); if (detail) { panel(s - .03, s + .03, G, G + 2.75, .18, 0x20160f, 1); for (const q of [-1.75, 1.75]) { const c = at(s + q, 0, .42); cylinder(c[0], c[2], G, .19, 3.05, trim, 8) } }
+        const c = at(s, 0, .4); box(c[0], G + 3.05, c[2], 4.3, .28, 1, trim, atan2(v, u)); const q = at(s, 0, .75); box(q[0], G - .1, q[2], 4.6, .26, 1.5, 0xc4bba8, atan2(v, u)); continue
+      }
+      panel(s - .82, s + .82, y - .18, Y + .2, .07, trim); panel(s - .6, s + .6, y, Y, .1, 0x2b3b46, 1.1);
+      if (detail) { panel(s - .035, s + .035, y, Y, .12, 0xe9e4d6, 1); panel(s - .6, s + .6, (y + Y) / 2 + .3, (y + Y) / 2 + .37, .12, 0xe9e4d6, 1); if (!low) quad(at(s - .95, y - .18, .24), at(s + .95, y - .18, .24), at(s + .95, y - .18, 0), at(s - .95, y - .18, 0), trim, 1.15) }
+    }
+  }
+  polygon(p, H, 0xb9a48c)
+}
+
 // ---------------------------------------------------- names on public buildings
 {
-  const NAMES = [[-4760, -6176, 'AYUNTAMIENTO DE LOS BARRIOS'], [-4647, -5983, 'BIBLIOTECA MUNICIPAL'], [-4764, -6249, 'MUSEO DE HISTORIA NATURAL'], [-4627, -5863, 'POLICÍA LOCAL'], [-4827, -5878, 'CENTRO DE SALUD'], [-4889, -5905, 'APEADERO DE AUTOBUSES'], [-4157, -6146, 'POLIDEPORTIVO SAMUEL AGUILAR'],
+  const NAMES = [[-4771, -6162, 'CASINO'], [-4760, -6176, 'AYUNTAMIENTO DE LOS BARRIOS'], [-4647, -5983, 'BIBLIOTECA MUNICIPAL'], [-4764, -6249, 'MUSEO DE HISTORIA NATURAL'], [-4627, -5863, 'POLICÍA LOCAL'], [-4827, -5878, 'CENTRO DE SALUD'], [-4889, -5905, 'APEADERO DE AUTOBUSES'], [-4157, -6146, 'POLIDEPORTIVO SAMUEL AGUILAR'],
     [-4372, -5836, 'COLEGIO'], [-4439, -5543, 'COLEGIO'], [-1872, -4868, 'ESTACIÓN DE LOS BARRIOS'], [244, -5046, 'POLIDEPORTIVO LAS MARISMAS'], [890, -4993, 'COLEGIO'], [709, -4876, 'PUESTO DE COSTAS'], [2348, -5754, 'CONSULTORIO DE GUADARRANQUE'], [2256, -5985, 'ALCALDÍA DE GUADARRANQUE'],
-    [4906, -5805, 'COLEGIO'], [4870, -5717, 'CENTRO DE SALUD'], [4816, -5902, 'CENTRO CÍVICO'], [4748, -5650, 'EDIFICIO MUNICIPAL'], [4347, -8907, 'AYUNTAMIENTO DE SAN ROQUE'], [4418, -8933, 'CUARTEL DIEGO SALINAS'], [4419, -8888, 'EDIFICIO DIEGO SALINAS'], [4392, -8973, 'POLICÍA LOCAL'], [4150, -8809, 'CENTRO DE SALUD'], [4272, -8807, 'PISCINA MUNICIPAL'], [4349, -8812, 'COLEGIO CARTEIA'], [4624, -8720, 'PABELLÓN MUNICIPAL'],
+    [4906, -5805, 'COLEGIO'], [4870, -5717, 'CENTRO DE SALUD'], [4816, -5902, 'CENTRO CÍVICO'], [4748, -5650, 'EDIFICIO MUNICIPAL'], [4347, -8907, 'AYUNTAMIENTO DE SAN ROQUE', [4400, -8907]], [4418, -8933, 'CUARTEL DIEGO SALINAS', [4418, -8890]], [4419, -8888, 'EDIFICIO DIEGO SALINAS', [4419, -8930]], [4392, -8973, 'POLICÍA LOCAL'], [4150, -8809, 'CENTRO DE SALUD'], [4272, -8807, 'PISCINA MUNICIPAL'], [4349, -8812, 'COLEGIO CARTEIA'], [4624, -8720, 'PABELLÓN MUNICIPAL'],
     [4581, -8833, 'EDIFICIO ALAMEDA'], [4646, -8840, 'TEATRO JUAN LUIS GALIARDO'], [4836, -8853, 'MUSEO MUNICIPAL'], [4934, -9193, 'MERCADO DE ABASTOS'], [4991, -8882, 'PALACIO DE LOS GOBERNADORES'], [5053, -8831, 'CENTRO DE ARTE'], [1078, -8818, 'ALCALDÍA DE LA ESTACIÓN'], [1593, -8458, 'CONSULTORIO DE TARAGUILLA'], [708, -7052, 'BOMBEROS'], [1344, -8763, 'COLEGIO']];
   const rows = 40, map = sheet(1024, rows * 48, c => {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     NAMES.forEach(([, , t], i) => { c.fillStyle = '#ece6d6'; c.fillRect(0, i * 48 + 1, 1024, 46); c.strokeStyle = '#2d4a57'; c.lineWidth = 3; c.strokeRect(5, i * 48 + 5, 1014, 38); c.fillStyle = '#2d4a57'; c.font = '600 30px "Trebuchet MS", Arial, sans-serif'; c.letterSpacing = '4px'; c.save(); c.translate(512, i * 48 + 25); c.scale(min(1.5, 960 / c.measureText(t).width), 1); c.fillText(t, 0, 0); c.restore() })
   });
   const pos = [], uv = [];
-  NAMES.forEach(([x, z, t], i) => {
+  NAMES.forEach(([x, z, t, to], i) => {
     const hit = find(x, z) || buildings.filter(([, p]) => hypot(p[0] - x, p[1] - z) < 30).sort((a, b) => hypot(a[1][0] - x, a[1][1] - z) - hypot(b[1][0] - x, b[1][1] - z))[0];
     if (!hit || models.has(hit[1])) return;
-    const plan = planOf(...hit), e = plan.main || plan.edges.find(q => q.d > 4); if (!e?.nx && !e?.nz) return;
-    const w = min(e.d * .8, .32 * t.length + 1.2), h = w / 21.3 * 1.5, g = max(elevation(e.x, e.z), elevation(e.X, e.Z)), y = min(plan.level + hit[0] - h - .25, g + 3.35), v = (r, s, k) => [e.mx + e.nx * r + e.u * s * w / 2, y + k * h, e.mz + e.nz * r + e.v * s * w / 2];
+    if (!/POLIDEPORTIVO|PABELL|PISCINA|MERCADO/.test(t)) models.set(hit[1], civic);
+    if (to) FACES.set(hit[1], to);
+    const plan = planOf(...hit), e = frontOf(hit[1], plan); if (!e?.nx && !e?.nz) return;
+    const w = min(e.d * .8, .32 * t.length + 1.2), h = w / 21.3 * 1.5, g = max(elevation(e.x, e.z), elevation(e.X, e.Z)), y = min(plan.level + hit[0] - h - .25, g + 3.4), v = (r, s, k) => [e.mx + e.nx * r + e.u * s * w / 2, y + k * h, e.mz + e.nz * r + e.v * s * w / 2];
     // Left to right as read from the street.
     const d = e.nx * e.v - e.nz * e.u > 0 ? 1 : -1, V = 1 - i / rows, U = 1 - (i + 1) / rows, r = .5;
     pos.push(...v(r, d, 0), ...v(r, -d, 0), ...v(r, -d, 1), ...v(r, d, 0), ...v(r, -d, 1), ...v(r, d, 1)); uv.push(0, U, 1, U, 1, V, 0, U, 1, V, 0, V);
