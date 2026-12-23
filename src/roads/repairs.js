@@ -4,6 +4,7 @@ import { insideBuilding } from '../core/roam.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
 import { gradeCrossings, layCrossings } from './crossings.js';
+import { addDeck, shapeGround } from './accesosur.js';
 
 // Corrections applied to the loaded map before any road is built. src/data
 // stays as extracted: everything here is worked out from it at load time, so
@@ -120,6 +121,7 @@ function repairGround() {
   const ground = (x, z) => at(weights(x, z));
   for (const a of FIXED) set(...a, true);
   sagradoCorazon(set);
+  shapeGround(set, ground);
   const settled = (x, z, y, soft) => { const k = node((x + 10560) / 6, (z + 9240) / 6); if (!fixed.has(k) && !pinned.has(k)) { H[k] = y; if (soft) touched0.push(k); else fixed.add(k) } };
   gradeCrossings(ground, settled, (x, z) => anchors.push([x, z]));
   // A ramp too short for its drop, or a street that joins it below ground:
@@ -480,6 +482,7 @@ function trimQuayRoad() {
 // either bank.
 addWay(routes[4612], [[-1737, -3594.5], [-1729.5, -3621], [-1717.9, -3655.4]]);
 bridgeSagradoCorazon();
+addDeck(routes, transport.spans);
 layCrossings(reroute, addWay);
 const groundRepairs = repairGround();
 trimQuayRoad();

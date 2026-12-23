@@ -1188,8 +1188,8 @@ function frame(now) {
   let moving=false, ambient=false;
   if (!hub.flat) {
     // Sky, weather and harbour: each says whether it is still changing.
-    const sky=hub.updateAtmosphere?.(dt), port=hub.updateHarbour?.(dt), craft=hub.updateCraft?.(dt);
-    ambient=!!(sky || port || craft)
+    const sky=hub.updateAtmosphere?.(dt), port=hub.updateHarbour?.(dt), craft=hub.updateCraft?.(dt), train=hub.updateTrain?.(dt);
+    ambient=!!(sky || port || craft || train)
   }
   if (flight) {
     fly(dt,now,force);
