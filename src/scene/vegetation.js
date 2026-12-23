@@ -4,7 +4,7 @@ import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, segments, si
 import { insideRing, insideTown, localObstacle, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
-import { T, box, quad, rand, scene, tri } from './world.js';
+import { T, box, cylinder, quad, rand, scene, tri } from './world.js';
 import { hillMaterial, horizon } from './panorama.js';
 import { landAt, matchHills } from './landcover.js';
 register({ get scannedLeaves() { return scannedLeaves }, set scannedLeaves(v) { scannedLeaves = v }, get branchTile() { return branchTile }, set branchTile(v) { branchTile = v }, get fanLeaf() { return fanLeaf }, set fanLeaf(v) { fanLeaf = v }, get plantAtlas() { return plantAtlas }, set plantAtlas(v) { plantAtlas = v }, get plantFaces() { return plantFaces }, get foliage() { return foliage }, get leafQuad() { return leafQuad }, set leafQuad(v) { leafQuad = v }, get freshTrees() { return freshTrees }, get paintTreeWells() { return paintTreeWells }, set paintTreeWells(v) { paintTreeWells = v }, get stem() { return stem }, set stem(v) { stem = v }, get spray() { return spray }, set spray(v) { spray = v }, get tuft() { return tuft }, set tuft(v) { tuft = v }, get shrub() { return shrub }, set shrub(v) { shrub = v }, get grove() { return grove }, set grove(v) { grove = v }, get fanPalm() { return fanPalm }, set fanPalm(v) { fanPalm = v }, get palm() { return palm }, set palm(v) { palm = v }, get oleander() { return oleander }, set oleander(v) { oleander = v }, get plantLand() { return plantLand }, set plantLand(v) { plantLand = v } });
@@ -54,12 +54,11 @@ function branchTile(c,random,id,leaves) {
     const bx=262+random()*48-24, by=397+random()*59;
     const bend=(x-256)*.32+(random()-.5)*68;
     const point=t=>[bx+(x-bx)*t-4*t*(1-t)*bend,by+(y-by)*t];
-    const [m,n]=point(.5);
     c.strokeStyle=i%2?'#5c4c35':'#43392b';
     c.lineWidth=.85+random()*1.8;
     c.beginPath();
-    c.moveTo(bx,by);
-    c.quadraticCurveTo(2*m-.5*(x+bx),2*n-.5*(y+by),x,y);
+    // Few twigs reach the fork: together they would hang like a black brush.
+    for(let j=i%8?4:0;j<=8;j++) c[j===(i%8?4:0)?'moveTo':'lineTo'](...point(j/8));
     c.stroke();
     if(feathery){
       for(let j=0;j<6;j++){
@@ -104,7 +103,7 @@ function branchTile(c,random,id,leaves) {
   shadow.addColorStop(0,silver?'#eedba25c':'#d0be602b');
   shadow.addColorStop(.4,silver?'#b8c2b21b':'#3642220b');
   shadow.addColorStop(.82,'#11211640');
-  shadow.addColorStop(1,'#162220b4');
+  shadow.addColorStop(1,'#16222078');
   c.fillStyle=shadow;
   c.fillRect(0,0,512,512);
   c.restore()
@@ -677,6 +676,7 @@ function plantLand(gx, gz, detail, image) {
   };
   const id = key(gx, gz), r = seeded(id * 73 + 17), fresh = detail && !planted.has(id);
   if (fresh) planted.add(id);
+  vacantPlots(gx, gz, detail, image, open, free, fresh);
   const total = lite ? 80 : low ? 170 : 270;
   for (let i = 0; i < total; i++) {
     const x = gx + r() * 120, z = gz + r() * 120, luck = r(), size = r(), kind = r();
@@ -754,8 +754,319 @@ function plantLand(gx, gz, detail, image) {
       }
     }
   }
-  if (!lite) boundaries(gx, gz, detail, free, fresh);
+  if (!lite) {
+    streetFences(gx, gz, detail, free, fresh);
+    boundaries(gx, gz, detail, free, fresh)
+  }
   freshTrees.length = 0
+}
+
+// ------------------------------------------------------------ vacant plots
+// What people do with the ground nobody built on: allotments, rubble, a
+// half-finished house, a paddock, a dirt pitch, worn short cuts and the
+// fences along the pavement. All of it is invented; the places come from the
+// free ground of each cell, so every level of detail finds the same ones.
+const PLOTS = [ // kind, half width, half depth, tallest step of the ground
+  ['garden', 8, 6, 1.9], ['rubble', 7, 5, 2.2], ['shell', 6, 4.6, 1.9], ['paddock', 9, 7, 2.6], ['pitch', 13, 7.5, 1.3]
+];
+const plotTowns = (x, z) => x < 7000 && z < 6300;
+
+function vacantPlots(gx, gz, detail, image, open, free, fresh) {
+  if (!plotTowns(gx, gz)) return;
+  const r = seeded(key(gx, gz) * 131 + 5), scale = (image.width - 4) / 120, c = image.getContext('2d');
+  c.save();
+  // Ramp cuttings are holes in the tile: never paint them shut.
+  c.globalCompositeOperation = 'source-atop';
+  c.setTransform(scale, 0, 0, scale, 2 - gx * scale, 2 - gz * scale);
+  shortCuts(c, gx, gz, free);
+  const most = r() < .45 ? 2 : 1;
+  let made = 0, last = -1;
+  for (let i = 0; i < 26 && made < most; i++) {
+    const x = gx + 8 + r() * 104, z = gz + 8 + r() * 104, pick = r(), own = r();
+    const road = nearest(x, z);
+    if (!road || road.dist > 46 || !insideTown(x, z) || !free(x, z)) continue;
+    const land = landAt(x, z), y = elevation(x, z);
+    if (land.hard > .35 || y < 2.5) continue;
+    const kind = land.garden > .5 ? pick < .7 ? 0 : 4 : pick < .36 ? 0 : pick < .48 ? 1 : pick < .7 ? 2 : pick < .87 ? 3 : 4;
+    if (kind === last) continue;
+    const [name, W, D, step] = PLOTS[kind], a = atan2(road.s.Z - road.s.z, road.s.X - road.s.x), u = cos(a), v = sin(a);
+    const P = (s, t) => [x + s * u - t * v, z + s * v + t * u];
+    // The paint belongs to this tile alone.
+    const reach = hypot(W, D) + 1;
+    if (min(x - gx, z - gz, gx + 120 - x, gz + 120 - z) < reach) continue;
+    let top = -1e9, foot = 1e9, clear = true;
+    for (let s = -W; s <= W && clear; s += W / 4) for (let t = -D; t <= D; t += D / 3) {
+      const q = P(s, t), h = elevation(...q);
+      top = max(top, h); foot = min(foot, h);
+      if (!free(...q) || !clearOfRoads(...q, 2.6) || blockedAt(...q, 1.3)) { clear = false; break }
+    }
+    if (!clear || top - foot > step) continue;
+    made++; last = kind;
+    // Nothing wild grows inside.
+    for (let s = -W; s <= W; s += .7) for (let t = -D; t <= D; t += .7) {
+      const q = P(s, t), k = floor(q[0] - gx) + floor(q[1] - gz) * 120;
+      if (q[0] >= gx && q[0] < gx + 120 && k >= 0 && k < 14400) open[k] = 0
+    }
+    ({ garden: allotment, rubble, shell, paddock, pitch })[name]({ c, x, z, a, W, D, P, own, y, foot, top, detail, fresh, g: (s, t) => elevation(...P(s, t)) })
+  }
+  c.restore()
+}
+
+// Paint in the plot's own axes. The ground shader takes these browns for soil;
+// paler or thinner coats would come out as paving.
+function onPlot({ c, x, z, a }, draw) { c.save(); c.translate(x, z); c.rotate(a); draw(c); c.restore() }
+function smear(c, color, rx, ry, n, seed) {
+  c.fillStyle = color;
+  for (let i = 0; i < n; i++) {
+    const q = hash2(i, seed), a = i * 2.4;
+    c.beginPath();
+    c.ellipse(cos(a) * rx * q * .5, sin(a) * ry * q * .5, rx * (.35 + .22 * q), ry * (.35 + .2 * hash2(seed, i)), 0, 0, 2 * PI);
+    c.fill()
+  }
+  for (let i = 0; i < n * 7; i++) { // a frayed edge
+    const a = i * 2.4 + seed, q = .47 + .1 * hash2(seed, i);
+    c.beginPath(); c.arc(cos(a) * rx * q, sin(a) * ry * q, .25 + .8 * hash2(i, seed), 0, 2 * PI); c.fill()
+  }
+}
+
+// Posts and wire, old doors or canes from corner to corner, with one way in.
+function enclosure(o, kind, gate = 0) {
+  const { W, D, P, detail, fresh, own } = o, ring = [[-W, -D], [W, -D], [W, D], [-W, D], [-W, -D]];
+  for (let e = 0; e < 4; e++) {
+    const [s, t] = ring[e], [S, T] = ring[e + 1], n = Math.round(hypot(S - s, T - t) / 2.2);
+    for (let k = 0; k < n; k++) {
+      if (e === gate && k === n >> 1) continue;
+      const a = P(s + (S - s) * k / n, t + (T - t) * k / n), b = P(s + (S - s) * (k + 1) / n, t + (T - t) * (k + 1) / n);
+      fencePanel(a, b, kind, k + e * 13 + own * 90, detail);
+      if (fresh) laid.push([...a, ...b])
+    }
+  }
+}
+
+// One panel. 0 wire, 1 canes, 2 odd doors and bed bases, 3 rendered wall,
+// 4 ribbed hoarding, 5 prickly pears.
+function fencePanel(a, b, kind, n, detail) {
+  const g = elevation(...a), G = elevation(...b), luck = hash2(n, kind + 3), fine = detail && !low;
+  const at = (t, h) => [a[0] + (b[0] - a[0]) * t, g + (G - g) * t + h, a[1] + (b[1] - a[1]) * t];
+  const board = (t, T, h, H, tone, light = 1) => quad(at(t, h), at(T, h), at(T, H), at(t, H), tone, light);
+  if (kind === 0) {
+    box(a[0], g - .3, a[1], .07, 1.9, .07, 0x8f928c);
+    if (detail) for (const h of low ? [1.5] : [.35, .75, 1.15, 1.55]) board(0, 1, h - .011, h + .011, 0x84877f);
+    if (fine) for (let k = 0; k < 7; k++) for (const [t, T] of [[k / 7, (k + 1) / 7], [(k + 1) / 7, k / 7]])
+      quad(at(t, .1), at(t + .006, .1), at(T + .006, 1.52), at(T, 1.52), 0x9a9d95)
+  } else if (kind === 1) {
+    const h = 1.35 + .3 * luck;
+    board(0, 1, -.2, h, luck < .5 ? 0xa8935c : 0x968250, .92);
+    if (fine) for (let k = 0; k < 9; k++) { const t = (k + .5) / 9; quad(at(t - .012, -.1), at(t + .012, -.1), at(t + .02, h + .22 * hash2(n, k)), at(t, h + .22 * hash2(n, k)), k % 2 ? 0xc4ae74 : 0x7d6a3e) }
+    if (detail) board(0, 1, h * .6, h * .6 + .06, 0x6f5f3c)
+  } else if (kind === 2) {
+    box(a[0], g - .3, a[1], .1, 1.75, .1, 0x7a654a);
+    const tone = [0x6f8c86, 0xa8a08c, 0x8a5b3e, 0x4f6d7a, 0xb0aa98, 0x75603f][floor(luck * 6)], h = 1.1 + .45 * hash2(n, 8);
+    board(.03, .97, -.15, h, tone, .95);
+    if (fine) { board(.12, .88, .2, .25, 0x4a4438); board(.12, .88, h - .25, h - .2, 0x4a4438) }
+  } else if (kind === 3) {
+    const h = 1.15 + (luck < .2 ? -.5 : 0), l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * .11, nz = (b[0] - a[0]) / l * .11;
+    const p = (t, y, s) => { const q = at(t, y); return [q[0] + nx * s, q[1], q[2] + nz * s] };
+    for (const s of [-1, 1]) {
+      quad(p(0, -.4, s), p(1, -.4, s), p(1, .28, s), p(0, .28, s), 0xa7977d, s > 0 ? .95 : .8);
+      quad(p(0, .28, s), p(1, .28, s), p(1, h, s), p(0, h, s), luck < .35 ? 0xb0714f : 0xe2dbcb, s > 0 ? 1 : .84)
+    }
+    quad(p(0, h, -1.3), p(1, h, -1.3), p(1, h, 1.3), p(0, h, 1.3), luck < .35 ? 0xa06247 : 0xcfc6b3, 1.08)
+  } else if (kind === 4) {
+    const tone = [0x7d9296, 0x8f9a8c, 0xa9aba4][floor(hash2(floor(n / 9), 4) * 3)], ribs = fine ? 7 : 1;
+    for (let k = 0; k < ribs; k++) { board(k / ribs, (k + .55) / ribs, -.1, 1.95, tone, 1); if (ribs > 1) board((k + .55) / ribs, (k + 1) / ribs, -.1, 1.95, tone, .8) }
+    if (ribs === 1) board(.55, 1, -.1, 1.95, tone, .8);
+    if (detail) board(0, 1, 1.9, 1.98, 0x5f6763)
+  } else {
+    const m = at(.5, 0);
+    if (luck < .72) pricklyPear(m[0], m[1], m[2], .95 + .7 * luck, detail); else agave(m[0], m[1], m[2], .9, detail)
+  }
+}
+
+function hut(o, s, t, w, d, h, tone) {
+  const [x, z] = o.P(s, t), y = o.g(s, t);
+  box(x, y - .5, z, w, h + .5, d, tone, o.a);
+  box(x, y + h, z, w + .4, .09, d + .4, 0x9a8f80, o.a);
+  const q = o.P(s, t + d / 2 + .03);
+  if (o.detail) box(q[0], y - .1, q[1], .85, 1.8, .06, 0x5d6f68, o.a)
+}
+function drum(o, s, t, tone) {
+  const [x, z] = o.P(s, t);
+  cylinder(x, z, o.g(s, t) - .1, .31, 1, tone, o.detail && !low ? 10 : 6)
+}
+
+function allotment(o) {
+  const { P, W, D, own, detail, g } = o, seed = floor(own * 999), beds = 5;
+  onPlot(o, c => {
+    c.fillStyle = '#7a6044'; c.fillRect(-W + .6, -D + .6, 2 * W - 1.2, 2 * D - 1.2);
+    for (let k = 0; k < beds; k++) {
+      const t = -D + 1.7 + k * (2 * D - 3) / beds;
+      c.fillStyle = '#5b4631'; c.fillRect(-W + 1, t, 2 * W - 5.4, .95);
+      c.fillStyle = '#96795560'; c.fillRect(-W + 1, t + 1.05, 2 * W - 5.4, .5)
+    }
+  });
+  for (let k = 0; k < beds; k++) {
+    const crop = floor(hash2(seed, k) * 5), t = -D + 2.15 + k * (2 * D - 3) / beds;
+    if (crop === 4) continue; // fallow
+    for (let s = -W + 1.4; s < W - 4.6; s += detail ? crop === 1 ? 1.15 : .8 : 1.8) {
+      const [x, z] = P(s, t), y = g(s, t);
+      if (crop === 1) { // beans on crossed canes
+        spray(x, y, z, .55, 1.55, o.a, 13, .9);
+        if (detail && !low) for (const q of [-.3, .3]) quad([x + q * cos(o.a) - .02, y, z + q * sin(o.a)], [x + q * cos(o.a) + .02, y, z + q * sin(o.a)], [x + .02, y + 1.8, z], [x - .02, y + 1.8, z], 0xb39c62)
+      } else shrub(x, y - .05, z, crop === 0 ? .32 : .42, crop === 2 ? .6 : .36, false)
+    }
+  }
+  hut(o, W - 2, -D + 2, 2.4, 2.1, 2, [0x8c9a90, 0xa88a62, 0x94785c, 0xb6b3a6][seed % 4]);
+  drum(o, W - 2.4, .6, 0x2f6b94);
+  if (detail) { drum(o, W - 1.6, .9, 0x2f6b94); const [x, z] = P(W - 1.8, D - 2); wildOlive(x, z, 3.2, elevation(x, z), detail) }
+  enclosure(o, seed % 3, 2)
+}
+
+function rubble(o) {
+  const { P, W, D, own, detail, g } = o, seed = floor(own * 999);
+  onPlot(o, c => { smear(c, '#a6916b', W * 1.7, D * 1.7, 9, seed); smear(c, '#97825f', W, D, 6, seed + 3) });
+  const heaps = [[-3.4, -1, 2.1, 1.15], [-.6, 1.4, 1.7, .85], [-5, 2.2, 1.3, .6]];
+  heaps.forEach(([s, t, r, h], i) => {
+    const y = g(s, t) - .1, n = detail ? 9 : 6, tone = [0xa99b86, 0xb08a70, 0x9d9788][(seed + i) % 3], ring = [];
+    for (let k = 0; k < n; k++) { const b = k * 2 * PI / n, q = r * (.8 + .4 * hash2(seed + i, k)); ring.push([q * cos(b), q * sin(b), b]) }
+    const top = P(s + .2, t - .1);
+    for (let k = 0; k < n; k++) {
+      const [e, f, b] = ring[k], [E, F] = ring[(k + 1) % n], light = .84 + .22 * cos(b + o.a - .7), G = [P(s + e, t + f), P(s + E, t + F), P(s + e * .5, t + f * .5), P(s + E * .5, t + F * .5)];
+      const lo = (q, d) => [q[0], y + d, q[1]];
+      quad(lo(G[0], -.3), lo(G[1], -.3), lo(G[3], h * .66), lo(G[2], h * .66), tone, light);
+      tri(lo(G[2], h * .66), lo(G[3], h * .66), lo(top, h), tone, light * 1.1)
+    }
+    if (detail) for (let k = 0; k < (low ? 5 : 13); k++) {
+      const b = hash2(k, seed + i) * 6.28, q = r * (.35 + .95 * hash2(seed + i, k + 9)), [x, z] = P(s + q * cos(b), t + q * sin(b));
+      const up = max(0, h * (1 - q / r)) * .9, size = .16 + .34 * hash2(k, i);
+      box(x, y + up, z, size * 1.5, size * .8, size, [0xb5613f, 0xc3bcae, 0x8d8a83, 0xdcd3c0, 0x7a4a36][k % 5], b)
+    }
+  });
+  // A yellow or green skip half full, waiting for its lorry.
+  const [x, z] = P(3.4, -1.4), y = g(3.4, -1.4), tone = [0xc79a2e, 0x55725a, 0x9a4a35][seed % 3];
+  const p = (s, t, h) => { const q = P(3.4 + s, -1.4 + t); return [q[0], y + h, q[1]] };
+  for (const [e, f, E, F, light] of [[-1.6, .85, 1.6, .85, 1], [1.6, -.85, -1.6, -.85, .78], [1.6, .85, 1.6, -.85, .9], [-1.6, -.85, -1.6, .85, .84]])
+    quad(p(e * .72, f, .1), p(E * .72, F, .1), p(E, F * 1.06, 1.25), p(e, f * 1.06, 1.25), tone, light);
+  quad(p(-1.5, .85, 1), p(1.5, .85, 1), p(1.5, -.85, 1.12), p(-1.5, -.85, 1.12), 0x9b8d78);
+  if (o.fresh) solidBox(x, z, 3.1, 1.8, o.a, 'wall');
+  if (!detail) return;
+  for (let k = 0; k < 4; k++) { const [X, Z] = P(3.8, 2.6); box(X, g(3.8, 2.6) + k * .15, Z, 1.2, .11, .95, 0xa4814f, o.a + .06 * k) }
+  for (let k = 0; k < 9; k++) { const q = P(-W + hash2(k, seed) * 2 * W, -D + hash2(seed, k) * 2 * D); weeds(q[0], elevation(...q), q[1], .5 + .4 * hash2(k, 2)) }
+}
+
+// A house stopped at its first storey: slab, pillars, starter bars.
+function shell(o) {
+  const { P, W, D, own, detail, foot, top, fresh } = o, seed = floor(own * 999), w = W - 1.6, d = D - 1.4, y = top + .15, h = 2.9;
+  onPlot(o, c => smear(c, '#ab9670', W * 1.8, D * 1.8, 8, seed));
+  box(o.x, foot - .4, o.z, 2 * w, y - foot + .4, 2 * d, 0xaaa69b, o.a);
+  box(o.x, y + h, o.z, 2 * w + .5, .28, 2 * d + .5, 0xb6b2a7, o.a);
+  for (const s of [-1, 0, 1]) for (const t of [-1, 1]) {
+    const [x, z] = P(s * (w - .25), t * (d - .25));
+    box(x, y, z, .32, h, .32, 0xa29e93, o.a);
+    box(x, y + h + .28, z, .3, .35, .3, 0xa29e93, o.a);
+    if (detail && !low) for (const [e, f] of [[-.1, -.1], [.1, -.1], [.1, .1], [-.1, .1]]) box(x + e, y + h + .6, z + f, .02, .75, .02, 0x7d4a30)
+  }
+  // Two walls were begun in hollow brick.
+  const wall = (s, t, S, T, H) => { const a = P(s, t), b = P(S, T); for (const q of [0, .12]) quad([a[0] + q, y, a[1] + q], [b[0] + q, y, b[1] + q], [b[0] + q, y + H * .8, b[1] + q], [a[0] + q, y + H, a[1] + q], 0xb8704c, q ? .8 : 1) };
+  wall(-w + .4, -d + .2, -.2, -d + .2, h); wall(w - .2, -d + .4, w - .2, d - .5, 1.5);
+  if (detail) {
+    for (let k = 0; k < 3; k++) { const [x, z] = P(1.2 + k * .5, d + .9); box(x, elevation(x, z), z, .42, .5 + .2 * (k % 2), .42, 0xb8704c, o.a) }
+    const [x, z] = P(-w - .5, d + .6); boulder(x, elevation(x, z), z, .8, detail)
+  }
+  if (fresh) solidBox(o.x, o.z, 2 * w, 2 * d, o.a, 'wall')
+}
+
+// Wire, a lean-to and a bathtub as a trough.
+function paddock(o) {
+  const { P, W, D, own, detail, g } = o, seed = floor(own * 999);
+  onPlot(o, c => { smear(c, '#a58e67', W * 1.6, D * 1.6, 9, seed); c.translate(W * .45, -D * .4); smear(c, '#8f7a58', 6, 5, 5, seed) });
+  const y = g(W - 2.6, -D + 2), post = (s, t, h) => { const [x, z] = P(s, t); box(x, g(s, t) - .3, z, .12, h + .3 + y - g(s, t), .12, 0x7a654a) };
+  for (const s of [W - 4.6, W - .7]) { post(s, -D + .8, 2.3); post(s, -D + 3.4, 1.9) }
+  const A = P(W - 4.9, -D + .5), B = P(W - .4, -D + .5), E = P(W - .4, -D + 3.8), F = P(W - 4.9, -D + 3.8);
+  quad([A[0], y + 2.36, A[1]], [B[0], y + 2.36, B[1]], [E[0], y + 1.9, E[1]], [F[0], y + 1.9, F[1]], 0x8d938c);
+  quad([A[0], y - .3, A[1]], [B[0], y - .3, B[1]], [B[0], y + 2.3, B[1]], [A[0], y + 2.3, A[1]], 0x8a7452, .85);
+  const [x, z] = P(1.5, -D + 1.6);
+  box(x, elevation(x, z), z, 1.6, .55, .72, 0xe6e2d6, o.a);
+  box(x, elevation(x, z) + .55, z, 1.36, .02, .5, 0x4d6f78, o.a);
+  if (detail) for (let k = 0; k < 3; k++) { const q = P(W - 3.8 + k * 1.1, -D + 1.5); box(q[0], elevation(...q), q[1], 1, .48, .55, 0xc2a35c, o.a) }
+  enclosure(o, 0, 2)
+}
+
+function pitch(o) {
+  const { P, W, D, own, detail, g } = o, seed = floor(own * 999);
+  onPlot(o, c => {
+    smear(c, '#b79f75', W * 2, D * 2, 12, seed);
+    for (const s of [-1, 1]) { c.save(); c.translate(s * (W - 2), 0); smear(c, '#c1a87c', 6, 6, 5, seed + s); c.restore() }
+    c.strokeStyle = '#e4dcc870'; c.lineWidth = .1; c.setLineDash([2.2, .7]);
+    c.beginPath(); c.moveTo(0, -D + 1.6); c.lineTo(0, D - 1.6); c.moveTo(2, 0); c.arc(0, 0, 2, 0, 2 * PI); c.stroke()
+  });
+  for (const s of [-1, 1]) {
+    const tone = 0xdedcd2, S = s * (W - .9), a = P(S, -1.5), b = P(S, 1.5), y = max(elevation(...a), elevation(...b));
+    for (const q of [a, b]) { box(q[0], elevation(...q) - .2, q[1], .09, y - elevation(...q) + 2.2, .09, tone, o.a); if (o.fresh) solidCircle(q[0], q[1], .1) }
+    const m = P(S, 0); box(m[0], y + 1.95, m[1], .09, .09, 3.09, tone, o.a)
+  }
+  // Half-buried tyres for a stand.
+  if (detail) for (let k = 0; k < 6; k++) { const [x, z] = P(-4 + k * 1.5, D - .3); cylinder(x, z, elevation(x, z) - .06, .34, .3, k % 3 ? 0x33363a : 0xc9c2b0, low ? 6 : 10) }
+}
+
+// Feet wear a line across open ground wherever no wall follows the lattice.
+function shortCuts(c, gx, gz, free) {
+  const i0 = floor(gx / FIELD) - 2, j0 = floor(gz / FIELD) - 2;
+  for (let i = i0; i < i0 + 5; i++) for (let j = j0; j < j0 + 5; j++) for (const [u, v] of [[1, 0], [0, 1]]) {
+    const luck = hash2(i * 2 + u, j * 2 + v + 11);
+    if (luck < .42 || luck > .74) continue;
+    const [x, z] = corner(i, j), [X, Z] = corner(i + u, j + v), n = Math.round(hypot(X - x, Z - z) / .8), bend = (hash2(i, j + 7) - .5) * 40;
+    const l = hypot(X - x, Z - z), nx = -(Z - z) / l, nz = (X - x) / l;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, w = bend * sin(t * PI) + 1.7 * sin(t * 23 + i) * sin(t * PI), px = x + (X - x) * t + nx * w, pz = z + (Z - z) * t + nz * w;
+      if (px < gx || pz < gz || px >= gx + 120 || pz >= gz + 120 || !free(px, pz)) continue;
+      c.fillStyle = '#b39b7238'; c.beginPath(); c.arc(px, pz, 1.15 + .3 * hash2(k, i), 0, 2 * PI); c.fill();
+      c.fillStyle = '#b59e76'; c.beginPath(); c.arc(px, pz, .5 + .18 * hash2(i, k), 0, 2 * PI); c.fill()
+    }
+  }
+}
+
+// Fences between the pavement of a street and the empty ground behind it.
+let frontage = null;
+function streetFences(gx, gz, detail, free, fresh) {
+  if (!plotTowns(gx, gz)) return;
+  if (!frontage) {
+    frontage = new Map();
+    for (const s of segments) {
+      if (s.route.structure || s.route.highwayRef && !s.route.urban || s.d < 9 || !insideTown(s.x, s.z)) continue;
+      const seen = new Set();
+      for (let t = 0; t <= s.d; t += 20) seen.add(key(s.x + (s.X - s.x) * t / s.d, s.z + (s.Z - s.z) * t / s.d));
+      seen.add(key(s.X, s.Z));
+      for (const id of seen) { if (!frontage.has(id)) frontage.set(id, []); frontage.get(id).push(s) }
+    }
+  }
+  const near = new Set();
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of frontage.get(key(gx + 60 + i * 120, gz + 60 + j * 120)) || []) near.add(s);
+  const spans = [];
+  for (const s of near) for (const side of [-1, 1]) {
+    const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, n = floor((s.d - 1) / 2.4), rows = [];
+    for (let k = 0; k < n; k++) {
+      // One owner and one kind of fence for every thirty metres or so.
+      const plot = floor(k / 12), luck = hash2(s.x * .13 + plot * 7.7 + side, s.z * .17);
+      if (luck > .58 || hash2(k + s.x, s.z + side) < .07) continue;
+      const gap = s.w / 2 + 3.5, t = .5 + k * 2.4;
+      const a = [s.x + u * t - v * side * gap, s.z + v * t + u * side * gap], b = [a[0] + u * 2.4, a[1] + v * 2.4];
+      if (a[0] < gx || a[0] >= gx + 120 || a[1] < gz || a[1] >= gz + 120) continue;
+      const land = landAt(a[0] - v * side * 5, a[1] + u * side * 5);
+      if (land.hard > .3 || elevation(...a) < 2 || abs(elevation(...a) - elevation(...b)) > 1.1) continue;
+      if (![0, 3, 6].every(d => free(a[0] - v * side * d, a[1] + u * side * d) && free(b[0] - v * side * d, b[1] + u * side * d))) continue;
+      if (!clearOfRoads(...a, 2.4) || !clearOfRoads(...b, 2.4) || blockedAt(...a, .8) || blockedAt(...b, .8)) continue;
+      const kind = luck < .2 ? 0 : luck < .33 ? 3 : luck < .4 ? 4 : luck < .5 ? 5 : 1;
+      if (kind === 5 && k % 2) continue;
+      rows.push([k, a, b, kind, plot])
+    }
+    // A lone panel explains nothing.
+    for (const row of rows) if (rows.filter(q => q[4] === row[4]).length > 3) spans.push(row)
+  }
+  for (const [k, a, b, kind] of spans) {
+    fencePanel(a, b, kind, k, detail);
+    if (fresh && kind !== 5) laid.push([...a, ...b])
+  }
 }
 
 function palmAt(x, z, h, y) {

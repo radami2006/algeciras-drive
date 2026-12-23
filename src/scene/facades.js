@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, cos, floor, hypot, max, min, sin } from '../core/network.js';
-import { low } from '../core/graphics.js';
+import { gl, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
 import { T, pick, polygon, quad, rand, tri } from './world.js';
 import { foliage, plantFaces } from './vegetation.js';
@@ -405,21 +405,33 @@ ${barrioGLSL}if(cell>=80.){
   return mat
 }
 const facadeMaterial = makeFronts();
-// Cutouts need fragment discard. Keep it out of the opaque wall shader so
-// occluded walls can be rejected by the depth buffer before shading.
-const rails = new T.MeshBasicMaterial({ color: 0x323937, side: T.DoubleSide });
+// Railings. The share of each pixel that the bars cover is worked out exactly
+// and turned into MSAA samples, so a distant balcony shows a light veil and
+// not a thick black line. Without MSAA the bars are cut out with discard.
+const msaa = (gl?.getParameter(gl.SAMPLES) || 0) > 1;
+const rails = new T.MeshBasicMaterial({ color: 0x323937, side: T.DoubleSide, alphaToCoverage: msaa });
 rails.onBeforeCompile = shader => {
   shader.vertexShader = 'varying vec2 railUV;\n' + shader.vertexShader.replace(
     '#include <begin_vertex>', '#include <begin_vertex>\n railUV=uv;');
-  shader.fragmentShader = 'varying vec2 railUV;\n' + shader.fragmentShader.replace(
+  shader.fragmentShader = `varying vec2 railUV;
+    float bars(float x,float w,float a){
+      vec2 e=vec2(x+.5*w,x-.5*w);
+      e=floor(e)*a+min(fract(e),vec2(a));
+      return (e.x-e.y)/w;
+    }
+    float strip(float y,float a,float b,float w){return clamp((min(y+.5*w,b)-max(y-.5*w,a))/w,0.,1.);}
+  ` + shader.fragmentShader.replace(
     '#include <clipping_planes_fragment>', `
       #include <clipping_planes_fragment>
-      vec2 p=fract(railUV);
-      float fine=length(fwidth(railUV)),width=min(.48,fine*8.);
-      if(fine*17.>.75){ if(p.y<.8) discard; } else
-      if(abs(fract(p.x*17.)-.5)>.073+width*.28 && p.y>.061 && p.y<.92 &&
-         abs(p.y-.17)>.017 && p.x>.013 && p.x<.987) discard;
-    `)
+      vec2 p=fract(railUV),fine=max(fwidth(railUV),vec2(1e-4));
+      float open=1.-bars(railUV.x*17.+.073,fine.x*17.,.146);
+      open*=1.-strip(p.y,.93,1.,fine.y);
+      open*=1.-strip(p.y,0.,.05,fine.y);
+      open*=1.-strip(p.y,.155,.185,fine.y);
+      float veil=1.-open;
+      ${msaa ? 'if(veil<.06)discard;' : 'if(veil<min(.5,.34+.3*fine.x*17.))discard;'}
+    `).replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      ${msaa ? 'gl_FragColor.a=veil;' : ''}`)
 };
 const solidFaces = [], railFaces = [];
 surfaces.masonry.length = 0;
