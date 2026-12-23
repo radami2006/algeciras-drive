@@ -4,7 +4,7 @@ import { gridWidth } from '../core/terrain.js';
 import { insideRing } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
-import { T, blob, box, camera, cylinder, grain, mesh, pick, quad, rand, renderer, scene, sky } from './world.js';
+import { T, box, camera, cylinder, grain, mesh, pick, quad, rand, renderer, scene, sky } from './world.js';
 import { horizon, partitionScenery } from './panorama.js';
 import { localFrame } from './landmarks.js';
 import { parked, parkingColors } from './streets.js';
@@ -258,130 +258,14 @@ function containership(x,z,a,colour=0x25445e) {
   })
 }
 
-// Passenger and vehicle ferry of an invented company. The after deck stays
-// open: puertovivo.js lets the player stand there on the one that sails.
+// Ships lying alongside. shipping.js draws them with the models of shipyard.js,
+// in the same few draw calls as those that sail. One drawn at the origin is a
+// vessel that its own module moves: the ferry of puertovivo.js.
+const berthed = [];
 const FERRY = { length:131, beam:24, deck:9.7, aft:[50,63] };
-function ferry(x,z,a,colour) {
-  localFrame(x,z,a,()=>{
-    hull(131,24,0,8.35,0xe7e5df,colour);
-    box(0,8.3,12.5,23.4,1.36,101,colour);
-    for (let i=0;i<4;i++) {
-      const h=9.68+i*3.1, l=92-i*7, c=-1-i*1.6;
-      box(0,h,c,22-i*.6,3.12,l,0xe7e6df);
-      for (const s of [-1,1]) {
-        const e=s*(11-i*.3);
-        box(e,h+1.2,c,.12,1.2,l-5,0x1b3440);
-        if (!low) for (let q=-14;q<=14;q++) box(e+s*.05,h+1.1,c+q*l/31,.12,1.4,i===1?1.5:.7,0xe7e6df);
-        // Deck edge that throws a line of shade over the windows.
-        box(e+s*.18,h+2.75,c,.5,.2,l-1,0xf4f2ec)
-      }
-      // Raked front of each deck.
-      if (i) for (let q=-4;q<=4;q++) box(q*2.15,h+1.1,c-l*.5-.02,1.7,1.15,.14,0x1b3440);
-      quad([-10.6+i*.3,h,c-l*.5],[10.6-i*.3,h,c-l*.5],[10-i*.3,h+3.1,c-l*.5+2.6],[-10+i*.3,h+3.1,c-l*.5+2.6],0xe7e6df)
-    }
-    // Company band along the sides, rising towards the bow, and portholes.
-    for (const s of [-1,1]) {
-      const X=s*12.06, wave=t=>4.3+1.1*sin(t*.055)+max(0,-t-20)*.045;
-      if (!low) {
-        for (let t=-24;t<42;t+=6) {
-          const a=[X,wave(t),t], b=[X,wave(t+6),t+6];
-          quad(a,b,[X,b[1]+1.1,t+6],[X,a[1]+1.1,t],0xe9c558);
-          quad([X,a[1]+1.4,t],[X,b[1]+1.4,t+6],[X,b[1]+1.75,t+6],[X,a[1]+1.75,t],colour)
-        }
-        for (let t=-22;t<=40;t+=2.6) box(s*12.03,7.25,t,.1,.5,.5,0x22313a);
-        // Fenders, pilot door and draught marks.
-        box(s*12.05,2.1,8,.12,2,1.5,0x4d5a60);
-        for (const t of [-20,44]) for (let q=0;q<5;q++) box(s*12.03,.9+q*.55,t,.1,.22,.45,0x3a4146)
-      }
-      // Rubbing strake.
-      box(s*12.1,8.15,10,.3,.4,88,0x39464c)
-    }
-    for (const s of [-1,1]) {
-      for (const t of [-14,-2,10,22]) {
-        // Enclosed boats under their davits.
-        box(s*12.1,16.1,t,1.9,1,7.4,0xd9772f);
-        box(s*12.1,17.1,t,1.5,.75,6.2,0xe0853c);
-        box(s*12.1,17.85,t-1.6,.9,.5,1.5,0xe0853c);
-        box(s*12.1,16.35,t,2,.16,7.5,0xf0eee6);
-        if (!low) for (const q of [-2.6,2.6]) {
-          box(s*11.3,15.8,t+q,.28,3.4,.28,0xe9e7e0);
-          box(s*11.9,19.1,t+q,1.6,.26,.28,0xe9e7e0)
-        }
-      }
-      // Rails around the open after deck.
-      for (const y of [10.2,10.8]) box(s*11.1,y,56.5,.08,.07,13,0xf0eee6);
-      for (let q=0;q<6;q++) box(s*11.1,9.66,50.5+q*2.5,.09,1.2,.09,0xf0eee6)
-    }
-    for (const y of [10.2,10.8]) box(0,y,63,22.2,.07,.08,0xf0eee6);
-    // Bridge with wings, twin funnels and masts.
-    box(0,22,-32,25.5,3,9,0xf2eee6);
-    box(0,23,-32,25.7,1.3,9.2,0x1b3440);
-    for (const s of [-1,1]) {
-      box(s*6,22,20,4.2,8,9,colour);
-      box(s*6,30,20,4.4,1.3,9.2,0x293741);
-      box(s*6,25.5,20,4.3,1.5,9.1,0xe9c558);
-      if (low) continue;
-      for (const q of [-2.6,0,2.6]) cylinder(s*6,20+q,31.2,.42,1.5,0x23292c,7);
-      for (let q=0;q<4;q++) box(s*8.12,23+q*.5,20,.08,.22,6.4,0x20353f);
-      // Bridge wings: glass and a light each side.
-      box(s*13.1,22.9,-32,.12,1.3,3.4,0x1b3440);
-      box(s*12.9,24.6,-36,.3,.35,.3,s>0?0x2f8f55:0xb03428);
-      // Radomes and vents on the sun deck.
-      blob(s*3.6,26.4,-29,1,1,1,0xf4f2ec);
-      for (const t of [2,8,33]) { box(s*4.5,22.1,t,2.2,1.3,2.6,0xcfd2cd); box(s*4.5,23.4,t,1.4,.3,1.8,0x8d9698) }
-    }
-    if (!low) {
-      box(0,25,-32,9,.5,7.4,0xdcdad2);
-      for (let q=-5;q<=5;q++) box(q*2.3,23,-36.6,.14,1.3,.1,0xf2eee6);
-      // Rails of the sun deck.
-      for (const s of [-1,1]) for (const y of [22.6,23.1]) box(s*9.6,y,2,.07,.06,62,0xf0eee6);
-      // Bulwark, windlasses and the outline of the bow door.
-      for (const s of [-1,1]) { box(s*3.4,8.7,-53,1.6,1.3,2.2,0x3c4a4e); cylinder(s*3.4,-49.6,8.7,.3,.9,0x3c4a4e,6) }
-      cylinder(0,-58,8.9,.16,6,0xe6e8df,5);
-      for (const t of [-52,-47]) for (const s of [-1,1]) box(s*6.6,9.7,t,.5,.7,1.2,0x2b3235)
-    }
-    cylinder(0,-28,25,.3,8,0xe6e8df,6);
-    box(0,30.5,-28,6.5,.35,.5,0xbec5bf);
-    // Stern ramp and its frame.
-    box(0,1.4,65.4,14,6.2,.5,0x7c868a);
-    for (const s of [-1,1]) box(s*7.6,1.2,65.5,.7,7,.9,0xd9a427)
-  })
-}
-
-// A small working boat: hull, wheelhouse, gallows. kind 0 fishing, 1 tug,
-// 2 pilot. All colours are invented.
-function workboat(x,z,a,kind,shade=0) {
-  localFrame(x,z,a,()=>{
-    if (kind===1) {
-      hull(29,10.5,0,3.1,0x1f3d4a,0x7e2f26);
-      box(0,3.1,-1,6.4,2.8,9,0xe8e0cc);
-      box(0,5.9,-2.5,4.6,2.6,4.6,0xe8e0cc);
-      box(0,6.7,-2.5,4.7,1.2,4.7,0x1c333d);
-      for (const s of [-1,1]) box(s*1.7,5.9,2.2,1.1,3.4,1.4,0xb8562f);
-      cylinder(0,-2.5,8.5,.13,4.6,0xdad7c8,5);
-      box(0,3.1,6.5,2.2,1.4,2,0x3b464a);
-      for (let i=-3;i<=3;i++) for (const s of [-1,1]) box(s*5.2,1.9,i*3.2,.5,.9,1.2,0x191c1e);
-      for (const s of [-1,1]) box(s*1.6,2.2,-13.6,2.2,1.2,.9,0x191c1e)
-    } else if (kind===2) {
-      hull(15,4.4,0,1.7,0x20485a,0xc9602e);
-      box(0,1.7,.4,3,1.9,5.4,0xe9b13a);
-      box(0,2.5,.4,3.1,.8,5.5,0x1c333d);
-      cylinder(0,1.4,3.6,.07,2.6,0xe6e5dc,5);
-      box(0,4.6,1.4,1.5,.12,.3,0xe6e5dc)
-    } else {
-      const paint=[0x2d6f8f,0x3c7a5c,0xa5452f,0xe4dcc6,0x2b4862][shade%5];
-      hull(16,5,0,1.9,paint,0x6d2b22);
-      box(0,1.9,-1.8,2.9,2.4,3.4,0xece6d4);
-      box(0,3,-1.8,3,.8,3.5,0x1f343d);
-      box(0,4.3,-1.8,3.3,.15,3.9,paint);
-      for (const s of [-1,1]) girder(s*1.9,1.9,5.6,s*1.3,5.4,6.2,.09,0xc9ccc4);
-      box(0,5.3,6.2,2.8,.16,.18,0xc9ccc4);
-      girder(0,4.4,-1,0,7.6,3.5,.07,0xc9ccc4);
-      box(0,1.9,3.4,1.5,.9,1.3,0x4c8f86);
-      if (!low) for (const s of [-1,1]) box(s*1.4,1.9,1.2,.8,.5,1.1,0xd9772f)
-    }
-  })
-}
+// kind 0 fishing, 1 tug, 2 pilot.
+const ferry = (x,z,a,colour) => { if (x || z) berthed.push({type:'ferry',x,z,a,colour}) };
+const workboat = (x,z,a,kind,shade=0) => { if (x || z) berthed.push({type:['trawler','tug','pilot'][kind],x,z,a,shade}) };
 
 // Some mapped roads run to the very edge of a quay. They stop a car's length
 // short of it, at a row of concrete barriers (quayEnds, drawn in puertovivo.js).
@@ -564,4 +448,4 @@ function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
   renderer.setRenderTarget(target)
 }
 
-export { QUAY, quayRuns, quayEnds, rocky, promenadeBays, CRANE, cranes, shipDecks, FERRY, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };
+export { QUAY, quayRuns, quayEnds, rocky, promenadeBays, CRANE, cranes, shipDecks, FERRY, berthed, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };
