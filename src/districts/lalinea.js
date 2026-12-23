@@ -46,7 +46,7 @@ paint([6900, -5900, 9700, -2560], [
   ...Array.from({ length: 28 }, (_, i) => ['#d9d6cb', { line: [8299 + i * 2.7, -2733, 8299 + i * 2.7, -2728], w: .14 }, true]),
   ...Array.from({ length: 28 }, (_, i) => ['#d9d6cb', { line: [8299 + i * 2.7, -2761, 8299 + i * 2.7, -2750], w: .14 }, true]),
   // Promenades and the quays of the fishing harbour.
-  ...['Paseo del Mediterráneo', 'Paseo Marítimo / Calle Santa María'].flatMap(n => road(n)).map(line => ['#c4b08f', { line, w: 26 }]),
+  ...['Paseo del Mediterráneo', 'Paseo Marítimo / Calle Santa María', 'Avenida de España', 'Avenida Príncipe de Asturias'].flatMap(n => road(n).filter(p => p[0] < 7900 || p[0] > 9080)).map(line => ['#c4b08f', { line, w: 26 }]),
   ['#a8a49a', [9340, -5530, 9420, -5530, 9500, -5510, 9640, -5470, 9640, -5545, 9500, -5555, 9340, -5760, 9400, -5760, 9400, -5470]],
   ['#a8a49a', [9345, -5520, 9480, -5530, 9480, -5440, 9345, -5420]],
   ['#a8a49a', [7290, -3010, 7345, -2860, 7640, -2990, 7800, -2920, 7830, -2960, 7600, -3240, 7560, -3480, 7150, -3340, 7170, -3240]]
@@ -232,14 +232,15 @@ group(1500, () => {
 // Palms, lanterns, benches and a white balustrade between the road and the sand.
 const palms = [];
 group(900, () => {
-  const seen = [], line = road('Paseo del Mediterráneo').concat(road('Paseo Marítimo / Calle Santa María'));
+  // Levante faces the open sea; Poniente, the bay and the marina.
+  const seen = [], levante = road('Paseo del Mediterráneo').concat(road('Paseo Marítimo / Calle Santa María')), poniente = road('Avenida de España').concat(road('Avenida Príncipe de Asturias')).filter(p => p[0] < 7900);
   let n = 0;
-  for (const p of line) for (let i = 2; i < p.length; i += 2) {
+  for (const p of [...levante, ...poniente]) for (const west of poniente.includes(p) ? [1, -1] : [0]) for (let i = 2; i < p.length; i += 2) {
     const x = p[i - 2], z = p[i - 1], d = hypot(p[i] - x, p[i + 1] - z), u = (p[i] - x) / d, v = (p[i + 1] - z) / d, a = atan2(v, u), s = v > 0 ? -1 : 1;
-    const side = -v * s > 0 ? s : -s;
+    const side = west || (-v * s > 0 ? s : -s), sea = (X, Z) => west ? [22, 38, 55].some(q => y0(X - v * side * q, Z + u * side * q) < .2) : X >= x && !(y0(X + 60, Z) > .2 && y0(X + 90, Z) > .2);
     for (let t = 1.5; t < d; t += 3) {
       const X = x + u * t - v * side * 11.2, Z = z + v * t + u * side * 11.2;
-      if (X < x || !clearOf(X, Z, 2.4) || built(X, Z, 1.4) || y0(X, Z) < 1 || y0(X + 60, Z) > .2 && y0(X + 90, Z) > .2 || seen.some(q => hypot(q[0] - X, q[1] - Z) < 2.4)) continue;
+      if (!sea(X, Z) || !clearOf(X, Z, 2.4) || built(X, Z, 1.4) || y0(X, Z) < 1 || seen.some(q => hypot(q[0] - X, q[1] - Z) < 2.4)) continue;
       seen.push([X, Z]); n++;
       const y = y0(X, Z), f = frame(X, Z, a, y);
       // Balustrade with openings to the beach.
@@ -340,6 +341,8 @@ group(3000, () => {
 quays([[9360, -5800, 9570, -5430]], { stone: 0xb3aa98, paving: 0xc9c2b2 });
 quays([[7080, -3500, 7830, -2850]]);
 armour([9572, -5790, 9900, -5420]);
+// Rubble under the promenade of Poniente, up to where its beach begins.
+armour([6900, -4120, 7290, -3700]);
 group(3000, () => {
   // The long row of lockers of the shipowners, one storey with coloured doors.
   const q = ringOf(replace(9393.3, -5627.5, 4.4)), Y = q.reduce((n, v) => n + max(1, y0(...v)), 0) / q.length;
