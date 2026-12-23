@@ -1,5 +1,5 @@
 import { elevation } from '../core/terrain.js';
-import { hypot, max, min, nearest } from '../core/network.js';
+import { abs, hypot, max, min, nearest } from '../core/network.js';
 import { face } from './monument.js';
 import { low } from '../core/graphics.js';
 import { box, tri } from './world.js';
