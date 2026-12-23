@@ -5,7 +5,9 @@ import { atm, atmGLSL } from './skystate.js';
 
 // Simple solids for landmarks that are seen from far away. Each district
 // adds its own and calls raise() once: one mesh, drawn at any distance.
-let position = [], colour = [];
+let position = [], colour = [], sparks = [], hues = [];
+// Lamps of the landmarks: [x, y, z]; those at street height also light the ground.
+const beacons = [];
 const rgb = new T.Color();
 
 // glow: 0 lit by the sky, 1 a lamp at night, 2 always burning (the flare).
@@ -16,7 +18,13 @@ function face(points, c, glow = 0) {
     colour.push(rgb.r, rgb.g, rgb.b, glow)
   }
 }
+function spark(x, y, z, c) {
+  rgb.set(c);
+  sparks.push(x, y, z); hues.push(rgb.r, rgb.g, rgb.b);
+  beacons.push([x, y, z])
+}
 function block(x, y, z, w, h, d, c, a = 0, glow = 0) {
+  if (glow === 1 && h > .3) spark(x, y + h / 2, z, c);
   const p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
     const u = i * w / 2, v = j * d / 2;
     return [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)]
@@ -28,6 +36,7 @@ function block(x, y, z, w, h, d, c, a = 0, glow = 0) {
   face(p.map(([u, v]) => [u, y + h, v]), c, glow)
 }
 function tube(x, y, z, r, R, h, c, n = 12, top = c, glow = 0) {
+  if (glow === 1 && h > .3) spark(x, y + h / 2, z, c);
   const at = (i, q, v) => [x + q * cos(i * 2 * PI / n), v, z + q * sin(i * 2 * PI / n)];
   const lid = [];
   for (let i = 0; i < n; i++) {
@@ -63,6 +72,32 @@ function paintRunway(line) {
     if (free(x, z, 9) && elevation(x, z) > .3) block(x, elevation(x, z), z, .35, .35, .35, 0xffe9b0, 0, 1)
   }
 }
+
+// A lamp keeps a couple of pixels however far it is: that is how a refinery,
+// a quay or a runway shows at night across the bay.
+const glare = new T.ShaderMaterial({
+  transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending,
+  uniforms: { lampK: atm.lampK, span: { value: 700 } },
+  vertexShader: `
+    attribute vec3 hue;
+    uniform float span,lampK; varying vec3 tint;
+    void main(){
+      vec3 rel=position-cameraPosition;
+      rel.y-=dot(rel.xz,rel.xz)/14300000.;
+      vec3 v=mat3(viewMatrix)*rel;
+      float d=length(v);
+      v*=1.-min(.8,d*.2)/d;
+      tint=hue*lampK*exp(-d*.00022);
+      gl_PointSize=lampK<.02 ? 0. : clamp(span*2.4/d,span*.0055,span*.12);
+      gl_Position=lampK<.02 ? vec4(2.,2.,2.,1.) : projectionMatrix*vec4(v,1.);
+    }`,
+  fragmentShader: `
+    varying vec3 tint;
+    void main(){
+      float r=length(gl_PointCoord-.5)*2.;
+      gl_FragColor=vec4(tint*(1.-smoothstep(.1,.45,r)+pow(max(0.,1.-r),2.4)*.55),1.);
+    }`
+});
 
 function raise() {
   const geometry = new T.BufferGeometry();
@@ -101,8 +136,19 @@ function raise() {
   }));
   all.layers.enable(1);
   scene.add(all);
-  position = []; colour = [];
+  if (sparks.length) {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(sparks, 3));
+    g.setAttribute('hue', new T.Float32BufferAttribute(hues, 3));
+    g.computeBoundingSphere();
+    const lights = new T.Points(g, glare);
+    lights.renderOrder = 7;
+    lights.layers.set(1);
+    lights.onBeforeRender = r => { glare.uniforms.span.value = r.domElement.height };
+    scene.add(lights)
+  }
+  position = []; colour = []; sparks = []; hues = [];
   return all
 }
 
-export { face, block, tube, beam, free, paintRunway, raise };
+export { beacons, face, block, tube, beam, free, paintRunway, raise };

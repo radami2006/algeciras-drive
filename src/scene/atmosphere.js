@@ -1,3 +1,4 @@
+import { beacons } from './monument.js';
 import { hub, register } from '../core/hub.js';
 import { hypot, max, min } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
@@ -198,6 +199,7 @@ function makeHalo() {
 }
 // Reads new cells for a couple of milliseconds per call, so entering a
 // district at night stays smooth.
+const grounded = new WeakMap();
 function gatherLamps() {
   const until = performance.now() + 2.5;
   let k = '';
@@ -220,6 +222,14 @@ function gatherLamps() {
     if (near) {
       near.x += (x - near.x) / ++near.n; near.y += (y - near.y) / near.n; near.z += (z - near.z) / near.n
     } else lit.push({ x, y, z, h, n: 1, d: 0 })
+  }
+  // Lamps of the landmarks draw their own glare; the low ones light the ground.
+  const cam = hub.camera.position;
+  for (const b of beacons) {
+    if (Math.abs(b[0] - cam.x) > 260 || Math.abs(b[2] - cam.z) > 260) continue;
+    if (!grounded.has(b)) grounded.set(b, b[1] - elevation(b[0], b[2]));
+    const h = grounded.get(b);
+    if (h > 2 && h < 12 && !lit.some(q => Math.abs(q.x - b[0]) < 5.5 && Math.abs(q.z - b[2]) < 5.5)) lit.push({ x: b[0], y: b[1], z: b[2], h: min(h, 11), n: 1, d: 0 })
   }
   a.needsUpdate = true;
   halo.geometry.setDrawRange(0, n)

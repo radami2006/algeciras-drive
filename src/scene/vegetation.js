@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
+import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
 import { insideRing, insideTown, localObstacle, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
@@ -761,6 +761,22 @@ function plantLand(gx, gz, detail, image) {
   freshTrees.length = 0
 }
 
+// Algeciras has a mapped outline; the towns round the bay are wherever houses
+// stand close together.
+let houses;
+function bayTown(x, z) {
+  if (x < -10500 || x > 6900 || z < -9240 || z > -4600) return false;
+  if (!houses) {
+    houses = new Map();
+    for (const [, p, style] of buildings) if (style !== 3) { const k = key(p[0], p[1], 60); houses.set(k, (houses.get(k) || 0) + 1) }
+  }
+  let n = 0;
+  const k = key(x, z, 60);
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += houses.get(k + i * 10000 + j) || 0;
+  return n > 9
+}
+const inTown = (x, z) => insideTown(x, z) || bayTown(x, z);
+
 // ------------------------------------------------------------ vacant plots
 // What people do with the ground nobody built on: allotments, rubble, a
 // half-finished house, a paddock, a dirt pitch, worn short cuts and the
@@ -784,7 +800,7 @@ function vacantPlots(gx, gz, detail, image, open, free, fresh) {
   for (let i = 0; i < 26 && made < most; i++) {
     const x = gx + 8 + r() * 104, z = gz + 8 + r() * 104, pick = r(), own = r();
     const road = nearest(x, z);
-    if (!road || road.dist > 46 || !insideTown(x, z) || !free(x, z)) continue;
+    if (!road || road.dist > 46 || !inTown(x, z) || !free(x, z)) continue;
     const land = landAt(x, z), y = elevation(x, z);
     if (land.hard > .35 || y < 2.5) continue;
     const kind = land.garden > .5 ? pick < .7 ? 0 : 4 : pick < .36 ? 0 : pick < .48 ? 1 : pick < .7 ? 2 : pick < .87 ? 3 : 4;
@@ -1033,7 +1049,7 @@ function streetFences(gx, gz, detail, free, fresh) {
   if (!frontage) {
     frontage = new Map();
     for (const s of segments) {
-      if (s.route.structure || s.route.highwayRef && !s.route.urban || s.d < 9 || !insideTown(s.x, s.z)) continue;
+      if (s.route.structure || s.route.highwayRef && !s.route.urban || s.d < 9 || !inTown(s.x, s.z)) continue;
       const seen = new Set();
       for (let t = 0; t <= s.d; t += 20) seen.add(key(s.x + (s.X - s.x) * t / s.d, s.z + (s.Z - s.z) * t / s.d));
       seen.add(key(s.X, s.Z));
@@ -1221,7 +1237,7 @@ function boardSheet() {
 // Sites are fixed when the city loads, so their legs can be solid.
 const boardSites = [];
 for (const s of segments) {
-  if (s.w < 9 || s.d < 46 || s.route.structure || !insideTown(s.x, s.z)) continue;
+  if (s.w < 9 || s.d < 46 || s.route.structure || !inTown(s.x, s.z)) continue;
   const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d;
   for (const side of hash2(s.x, s.z) < .5 ? [-1, 1] : [1, -1]) {
     const t = s.d * (.3 + .4 * hash2(s.z, s.x)), gap = s.w / 2 + 8.5;
@@ -1278,4 +1294,4 @@ function buildBillboards() {
 matchHills(hillMaterial);
 matchHills([].concat(horizon.material)[0]);
 
-export { scannedLeaves, branchTile, fanLeaf, plantAtlas, plantFaces, foliage, leafQuad, freshTrees, paintTreeWells, stem, spray, tuft, shrub, grove, fanPalm, palm, stonePine, wildOlive, corkOak, oleander, cane, palmetto, agave, pricklyPear, boulder, blockedAt, clearOfRoads, plantLand };
+export { bayTown, scannedLeaves, branchTile, fanLeaf, plantAtlas, plantFaces, foliage, leafQuad, freshTrees, paintTreeWells, stem, spray, tuft, shrub, grove, fanPalm, palm, stonePine, wildOlive, corkOak, oleander, cane, palmetto, agave, pricklyPear, boulder, blockedAt, clearOfRoads, plantLand };

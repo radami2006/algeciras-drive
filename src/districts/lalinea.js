@@ -305,7 +305,7 @@ group(1300, () => {
     solidBox(...at, 8, 4.6, 1.45)
   }
   // The club of the smugglers of the story (docs/HISTORIA.md), buoy orange.
-  const club = wall(9262, -4905, 4.4, 60);
+  const club = wall(9276, -4899, 4.4, 60);
   if (club) signs.hang(signs.board('PEÑA EL VOLADOR', { back: '#f7f4e8', ink: '#d2601a', sub: 'La Atunara · fundada en 1971' }), club.x, y0(club.x, club.z) + 2.75, club.z, 4, .62, club.a);
   // Names on the roundabout and "El Atún" on its lawn.
   const r = [9271, -4812], y = y0(...r);
