@@ -128,12 +128,9 @@ Comprobado: 0 puntos bloqueados en 100 km de calles de esa zona, las seis mision
 
 ## Lo que falta en Algeciras (censo del 23-12-2026)
 
-Cruce de los locales y edificios de Overture con capturas del juego. El edificio suele existir; falta su aspecto propio.
-
-1. **Servicios públicos:** comisaría (-1317, -3041), Guardia Civil (-1546, -3080), bomberos (-1933, 364) y juzgados.
-2. **Colegios, institutos, centros de salud, parroquias y polideportivos** de los barrios.
-3. **Gasolineras y tanatorio.**
-4. **Edificio de Alamillos** (-869, -2814): hay un supermercado en los bajos, pero el edificio no está en los datos del juego.
+1. **Alamillos** (-869, -2814): hay un supermercado en los bajos, pero el edificio no está en los datos del juego.
+2. **Parroquia de San José y colegios privados:** sin rótulo.
+3. **Colegios:** varios usan el edificio bajo más cercano al punto del censo; el de Campo de Gibraltar, Ventura Morón, San Bernardo y Bahía caen en edificios que parecen viviendas.
 
 ## Cárcel y comercios (23-12-2026)
 
@@ -143,3 +140,11 @@ Cruce de los locales y edificios de Overture con capturas del juego. El edificio
 - `src/districts/naves.js` reúne las piezas que comparten fábricas, cárcel y comercios.
 
 Comprobado: 373 km de calles alrededor, sin puntos bloqueados nuevos (queda el bordillo de la rotonda del puerto); las seis misiones terminan con el piloto automático; carga en unos 25 s con WebGL por software.
+
+## Servicios públicos (23-12-2026)
+
+- **`src/districts/publicos.js`:** comisaría de El Acebuchal, parque de bomberos con sus camiones, cinco gasolineras de marca inventada y rótulos con el nombre de colegios e institutos públicos, centros de salud y parroquias. Los colegios llevan banderas y, donde hay sitio llano, pista deportiva.
+- Comisaría y bomberos siguen fotos de prensa y la ortofoto; las alturas son aproximadas.
+- El Palacio de Justicia ya estaba hecho en `reconquista.js`; no se ha tocado.
+
+Comprobado: 407 km de calles de Algeciras sin bloqueos nuevos; las seis misiones terminan con el piloto automático.

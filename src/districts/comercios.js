@@ -151,4 +151,4 @@ for (const [x, z, k, w] of [
 raiseSheet(points, uvs, panel(atlas, low ? '' : 'c+=t.rgb*t.rgb*lampK*.55;'));
 settle();
 
-export { BRANDS, used };
+export { BRANDS, at, edgesOf, toward, used };

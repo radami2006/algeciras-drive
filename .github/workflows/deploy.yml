@@ -4,7 +4,7 @@ name: Deploy to GitHub Pages
 # GitHub Pages serves. `npm run deploy` does the same from a local copy.
 on:
   push:
-    branches: [main]
+    branches: [main, feature/levante-jtp9iv]
   workflow_dispatch:
 
 permissions:
