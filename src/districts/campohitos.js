@@ -9,7 +9,7 @@ import { planOf } from '../scene/barrios.js';
 import { blockedAt, boulder, cane } from '../scene/vegetation.js';
 import { atm, atmGLSL } from '../scene/skystate.js';
 import { taller } from './taller.js';
-import { bench, lamp, luck, open, paint, pathOf, roadGap, site, spaced, tables, tree } from './campo.js';
+import { bench, lamp, luck, open, paint, paintLayers, pathOf, roadGap, site, spaced, tables, tree } from './campo.js';
 
 // Buildings that tell one town of the bay from another. Sources: footprints
 // from OpenStreetMap, seen against the PNOA orthophoto; San Isidro, see campo.js.
@@ -161,13 +161,16 @@ function bell(x, y, z, r = .42) { cylinder(x, z, y, r, r * 1.5, 0x7a5a2e, 8); cy
 // ------------------------------------------------------------- smaller churches
 // A gabled front with a door, a round window and a bell-gable, on the longest
 // axis of the plan. style: wall, trim.
-function chapel(x, z, wall, trim, tall = 0) {
+function chapel(x, z, wall, trim, tall = 0, to) {
   const hit = find(x, z);
   if (!hit) return;
   models.set(hit[1], (h, p, detail, style) => {
-    const { box: q, area, level } = planOf(h, p, style), L = q.len, W = q.dep, solid = area / (L * W) > .72;
+    const { box: q, area } = planOf(h, p, style);
+    // Towards a named square, if there is one, whichever axis that is.
+    if (to) { const u = (to[0] - q.cx) * q.c + (to[1] - q.cz) * q.s, v = (to[1] - q.cz) * q.c - (to[0] - q.cx) * q.s; if (abs(v) > abs(u)) { [q.len, q.dep] = [q.dep, q.len]; q.a += PI / 2; [q.c, q.s] = [cos(q.a), sin(q.a)] } }
+    const L = q.len, W = q.dep, solid = area / (L * W) > .72;
     // The end that looks on to more open ground is the front.
-    const free = s => { const X = q.cx + q.c * s * (L / 2 + 4), Z = q.cz + q.s * s * (L / 2 + 4); return buildings.some(([, r]) => abs(r[0] - X) < 60 && abs(r[1] - Z) < 60 && insideRing(X, Z, r)) ? 99 : roadGap(X, Z) }, s = free(1) <= free(-1) ? 1 : -1;
+    const free = s => { const X = q.cx + q.c * s * (L / 2 + 4), Z = q.cz + q.s * s * (L / 2 + 4); return buildings.some(([, r]) => abs(r[0] - X) < 60 && abs(r[1] - Z) < 60 && insideRing(X, Z, r)) ? 99 : roadGap(X, Z) }, s = to ? (to[0] - q.cx) * q.c + (to[1] - q.cz) * q.s > 0 ? 1 : -1 : free(1) <= free(-1) ? 1 : -1;
     body(p, solid ? min(h, 5.2) : min(h, 5), wall, TILE, detail);
     localFrame(q.cx + q.c * s * L / 2, q.cz + q.s * s * L / 2, q.a - s * PI / 2, () => {
       const w = min(W, 13), e = solid ? 5.3 : 6, r = w * .3;
@@ -183,10 +186,10 @@ function chapel(x, z, wall, trim, tall = 0) {
     })
   })
 }
-chapel(150, -5113, 0xf4efe3, 0xc9ab72, 15);
+chapel(150, -5113, 0xf4efe3, 0xc9ab72, 15, [165, -5080]);
 chapel(4316, -8884, 0xf6f2e6, 0xc97a4a);
 chapel(5159, -9112, 0xf6f2e6, 0xc7a76a);
-chapel(4808, -5725, 0xf4eee0, 0x8fa3a8);
+chapel(4799, -5718, 0xf4eee0, 0x8fa3a8, 0, [4793, -5693]);
 chapel(1552, -8496, 0xf6f2e6, 0x8d6a4c);
 chapel(5808, -5215, 0xefe6d6, 0xa9673f, 17);
 
@@ -355,15 +358,22 @@ hub.building = (h, p, detail, style) => { const own = models.get(p); if (own) ow
   // The salt marsh: glasswort in rust and olive, bare mud by the creeks, reeds
   // and white waders.
   const marsh = [-250, -5080, -150, -5098, -90, -5088, 40, -4980, 180, -4890, 390, -4830, 560, -4765, 630, -4735, 470, -4660, 380, -4560, 150, -4508, -40, -4520, -190, -4500, -205, -4600, -245, -4790, -245, -4985];
-  paint([-260, -5100, 640, -4490], 4, c => {
-    c.save(); c.clip(pathOf(marsh));
-    for (let i = 0; i < 1500; i++) { const x = -255 + 890 * luck(i, 1), z = -5095 + 605 * luck(1, i), r = 2.5 + 9 * luck(i, 7); c.fillStyle = ['#7d6f4e55', '#6f704c66', '#8a5f4550', '#94875f55', '#5f684866'][i % 5]; c.beginPath(); c.ellipse(x, z, r * 1.7, r, luck(i, i) * 3, 0, 2 * PI); c.fill() }
-    c.lineCap = 'round';
-    for (let j = 0; j < 7; j++) { let x = [-230, -60, 90, 150, 330, 470, 20][j], z = [-4900, -5060, -4950, -4530, -4570, -4800, -4540][j], a = [.3, 1.9, 2.1, -1.2, -1.7, 2.6, -2][j]; for (const [w, k] of [[5, '#8b7c60'], [2.6, '#5f6a5e']]) { let X = x, Z = z, A = a; c.lineWidth = w; c.strokeStyle = k; c.beginPath(); c.moveTo(X, Z); for (let i = 0; i < 26; i++) { A += (luck(i, j) - .5) * 1.3; X += 7 * cos(A); Z += 7 * sin(A); c.lineTo(X, Z) } c.stroke() } }
-    c.restore()
+  // Opaque greens and muds only: a wash over the bare ground reads as paving.
+  for (const pass of [0, 1]) for (let i = 0; i < (pass ? 4200 : 2300); i++) {
+    const x = -255 + 890 * luck(i, 1), z = -5095 + 605 * luck(1, i), r = (pass ? .9 : 7) + (pass ? 3.4 : 9) * luck(i, 7), k = pass ? ['#7f8158', '#93926a', '#8d8258', '#8f7c5c', '#74774f', '#867f55'][i % 6] : '#87865d';
+    if (insideRing(x, z, marsh)) paint([x - r * 1.7, z - r * 1.7, x + r * 1.7, z + r * 1.7], 8 + pass, c => { c.fillStyle = k; c.beginPath(); c.ellipse(x, z, r * 1.7, r, luck(i, i) * 3, 0, 2 * PI); c.fill() })
+  }
+  paint([-290, -5125, 670, -4470], 10, c => {
+    c.lineCap = c.lineJoin = 'round';
+    for (let j = 0; j < 7; j++) for (const [w, k] of [[5.4, '#8f7c5c'], [2.8, '#5d7f86']]) {
+      let X = [-215, -60, 90, 150, 330, 470, 20][j], Z = [-4900, -5040, -4950, -4540, -4590, -4800, -4560][j], A = [.3, 1.9, 2.1, -1.2, -1.7, 2.6, -2][j]; c.lineWidth = w; c.strokeStyle = k; c.beginPath(); c.moveTo(X, Z);
+      for (let i = 0; i < 26; i++) { A += (luck(i, j) - .5) * 1.3; X += 7 * cos(A); Z += 7 * sin(A); if (!insideRing(X, Z, marsh)) break; c.lineTo(X, Z) } c.stroke()
+    }
   });
   const mud = (x, z) => insideRing(x, z, marsh) && elevation(x, z) > .25 && elevation(x, z) < 1.6;
-  for (let i = 0; i < (low ? 160 : 330); i++) { const x = -250 + 880 * luck(i, 21), z = -5095 + 600 * luck(21, i); if (mud(x, z)) add(x, z, detail => { if (detail || i % 3 === 0) cane(x, z, .9 + 1.1 * luck(i, 5), 0, detail) }) }
+  for (let i = 0; i < (low ? 220 : 520); i++) { const x = -250 + 880 * luck(i, 21), z = -5095 + 600 * luck(21, i); if (mud(x, z)) add(x, z, detail => { if (detail || i % 3 === 0) cane(x, z, .9 + 1.1 * luck(i, 5), 0, detail) }) }
+  // Low cushions of glasswort, green in summer and red by the autumn.
+  for (let i = 0; i < (low ? 300 : 900); i++) { const x = -250 + 880 * luck(i, 41), z = -5095 + 600 * luck(41, i); if (mud(x, z)) add(x, z, detail => { const r = .5 + .7 * luck(i, 8), h = .28 + .3 * luck(8, i), k = [0x7d8449, 0x8c5a43, 0x6c7742][i % 3], n = detail ? 7 : 4; for (let e = 0; e < n; e++) { const a = e * 2 * PI / n, b = a + 2 * PI / n; tri([x + r * cos(a), .02, z + r * sin(a)], [x + r * cos(b), .02, z + r * sin(b)], [x + .2 * r, h, z], k, .85 + .25 * sin(a)) } }) }
   for (let i = 0; i < 46; i++) { const f = floor(i / 6), x = -190 + 760 * luck(f, 31) + 26 * (luck(i, 2) - .5), z = -5040 + 480 * luck(31, f) + 22 * (luck(2, i) - .5); if (mud(x, z)) add(x, z, detail => localFrame(x, z, luck(i, 4) * 6.28, () => { const w = 0xf6f4ee; for (const s of [-.06, .06]) box(s, .01, 0, .025, .5, .025, 0x33363a); box(0, .46, 0, .22, .24, .5, w); if (detail) { box(0, .66, .24, .07, .42, .07, w); box(0, 1.02, .3, .1, .1, .2, w); box(0, 1.05, .5, .04, .04, .24, 0x33363a) } })) }
 }
 
@@ -378,5 +388,8 @@ for (const z of [-5507, -5480]) {
     site(x, Z, detail => localFrame(x, Z, s < 0 ? PI : 0, () => taller.boat(L, 2.1, 1, HULL[floor(q * 7) % 5], 0x3a3f40, q < .3 ? 1 : 0, detail, -.3)))
   }
 }
+
+const under = hub.groundDetails;
+hub.groundDetails = (c, x, z, detail) => { under(c, x, z, detail); paintLayers(c, x, z, detail, true) };
 
 export { chapel, models, panel, raiseSheet, sheet };

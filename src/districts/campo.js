@@ -3,7 +3,7 @@ import { elevation, elevations, gridWidth } from '../core/terrain.js';
 import { PI, abs, areas, atan2, buildings, cos, floor, hypot, index, key, max, min, segments, sin } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
-import { T, add, box, cells, cylinder, disc, pavement, quad, scene, tri } from '../scene/world.js';
+import { T, add, box, cells, cover, cylinder, disc, pavement, quad, scene, tri } from '../scene/world.js';
 import { landBase } from '../scene/landcover.js';
 import { atm, atmGLSL } from '../scene/skystate.js';
 import { localFrame } from '../scene/landmarks.js';
@@ -92,7 +92,12 @@ const layers = new Map(); // tile -> [order, draw]
 function paint([x, z, X, Z], order, draw) {
   for (let i = floor((x - 3) / 120); i <= floor((X + 3) / 120); i++) for (let j = floor((z - 3) / 120); j <= floor((Z + 3) / 120); j++) {
     const k = i * 10000 + j;
-    if (!layers.has(k)) layers.set(k, []);
+    if (!layers.has(k)) {
+      layers.set(k, []);
+      // Tiles without a street are drawn small, or not at all: an empty walk
+      // gives them a canvas of their own.
+      if (!pavement.get(k)?.walks.length) cover(i * 120 + 60, j * 120 + 60, i * 120 + 60, j * 120 + 60, 'walks', { path: new Path2D(), kind: 0 })
+    }
     layers.get(k).push([order, draw])
   }
 }
@@ -426,14 +431,15 @@ for (const [kind, p, [x0, z0, x1, z1], size] of parks) {
   }
 }
 
-const under = hub.groundDetails;
-hub.groundDetails = (c, x, z, detail) => {
+// Drawn below what other districts paint; the marsh (order 8 and more) goes on
+// top of the northern access, so campohitos.js calls paintLayers again.
+function paintLayers(c, x, z, detail, top) {
   const list = layers.get(key(x, z));
-  if (list) {
-    if (!list.sorted) { list.sort((a, b) => a[0] - b[0]); list.sorted = true }
-    for (const [, draw] of list) { c.save(); draw(c, detail); c.restore() }
-  }
-  under(c, x, z, detail)
-};
+  if (!list) return;
+  if (!list.sorted) { list.sort((a, b) => a[0] - b[0]); list.sorted = true }
+  for (const [order, draw] of list) if (order >= 8 === top) { c.save(); draw(c, detail); c.restore() }
+}
+const under = hub.groundDetails;
+hub.groundDetails = (c, x, z, detail) => { paintLayers(c, x, z, detail, false); under(c, x, z, detail) };
 
-export { inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas };
+export { paintLayers, inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas };

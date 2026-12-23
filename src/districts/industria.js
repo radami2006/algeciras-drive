@@ -295,17 +295,17 @@ for (const q of wire) localObstacle(q, 'wall');
 // lattice is irregular and invented; it only uses ground that is still free.
 {
   const RUST = [0x8d5a3f, 0xa0714d, 0x7f7f7a, 0xb9a27a], CAN = [0x2f6f8c, 0xa5482f, 0x3f7a55, 0xd0c9b8, 0xc78a2e];
-  for (let gx = 1670; gx < 5700; gx += 21) for (let gz = -8320; gz < -4600; gz += 21) {
+  for (let gx = 1350; gx < 5700; gx += 21) for (let gz = -8320; gz < -4600; gz += 21) {
     const x = gx + 9 * luck(gx, gz), z = gz + 9 * luck(gz, gx), q = luck(x, z), k = luck(z, x);
     if (!inside(x, z) || !open(x, z, 7, 2) || inRack(x, z, 5) || !inside(x + 9, z) || !inside(x - 9, z) || !inside(x, z + 9) || !inside(x, z - 9)) continue;
     const a = TILT + (k < .4 ? PI / 2 : 0), u = cos(a), v = sin(a), y = ground(x, z), at = (s, t) => [x + u * s - v * t, z + v * s + u * t];
     if (q < .44) { // weeds have it back
       const p = []; for (let i = 0; i < 11; i++) { const b = i * 2 * PI / 11, r = 9 + 8 * luck(i + x, z); p.push(x + r * 1.25 * cos(b), z + r * sin(b)) }
       paint([x - 24, z - 24, x + 24, z + 24], 1.5, c => { c.fillStyle = landBase; c.fill(pathOf(p)) })
-    } else if (q < .56) { // stacked pipe
+    } else if (q < .59) { // stacked pipe
       for (let l = 0; l < 3; l++) for (let i = 0; i < 6 - l; i++) { const A = at(-5.5, (i - (5 - l) / 2) * .92), B = at(5.5, (i - (5 - l) / 2) * .92); pipe([A[0], y + .95 + l * .78, A[1]], [B[0], y + .95 + l * .78, B[1]], .43, RUST[floor(k * 4)]) }
       solidBox(x, z, 11, 5, a, 'wall')
-    } else if (q < .68) { // containers and site huts
+    } else if (q < .75) { // containers and site huts
       for (let i = 0; i < 2 + floor(k * 3); i++) { const p = at(0, (i - 1) * 3.1), c = CAN[floor(luck(i, x) * 5)]; block(p[0], y, p[1], 6.1, 3, 2.44, c, a); block(p[0], y + 3, p[1], 6.2, .12, 2.5, 0xb9bbb5, a); solidBox(...p, 6.1, 2.44, a, 'wall') }
     } else if (q < .8) { // light mast
       tube(x, y, z, .28, .16, 20, STEEL, 7); tube(x, y + 20, z, 1.2, 1.2, .25, GREY, 8); for (let i = 0; i < 4; i++) lampAt(x + 1.2 * cos(i * PI / 2), y + 19.4, z + 1.2 * sin(i * PI / 2)); solidCircle(x, z, .5, 'wall')
