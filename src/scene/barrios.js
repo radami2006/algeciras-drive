@@ -1010,8 +1010,8 @@ function planOf(h, p, style) {
     // estates and towers stand on the isthmus and on reclaimed land.
     const { cx, cz } = box, old = cx > 7690 && cz > -1650 && cz < 1000 && cx < 8300 || cx > 8780 && cz > -1260 && cz < -850 || cz > 1700 && floors < 4;
     const marina = cx > 7560 && cx < 7860 && cz < -1780 && cz > -2060 || cx < 7420 && cz > -1600 && cz < -1300 || cx > 7520 && cx < 7700 && cz > -900 && cz < -350;
-    const garrison = [[7883, -1679], [7831, -1698], [7705, -1640], [7634, -1655], [7699, -1520], [7850, -1763], [7879, -1721], [7648, -1075], [7986, -578], [8006, -545], [7782, -417], [8013, -1465]].some(([x, z]) => hypot(cx - x, cz - z) < 9) || level > 105 && area < 900;
-    family = garrison ? 'garrison' : floors >= 10 || marina && floors >= 3 ? 'tower' : area > 900 && detached && floors < 5 && cz < -2050 ? 'nave' : old && floors < 7 ? (own < .55 ? 'georgian' : 'regency') : floors > 2 ? 'estate' : own < .5 ? 'georgian' : 'regency'
+    const garrison = [[7883, -1679], [7831, -1698], [7705, -1640], [7634, -1655], [7699, -1520], [7850, -1763], [7879, -1721], [7648, -1075], [7986, -578], [8006, -545], [7782, -417], [8013, -1465]].some(([x, z]) => hypot(cx - x, cz - z) < 9) || [[7708, -686], [7779, -1726]].some(([x, z]) => hypot(p[0] - x, p[1] - z) < 2) || level > 105 && area < 900;
+    family = garrison ? 'garrison' : floors >= 10 || cz < -2590 && area > 2500 || marina && floors >= 3 ? 'tower' : area > 900 && detached && floors < 5 && cz < -2050 ? 'nave' : old && floors < 7 ? (own < .55 ? 'georgian' : 'regency') : floors > 2 ? 'estate' : own < .5 ? 'georgian' : 'regency'
   }
   else if (floors <= 3 && area > 850 && detached) family = 'civic';
   else if (floors >= 9 && own < .62) family = 'panel';

@@ -4,6 +4,7 @@ import { abs, areas, cos, floor, hypot, max, min, nearest, sin } from '../core/n
 import { insideBuilding, insideRing } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
 import { cityOutline, makeOutline, partitionScenery } from '../scene/panorama.js';
+import { landMask, landPixel } from '../scene/landcover.js';
 import { T, add, scene } from '../scene/world.js';
 import { atm, atmGLSL } from '../scene/skystate.js';
 import { shrub, wildOlive } from '../scene/vegetation.js';
@@ -25,6 +26,7 @@ function noise(x, y, z) {
 }
 const gradient = (x, z, r = CELL) => [(elevation(x + r, z) - elevation(x - r, z)) / (2 * r), (elevation(x, z + r) - elevation(x, z - r)) / (2 * r)];
 const inRegion = (x, z) => x > REGION[0] && x < REGION[2] && z > REGION[1] && z < REGION[3];
+const sandy = (x, z) => x > 8560 && z > -1250 && z < 330 && elevation(x, z) < 230;
 // Woods, scrub and the bare slopes above the houses.
 const wild = areas.filter(([k, p]) => (k === 'wood' || k === 'scrub' || k === 'forest') && inRegion(p[0], p[1])).map(([, p]) => {
   let x = 1e9, z = 1e9, X = -1e9, Z = -1e9;
@@ -81,7 +83,7 @@ const tuft = (x, z) => {
 for (let z = REGION[1]; z < REGION[3]; z += WIDE) for (let x = REGION[0]; x < REGION[2]; x += WIDE) {
   const X = x + WIDE / 2, Z = z + WIDE / 2, y = elevation(X, Z);
   // The great sand slopes above Sandy Bay stay bare.
-  if (y < 12 || X > 8560 && Z > -1250 && Z < 330 && y < 230 || !inWild(X, Z)) continue;
+  if (y < 12 || sandy(X, Z) || !inWild(X, Z)) continue;
   const road = nearest(X, Z);
   if (road && road.dist < road.s.w / 2 + 9 || insideBuilding(X, Z, y + .5)) continue;
   index.push(tuft(x, z), tuft(x + WIDE, z), tuft(x, z + WIDE), tuft(x + WIDE, z), tuft(x + WIDE, z + WIDE), tuft(x, z + WIDE))
@@ -133,14 +135,15 @@ const cliffs = new T.Mesh(crag, new T.ShaderMaterial({
       stone*=.80+.34*strata;
       stone=mix(stone,vec3(.66,.50,.35),smoothstep(.62,.86,big)*.45);
       stone*=1.-.34*smoothstep(.60,.84,n3(p*vec3(.22,.018,.22)+7.));
-      float crack=smoothstep(.0,.07,abs(n3(p*vec3(.32,.13,.32)+3.)-.5));
-      stone*=mix(1.,.62+.38*crack,.35+.65*near);
+      float crack=smoothstep(.0,.07,abs(n3(p*vec3(.42,.07,.42)+3.*strata)-.5));
+      stone*=.8+.2*crack;
       stone*=1.+near*(fineN-.5)*.5;
       // Bushes hold on to the ledges and fill the gentler gullies.
       float grow=smoothstep(.36,.75,N.y)+smoothstep(.5,.72,n3(p*vec3(.07,.09,.07)+11.))*(1.-c.z)*.9;
       float leaf=smoothstep(.45,.62,grow*.7+.42*(n3(p*.45)-.5)+.16*(fineN-.5));
       if(c.x<0.) leaf=mix(.55,1.,smoothstep(.28,.5,n3(p*vec3(.06,.05,.06)+2.)));
       vec3 green=mix(vec3(.115,.152,.066),vec3(.235,.27,.12),n3(p*.7+5.))*(.75+.5*fineN);
+      if(c.x<0.) green=mix(green*1.25,vec3(.30,.29,.17),.45*smoothstep(.42,.7,n3(p*vec3(.11,.05,.11)+21.)));
       vec3 base=mix(stone*stone*.98,green,leaf*.92);
       N=normalize(N+near*.5*(vec3(mid,fineN,n3(p*.5+9.))-.5)*(1.-leaf*.5));
       vec3 lit=base*skyLightRaw(max(0.,dot(N,sunVec)))*1.16*(.86+.14*N.y);
@@ -153,12 +156,12 @@ scene.add(cliffs);
 // ---- maquis ----
 // The same bushes twice: leaves in the cells round the player and, beyond
 // them, one instanced mesh of low domes that fades in with distance.
-const bushes = [], STEP = low || lite ? 19 : 14;
+const bushes = [], STEP = low || lite ? 18 : 11;
 for (let z = REGION[1]; z < REGION[3]; z += STEP) for (let x = REGION[0]; x < REGION[2]; x += STEP) {
   const X = x + (hash(x, z) - .5) * STEP * .9, Z = z + (hash(z, x) - .5) * STEP * .9, y = elevation(X, Z);
   if (y < 9) continue;
   const [gx, gz] = gradient(X, Z), g = hypot(gx, gz), density = noise(X * .013, 1, Z * .013);
-  if (g > 1.15 || hash(X, Z, 4) > .35 + density || !inWild(X, Z)) continue;
+  if (g > 1.15 || hash(X, Z, 4) > .5 + density || !inWild(X, Z)) continue;
   const road = nearest(X, Z);
   if (road && road.dist < road.s.w / 2 + 4.4 || insideBuilding(X, Z, y + .5) || insideBuilding(X + 4, Z, y + .5) || insideBuilding(X - 4, Z, y + .5)) continue;
   bushes.push([X, y, Z, 1.5 + 2.6 * hash(Z, X, 6) * (.5 + density)])
@@ -167,7 +170,7 @@ for (const [x, y, z, r] of bushes) add(x, z, detail => {
   if (!detail) return;
   if (r > 3) wildOlive(x, z, r * 1.35, 0, !low);
   else shrub(x, -.15, z, r * 1.05, r * .95, !low);
-  if (!low) shrub(x + r * .9, elevation(x + r * .9, z + r * .5) - y - .15, z + r * .5, r * .7, r * .6, false)
+  if (!low && r > 2.6) shrub(x + r * .9, elevation(x + r * .9, z + r * .5) - y - .15, z + r * .5, r * .7, r * .6, false)
 });
 {
   const ring = [], tris = [];
@@ -211,6 +214,13 @@ for (const [x, y, z, r] of bushes) add(x, z, detail => {
 }
 
 // ---- ground ----
+// Scrub and dark soil under the maquis, for the tiles, the hills and planting.
+for (let z = REGION[1]; z < REGION[3]; z += 6) for (let x = REGION[0]; x < REGION[2]; x += 6) {
+  if (sandy(x, z) || !inWild(x, z)) continue;
+  const at = landPixel(x, z), data = landMask.image.data;
+  data[at + 2] = min(data[at + 2], 30 + 60 * noise(x * .03, 4, z * .03))
+}
+landMask.needsUpdate = true;
 // The woods were flat lawn. Unmapped colour lets landcover.js paint soil and
 // scrub from the orthophoto, and vegetation.js plant them.
 const outline = wild.map(w => {

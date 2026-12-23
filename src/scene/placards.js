@@ -10,7 +10,7 @@ function placards() {
   // a: angle of the board along the wall; it reads from the side of (-sin a, cos a).
   const hang = (row, x, y, z, w, h, a, both = false) => {
     for (const s of both ? [1, -1] : [1]) {
-      const c = Math.cos(a) * w / 2 * s, d = Math.sin(a) * w / 2 * s, n = position.length / 3, X = x - Math.sin(a) * .03 * s, Z = z + Math.cos(a) * .03 * s;
+      const c = Math.cos(a) * w / 2 * s, d = Math.sin(a) * w / 2 * s, n = position.length / 3, X = x - Math.sin(a) * .07 * s, Z = z + Math.cos(a) * .07 * s;
       position.push(X - c, y, Z - d, X + c, y, Z + d, X + c, y + h, Z + d, X - c, y + h, Z - d);
       for (const [u, v] of [[0, 1], [1, 1], [1, 0], [0, 0]]) uv.push(u, v, row);
       index.push(n, n + 1, n + 2, n, n + 2, n + 3)
