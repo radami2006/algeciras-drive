@@ -37,6 +37,8 @@ import '../districts/carcel.js';
 import '../districts/comercios.js';
 import '../districts/publicos.js';
 import '../districts/carloscano.js';
+import '../districts/puentesur.js';
+import '../scene/railway.js';
 import '../districts/tanger.js';
 import '../districts/italia.js';
 import '../districts/cementerio.js';
