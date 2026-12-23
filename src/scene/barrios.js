@@ -1383,7 +1383,7 @@ function house(h, p, detail, style) {
         const top = h - .15, rows = nave ? max(1, Math.round((top - ground) / 5)) : floors - 1, step = (top - ground) / rows;
         const win = nave ? 37 : civic ? base + 1 : panel ? base : base + 2, alt = panel ? base + 1 : base + 3, groups = [];
         if (nave || civic || cols < 2 || family === 'obra' || family === 'douar' && (floors < 3 || own * 41 % 1 < .06) || e.kind === 'rear' && floors < 4)
-          groups.push([0, cols, (family === 'obra' || family === 'douar') && own * 41 % 1 < (south ? .06 : .22) ? 35 : win]);
+          groups.push([0, cols, (family === 'obra' || family === 'douar') && own * 41 % 1 < (south ? .015 : .22) ? 35 : win]);
         else {
           // Window and terrace columns alternate with a rhythm of each building.
           const rhythm = 2 + floor(own * 53 % 3), shift = floor(own * 11 % 2);

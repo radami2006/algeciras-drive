@@ -323,12 +323,26 @@ function arch(x, z, a, g, G, y, deep, room, tone = LIME) {
 const CLEAR = [[1478, 16040, 26], [1350, 15703, 24], [1259, 16166, 60]];
 let arches = 0, stalls = 0;
 for (const [kind, ...p] of LANES) {
-  let left = 6, stallAt = 4, cloth = 6;
+  let left = 6, stallAt = 4, cloth = 6, lamp = 7;
   for (let i = 2; i < p.length; i += 2) {
     const x0 = p[i - 2], z0 = p[i - 1], u = p[i] - x0, v = p[i + 1] - z0, l = hypot(u, v), dx = u / l, dz = v / l, a = atan2(dx, -dz);
     for (let s = 1; s < l; s += 1) {
       const x = x0 + dx * s, z = z0 + dz * s;
       left--; stallAt--; cloth--;
+      // Iron lanterns on brackets, turn about on each side.
+      if (--lamp <= 0) {
+        const side = rnd(z, 11) < .5 ? 1 : -1, w = wallAt(x, z, -dz * side, dx * side, 5);
+        lamp = w ? 19 : 2;
+        if (w && w.left > .5 && w.right > .5) {
+          const f = frame(w, elevation(w.x + w.nx * .5, w.z + w.nz * .5));
+          site(w.x, w.z, detail => {
+            slab(f, -.02, .02, 3.62, 3.67, 0, .5, 0x23282b);
+            const p = f(0, 3.18, .42), t = atan2(w.tz, w.tx);
+            box(p[0], p[1], p[2], .22, .36, .22, 0xf3e8bd, t);
+            if (detail) { box(p[0], p[1] + .36, p[2], .3, .08, .3, 0x23282b, t); box(p[0], p[1] - .05, p[2], .26, .05, .26, 0x23282b, t) }
+          })
+        }
+      }
       if (CLEAR.some(([a, b, r]) => hypot(a - x, b - z) < r)) continue;
       if (left > 0 && (stallAt > 0 || !kind) && (cloth > 0 || kind < 2)) continue;
       const R = wallAt(x, z, -dz, dx, 6), L = wallAt(x, z, dz, -dx, 6), r = rnd(x, z);
@@ -482,7 +496,7 @@ pave([1330, 15738, 1331, 15681, 1364, 15681, 1366, 15712, 1360, 15738], '#bdb29c
     if (under(x, z)) continue;
     const y = elevation(x, z);
     site(x, z, detail => {
-      cylinder(x, z, y, .09, 3.3, 0x23282b, 6); box(x, y + 3.3, z, .36, .5, .36, 0xf2e3b0);
+      cylinder(x, z, y, .09, 3.3, 0x23282b, 6); box(x, y + 3.3, z, .36, .5, .36, 0xf3e8bd);
       if (detail) { blob(x + .9, y + .55, z, .34, .4, .34, 0x4c7a3b, 6); cylinder(x + .9, z, y, .26, .4, 0xb3603f, 7) }
     });
     solidCircle(x, z, .12)

@@ -6,7 +6,7 @@ import { lite, low } from '../core/graphics.js';
 import { palm } from '../scene/vegetation.js';
 import { T, add, blob, box, cover, cylinder, mesh, quad, scene, tri } from '../scene/world.js';
 import { yardFinish } from './puertovivo.js';
-import { bare, pave, roadGap, wet } from './tangersuelo.js';
+import { bare, pave, roadGap, town, wet } from './tangersuelo.js';
 import { board, clear, cone, glazing, hall, lattice, lettering, near, publish, site, wallAt } from './tangerkit.js';
 
 // The new town of Tangier and its edges: the Corniche and the beach, the
@@ -92,6 +92,28 @@ for (const [x, z, a] of [[2585, 16790, .47], [2850, 16935, .4], [3330, 17045, .1
   if (y < .5) continue;
   site(X, Z, () => { for (const q of [-2.4, 2.4]) cylinder(X - q * sin(a), Z + q * cos(a), y - .3, .06, 2.5, 0xf4f3ee, 5); box(X, y + 2.15, Z, .1, .1, 4.9, 0xf4f3ee, a) });
   for (const q of [-2.4, 2.4]) solidCircle(X - q * sin(a), Z + q * cos(a), .08)
+}
+
+// ---- street lamps ----
+// One arm over the carriageway, turn about on each side, in the town streets.
+for (const route of town) {
+  if (route.structure || route.ring || route.length < 24) continue;
+  const gap = route.w >= 9 ? 30 : 34;
+  let k = route.parts[0].x > 0 ? 0 : 1;
+  for (const s of route.parts) for (let t = (gap - s.start % gap) - gap / 2; t < s.d; t += gap) {
+    if (t < 0) continue;
+    const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, spot = q => { const o = q * (hub.roadWidth(s) / 2 + .75); return [s.x + u * t - v * o, s.z + v * t + u * o] };
+    const q = [k++ % 2 ? 1 : -1, k % 2 ? 1 : -1].find(q => { const [x, z] = spot(q); return roadGap(x, z) > .5 && !insideBuilding(x, z, elevation(x, z) + 1) && !wet(x, z) });
+    if (!q) continue;
+    const [x, z] = spot(q), a = atan2(-u * q, v * q), big = route.w >= 9, H = big ? 8.2 : 6;
+    add(x, z, detail => {
+      cylinder(x, z, 0, .075, H, 0x5d6a6c, detail && !low ? 6 : 3);
+      const e = big ? 1.5 : 1, c = Math.cos(a), i = Math.sin(a);
+      box(x + c * e / 2, H - .08, z + i * e / 2, e, .07, .07, 0x5d6a6c, a);
+      box(x + c * e, H - .14, z + i * e, .62, .12, .26, 0xf3e8bd, a)
+    });
+    solidCircle(x, z, .13)
+  }
 }
 
 // ---- Place de France and the terrace over the strait ----

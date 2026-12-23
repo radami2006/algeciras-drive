@@ -75,7 +75,7 @@ minaret(-1927, 18356, 6, 34, 0xf3ead6, 0xd2b68a, 0x3f8f7b);
   const a = cape(6990, 12562);
   if (a) {
     const [x, z, y] = a;
-    block(x, y, z + 3, 16, 8, 11, 0xf8f6ee); block(x, y + 8, z + 3, 16.6, .5, 11.6, 0xe6dfcd);
+    block(x, y - 6, z + 3, 18, 6.2, 13, 0xd9ceb4); block(x, y, z + 3, 16, 8, 11, 0xf8f6ee); block(x, y + 8, z + 3, 16.6, .5, 11.6, 0xe6dfcd);
     for (const h of [2.4, 5.6]) for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) block(x + i * 3, y + h, z + 3 + s * 5.5, 1.1, 1.5, .14, 0x2f5f78);
     block(x, y, z, 4.6, 19, 4.6, 0xffffff);
     for (const h of [10.5, 14.5]) for (const s of [-1, 1]) block(x, y + h, z + s * 2.3, .8, 1.3, .12, 0x33424a);
@@ -89,7 +89,7 @@ minaret(-1927, 18356, 6, 34, 0xf3ead6, 0xd2b68a, 0x3f8f7b);
   const b = cape(-8440, 15373);
   if (b) {
     const [x, z, y] = b;
-    block(x, y, z, 17, 6.5, 14, 0xf6e9c4); block(x, y + 6.5, z, 17.6, .5, 14.6, 0xc98a5f);
+    block(x, y - 7, z, 21, 7.2, 18, 0xd9c59a); block(x, y, z, 17, 6.5, 14, 0xf6e9c4); block(x, y + 6.5, z, 17.6, .5, 14.6, 0xc98a5f);
     for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) block(x + i * 3.1, y + 2.4, z + s * 7, 1.1, 1.9, .14, 0x2f5f4e);
     block(x, y, z, 5.6, 24, 5.6, 0xf0d99e);
     for (const h of [11, 16.5]) { block(x, y + h, z, 5.9, .4, 5.9, 0xc98a5f); for (const s of [-1, 1]) { block(x, y + h + 1.6, z + s * 2.8, .9, 1.8, .14, 0x33424a); block(x + s * 2.8, y + h + 1.6, z, .14, 1.8, .9, 0x33424a) } }

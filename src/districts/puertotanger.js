@@ -199,7 +199,7 @@ hub.tangerLamp = (x, z, a, tone = 0xf2f2ee) => {
   const y = elevation(x, z), u = cos(a), v = sin(a);
   site(x, z, detail => {
     cylinder(x, z, y, .1, 7, tone, detail ? 7 : 4);
-    for (const s of [-1, 1]) { box(x + u * s * .7, y + 6.7, z + v * s * .7, 1.5, .09, .1, tone, a); box(x + u * s * 1.5, y + 6.62, z + v * s * 1.5, .75, .12, .3, 0xf7e9bf, a) }
+    for (const s of [-1, 1]) { box(x + u * s * .7, y + 6.7, z + v * s * .7, 1.5, .09, .1, tone, a); box(x + u * s * 1.5, y + 6.62, z + v * s * 1.5, .75, .12, .3, 0xf3e8bd, a) }
     if (detail) cylinder(x, z, y, .2, .6, 0x2f6d8c, 8)
   });
   solidCircle(x, z, .16)

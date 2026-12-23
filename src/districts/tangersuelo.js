@@ -171,8 +171,8 @@ function distant() {
 
 // Streets between houses get a pavement and a kerb; the map groups took every
 // road of the south for a country one (scene/markings.js).
+const town = new Set();
 function townStreets() {
-  const town = new Set();
   for (const route of routes) {
     if (!route.country || !route.parts.length || route.parts[0].z < southZ) continue;
     let built = 0, n = 0;
@@ -255,4 +255,4 @@ function quays() {
 pave(PORT, '#85847e');
 if (south) quays();
 
-export { QUAY, bare, pave, roadGap, wet };
+export { QUAY, bare, pave, roadGap, town, wet };
