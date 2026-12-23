@@ -239,7 +239,7 @@ group(900, () => {
     const side = -v * s > 0 ? s : -s;
     for (let t = 1.5; t < d; t += 3) {
       const X = x + u * t - v * side * 11.2, Z = z + v * t + u * side * 11.2;
-      if (X < x || !clearOf(X, Z, 1.2) || built(X, Z, 1.4) || y0(X, Z) < 1 || y0(X + 60, Z) > .2 && y0(X + 90, Z) > .2 || seen.some(q => hypot(q[0] - X, q[1] - Z) < 2.4)) continue;
+      if (X < x || !clearOf(X, Z, 2.4) || built(X, Z, 1.4) || y0(X, Z) < 1 || y0(X + 60, Z) > .2 && y0(X + 90, Z) > .2 || seen.some(q => hypot(q[0] - X, q[1] - Z) < 2.4)) continue;
       seen.push([X, Z]); n++;
       const y = y0(X, Z), f = frame(X, Z, a, y);
       // Balustrade with openings to the beach.
@@ -266,7 +266,7 @@ group(1300, () => {
     let x = 9480;
     while (x > 9200 && y0(x, q) < .5) x -= 2;
     const r = Math.abs(sin(q * 12.9)) , X = x - 9 - r * 13;
-    if (Math.abs(q + 4650) < 13 || !clearOf(X, q, 4) || built(X, q, 4) || y0(X, q) < .6) continue;
+    if (Math.abs(q + 4650) < 13 || !clearOf(X, q, 6) || built(X, q, 4) || y0(X, q) < .6) continue;
     const l = 4.6 + r * 1.7, a = -.25 + r * .5;
     patera(X, y0(X, q) - .06, q, l, a, q);
     solidBox(X, q, l, l * .32, a); n++;
@@ -337,9 +337,9 @@ group(3000, () => {
     if (at) { const g = frame(...at, 0); g.tube(0, 0, -.2, 1.1, 1, .7, 0xcfc4ae, 8); g.tube(0, 0, .5, .4, .34, 2, WHITE, 8); g.tube(0, 0, 2.5, .42, .22, 1.2, 0x7a5a3a, 8); g.tube(0, 0, 3.4, .3, .18, .4, 0xf1efe6, 6); g.tube(0, 0, 3.8, .14, .12, .26, 0xe7c9a8, 6); g.tube(0, 0, 4.1, .2, .24, .1, 0xe0b23a, 8); solidCircle(...at, 1.1, 'post') }
   }
 });
-quays([[9395, -5800, 9640, -5430]], { stone: 0xb3aa98, paving: 0xc9c2b2 });
+quays([[9360, -5800, 9570, -5430]], { stone: 0xb3aa98, paving: 0xc9c2b2 });
 quays([[7080, -3500, 7830, -2850]]);
-armour([9380, -6460, 9900, -5420]);
+armour([9572, -5790, 9900, -5420]);
 group(3000, () => {
   // The long row of lockers of the shipowners, one storey with coloured doors.
   const q = ringOf(replace(9393.3, -5627.5, 4.4)), Y = q.reduce((n, v) => n + max(1, y0(...v)), 0) / q.length;

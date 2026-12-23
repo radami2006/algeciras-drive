@@ -9,6 +9,7 @@ import '../districts/centrohistorico.js';
 import '../districts/reconquista.js';
 import '../districts/caridad.js';
 import '../districts/centrovivo.js';
+import '../districts/frontierpark.js';
 import '../scene/parking.js';
 import '../districts/camara.js';
 import '../districts/getares.js';

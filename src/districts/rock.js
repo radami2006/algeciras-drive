@@ -134,8 +134,13 @@ const cliffs = new T.Mesh(crag, new T.ShaderMaterial({
       stone*=.80+.34*strata;
       stone=mix(stone,vec3(.66,.50,.35),smoothstep(.62,.86,big)*.45);
       stone*=1.-.34*smoothstep(.60,.84,n3(p*vec3(.22,.018,.22)+7.));
-      float crack=smoothstep(.0,.07,abs(n3(p*vec3(.42,.07,.42)+3.*strata)-.5));
-      stone*=.8+.2*crack;
+      // Bedding planes and upright joints, broken up by the noise.
+      float warp=n3(p*vec3(.12,.12,.12)+3.)*2.6, close=1.-smoothstep(25.,170.,d);
+      float seam=abs(fract(bed*.21+warp)-.5)*2., joint=abs(fract((p.x+p.z)*.085+warp*1.3+strata)-.5)*2.;
+      stone*=mix(1.,.68+.32*smoothstep(.0,.16,seam),.75*smoothstep(.3,.6,n3(p*.11+31.)));
+      stone*=mix(1.,.72+.28*smoothstep(.0,.12,joint),.7*smoothstep(.4,.65,n3(p*.09+57.)));
+      float grit=n3(p*vec3(2.7,2.1,2.7))*.6+n3(p*vec3(7.1,5.3,7.1))*.4;
+      stone*=1.+close*(grit-.5)*.75;
       stone*=1.+near*(fineN-.5)*.5;
       // Bushes hold on to the ledges and fill the gentler gullies.
       float grow=smoothstep(.36,.75,N.y)+smoothstep(.5,.72,n3(p*vec3(.07,.09,.07)+11.))*(1.-c.z)*.9;
@@ -144,7 +149,7 @@ const cliffs = new T.Mesh(crag, new T.ShaderMaterial({
       vec3 green=mix(vec3(.115,.152,.066),vec3(.235,.27,.12),n3(p*.7+5.))*(.75+.5*fineN);
       if(c.x<0.) green=mix(green*1.25,vec3(.30,.29,.17),.45*smoothstep(.42,.7,n3(p*vec3(.11,.05,.11)+21.)));
       vec3 base=mix(stone*stone*.98,green,leaf*.92);
-      N=normalize(N+near*.5*(vec3(mid,fineN,n3(p*.5+9.))-.5)*(1.-leaf*.5));
+      N=normalize(N+near*.5*(vec3(mid,fineN,n3(p*.5+9.))-.5+close*.9*(vec3(grit,n3(p*2.3+5.),n3(p*1.9+17.))-.5))*(1.-leaf*.5));
       vec3 lit=base*skyLightRaw(max(0.,dot(N,sunVec)))*1.16*(.86+.14*N.y);
       ${mist}
     }`

@@ -891,7 +891,7 @@ const STYLE = {
   georgian: { bay: 3.1, walls: [0xf6d9a8, 0xf3bfa6, 0xfff4dc, 0xf7e7a9, 0xe9c9b4, 0xffffff, 0xf4e2c4], trim: 0xffffff, cornice: .3, roof: 'mixed' },
   regency: { bay: 3.3, walls: [0xffe6bd, 0xf7c9ac, 0xd3e3ec, 0xffffff, 0xfbefc0, 0xe3ecd8, 0xf2d3c9], trim: 0xffffff, cornice: .36, roof: 'mixed' },
   estate: { bay: 3.6, walls: [0xffffff, 0xf6e4c4, 0xf2d6c0, 0xe4eaea, 0xf5edd6, 0xe9dcc8], trim: 0xf4f2ea, cornice: .12, roof: 'flat', panels: [0xb9cdd6, 0xe3b48f, 0xf4f2ea, 0xcfd9c0, 0xd9a08a] },
-  tower: { bay: 4, walls: [0xffffff, 0xf7f3ea, 0xeaeff0], trim: 0xffffff, cornice: .1, roof: 'flat' },
+  tower: { bay: 4, walls: [0xffffff, 0xf7e6c6, 0xeaeff0, 0xf3d2bb, 0xf7f3ea, 0xf1dfae, 0xdfe9e2], trim: 0xffffff, cornice: .1, roof: 'flat' },
   garrison: { bay: 4.6, walls: [0xffffff, 0xf4ead4], trim: 0xcbbd9f, cornice: .2, roof: 'flat' },
   nave: { bay: 5.4, walls: [0xffffff, 0xc4d2d4, 0xe3d9bf, 0xb7c9bd], trim: 0x5b6b70, cornice: .06, roof: 'deck' },
   civic: { bay: 4.2, walls: [0xffffff, 0xfbe9c6, 0xe6eeea], trim: 0xf4f0e2, cornice: .3, roof: 'flat' },

@@ -194,7 +194,7 @@ group(900, () => {
 group(9000, () => {
   const stop = [[7917, -317, 11], [8198, -384, 9], [8326, -418, 26], [8429, -444, 18], [8474, -455, 9]], top = stop.map(([u, v, h]) => [u, elevation(u, v) + h, v]);
   for (const i of [2, 3]) { const [u, y, v] = top[i], b = elevation(u, v); for (const s of [-1.3, 1.3]) { beam([u + s * 1.6, b - 2, v - 1.6], [u + s * .3, y, v], .4, 0x8d9492); beam([u + s * 1.6, b - 2, v + 1.6], [u + s * .3, y, v], .4, 0x8d9492) } block(u, y, v, 1, .7, 7.4, 0x8d9492, .24); solidBox(u, v, 4.6, 4.6, 0) }
-  for (const i of [0, 1, 4]) { const [u, y, v] = top[i]; block(u, y - 1.2, v, 9, 1, 8, 0xe9e4d5, .24); block(u, y - 4, v, 8.4, 2.8, 7.4, 0x3d4a50, .24) }
+  for (const i of [0, 1, 4]) { const [u, y, v] = top[i]; block(u, y - 1.2, v, 9, 1, 8, 0xe9e4d5, .24); block(u, y - 4, v, 8.4, 2.8, 7.4, 0x3d4a50, .24); const b = elevation(u, v) - 3; block(u, b, v, 7.6, y - 4 - b, 6.6, 0xd8d4c6, .24); solidBox(u, v, 7.6, 6.6, .24) }
   for (let i = 0; i < 4; i++) for (const side of [-2.6, 2.6]) {
     const a = top[i], b = top[i + 1], sag = i ? 5 : 13;
     const p = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t) * .5, a[2] + (b[2] - a[2]) * t + side];
@@ -364,9 +364,15 @@ group(700, () => {
 
 // ---- Catalan Bay, macaques ----
 group(520, () => {
-  for (let i = 0; i < 11; i++) {
-    const x = 8921 + 9 * sin(i * 2.3), z = -1092 + i * 17;
-    if (elevation(x, z) > .5 && elevation(x, z) < 4 && !built(x, z, 3) && clearOf(x, z, 2)) { patera(x, elevation(x, z) - .05, z, 4.6 + (i % 3) * .5, .25 * sin(i * 4), i * 3.7); solidBox(x, z, 4.4, 1.5, 0) }
+  for (let i = 0; i < 12; i++) {
+    const z = -1108 + i * 17;
+    let x = 9020;
+    while (x > 8880 && elevation(x, z) < .5) x -= 2;
+    x -= 9 + 9 * abs(sin(i * 2.3));
+    const y = elevation(x, z);
+    if (y < .5 || y > 7 || built(x, z, 3) || !clearOf(x, z, 4)) continue;
+    patera(x, y - .05, z, 4.6 + (i % 3) * .5, .25 * sin(i * 4), i * 3.7);
+    solidBox(x, z, 4.4, 1.5, 0)
   }
   // Barbary macaques where people see them: the den, the stations, the ridge.
   const ape = (x, z, a, small) => {
