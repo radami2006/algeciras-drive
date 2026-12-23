@@ -128,7 +128,8 @@ function updateSound() {
     else motor.sleep=setTimeout(()=>{
       motor.output.cancelScheduledValues(0);
       motor.output.value=0;
-      audio.suspend()
+      // On foot nothing else needs the engine's silence: only a pause sleeps.
+      if (hub.mode || document.hidden || !sound) audio.suspend()
     },250)
   }
   if (!active) return;

@@ -9,8 +9,10 @@ import { streetKinds } from '../scene/streetcars.js';
 import { loosen, trafficCars } from '../scene/traffic.js';
 import { archetypes, cycleLength, dress } from '../scene/people.js';
 import { route } from './police.js';
-import { run } from '../core/save.js';
-import { missions, byId } from '../story/missions.js';
+import { run, getOption } from '../core/save.js';
+import { sfxContext } from '../vehicle/engine.js';
+import { missions, byId, hint } from '../story/missions.js';
+import { utter, prepare, silence } from './voices.js';
 import { ring } from '../scene/sfx.js';
 import { Eyes, Flock, Cans, sendOff, painted } from './staging.js';
 
@@ -54,7 +56,7 @@ css.textContent = `
 #job u{display:block;width:190px;height:5px;margin-top:9px;background:#0c2a31b8;text-decoration:none}
 #job u::after{content:"";display:block;height:100%;width:100%;background:var(--mint);transform-origin:left;transform:scaleX(var(--k,1))}
 #job u.risk::after{background:#ff8a63}
-#lines{position:fixed;left:50%;bottom:8.5%;transform:translateX(-50%);width:max-content;max-width:min(760px,58vw);text-align:center;font:650 25px/1.28 Texto;color:#fff;text-shadow:0 1px 2px #06191e,0 0 6px #06191e,0 0 16px #06191ec0;pointer-events:none;text-wrap:balance}
+#lines{position:fixed;left:50%;bottom:8.5%;transform:translateX(-50%);width:max-content;max-width:min(760px,47vw);text-align:center;font:650 25px/1.28 Texto;color:#fff;text-shadow:0 1px 2px #06191e,0 0 6px #06191e,0 0 16px #06191ec0;pointer-events:none;text-wrap:balance}
 #lines b{font:inherit;font-weight:800}
 #sheet{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:flex-start;padding-left:9vw;background:linear-gradient(90deg,#0c2a31f0 0 34%,#0c2a3199 62%,transparent)}
 #job[hidden],#sheet[hidden],#stamp[hidden],#lines[hidden]{display:none}
@@ -89,7 +91,14 @@ function title(small, big, below = '', time = 4) {
   stampT = time
 }
 // Lines are read one after another, each for as long as it takes to read.
-function say(list) { for (const l of list || []) lines.push(l) }
+function say(list) { for (const l of list || []) lines.push(l); prepare(lines) }
+// Where a voice comes from: whoever is on stage, someone at hand, or a call.
+function whence(who) {
+  if (who === (hub.hero === 'saul' ? 'Saúl' : 'Nerea')) return null;
+  const on = actors.find(n => n.who === who);
+  if (on) return on;
+  return hub.passenger && riding === who ? null : {phone: true}
+}
 function speak(dt) {
   if (spoken && (spoken.t -= dt) > 0) return;
   const next = lines.shift();
@@ -100,9 +109,12 @@ function speak(dt) {
   said.innerHTML = '<b></b><span></span>';
   said.firstChild.textContent = who + ': '; said.firstChild.style.color = COLOURS[who] || '#e6a92f';
   said.lastChild.textContent = text;
-  said.hidden = false
+  said.hidden = false;
+  prepare(lines);
+  const mine = spoken;
+  utter(next, whence(who), long => { if (mine === spoken) mine.t = max(mine.t, long + .35) })
 }
-function hush() { lines.length = 0; spoken = null; said.hidden = true }
+function hush() { silence(); lines.length = 0; spoken = null; said.hidden = true }
 
 // A sheet over the paused game with a few choices.
 function ask(small, big, text, choices) {
@@ -212,6 +224,7 @@ function actor(who) {
   return n
 }
 const actors = [];
+let riding = '';
 function stage() {
   actors.length = 0;
   for (const a of mission?.cast || []) {
@@ -223,7 +236,8 @@ function stage() {
     n.eye = a.eye && {...a.eye, h: n.h, k: Math.random() * 6}; n.beside = !!a.follow; n.gait[1] = 0;
     actors.push(n)
   }
-  const rides = !!mission?.cast?.some(a => a.ride && step >= a.from && step <= a.to);
+  const rider = mission?.cast?.find(a => a.ride && step >= a.from && step <= a.to), rides = !!rider;
+  if (rider) riding = rider.who;
   if (rides !== !!hub.passenger) { hub.passenger = rides ? RIDER : null; hub.rewear?.() }
   for (const n of cast.values()) if (!actors.includes(n)) n.beside = false;
   eyes.set(actors.filter(n => n.eye)); flock.set(mission?.steps[step]?.birds);
@@ -702,13 +716,16 @@ function chart(c, scale, big, px, pz) {
 }
 
 // ---- the workshop ----
+let ringing = 0;
 function offer(dt) {
   const list = open(), p = hub.walker || hub;
   if (!list.length || handover || veil) return;
   if (!hello && !lines.length && !spoken && !outro) {
-    // The first call of a fresh run.
+    // The first call of a fresh run. Browsers keep silent until the first key
+    // or click, so it waits for that, though not for long.
+    if (!sfxContext() && getOption('sound') !== 'off' && (ringing += dt) < 9) return;
     hello = true;
-    if (!saved.d.length) say([['Encarna', 'Nerea, hija, vente para el taller. Tengo que hablar contigo de Saúl.']])
+    if (!saved.d.length) say([hint])
   }
   const at = missionStart(), d = hypot(p.x - at.x, p.z - at.z);
   if (d > at.r + 14) armed = true;

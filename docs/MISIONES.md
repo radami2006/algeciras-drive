@@ -332,6 +332,24 @@ así que no hacen falta figuras nuevas en la calle.
 | **S13** | El parte de las ocho · puntos altos | Maribel, de Onda Levante | Leer el viento de mañana y apostar contra la radio | Perder / prestigio. Mejora la lectura para M19 y M32 | Clima, **+** lectura del viento |
 | **S14** | Farolas · Avenida de España y La Piñera | Marea Alta | Acompañar rondas vecinales, llevar sillas, reparar luces, calmar una discusión | Presentarse con el coche caro / el barrio cambia: más luz, más gente fuera | Ir a pie, **+** estado del barrio |
 
+## Construido: prólogo y acto I
+
+P01 a P06 y M07 a M12 se juegan enteras. Datos en `src/story/missions.js`, intérprete en
+`src/play/story.js`, atrezo (vigías, flamencos, latas, coches con ruta) en
+`src/play/staging.js`, voces en `src/play/voices.js`. De la tabla de abajo están hechos el
+1, el 2, el 3, el 4, la parte de M09 del 5, las rachas y la lectura del viento del 10 y la
+carga frágil del 11. Casa, Nombre y Rastro se guardan, pero aún no cambian nada.
+
+Lo que difiere del guion de arriba:
+
+- **M07**: a la azotea se sube con un fundido, no por una escalera. Es la de un edificio
+  de cuatro plantas sobre la Avenida Virgen del Carmen, elegida por la vista.
+- **M09**: la marisma es la orilla de Palmones a la que se llega andando.
+- **M11**: la carga sale de Guadacorte y se entrega junto a la playa de Guadarranque.
+  Hay un punto de repetición a media ruta. El control se espera, se rodea o se paga; también
+  se puede abandonar la furgoneta.
+- **Voces**: sintéticas, con un archivo por frase. `docs/GUION.md` es el guion para grabar.
+
 ## Lo que falta por construir
 
 Orden de necesidad: cuántas misiones dependen de cada pieza y cuánto bloquea. Coste

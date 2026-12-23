@@ -514,3 +514,6 @@ export const missions = [
 ];
 
 export const byId = Object.fromEntries(missions.map(m => [m.id, m]));
+
+// La llamada que abre la historia, antes de la primera misión.
+export const hint = ['Encarna', 'Nerea, hija, vente para el taller. Tengo que hablar contigo de Saúl.'];
