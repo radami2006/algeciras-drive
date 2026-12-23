@@ -161,6 +161,17 @@ function groundDetails(c, x, z, detail) {
 }
 
 function paintParkedShadows(c, cars) {
+  // Bays cut into the pavement, all of them before the first shadow.
+  for (const car of cars) if (car.bay) {
+    c.save();
+    c.translate(car.x, car.z);
+    c.rotate(car.a);
+    c.fillStyle = '#626262';
+    c.fillRect(-1.1, -2.76, 2.2, 5.52);
+    c.fillStyle = '#d9d7ce';
+    for (const z of [-2.76, 2.66]) c.fillRect(-1.05, z, 2.1, .1);
+    c.restore()
+  }
   for (const car of cars) {
     c.save();
     c.translate(car.x, car.z);

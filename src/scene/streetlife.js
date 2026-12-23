@@ -1,10 +1,12 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, atan2, cos, hypot, max, min, nearest, routes, sin } from '../core/network.js';
+import { PI, abs, atan2, cos, floor, hypot, max, min, nearest, routes, segments, sin } from '../core/network.js';
+import { solidBox, solidCircle } from '../core/roam.js';
+import { low } from '../core/graphics.js';
 import { add, box, cover, cylinder, quad, tri } from './world.js';
-import { grove, palm, shrub } from './vegetation.js';
+import { blockedAt, grove, palm, shrub } from './vegetation.js';
 import { arcFace, localFrame } from './landmarks.js';
-import { crossingNear, zebra } from './streets.js';
+import { crossingNear, parked, parkedCars, parkingColors, zebra } from './streets.js';
 import { seat } from './waterfront.js';
 import { urbanData } from '../data/urban.js';
 import { placeMarkings, roadEnd, roadWidth } from './markings.js';
@@ -227,6 +229,68 @@ for (const [hedge,p] of urbanData.rows) {
       else mappedTree(X,Z,'row')
     }
   }
+}
+
+// Everyday kerbs of the western quarters, from La Piñera to the Saladillo:
+// lamp posts, municipal containers and cars parked in bays cut into the
+// pavement. Spacing and models are invented; nothing blocks a junction.
+{
+  const luck = (a, b) => { const v = sin(a * 91.7 + b * 47.3) * 43758.5453; return v - floor(v) };
+  const west = (x, z) => x > -5000 && x < -1310 && z > -1000 && z < 3500 && (x < -1840 || z > -680);
+  const taken = [], clear = (x, z, r) => taken.every(([X, Z, q]) => hypot(X - x, Z - z) > r + q);
+  const streets = segments.filter(s => s.name && s.d > 13 && s.w >= 4.5 && s.w <= 10 && !s.route.structure && !s.route.highwayRef &&
+    !s.route.ring && !s.route.lane && !s.route.country && west((s.x + s.X) / 2, (s.z + s.Z) / 2));
+  // A place o metres out from the kerb, or nothing where it cannot stand.
+  const kerb = (s, side, t, o, r) => {
+    const nx = -s.dz * side, nz = s.dx * side, w = roadWidth(s) / 2 + o, x = s.x + s.dx * t + nx * w, z = s.z + s.dz * t + nz * w;
+    const road = nearest(x, z);
+    if (!road || road.s !== s || crossingNear(x, z, 7) || blockedAt(x, z, r) || !clear(x, z, r)) return null;
+    return { x, z, nx, nz, home: [5, -9 - 2 * w].some(q => blockedAt(x + nx * q, z + nz * q, 5.5)) }
+  };
+  streets.forEach(s => {
+    for (let t = 9, k = 0; t < s.d - 7; t += 27, k++) {
+      const p = kerb(s, k % 2 ? 1 : -1, t, .42, .3);
+      if (!p || !p.home) continue;
+      const { x, z, nx, nz } = p, a = atan2(nz, nx);
+      taken.push([x, z, .3]);
+      solidCircle(x, z, .11);
+      add(x, z, detail => {
+        cylinder(x, z, 0, .1, .5, 0x4c5956, detail && !low ? 8 : 5);
+        cylinder(x, z, .5, .055, 4.5, 0x5a6764, detail && !low ? 7 : 4);
+        box(x - nx * .55, 4.95, z - nz * .55, 1.15, .07, .07, 0x5a6764, a);
+        box(x - nx * 1.05, 4.84, z - nz * 1.05, .62, .1, .24, 0xd7d8cb, a)
+      })
+    }
+  });
+  streets.forEach(s => {
+    if (s.d < 34 || luck(s.x, s.z) > .3) return;
+    const t = s.d * .5, p = kerb(s, luck(s.z, s.x) < .5 ? 1 : -1, t, .75, .7);
+    if (!p || !p.home) return;
+    const { x, z } = p, a = atan2(s.dz, s.dx), n = luck(s.d, s.x) < .4 ? 4 : 2;
+    taken.push([x, z, n * .66 + .3]);
+    solidBox(x, z, n * 1.32, .95, a);
+    add(x, z, detail => {
+      for (let i = 0; i < n; i++) {
+        const q = (i - (n - 1) / 2) * 1.32, X = x + s.dx * q, Z = z + s.dz * q;
+        box(X, -.05, Z, 1.18, 1.22, .88, i ? 0x7d8485 : 0x5f6769, a);
+        box(X, 1.17, Z, 1.24, .17, .94, [0x5c6163, 0xe2b720, 0x2c5fae, 0x2f7d46][i], a);
+        if (detail && !low) box(X, .02, Z, 1.2, .12, .9, 0x25282a, a)
+      }
+    })
+  });
+  streets.forEach(s => {
+    // One kerb of a street is for parking; the wide ones use both.
+    const first = luck(s.name.length, s.name.charCodeAt(0)) < .5 ? 1 : -1;
+    for (const side of s.w > 8 ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
+      if (luck(s.x + t, s.z + side) > .56) continue;
+      const p = kerb(s, side, t, .88, .86);
+      if (!p || !p.home || abs(elevation(p.x + s.dx * 2, p.z + s.dz * 2) - elevation(p.x - s.dx * 2, p.z - s.dz * 2)) > .7) continue;
+      if (blockedAt(p.x + s.dx * 1.9, p.z + s.dz * 1.9, .86) || blockedAt(p.x - s.dx * 1.9, p.z - s.dz * 1.9, .86) || !clear(p.x + s.dx * 2, p.z + s.dz * 2, 1) || !clear(p.x - s.dx * 2, p.z - s.dz * 2, 1)) continue;
+      const count = parkedCars.length, shade = luck(p.x, p.z);
+      parked(p.x, p.z, atan2(s.dx, -s.dz) + (side > 0 || s.route.oneWay ? 0 : PI), parkingColors[floor(shade * parkingColors.length)]);
+      if (parkedCars.length > count) parkedCars.at(-1).bay = true
+    }
+  })
 }
 
 export { cityPoints, paintPaths, giveWaySign, roundaboutSign, placeYield, paintYield, trafficSignal, markedCrossing, busPole, mappedTree };

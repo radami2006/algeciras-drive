@@ -4,6 +4,7 @@ import { abs, floor, hypot, index, junctions, key, max, min, routes, segments, s
 import { insideRing } from '../core/roam.js';
 import { add, cover, pavement, quad } from './world.js';
 import { crossingNear, roadWear } from './streets.js';
+import { landAt } from './landcover.js';
 import { markAvenueBays } from './waterfront.js';
 import { urbanData } from '../data/urban.js';
 import { layCarParks, paintLots } from '../roads/carpark.js';
@@ -50,6 +51,20 @@ function miter(s, n) {
   return [(n.dz + s.dz) / d, -(n.dx + s.dx) / d]
 }
 
+// Roads of the hills behind the town, without a house in sight, have a dirt
+// verge in place of a pavement.
+function lonely(route) {
+  if (route.length < 90 || route.w > 12) return false;
+  let built = 0, n = 0;
+  for (const s of route.parts) for (let t = 5; t < s.d; t += 18) {
+    const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, x = s.x + u * t, z = s.z + v * t;
+    if (x > -1300 || z < -3000) return false;
+    n++;
+    if ([-20, -11, 11, 20].some(q => { const m = landAt(x - v * q, z + u * q); return m.hard + m.garden > .3 })) built++
+  }
+  return n > 0 && built / n < .22
+}
+
 function prepareWays() {
   for (const route of routes) {
     const flags = urbanData.ways[route.id] || 0;
@@ -58,7 +73,7 @@ function prepareWays() {
     route.lanes = (flags & 7) || (route.w >= 9 ? 2 : 1);
     route.urban = !(flags & 32) || (route.name === 'N-350' && route.parts[0].x < -485);
     route.country = route.name === 'Avenida de Punta Carnero' ||
-      route.parts[0].x < -4120 || route.parts[0].z > 4870;
+      route.parts[0].x < -4120 || route.parts[0].z > 4870 || lonely(route);
     route.path = new Path2D();
     for (const s of route.parts) {
       s.dx = (s.X-s.x) / s.d;
@@ -276,7 +291,7 @@ function paintStreets(c, tile, x, z, detail) {
         continue
       }
       const shoulder = path.country && extra>.17;
-      c.strokeStyle = shoulder ? (extra>1?'#99896e':'#8c8171') : color;
+      c.strokeStyle = shoulder ? (extra>1?'#9a8765':'#8b7a5b') : color;
       const wide = shoulder ? extra*.52 : extra;
       c.lineWidth = roadWidth(path)+wide;
       c.stroke(path.path);
@@ -296,7 +311,7 @@ function paintStreets(c, tile, x, z, detail) {
       }
       c.fill()
     }
-    paintCorners(c,id,extra,color,extra>1?'#99896e':'#8c8171');
+    paintCorners(c,id,extra,color,extra>1?'#9a8765':'#8b7a5b');
   }
   paintLots(c,x,z,1);
   markAvenueBays(c,x,z);
