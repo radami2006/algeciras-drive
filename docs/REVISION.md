@@ -67,3 +67,25 @@ Mapa, barrido de todas las calles (1.747 km, una muestra cada 8 m):
 - Nuevo: escollera en Gibraltar y Tánger, puerto de Tánger pavimentado, casas y
   comercios propios en Gibraltar, barandillas lejanas sin rayas.
 - Siguen pendientes: 1 a 4, 9, 11 a 13, el transbordador y los puestos del mercado.
+
+## Algeciras, zona por zona (23-12-2026)
+
+- Norte: Avenida Arriete con mediana plantada y patio del colegio, El Rinconcillo
+  con terreno natural y orilla regular, pistas deportivas marcadas y parques.
+- Sur: taller de El Saladillo (inventado), paseo de Getares en una sola línea,
+  playa con arena y gente, casas con portal propio y medianeras con ventanas.
+- Centro: escaparates con interior y rótulo inventado, azoteas del casco antiguo
+  (faltaban por un choque de nombres), puestos del mercado, parque de las
+  Murallas Meriníes y cubiertas con teja o baldosa.
+- Puerto: Real Club Náutico y puerto deportivo de El Saladillo según la ortofoto,
+  Estación Marítima con ventanas, Isla Verde con acopios, y barreras donde seis
+  calles acababan en el agua.
+- Vehículos: embarcaciones, avioneta, helicópteros, blindados y tanque propios.
+  La búsqueda 7 la cubre el Ejército.
+- Barrido del norte del Estrecho (1.268 km): 1 punto de 184.422, el bordillo de
+  una rotonda en (-276,312). Dentro de edificios: 0.
+
+Pendiente en estas zonas: tres pistas irregulares sin marcar, el carril cortado
+junto a la Cámara de Comercio, el descampado frente al taller, la cubierta de un
+colegio y la explanada de una parroquia. La nube rota sobre las grúas no se ha
+podido repetir.
