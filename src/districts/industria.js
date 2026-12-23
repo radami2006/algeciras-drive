@@ -6,7 +6,7 @@ import { low } from '../core/graphics.js';
 import { landBase } from '../scene/landcover.js';
 import { box, quad } from '../scene/world.js';
 import { armour } from '../scene/seawall.js';
-import { beam, block, face, raise, tube } from '../scene/monument.js';
+import { beam, block, face, raiseField, tube } from '../scene/monument.js';
 import { blockedAt } from '../scene/vegetation.js';
 import { inBay, luck, open, paint, pathOf, roadGap, site } from './campo.js';
 import { models } from './campohitos.js';
@@ -317,5 +317,5 @@ for (const q of wire) localObstacle(q, 'wall');
     } else drums(x, z, a)
   }
 }
-const industria = raise();
+const industria = raiseField();
 export { industria };

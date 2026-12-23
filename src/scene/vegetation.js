@@ -1237,7 +1237,7 @@ function boardSheet() {
 // Sites are fixed when the city loads, so their legs can be solid.
 const boardSites = [];
 for (const s of segments) {
-  if (s.w < 9 || s.d < 46 || s.route.structure || !inTown(s.x, s.z)) continue;
+  if (s.z > 10200 || s.w < 9 || s.d < 46 || s.route.structure || !inTown(s.x, s.z)) continue; // the adverts are Spanish
   const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d;
   for (const side of hash2(s.x, s.z) < .5 ? [-1, 1] : [1, -1]) {
     const t = s.d * (.3 + .4 * hash2(s.z, s.x)), gap = s.w / 2 + 8.5;

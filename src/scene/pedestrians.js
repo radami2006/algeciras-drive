@@ -59,8 +59,18 @@ const HOT = [
   [-391, -397, 130, .8],  // Llano Amarillo and the seafront promenade
   [-440, 3635, 260, 1],   // Playa de Getares
   [-222, -3525, 220, .9], // Playa de El Rinconcillo
-  [-353, 377, 50, .5]     // Kursaal
+  [-353, 377, 50, .5],    // Kursaal
+  [1259, 16166, 48, 1],   // Tangier: Zoco Grande
+  [1450, 16050, 70, 1],   // Zoco Chico and Rue Siaghine
+  [1500, 15960, 75, .8],  // Rue Mouahidines
+  [1348, 15712, 34, .7],  // Kasbah
+  [1372, 16538, 36, .8],  // Terrasse des Paresseux
+  [2620, 16860, 150, 1],  // the Corniche and the beach
+  [3300, 17080, 130, .8], // its eastern half
+  [3630, 17540, 50, .8],  // station square
+  [2360, 16460, 90, .5]   // Tanja Marina Bay
 ];
+const TANGIER = 10200;
 // How crowded the player's surroundings are (0..1) and the busiest area.
 function crowd(P) {
   let best = 0, zone = -1;
@@ -84,7 +94,10 @@ function pickKind(n) {
   const w = {dockworker: port ? 3 : .7, student: h > 7 && h < 21 ? 2 : .8, flatcap: h > 8 && h < 21 ? 1.5 : .2, trolley: h > 8 && h < 15 ? 1.8 : h < 21 ? .7 : 0,
     jogger: h > 6 && h < 10 || h > 18 && h < 22 ? 1.4 : .5, fisher: beach || port ? 1.6 : .3, nurse: .8, traveller: port ? 2.4 : .7,
     football: h > 15 && h < 21 ? 1.4 : h > 9 && h < 21 ? .7 : 0, office: 1.4, phone: 1.6};
-  const list = archetypes.map(a => w[a.name] ?? 1);
+  // Beyond the strait the street has its own people.
+  const south = n.z > TANGIER, t = {djellaba: 2.2, elder: 1.3, lalla: 2.4, hijabjeans: 2.6, jacket: 2.6, student: 1.4, office: 1, phone: 1.2, traveller: .9,
+    jogger: .4, football: w.football, nurse: .2, fisher: .2, dockworker: n.x > 1700 && n.z < 16000 ? 1.5 : .2};
+  const list = archetypes.map(a => south ? t[a.name] ?? 0 : a.south ? 0 : w[a.name] ?? 1);
   let r = Math.random() * list.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) if ((r -= list[i]) < 0) return i;
   return 0
@@ -271,7 +284,7 @@ hub.ejectDriver = (x, z) => {
   const th = atan2(x - P.x, z - P.z);
   Object.assign(n, FRESH, {x, z, y: floorAt(x, z, deckHeight(x, z, null)), h: th, th, st: 2, sp: 3.6, zone: -1});
   // Nobody drives with a trolley, a rod or a ball in their hands.
-  const seated = archetypes.map((a, i) => i).filter(i => (FREE_ARMS[i] || archetypes[i].phone) && !archetypes[i].child && !archetypes[i].run);
+  const seated = archetypes.map((a, i) => i).filter(i => (FREE_ARMS[i] || archetypes[i].phone) && !archetypes[i].child && !archetypes[i].run && (z > TANGIER || !archetypes[i].south));
   dress(n, seated[Math.random() * seated.length | 0]);
   cry()
 };

@@ -89,9 +89,9 @@ function sideStreets(track, from, to) {
 
 function repairGround() {
   if (!elevations) return { moved: 0 };
-  const H = new Map(), pinned = new Set(), anchors = [];
-  const h = k => H.has(k) ? H.get(k) : elevations[k] * .05;
-  const at = w => h(w[0]) * w[1] + h(w[2]) * w[3] + h(w[4]) * w[5];
+  const H = Float64Array.from(elevations, y => y * .05), pinned = new Set(), anchors = [];
+  const h = k => H[k];
+  const at = w => H[w[0]] * w[1] + H[w[2]] * w[3] + H[w[4]] * w[5];
   // Nodes roofing a tunnel keep the mapped height: the bore hangs from them.
   for (const entry of transport.spans) {
     const T = spanInfo(entry);
@@ -111,7 +111,7 @@ function repairGround() {
       for (let j = floor((z - r + 9240) / 6); j <= (z + r + 9240) / 6; j++) {
         const k = node(i, j), d = hypot(i * 6 - 10560 - x, j * 6 - 9240 - z);
         if (d > r || fixed.has(k) || !strong && pinned.has(k)) continue;
-        H.set(k, y);
+        H[k] = y;
         fixed.add(k)
       }
     anchors.push([x, z, y, r])
@@ -153,7 +153,7 @@ function repairGround() {
     }
     return false
   });
-  const pairs = [], nearAnchor = (x, z) => anchors.some(a => hypot(x - a[0], z - a[1]) < 75);
+  const pairs = [], nearAnchor = (x, z) => anchors.some(a => (x - a[0]) ** 2 + (z - a[1]) ** 2 < 5625);
   for (const route of routes) {
     if (route.structure || !route.parts.length || route.length < 5) continue;
     if (transport.spans.some(e => e[0].includes(route.id))) continue;
@@ -195,7 +195,7 @@ function repairGround() {
       const f = (d > 0 ? over : -over) * .9 / max(sum, .35);
       for (const [w, sign] of [[A, -1], [B, 1]]) for (let i = 0; i < 6; i += 2) {
         if (pinned.has(w[i]) || fixed.has(w[i])) continue;
-        H.set(w[i], h(w[i]) + sign * f * w[i + 1]);
+        H[w[i]] += sign * f * w[i + 1];
         touched.add(w[i])
       }
     }

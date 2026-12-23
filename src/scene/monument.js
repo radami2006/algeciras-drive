@@ -2,6 +2,7 @@ import { elevation } from '../core/terrain.js';
 import { PI, cos, hypot, nearest, sin } from '../core/network.js';
 import { T, scene } from './world.js';
 import { atm, atmGLSL } from './skystate.js';
+import { low } from '../core/graphics.js';
 
 // Simple solids for landmarks that are seen from far away. Each district
 // adds its own and calls raise() once: one mesh, drawn at any distance.
@@ -99,56 +100,99 @@ const glare = new T.ShaderMaterial({
     }`
 });
 
-function raise() {
+// One material for all the landmarks.
+const stone = new T.ShaderMaterial({
+  side: T.DoubleSide,
+  uniforms: { ...atm },
+  vertexShader: `
+    attribute vec4 tone;
+    varying vec4 c;
+    varying vec3 w,fine;
+    void main(){
+      c=tone;
+      w=position;
+      vec3 rel=fine=w-cameraPosition;
+      rel.y-=dot(rel.xz,rel.xz)/14300000.;
+      gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
+    }`,
+  fragmentShader: `
+    varying vec4 c;
+    varying vec3 w,fine;
+    ${atmGLSL}
+    void main(){
+      vec3 N=normalize(cross(dFdx(fine),dFdy(fine)));
+      vec3 view=cameraPosition-w;
+      if(dot(N,view)<0.) N=-N;
+      float d=length(view);
+      vec3 lit=c.rgb*skyLightRaw(max(0.,dot(N,sunVec)))*1.1*(.9+.1*N.y);
+      float mist=.78*(1.-exp(-d*.00016));
+      vec3 rgb=mix(lit,hazeTint*vec3(.9,.93,.94),mist);
+      float lamp=c.a>1.5 ? 1. : c.a*lampK;
+      gl_FragColor=vec4(mix(rgb,c.rgb*1.25,lamp*(1.-mist*.5)),1.);
+    }`
+});
+
+// The lamps of what has been drawn, as points of light.
+function kindle() {
+  if (!sparks.length) return;
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(sparks, 3));
+  g.setAttribute('hue', new T.Float32BufferAttribute(hues, 3));
+  g.computeBoundingSphere();
+  const lights = new T.Points(g, glare);
+  lights.renderOrder = 7;
+  lights.layers.set(1);
+  lights.onBeforeRender = r => { glare.uniforms.span.value = r.domElement.height };
+  scene.add(lights);
+  sparks = []; hues = []
+}
+function solid(points, tones) {
   const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3));
-  geometry.setAttribute('tone', new T.Float32BufferAttribute(colour, 4));
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('tone', new T.Float32BufferAttribute(tones, 4));
   geometry.computeBoundingSphere();
-  const all = new T.Mesh(geometry, new T.ShaderMaterial({
-    side: T.DoubleSide,
-    uniforms: { ...atm },
-    vertexShader: `
-      attribute vec4 tone;
-      varying vec4 c;
-      varying vec3 w,fine;
-      void main(){
-        c=tone;
-        w=position;
-        vec3 rel=fine=w-cameraPosition;
-        rel.y-=dot(rel.xz,rel.xz)/14300000.;
-        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
-      }`,
-    fragmentShader: `
-      varying vec4 c;
-      varying vec3 w,fine;
-      ${atmGLSL}
-      void main(){
-        vec3 N=normalize(cross(dFdx(fine),dFdy(fine)));
-        vec3 view=cameraPosition-w;
-        if(dot(N,view)<0.) N=-N;
-        float d=length(view);
-        vec3 lit=c.rgb*skyLightRaw(max(0.,dot(N,sunVec)))*1.1*(.9+.1*N.y);
-        float mist=.78*(1.-exp(-d*.00016));
-        vec3 rgb=mix(lit,hazeTint*vec3(.9,.93,.94),mist);
-        float lamp=c.a>1.5 ? 1. : c.a*lampK;
-        gl_FragColor=vec4(mix(rgb,c.rgb*1.25,lamp*(1.-mist*.5)),1.);
-      }`
-  }));
-  all.layers.enable(1);
+  const m = new T.Mesh(geometry, stone);
+  m.layers.enable(1);
+  return m
+}
+function raise() {
+  const all = solid(position, colour);
   scene.add(all);
-  if (sparks.length) {
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(sparks, 3));
-    g.setAttribute('hue', new T.Float32BufferAttribute(hues, 3));
-    g.computeBoundingSphere();
-    const lights = new T.Points(g, glare);
-    lights.renderOrder = 7;
-    lights.layers.set(1);
-    lights.onBeforeRender = r => { glare.uniforms.span.value = r.domElement.height };
-    scene.add(lights)
+  kindle();
+  position = []; colour = [];
+  return all
+}
+// The same for a wide field of small parts, such as a refinery: what is less
+// than a couple of pixels across from far away is only drawn near, by squares.
+function raiseField(tile = 420) {
+  const large = [[], []], cells = new Map(), k = low ? .6 : 1;
+  for (let i = 0; i < position.length; i += 9) {
+    const a = position[i], b = position[i + 1], c = position[i + 2], t = i / 9 * 12;
+    const u = position[i + 3] - a, v = position[i + 4] - b, w = position[i + 5] - c, p = position[i + 6] - a, q = position[i + 7] - b, r = position[i + 8] - c;
+    const X = v * r - w * q, Y = w * p - u * r, Z = u * q - v * p, size = Math.sqrt(Math.sqrt(X * X + Y * Y + Z * Z) / 2);
+    let out = large;
+    if (size < 3.5) {
+      const key = (size < 1.2 ? 'a' : 'b') + Math.floor(a / tile) + '_' + Math.floor(c / tile);
+      out = cells.get(key);
+      if (!out) cells.set(key, out = [[], []])
+    }
+    for (let n = 0; n < 9; n++) out[0].push(position[i + n]);
+    for (let n = 0; n < 12; n++) out[1].push(colour[t + n])
   }
-  position = []; colour = []; sparks = []; hues = [];
+  for (const [key, [points, tones]] of cells) {
+    const m = solid(points, tones), { center, radius } = m.geometry.boundingSphere, lod = new T.LOD();
+    lod.position.copy(center);
+    m.position.copy(center).negate();
+    lod.addLevel(m, 0);
+    lod.addLevel(new T.Object3D(), (key[0] === 'a' ? 460 : 1900) * k + radius);
+    lod.layers.enable(1);
+    scene.add(lod)
+  }
+  const all = solid(...large);
+  scene.add(all);
+  kindle();
+  position = []; colour = [];
   return all
 }
 
-export { beacons, face, block, tube, beam, free, paintRunway, raise };
+export { beacons, face, block, tube, beam, free, paintRunway, raise, raiseField };

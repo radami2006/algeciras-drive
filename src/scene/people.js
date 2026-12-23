@@ -582,6 +582,11 @@ const FREE = [.03, .10, .16, 1];
 const DARK = [0x1d1512, 0x2b1c15, 0x3a251a, 0x15110f, 0x4a2f1f, 0x20160f], GREY = [0x8f8b86, 0xb8b4ad, 0x6e6964, 0xd2cec6];
 const HAIRS = [...DARK, 0x6d4424, 0x8a5a2e, 0xa67c43, 0x7a3520];
 const SKINS = [0xf0c9a8, 0xe3b18c, 0xd49a72, 0xbf8259, 0xa86c47, 0x8a5636, 0x6b4128, 0x4e2f1f];
+// Pointed hood of a djellaba lying on the back, and the braid down the front.
+function hoodDown(B) {
+  B.loft([[1.12, .012, .012, .165, BONE.chest], [1.24, .070, .034, .140], [1.40, .118, .056, .092], [1.47, .076, .050, .052]], {n: 6, slot: TOP, uv: T_PLAIN});
+  B.box(0, 1.20, -.128, .014, .44, .010, {bone: BONE.chest, color: 0xc9b27a, rx: -.02, skip: ['0,0,1', '0,1,0', '0,-1,0']})
+}
 const archetypes = [
   {name: 'dockworker', arms: [FREE, FREE], faces: [1, 5, 7], hair: DARK, tops: [0x3c5a78, 0xa8552f, 0x4b5a4a, 0x5a5e66], bottoms: [0x27384e, 0x3a3d42, 0x4a4436], tall: [.98, 1.06], wide: [1, 1.1], pace: 1.3,
     build: () => person({chest: 1.08, top: T_VEST, topSlot: FIXED, sleeveSlot: TOP, sleeveUV: [0, 128, 32, 40], hair: 'helmet', shoes: 0x5b4630, gloves: 0xc9b98c, boots: true})},
@@ -642,7 +647,22 @@ const archetypes = [
       B.loft([[1.10, .012, .010, -.10, BONE.pelvis, -.05], [1.40, .012, .010, -.07, BONE.chest, .06]], {n: 3, x: -.215, color: 0x6b4326})
     }})},
   {name: 'phone', arms: [[.62, -.02, 1.35, .05], FREE], phone: true, faces: [4, 0, 6], hair: HAIRS, tops: [0xd8563f, 0xf0e4cf, 0x2e8c8a, 0x46506a, 0xe0a83a], bottoms: [0x3f5f8a, 0x23262d, 0x8a7f6c], tall: [.92, 1.02], wide: [.94, 1.02], pace: 1.05,
-    build: () => person({bust: .012, sleeve: 'short', top: T_HOOD, legsUV: T_JEANS, hair: 'long', shoes: 0xf2efe8})}
+    build: () => person({bust: .012, sleeve: 'short', top: T_HOOD, legsUV: T_JEANS, hair: 'long', shoes: 0xf2efe8})},
+  // The people of Tangier (south: only spawned beyond the strait): djellabas
+  // with their hood down the back, a knitted cap, headscarves with a tunic.
+  {name: 'djellaba', south: true, arms: [FREE, FREE], faces: [5, 7, 2, 1], hair: [...DARK, ...GREY], tops: [0xd9d0ba, 0x7a6248, 0x8f9190, 0x4d5a4c, 0x5f4a3c, 0xefe9da], bottoms: [0xd9d0ba, 0x7a6248, 0x8f9190, 0x4d5a4c, 0x5f4a3c, 0xefe9da], match: true, tall: [.95, 1.04], wide: [1, 1.1], pace: 1.05,
+    build: () => person({belly: .012, chest: 1.05, hips: 1.22, legs: 'skirt', skirtTo: .15, hair: 'short', shoes: 0xd8b04a, props: hoodDown})},
+  {name: 'elder', south: true, arms: [FREE, [.03, .1, .2, .6]], stoop: .1, faces: [2, 7, 5], hair: GREY, tops: [0xe9e2cf, 0x6b5a48, 0x9a9c98, 0x54606a], bottoms: [0xe9e2cf, 0x6b5a48, 0x9a9c98, 0x54606a], match: true, tall: [.92, 1], wide: [1, 1.1], pace: .82,
+    build: () => person({belly: .02, hips: 1.22, legs: 'skirt', skirtTo: .15, hair: 'beanie', hatColor: 0xf3efe4, shoes: 0xe6cf8a, props: hoodDown})},
+  {name: 'lalla', south: true, arms: [FREE, [.03, .1, .2, .6]], faces: [3, 0, 4], hair: [0xe8dfcd, 0x3f6d7a, 0x8a4b5c, 0x5d6b4c, 0xd9b8a6, 0x4a4660], tops: [0x3f7f86, 0x8c4a5e, 0x6b7f4e, 0xb98a5a, 0x59618a, 0x9a6f7f], bottoms: [0x3f7f86, 0x8c4a5e, 0x6b7f4e, 0xb98a5a, 0x59618a, 0x9a6f7f], match: true, tall: [.88, .98], wide: [.96, 1.08], pace: 1.05,
+    build: () => person({bust: .012, hips: 1.22, legs: 'skirt', skirtTo: .13, hair: 'scarf', noEars: true, shoes: 0x3a2f2c, props(B) {
+      hoodDown(B);
+      B.box(-.27, .98, -.02, .09, .22, .28, {bone: BONE.pelvis, color: 0x7c4a2c, uv: T_BAG})
+    }})},
+  {name: 'hijabjeans', south: true, arms: [[.62, -.02, 1.35, .05], FREE], phone: true, faces: [0, 4, 6], hair: [0xe9dccb, 0x2f3f55, 0x7a4b58, 0x9fb0a6, 0xc98f7a, 0x262a30], tops: [0xd9cdb8, 0x4a5a72, 0x7f8f78, 0xb87a66, 0x2f3338], bottoms: [0x3f5f8a, 0x2b2f38, 0x6b5f50], tall: [.90, 1], wide: [.93, 1.02], pace: 1.2,
+    build: () => person({bust: .010, hem: .66, top: T_PLAIN, legsUV: T_JEANS, hair: 'scarf', noEars: true, shoes: 0xf2efe8})},
+  {name: 'jacket', south: true, arms: [FREE, FREE], faces: [5, 1, 7, 6], hair: DARK, tops: [0x2b3036, 0x4a4238, 0x33475c, 0x6a2f2c, 0x54604a], bottoms: [0x2f4a70, 0x23262d, 0x4b4a48], tall: [.96, 1.05], wide: [.96, 1.05], pace: 1.3,
+    build: () => person({chest: 1.02, top: T_HOOD, legsUV: T_JEANS, hair: 'short', shoes: 0xe9e6df})}
 ];
 
 // Distant figure: the silhouette alone, tinted like the full one.

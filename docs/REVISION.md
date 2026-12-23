@@ -92,3 +92,22 @@ Pendiente en estas zonas: tres pistas irregulares sin marcar, el carril cortado
 junto a la Cámara de Comercio, el descampado frente al taller, la cubierta de un
 colegio y la explanada de una parroquia. La nube rota sobre las grúas no se ha
 podido repetir.
+
+## Resto de ciudades (23-12-2026)
+
+- La bahía: plazas, iglesias y ayuntamientos de Los Barrios y San Roque, iglesias
+  de Palmones y Campamento, y refinería con torres, tuberías, esferas y pantalán.
+- La Línea: centro, plaza de toros, paseos, búnkeres, La Atunara y su puerto.
+- Gibraltar: Main Street, Casemates, fachadas propias, el Peñón con estratos y
+  matorral, teleférico y Catalan Bay.
+- Tánger: medina, bulevar, Corniche, estación, aeropuerto y puerto con muelles
+  a una sola cota; peatones y fachadas propios, y sin vallas en español.
+- Barrido del norte (1.268 km): 1 punto, el bordillo de (-276,312). Tánger
+  (476 km): 0 puntos y 7 cuestas de más del 22 % (antes 56).
+- Peso: las piezas pequeñas de la refinería y de Tánger solo se dibujan de cerca
+  (`raiseField`). En la salida, de 812.000 a unos 240.000 triángulos. La carga
+  medida en la nube pasa de unos 30 s a unos 26 s; antes de Tánger eran 19 s.
+
+Pendiente: explanada del puerto de Tánger algo vacía y afueras secas, costa en
+pico junto al cañón de Gibraltar, fachada de la iglesia de San Roque aproximada,
+Santa Margarita casi sin cambios, y fluidez sin medir en un ordenador real.
