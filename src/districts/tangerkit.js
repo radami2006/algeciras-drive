@@ -1,7 +1,7 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { buildings, floor, hypot, key } from '../core/network.js';
-import { insideRing, solids } from '../core/roam.js';
+import { insideRing, localObstacle, solids } from '../core/roam.js';
 import { lite } from '../core/graphics.js';
 import { T, cells, mesh, pavement, quad, scene, tri } from '../scene/world.js';
 import { cityOutline } from '../scene/panorama.js';
@@ -205,6 +205,58 @@ function hang() {
   scene.add(m)
 }
 
+// ---- halls ----
+// A public building on its own footprint: solid base, glazed or latticed bays
+// of one storey each, and a flat roof that sails past the walls.
+function hall(p, y, h, { uv, alt = uv, bay = 7, storey = h, base = .5, crown = 1, wall = 0xf3f2ec, roof = 0xdcdedb, over = 1, glow = .5, reach = 7000, pier = .5, solid = true }) {
+  const n = p.length / 2, cx = p.reduce((t, v, i) => i % 2 ? t : t + v / n, 0), cz = p.reduce((t, v, i) => i % 2 ? t + v / n : t, 0);
+  let twice = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; twice += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1] }
+  const side = Math.sign(twice), floors = Math.max(1, Math.round((h - base - crown) / storey)), H = (h - base - crown) / floors, out = [];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, x = p[2 * i], z = p[2 * i + 1], X = p[2 * j], Z = p[2 * j + 1], d = hypot(X - x, Z - z), nx = (Z - z) / d * side, nz = -(X - x) / d * side;
+    // Seen from outside, u runs to the right from the left corner.
+    const tx = nz, tz = -nx, w = (X - x) * tx + (Z - z) * tz > 0 ? { x, z, tx, tz, nx, nz } : { x: X, z: Z, tx, tz, nx, nz }, f = frame(w, y), light = .8 + .2 * Math.max(0, nx * .3 - nz * .2 + nz);
+    out.push({ ...w, d, f });
+    quad(f(0, -4), f(d, -4), f(d, base), f(0, base), wall, light);
+    quad(f(0, h - crown), f(d, h - crown), f(d, h), f(0, h), wall, light);
+    const m = Math.max(1, Math.round(d / bay));
+    for (let k = 0; k < m; k++) {
+      const a = d * k / m, b = d * (k + 1) / m;
+      for (let q = 0; q < floors; q++) panel(d < bay * .6 ? alt : (k + q) % 4 === 3 ? alt : uv, f(a, base + q * H), f(b, base + q * H), f(b, base + (q + 1) * H), f(a, base + (q + 1) * H), reach, glow);
+      if (pier && k) slab(f, a - pier / 2, a + pier / 2, base, h - crown, 0, .35, wall, light)
+    }
+    for (let q = 1; q < floors; q++) slab(f, 0, d, base + q * H - .2, base + q * H + .2, 0, .4, wall, light)
+  }
+  const grow = i => { const X = p[2 * i] - cx, Z = p[2 * i + 1] - cz, k = 1 + over / hypot(X, Z); return [cx + X * k, cz + Z * k] };
+  const pts = Array.from({ length: n }, (_, i) => new T.Vector2(...grow(i)));
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; quad([a.x, y + h, a.y], [b.x, y + h, b.y], [b.x, y + h + .7, b.y], [a.x, y + h + .7, a.y], wall, .95) }
+  for (const t of T.ShapeUtils.triangulateShape(pts, [])) for (const [e, k, l] of [[.7, roof, 1.1], [0, wall, .6]]) tri(...t.map(i => [pts[i].x, y + h + e, pts[i].y]), k, l);
+  if (solid) localObstacle(p, 'building', h + .7);
+  return out
+}
+// Two bays of a glass front: mullions, a pale sky above, a lit hall below.
+const glazing = (sky = '#8fb1bf', deep = '#2d4653', bar = '#eef0ee') => painted(c => {
+  const g = c.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, sky); g.addColorStop(.55, deep); g.addColorStop(1, '#1d2c34');
+  c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#ffffff22'; c.beginPath(); c.moveTo(40, 0); c.lineTo(120, 0); c.lineTo(20, 256); c.lineTo(0, 256); c.lineTo(0, 110); c.fill();
+  c.fillStyle = '#f3dfae55'; for (let i = 0; i < 6; i++) c.fillRect(18 + i * 40, 150, 22, 5);
+  c.fillStyle = '#0f181d88'; for (let i = 0; i < 9; i++) c.fillRect(12 + (i * 53) % 230, 206 + i % 3 * 6, 9, 46);
+  c.fillStyle = bar; for (let i = 0; i <= 4; i++) c.fillRect(i * 63, 0, 4, 256);
+  for (const y of [0, 84, 168, 252]) c.fillRect(0, y, 256, 4)
+});
+// Lattice of eight-pointed stars, as on the new public buildings.
+const lattice = (back = '#f1efe7', hole = '#2f4550') => painted(c => {
+  c.fillStyle = hole; c.fillRect(0, 0, 256, 256);
+  c.strokeStyle = back; c.lineWidth = 7;
+  for (let y = 0; y <= 4; y++) for (let x = 0; x <= 4; x++) {
+    for (const r of [0, Math.PI / 4]) { c.save(); c.translate(x * 64, y * 64); c.rotate(r); c.strokeRect(-19, -19, 38, 38); c.restore() }
+    c.beginPath(); c.moveTo(x * 64 + 27, y * 64); c.lineTo(x * 64 + 37, y * 64); c.moveTo(x * 64, y * 64 + 27); c.lineTo(x * 64, y * 64 + 37); c.stroke()
+  }
+  c.strokeStyle = back; c.lineWidth = 10; c.strokeRect(0, 0, 256, 256)
+});
+
 // ---- small things ----
 function cone(x, y, z, r, h, k, n = 7, light = 1) {
   for (let i = 0; i < n; i++) {
@@ -224,4 +276,4 @@ function table(x, y, z, k = 0xd9d5c8) {
   for (const [u, v] of [[.03, 0], [0, .03]]) quad([x - u, y, z - v], [x + u, y, z + v], [x + u, y + .73, z + v], [x - u, y + .73, z - v], 0x2a2f31)
 }
 
-export { near, clear, wallAt, site, frame, slab, publish, painted, panel, lettering, board, hang, cone, chair, table };
+export { near, clear, wallAt, site, frame, slab, publish, painted, panel, lettering, board, hang, hall, glazing, lattice, cone, chair, table };

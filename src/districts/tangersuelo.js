@@ -16,11 +16,15 @@ import { yardFinish } from './puertovivo.js';
 const UNIT = 20, node = (x, z) => Math.round((x + 10560) / 6) + gridWidth * Math.round((z - southZ) / 6);
 const QUAY = 2.6;
 
+const bare = [], clearBefore = hub.keepClear;
+hub.keepClear = (x, z) => z > southZ && bare.some(([x0, z0, x1, z1, p]) => x > x0 && x < x1 && z > z0 && z < z1 && (!p || insideRing(x, z, p))) || !!clearBefore?.(x, z);
 function pave(ring, color) {
   const path = new Path2D(), xs = ring.filter((_, i) => i % 2 === 0), zs = ring.filter((_, i) => i % 2);
   for (let i = 0; i < ring.length; i += 2) path.lineTo(ring[i], ring[i + 1]);
   path.closePath();
-  cover(min(...xs), min(...zs), max(...xs), max(...zs), 'zones', { path, color, edge: 0 })
+  const span = [min(...xs), min(...zs), max(...xs), max(...zs)];
+  bare.push([...span, ring]);
+  cover(...span, 'zones', { path, color, edge: 0 })
 }
 
 // ---- the harbour ----
@@ -251,4 +255,4 @@ function quays() {
 pave(PORT, '#85847e');
 if (south) quays();
 
-export { QUAY, pave, roadGap, wet };
+export { QUAY, bare, pave, roadGap, wet };

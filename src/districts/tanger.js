@@ -9,6 +9,8 @@ import { FERRY, ferry } from '../scene/harbour.js';
 import { yardFinish } from './puertovivo.js';
 import './tangersuelo.js';
 import './medina.js';
+import './puertotanger.js';
+import './tangerville.js';
 import { hang } from './tangerkit.js';
 
 // The landmarks of Tangier outside its walls: minarets, the church,
@@ -69,29 +71,33 @@ minaret(-1927, 18356, 6, 34, 0xf3ead6, 0xd2b68a, 0x3f8f7b);
       if (elevation(X, Z) > 12 && free(X, Z, 12) && !under(X, Z)) return [X, Z, elevation(X, Z) - 1]
     }
   };
-  // Malabata: a square tower rising from a mock castle.
-  const a = cape(7038, 12676);
+  // Malabata: a white tower of eighteen metres over the keepers' house.
+  const a = cape(6990, 12562);
   if (a) {
     const [x, z, y] = a;
-    block(x, y, z, 20, 8, 14, 0xe9dcc0);
-    for (const i of [-1, 1]) for (const j of [-1, 1]) block(x + 9 * i, y, z + 6 * j, 3.6, 10.5, 3.6, 0xdccba6);
-    block(x, y, z, 5, 19, 5, 0xf3ecdc);
-    block(x, y + 19, z, 6.2, .8, 6.2, 0xc9a878);
-    tube(x, y + 19.8, z, 1.4, 1.4, 2.6, 0xfff0b8, 10, 0x39413f, 1);
-    tube(x, y + 22.4, z, 1.7, .1, 1.4, 0x3c4a48, 10);
-    solidBox(x, z, 20, 14, 0)
+    block(x, y, z + 3, 16, 8, 11, 0xf8f6ee); block(x, y + 8, z + 3, 16.6, .5, 11.6, 0xe6dfcd);
+    for (const h of [2.4, 5.6]) for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) block(x + i * 3, y + h, z + 3 + s * 5.5, 1.1, 1.5, .14, 0x2f5f78);
+    block(x, y, z, 4.6, 19, 4.6, 0xffffff);
+    for (const h of [10.5, 14.5]) for (const s of [-1, 1]) block(x, y + h, z + s * 2.3, .8, 1.3, .12, 0x33424a);
+    block(x, y + 19, z, 5.8, .6, 5.8, 0xf1ede2);
+    for (const i of [-1, 0, 1]) for (const s of [-1, 1]) { block(x + i * 2.6, y + 19.6, z + s * 2.7, .12, 1, .12, 0x2b3236); block(x + s * 2.7, y + 19.6, z + i * 2.6, .12, 1, .12, 0x2b3236) }
+    tube(x, y + 19.6, z, 1.4, 1.4, 2.8, 0xfff0b8, 10, 0x39413f, 1);
+    tube(x, y + 22.4, z, 1.7, .1, 1.4, 0x2f3a3c, 10);
+    solidBox(x, z + 3, 16, 11, 0)
   }
-  // Spartel: the yellow tower where the Atlantic begins.
+  // Spartel, 1864: a buff square tower with a battlemented gallery.
   const b = cape(-8440, 15373);
   if (b) {
     const [x, z, y] = b;
-    block(x, y, z, 15, 6, 12, 0xf0dfb4);
-    block(x, y, z, 6, 24, 6, 0xe8cf94);
-    for (const h of [8, 14, 20]) block(x, y + h, z, 6.3, .5, 6.3, 0xc99f5c);
-    for (let i = -1; i <= 1; i++) for (const s of [-1, 1]) block(x + i * 2.5, y + 24, z + s * 2.8, 1.1, 1.2, .5, 0xe8cf94);
-    tube(x, y + 24, z, 1.7, 1.7, 3, 0xfff0b8, 10, 0x39413f, 1);
-    tube(x, y + 27, z, 2, .1, 1.7, 0x3c4a48, 10);
-    solidBox(x, z, 15, 12, 0)
+    block(x, y, z, 17, 6.5, 14, 0xf6e9c4); block(x, y + 6.5, z, 17.6, .5, 14.6, 0xc98a5f);
+    for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) block(x + i * 3.1, y + 2.4, z + s * 7, 1.1, 1.9, .14, 0x2f5f4e);
+    block(x, y, z, 5.6, 24, 5.6, 0xf0d99e);
+    for (const h of [11, 16.5]) { block(x, y + h, z, 5.9, .4, 5.9, 0xc98a5f); for (const s of [-1, 1]) { block(x, y + h + 1.6, z + s * 2.8, .9, 1.8, .14, 0x33424a); block(x + s * 2.8, y + h + 1.6, z, .14, 1.8, .9, 0x33424a) } }
+    block(x, y + 22.6, z, 7.2, 1.2, 7.2, 0xb8694a);
+    for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { block(x + i * 1.55, y + 23.8, z + s * 3.35, .9, 1.2, .5, 0xb8694a); block(x + s * 3.35, y + 23.8, z + i * 1.55, .5, 1.2, .9, 0xb8694a) }
+    tube(x, y + 23.8, z, 1.7, 1.7, 3.2, 0xfff0b8, 10, 0x39413f, 1);
+    tube(x, y + 27, z, 2, .1, 1.7, 0x2f3a3c, 10);
+    solidBox(x, z, 17, 14, 0)
   }
 }
 
