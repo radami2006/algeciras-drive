@@ -576,6 +576,33 @@ function order(m) {
   for (const k of list) known.add(k);
   return list
 }
+// Everything else in the scene: boats, trains, people, whatever is still out
+// of sight. One material per frame, so that none is met for the first time on
+// the road. The driver compiles them on its own threads.
+let unseen=null;
+function rehearse() {
+  if (!unseen) {
+    const met=new Set();
+    unseen=[];
+    scene.traverse(o=>{
+      if (!o.material || !o.geometry) return;
+      const list=[o.material].flat(), id=list.map(k=>k.id).join()+(o.isInstancedMesh ? o.instanceColor ? 'c' : 'i' : '');
+      if (met.has(id)) return;
+      met.add(id);
+      unseen.push(o)
+    })
+  }
+  const o=unseen.pop();
+  if (!o) return;
+  const before=renderer.getRenderTarget(), children=o.children;
+  o.children=[]; // just this one
+  for (const target of low ? [show] : [show,plain]) {
+    renderer.setRenderTarget(target);
+    renderer.compile(o,camera,scene)
+  }
+  o.children=children;
+  renderer.setRenderTarget(before)
+}
 const ready = k => {
   for (const program of renderer.properties.get(k).programs?.values() || []) if (!program.isReady()) return false;
   return true
@@ -829,6 +856,7 @@ function refresh(x,z) {
     }
     if (!advance(until)) break
   }
+  if (!queue.length && !current && hub.ready3D) rehearse();
   evictCells()
 }
 
