@@ -74,7 +74,7 @@ for (const t of ['mousedown', 'wheel', 'click', 'mousemove', 'contextmenu', 'poi
 // first; only the heroes have the twist. Then the lean, the nod and how far down.
 const REST = [.04, .1, .22, .9];
 export const POSES = {
-  rest: [REST, REST], phone: [[.78, .42, 2.66, 0, .25], REST], crossed: [[.5, .06, 1.55, 0, 1.05], [.62, .06, 1.6, 0, 1.05]],
+  rest: [REST, REST], phone: [[.6, .38, 2.66, 0, .25], REST], crossed: [[.5, .06, 1.55, 0, 1.05], [.62, .06, 1.6, 0, 1.05]],
   hips: [[-.28, .62, 1.25, 0], [-.28, .62, 1.25, 0]], pockets: [[-.12, .2, .55, .1], [-.12, .2, .55, .1]],
   point: [[1.35, .12, .12, 0], REST], hold: [[.55, -.1, 1.05, 0], [.55, -.1, 1.05, 0]], give: [[.95, .02, .5, 0], REST], carry: [[.03, .14, .1, .2], REST],
   rail: [[.78, .06, .55, 0], [.78, .06, .55, 0], -.2], reach: [[1.0, .05, .3, 0], [.5, .12, .5, 0], -.62, .1], stoop: [[.8, .1, .3, 0], [.8, .1, .3, 0], -.75, .1],
@@ -103,7 +103,8 @@ class Player {
     const n = this.n;
     if (o.x !== undefined) { n.x = o.x; n.z = o.z; this.floor = o.y; this.walk = null }
     if (o.a !== undefined) { n.h = PI - o.a; this.face = null }
-    this.order(o)
+    this.order(o);
+    if (o.pose) { const P = POSES[o.pose] || POSES.rest; for (let i = 0; i < 5; i++) { this.R[i] = P[0][i] || 0; this.L[i] = P[1][i] || 0 } this.lean = P[2] || 0; this.nod = P[3] || 0; this.drop_ = P[4] || 0 }
   }
   order(o) {
     if (o.pose) this.pose = o.pose;
@@ -243,7 +244,7 @@ function rigOf(s) {
   return {cam, look}
 }
 function frameOf(s) {
-  const cars = (hub.parkedNear?.() || []).concat([...film.cars.values()].filter(c => film.shotOn !== c));
+  const cars = (hub.parkedNear?.() || []).concat([...film.cars.values()].filter(c => c !== film.cars.get(s.look) && c !== film.cars.get(s.follow)));
   const target = s.on || typeof s.look === 'string';
   let best = null, most = -1;
   for (const o of [s, ...(s.alt || []).map(a => ({...s, cam: undefined, from: undefined, over: undefined, move: undefined, ...a}))]) {
@@ -390,7 +391,8 @@ function step(dt) {
   return true
 }
 function advance(dt) {
-  hub.keys = {}; hub.clock.rate = 0;
+  hub.keys = {};
+  if (!film.back) hub.clock.rate = 0;
   hintT = max(0, hintT - dt);
   held = spaceDown ? held + dt : 0;
   skip.classList.toggle('on', hintT > 0 || held > 0);
@@ -499,6 +501,6 @@ function play(sc, ctx) {
   if (!sc || !ready()) return false;
   try { return start(sc, ctx) } catch (error) { console.error('cinema', error); film && (film.ctx.done = null); close(); return false }
 }
-hub.cinema = {off: false, play, step, stop, view: () => !!view(), Player, skip() { if (film) { film.phase = 'out'; silence() } },
+hub.cinema = {off: false, play, step, stop, get ready() { return ready() }, view: () => !!view(), Player, skip() { if (film) { film.phase = 'out'; silence() } },
   get on() { return !!film }, get film() { return film }, get actors() { return film ? [...film.cast.values()].filter(p => !p.fig && !p.hidden).map(p => p.n) : [] }};
 export { play, stop, Player, at };

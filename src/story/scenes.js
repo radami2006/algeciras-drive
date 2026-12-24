@@ -70,7 +70,7 @@ export const scenes = {
       // Desde la punta de la grúa: Saúl abajo, y un coche que no es de la estiba.
       3: {
         people: {[N]: {x: 240.2, z: -389.1, y: 46.4, a: -.93, pose: 'crouch', eyes: S}, [S]: {x: 170, z: -441, a: -.9, pose: 'pockets', eyes: 'Vigía'}, 'Vigía': {x: 167.8, z: -443.4, a: 2.2, eyes: 'coche'}, 'Quini': {x: 166.4, z: -441.8, a: 1.9, pose: 'crossed'}},
-        cars: {coche: {kind: 'saloon', paint: 0x15181c, x: 163.6, z: -445.4, a: .7}},
+        cars: {coche: {kind: 'saloon', paint: 0x15181c, x: 165.2, z: -445.6, a: 1.1}},
         shots: [
           {on: N, from: [150, 3.4, 1], lens: 28, move: [.5, .2, 0], t: 3.4},
           {cam: [238.4, 47.6, -390.4, 1], look: S, lens: 230, say: [0], hand: 1.2},
@@ -290,7 +290,7 @@ export const scenes = {
         people: {[S]: {x: -624, z: -150, a: 2.6, pose: 'kneel', eyes: 'latas'}, [N]: {x: -623.6, z: -147.8, a: .2, pose: 'stoop', eyes: S}},
         things: {latas: {kind: 'can', x: -623.6, z: -149.25}, cabo: {kind: 'rope', x: -623.25, z: -149.6}},
         shots: [
-          {cam: [-621.9, .75, -148.7], look: [-623.8, .62, -149.8], lens: 32, move: [.15, .1, 0], say: [0]},
+          {cam: [-621.9, .75, -148.7], look: [-623.75, .42, -149.7], lens: 27, move: [.15, .1, 0], say: [0]},
           {on: N, from: [-26, 1.5, -.05], lens: 45, say: [1]},
           {on: S, from: [26, 1.35, 0], lens: 50, say: [2], do: {[S]: {eyes: null, pose: 'crouch'}}, hold: 1, fade: .6}
         ]
@@ -303,7 +303,7 @@ export const scenes = {
       shots: [
         {cam: [-617.6, 1.7, -139.4], look: [-621.4, 1.2, -145], move: [.5, 0, .3], lens: 35, t: 2.2},
         {each: {[E]: over(S, E, 1), [S]: over(E, S, -1), [N]: over(S, N, -1)}},
-        {cam: [-617, 1.8, -138], look: [-621.6, 2, -146], move: [0, 5, -4], lens: 32, t: 3.6, fade: .9}
+        {cam: [-617, 1.8, -138], look: [-621.6, 1.6, -146], move: [-2.6, 1.2, 0], lens: 32, t: 3.6, fade: .9}
       ]
     }
   },

@@ -15,7 +15,7 @@ import { missions, byId, hint } from '../story/missions.js';
 import { utter, prepare, silence } from './voices.js';
 import { ring } from '../scene/sfx.js';
 import { Eyes, Flock, Cans, sendOff, painted, person, COLOURS } from './staging.js';
-import { play as film, stop as cutFilm, Player, at } from './cinema.js';
+import { play, stop as cutFilm, Player, at } from './cinema.js';
 import { scenes } from '../story/scenes.js';
 
 // Plays the missions of src/story/missions.js (the format is explained there):
@@ -336,6 +336,12 @@ function hit(v) {
 }
 
 // ---- running a mission ----
+// A scene, if there is one and it can be shown now: what was being said gives way.
+function film(sc, ctx) {
+  if (!sc || !hub.cinema.ready) return false;
+  hush();
+  return play(sc, ctx)
+}
 const blank = () => ({tags: {}, gains: [], seen: 0, shake: 0});
 const copy = d => ({...d, tags: {...d.tags}, gains: [...d.gains], seen: 0});
 let retry = false;
@@ -380,7 +386,7 @@ function enter() {
   // A step may open with a scene of its own, which says its lines.
   const sc = scenes[mission.id]?.at?.[step], id = mission.id + step;
   if (scenes[mission.id]?.live?.[step]) live.push([scenes[mission.id].live[step], s.say]);
-  if (sc && !shown.has(id) && !lines.length && !spoken && film(sc, {lines: s.say || []})) { shown.add(id); return }
+  if (sc && !shown.has(id) && film(sc, {lines: s.say || []})) { shown.add(id); return }
   say(s.say)
 }
 function next(gain) {
@@ -402,7 +408,7 @@ function finish() {
   hub.saveRun?.();
   const bits = [r.cash && '+' + r.cash + ' €', ...Object.keys(WORDS).map(k => r[k] && WORDS[k] + ' ' + (r[k] > 0 ? '+' : '−') + abs(r[k]))].filter(Boolean);
   outro = () => title(m.closing || 'Misión cumplida', m.title, bits.join('   '), 5.5);
-  if (!(!lines.length && !spoken && film(tag, {lines: last}))) say(last)
+  if (!film(tag, {lines: last})) say(last)
 }
 function leave() {
   // The people of the last step stay to say goodbye, then go.
@@ -624,7 +630,7 @@ function play(dt) {
         // What was chosen: a scene, or lines acted out around the player.
         const own = scenes[mission.id], orders = own?.live?.[o.id];
         if (orders) live.push([orders, o.say]);
-        if (lines.length || spoken || !film(own?.option?.[o.id], {lines: o.say})) say(o.say);
+        if (!film(own?.option?.[o.id], {lines: o.say})) say(o.say);
         return next(o)
       }
       break
