@@ -9,6 +9,9 @@ import { wake as shipWake } from '../districts/puertovivo.js';
 import { lightGLSL } from '../scene/daylight.js';
 import { hero, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
 import { thud } from '../scene/sfx.js';
+import { heave, updateShipping } from '../scene/shipping.js';
+import { updateAirfields } from '../scene/airfield.js';
+import { finish, look as lookOut } from '../scene/fleetkit.js';
 
 // Boats and light aircraft, the ways across the Strait besides the ferry.
 // Each waits at its mooring or stand; the player takes it with the same key
@@ -75,8 +78,8 @@ const STANDS = [
   ['semirrigida', 'Llano Amarillo', -330, -300], ['lancha', 'El Saladillo', -330, 1230], ['lancha', 'Getares', -330, 3560],
   ['lancha', 'El Rinconcillo', -120, -3500], ['semirrigida', 'La Atunara', 9330, -4650], ['lancha', 'Gibraltar', 7560, -1500],
   ['semirrigida', 'Tánger', 1850, 15850], ['lancha', 'Playa de Tánger', 2700, 16750], ['lancha', 'Malabata', 6050, 16100],
-  ['avioneta', 'Aeropuerto de Gibraltar', onRunway(bayRunway, 45, 12)],
-  ['avioneta', 'Aeropuerto de Tánger', onRunway(back(tangerRunway), 60, 12)]
+  ['avioneta', 'Aeropuerto de Gibraltar', onRunway(bayRunway, 45, -38)],
+  ['avioneta', 'Aeropuerto de Tánger', onRunway(back(tangerRunway), 60, 38)]
 ];
 const fleet = [];
 for (const [type, place, X, Z] of STANDS) {
@@ -136,7 +139,7 @@ function dress(c) {
 function pose(c, t = 0) {
   if (!c.model) return;
   const bob = c.kind.boat ? sin(t * 1.4 + c.phase) : 0;
-  c.model.position.set(c.x, (c.kind.boat ? .04 * bob : elevation(c.x, c.z)), c.z);
+  c.model.position.set(c.x, (c.kind.boat ? heave(c.x, c.z) + .04 * bob : elevation(c.x, c.z)), c.z);
   c.model.rotation.set(.012 * bob, -c.a, c.kind.boat ? .03 * sin(t * 1.1 + c.phase) : 0)
 }
 
@@ -252,7 +255,7 @@ function sail(c, dt) {
   }
   hub.speed = c.v;
   const plane = min(1, max(0, c.v / k.top)), chop = min(1, abs(c.v) / 14);
-  c.y = .16 * plane + sin(clock * 1.5) * .05 + chop * sin(clock * 7.3) * .05 + chop * sin(clock * 4.1 + 1) * .06;
+  c.y = heave(hub.x, hub.z) + .16 * plane + sin(clock * 1.5) * .05 + chop * sin(clock * 7.3) * .05 + chop * sin(clock * 4.1 + 1) * .06;
   c.pitch += ((.13 * plane * (1.35 - plane) * (gas > 0 ? 1.6 : 1) + chop * .018 * sin(clock * 6.2)) - c.pitch) * min(1, dt * 4);
   c.roll += (-c.spin * plane * .38 + .02 * sin(clock * 1.2) - c.roll) * min(1, dt * 4);
   c.rpm = 900 + 4700 * min(1, abs(c.v) / k.top * .75 + (gas ? .25 : 0));
@@ -396,7 +399,18 @@ function terminals() {
 }
 
 // ------------------------------------------------------------ each frame --
+// The ships of the bay and the aircraft of both airports go first: they share
+// lamps and wakes (scene/fleetkit.js), which are sent off together.
+let since = 0;
+function neighbours(dt) {
+  since += dt;
+  lookOut();
+  const ships = updateShipping(dt), planes = updateAirfields(dt);
+  finish(since);
+  return ships || planes
+}
 hub.updateCraft = dt => {
+  const others = neighbours(dt);
   terminals();
   const p = hub.flight ? hub.camera.position : hub.walker || hub;
   let near = false;
@@ -415,10 +429,10 @@ hub.updateCraft = dt => {
     c.model.userData.lights.w = hub.walker ? 0 : hub.sunUniforms.lampK.value
   }
   if (c && c.kind.boat) {
-    if (hub.walker) { c.v = 0; c.rpm = 900; c.y = .04 * sin(clock * 1.4); c.pitch *= .95; c.roll = .03 * sin(clock * 1.1); hub.cy = c.y }
+    if (hub.walker) { c.v = 0; c.rpm = 900; c.y = heave(c.x, c.z) + .04 * sin(clock * 1.4); c.pitch *= .95; c.roll = .03 * sin(clock * 1.1); hub.cy = c.y }
     trail(c)
   }
-  return near && !!hub.walker || !!c && c.kind.boat || trip
+  return others || near && !!hub.walker || !!c && c.kind.boat || trip
 };
 hub.fleet = fleet;
 hub.ferryPorts = ports;

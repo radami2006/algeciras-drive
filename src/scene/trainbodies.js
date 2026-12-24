@@ -67,3 +67,37 @@ const wagon = (loads, paint) => () => {
 };
 BUILD.vagon40 = wagon([[0, 12.19]], 0x9c3f2c);
 BUILD.vagon20 = wagon([[-3.12, 6.06], [3.12, 6.06]], 0x3e6d8c);
+
+// Diesel unit for passengers: two ends with a cab and a carriage between them.
+// cab: -1 at the front (-z), 1 at the back, 0 none.
+const coach = cab => () => {
+  const W = workshop(), H = cab ? 12.1 : 11.7, w = 1.42, CREAM = hex(0xe9e6dc);
+  bogie(W, -8.2, 2.5); bogie(W, 8.2, 2.5);
+  W.block(-1.2, 1.2, .35, .95, -5.4, 5.4, DARK);
+  for (const e of [-1, 1]) if (e === cab) W.block(-1.25, 1.25, .28, .8, Math.min(e * (H - .4), e * (H + .02)), Math.max(e * (H - .4), e * (H + .02)), SOOT); else W.block(-.12, .12, .8, 1.1, Math.min(e * H, e * (H + .25)), Math.max(e * H, e * (H + .25)), BLACK);
+  const ring = (z, k = 1, top = 3.95, low = .95) => [[-w * k * .95, low, z], [-w * k, 1.5, z], [-w * k, 2.75, z], [-w * k * .93, Math.min(top, 3.4), z], [-w * k * .6, top - .1, z], [0, top, z], [w * k * .6, top - .1, z], [w * k * .93, Math.min(top, 3.4), z], [w * k, 2.75, z], [w * k, 1.5, z], [w * k * .95, low, z]];
+  // Seen from the cab end: a raked nose, then the plain body.
+  const nose = [[0, .78, 2.05], [.35, .9, 2.4], [1.5, .985, 3.78], [2.3, 1, 3.95]], rows = [];
+  if (cab === -1) for (const [d, k, t] of nose) rows.push(ring(-H + d, k, t)); else rows.push(ring(-H));
+  if (cab === 1) for (const [d, k, t] of nose.slice().reverse()) rows.push(ring(H - d, k, t)); else rows.push(ring(H));
+  const body = cab === -1 ? 3 : 0, roof = j => j > 2 && j < 7, belt = j => j === 0 || j === 9 || j === 10;
+  W.loft(rows, (i, j) => { const n = i !== body; return roof(j) ? n && j > 2 && j < 7 && (cab === -1 ? i === 1 : i === 1) ? PANE : ROOF : n || belt(j) ? FULL : CREAM }, (i, j) => !roof(j) && (i !== body || belt(j)) ? PAINT : TRIM);
+  const z0 = cab === -1 ? -H + 3 : -H + .6, z1 = cab === 1 ? H - 3 : H - .6, doors = [z0 + 2.6, z1 - 2.6];
+  for (const s of [-1, 1]) {
+    const x = s * (w + .012), side = (a, b, y0, y1, c, what = TRIM, d = 0) => W.quad([x + s * d, y0, a], [x + s * d, y0, b], [x + s * d, y1, b], [x + s * d, y1, a], c, what, [s, 0, 0]);
+    side(z0, z1, 1.95, 2.72, PANE);
+    for (let z = z0 + 1.6; z < z1 - 1; z += 1.62) side(z, z + .14, 1.93, 2.74, CREAM, TRIM, .005);
+    side(-H + (cab === -1 ? 2.4 : 0), H - (cab === 1 ? 2.4 : 0), 1.5, 1.72, FULL, PAINT);
+    for (const z of doors) { side(z - .75, z + .75, 1, 2.74, FULL, PAINT, .012); for (const o of [-.36, .36]) side(z + o - .27, z + o + .27, 1.75, 2.62, PANE, TRIM, .018); side(z - .012, z + .012, 1.02, 2.72, SOOT, TRIM, .02) }
+    if (cab) {
+      const e = cab * H, lamp = (u, c, what) => W.block(s * u - .15, s * u + .15, 1.45, 1.62, Math.min(e - cab * .2, e + cab * .05), Math.max(e - cab * .2, e + cab * .05), c, what);
+      lamp(.85, LAMP, cab < 0 ? GLOW : TRIM); lamp(.45, RED, cab > 0 ? REAR : TRIM)
+    }
+  }
+  if (cab) { const at = (d, y) => cab * (H - d + .03), o = [0, .5, cab]; W.quad([-1.05, 2.5, at(.42, 0)], [1.05, 2.5, at(.42, 0)], [.92, 3.55, at(1.3, 0)], [-.92, 3.55, at(1.3, 0)], PANE, TRIM, o) }
+  for (const z of [-4.5, 4.5]) W.block(-.8, .8, 3.88, 4.15, z - 1.5, z + 1.5, GREY);
+  return { body: W.finish(), paint: 0x1f7a6c, wheel: .46 }
+};
+BUILD.automotor = coach(-1);
+BUILD.coche = coach(0);
+BUILD.cola = coach(1);

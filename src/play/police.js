@@ -3,6 +3,7 @@ import { hub } from '../core/hub.js';
 import { nearest, junctions, index } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
+import { roadFloor } from '../core/roadworks.js';
 import { scene } from '../scene/world.js';
 import { streetKinds, makeSkin } from '../scene/streetcars.js';
 import { randomCrew } from '../scene/crew.js';
@@ -187,7 +188,6 @@ function route(from, to, far = 2500, any = false) {
     const j = junctions.get(cur.k);
     if (!j) continue;
     for (const l of j.links) {
-      if (l.route.structure && !any) continue;
       const [x, z] = l.x === cur.x && l.z === cur.z ? [l.X, l.Z] : [l.x, l.z], k = jkey(x, z);
       if (push(k, x, z, cur.g + l.d)) prev.set(k, cur.k)
     }
@@ -345,7 +345,7 @@ function driveGround(u, dt, p, d) {
   // Stop short of a player on foot (to arrest); ram a player in a car.
   const stop = hub.walker ? u.crew > 0 || u.out ? 13 : 6 : Math.abs(hub.speed) > 4 ? -4 : u.hl + 2.4;
   // Its officers are out: the car waits for them.
-  if (u.out) { u.v = Math.max(0, u.v - 14 * dt); u.x += Math.sin(u.a) * u.v * dt; u.z -= Math.cos(u.a) * u.v * dt; u.y = elevation(u.x, u.z) + .05; return }
+  if (u.out) { u.v = Math.max(0, u.v - 14 * dt); u.x += Math.sin(u.a) * u.v * dt; u.z -= Math.cos(u.a) * u.v * dt; u.y = roadFloor(u) + .05; return }
   let target = Math.min(T.speed, hub.walker ? 11 : T.speed), want = Math.atan2(next.x - u.x, -(next.z - u.z));
   const turn = wrap(want - u.a);
   u.a += Math.max(-2.2 * dt, Math.min(2.2 * dt, turn));
@@ -374,7 +374,7 @@ function driveGround(u, dt, p, d) {
     const dd = dist(u, o), want = u.hl + o.hl;
     if (dd < want && dd > 0) { const k = (want - dd) / dd * .5; u.x += (u.x - o.x) * k; u.z += (u.z - o.z) * k }
   }
-  u.y = elevation(u.x, u.z) + .05;
+  u.y = roadFloor(u) + .05;
   if (u.turret) u.turret.rotation.y = wrap(-Math.atan2(p.x - u.x, -(p.z - u.z)) + u.a)
 }
 // A cutter steers for the player, keeps off the shore and comes alongside.

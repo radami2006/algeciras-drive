@@ -4,7 +4,7 @@ import { abs, cos, floor, hypot, key, max, min, nearest, routes, sin } from './n
 import { cameraClearance, localObstacle } from './roam.js';
 import { transport } from '../data/transport.js';
 import { SAME_RAMP, centredViaduct, clearWalls, sideStreets, spanInfo } from '../roads/repairs.js';
-register({ get passages() { return passages }, get passageIndex() { return passageIndex }, get carPassage() { return carPassage }, set carPassage(v) { carPassage = v }, get makePassage() { return makePassage }, set makePassage(v) { makePassage = v }, get portBranch() { return portBranch }, get southDeck() { return southDeck }, get forkNode() { return forkNode }, get projectRoad() { return projectRoad }, set projectRoad(v) { projectRoad = v }, get nearStructure() { return nearStructure }, set nearStructure(v) { nearStructure = v }, get deckHeight() { return deckHeight }, set deckHeight(v) { deckHeight = v }, get roadSlope() { return roadSlope }, set roadSlope(v) { roadSlope = v }, get roadMove() { return roadMove }, set roadMove(v) { roadMove = v }, get roadName() { return roadName }, set roadName(v) { roadName = v }, get trackClearance() { return trackClearance }, set trackClearance(v) { trackClearance = v } });
+register({ get passages() { return passages }, get passageIndex() { return passageIndex }, get carPassage() { return carPassage }, set carPassage(v) { carPassage = v }, get makePassage() { return makePassage }, set makePassage(v) { makePassage = v }, get portBranch() { return portBranch }, get southDeck() { return southDeck }, get forkNode() { return forkNode }, get projectRoad() { return projectRoad }, set projectRoad(v) { projectRoad = v }, get nearStructure() { return nearStructure }, set nearStructure(v) { nearStructure = v }, get deckHeight() { return deckHeight }, set deckHeight(v) { deckHeight = v }, get roadSlope() { return roadSlope }, set roadSlope(v) { roadSlope = v }, get roadMove() { return roadMove }, set roadMove(v) { roadMove = v }, get roadName() { return roadName }, set roadName(v) { roadName = v }, get roadFloor() { return roadFloor }, get trackClearance() { return trackClearance }, set trackClearance(v) { trackClearance = v } });
 
 // A road deck has its own metre profile. The IGN surface continues above
 // a tunnel and below a viaduct. All modes share these alignments.
@@ -27,7 +27,7 @@ function makePassage(entry) {
   const [ids,name,bridge,half,lanes,start,end,xy,level]=entry;
   const id=ids[0], nodes=[];
   const track={id,name,bridge,half,lanes,nodes,sections:[]};
-  for (const k of ids) routes[k].structure=track;
+  for (const k of ids) if (routes[k]) routes[k].structure=track;
   for (let i=0;i<xy.length;i+=2) {
     const x=xy[i],z=xy[i+1];
     if (!i) nodes.push({x,z,s:0});
@@ -84,8 +84,20 @@ function makePassage(entry) {
   for (const p of nodes) p.y=max(p.y*sign,FLOOR[id] ?? -Infinity);
   // A bridge between two embankments, level with the road at both ends and
   // half a metre higher in between.
-  track.level=!!level;
-  if (level) for (const p of nodes) {
+  track.level=level==='level';
+  if (level?.lift) {
+    // A deck settled by crossings.js, together with the ground at both ends.
+    track.under=level.under;
+    track.open=level.open;
+    track.inner=level.inner;
+    track.foot=level.foot;
+    for (const p of nodes) {
+      const edge=min(p.s,track.length-p.s);
+      p.y=p.s>=track.start && p.s<=track.end ? level.lift(p.s) : max(p.h,level.lift(p.s));
+      p.mix=min(1,edge/3)
+    }
+  }
+  else if (level) for (const p of nodes) {
     const edge=min(p.s,track.length-p.s),t=min(1,edge/16);
     p.y=max(p.h,nodes[0].h+(nodes.at(-1).h-nodes[0].h)*p.s/track.length+.5*t*t*(3-2*t));
     p.mix=min(1,edge/3)
@@ -107,6 +119,7 @@ function makePassage(entry) {
   for (const {a,b,span} of track.sections)
     if (!span && (bridge ? max(a.y-a.h,b.y-b.h)>1 : min(a.h-a.y,b.h-b.y)>.8))
     for (const r of [-half,half]) {
+      if (track.open && track.open*r>0) continue;
       // The parapet stands 1.1 m above the raised ramp (a cutting's is 1.1 m
       // above the street), so a car in the air flies over it.
       const wall=localObstacle([a.x+a.u*r,a.z+a.v*r,b.x+b.u*r,b.z+b.v*r],'parapet');
@@ -218,6 +231,8 @@ function roadMove(X,Z,a,placing,walking,current) {
         && abs(branch.y-q.y)<1.6) q=branch
   }
   const {track,s,part}=q;
+  // Cars pass by the stairs of a footbridge.
+  if (track.foot && !walking) return;
   if (s<=0 || s>=track.length) return;
   // Where an approach runs at street level it is an ordinary street.
   const level=part.a.grade || part.b.grade;
@@ -246,6 +261,18 @@ function roadMove(X,Z,a,placing,walking,current) {
   return {x:X,z:Z,track,contact}
 }
 
+// Height of the road under something that drives by itself (o: x, z). It takes
+// a bridge or a tunnel by its ends and keeps to that level until it leaves.
+function roadFloor(o) {
+  let q=o.deck && projectRoad(o.x,o.z,o.deck,1);
+  if (!q) {
+    q=projectRoad(o.x,o.z);
+    if (q && (min(q.s,q.track.length-q.s)>7 || q.part.span)) q=null;
+    o.deck=q ? q.track : null
+  }
+  return o.deck ? deckHeight(o.x,o.z,o.deck) : ground(o.x,o.z)
+}
+
 function roadName(X,Z,track) {
   if (!track) return nearest(X,Z);
   return {x:X,z:Z,dist:0,s:{w:track.half*2,name:track.name}}
@@ -260,4 +287,4 @@ function trackClearance(X,Z,yaw,distance,track,y) {
   return distance
 }
 
-export { passages, passageIndex, carPassage, makePassage, portBranch, southDeck, forkNode, projectRoad, nearStructure, deckHeight, roadSlope, roadMove, roadName, trackClearance };
+export { passages, passageIndex, carPassage, makePassage, portBranch, southDeck, forkNode, projectRoad, nearStructure, deckHeight, roadSlope, roadMove, roadFloor, roadName, trackClearance };

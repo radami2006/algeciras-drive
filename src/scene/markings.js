@@ -7,6 +7,8 @@ import { crossingNear, roadWear } from './streets.js';
 import { landAt } from './landcover.js';
 import { markAvenueBays } from './waterfront.js';
 import { urbanData } from '../data/urban.js';
+import { low, lite } from '../core/graphics.js';
+import { COBBLES } from '../roads/cobbles.js';
 import { layCarParks, paintLots } from '../roads/carpark.js';
 import { paintCorners, paintLines, placeLines, solveJunctions } from '../roads/junctions.js';
 register({ get laneInk() { return laneInk }, get roadWidth() { return roadWidth }, set roadWidth(v) { roadWidth = v }, get roadEnd() { return roadEnd }, set roadEnd(v) { roadEnd = v }, get nextPart() { return nextPart }, set nextPart(v) { nextPart = v }, get miter() { return miter }, set miter(v) { miter = v }, get prepareWays() { return prepareWays }, set prepareWays(v) { prepareWays = v }, get cutRoad() { return cutRoad }, set cutRoad(v) { cutRoad = v }, get nearbyStreets() { return nearbyStreets }, set nearbyStreets(v) { nearbyStreets = v }, get offsetLine() { return offsetLine }, set offsetLine(v) { offsetLine = v }, get visibleParts() { return visibleParts }, set visibleParts(v) { visibleParts = v }, get stripe() { return stripe }, set stripe(v) { stripe = v }, get parkingSide() { return parkingSide }, set parkingSide(v) { parkingSide = v }, get curb() { return curb }, set curb(v) { curb = v }, get placeMarkings() { return placeMarkings }, set placeMarkings(v) { placeMarkings = v }, get paintStreets() { return paintStreets }, set paintStreets(v) { paintStreets = v } });
@@ -74,6 +76,7 @@ function prepareWays() {
     route.urban = !(flags & 32) || (route.name === 'N-350' && route.parts[0].x < -485);
     route.country = route.name === 'Avenida de Punta Carnero' ||
       route.parts[0].x < -4120 || route.parts[0].z > 4870 || lonely(route);
+    route.setts = COBBLES.has(route.from ?? route.id);
     route.path = new Path2D();
     for (const s of route.parts) {
       s.dx = (s.X-s.x) / s.d;
@@ -267,6 +270,66 @@ function yard(route) {
   }
   return route.yard
 }
+// Daylight hardly reaches the ground below a bridge.
+function shadeUnderDecks(c, tile) {
+  for (const path of tile.paths) {
+    const track = path.structure;
+    if (!track?.bridge || track.shaded === c) continue;
+    track.shaded = c;
+    const span = track.nodes.filter(p => p.s >= track.start && p.s <= track.end && p.y - p.h > 1.5);
+    if (span.length < 2) continue;
+    c.beginPath();
+    for (const p of span) c.lineTo(p.x, p.z);
+    for (const [w, color] of [[track.half * 2 + 1.6, '#14171d18'], [track.half * 2 - .6, '#14171d24']]) {
+      c.lineWidth = w;
+      c.strokeStyle = color;
+      c.stroke()
+    }
+  }
+}
+// Motorways carry a darker, newer surface; dock roads a bleached one, and the
+// setts of the old centres are stone, which the ground shader draws as pavers.
+const surface = path => path.setts ? '#a79f91' : path.highwayRef && !path.urban ? '#636363' : yard(path) ? '#747474' : '#696969';
+
+// What traffic and road works leave on asphalt, in the axes of the segment:
+// wheel tracks, joints of the paving machine, trench patches and tar.
+function asphaltWear(c, s) {
+  const { route, d } = s, w = roadWidth(s);
+  if (route.setts || w < 4.4 || d < 3) return;
+  const n = route.oneWay ? route.lanes : max(2, route.lanes), lane = w / n, seed = abs(sin(s.x * 7.13 + s.z * 1.37));
+  const others = s.others ||= nearbyStreets(s), strip = (offset, width, color) => {
+    const q = offsetLine(s, offset);
+    for (const o of others) cutRoad(q, o, .1);
+    c.beginPath();
+    visibleParts(q, (x, z, X, Z) => { c.moveTo(x, z); c.lineTo(X, Z) });
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke()
+  };
+  if (w > 5.2) for (let i = 0; i < n; i++) {
+    const mid = (i + .5) * lane - w / 2;
+    for (const r of [-.82, .82]) strip(mid + r, .5, '#0c0c0c1a');
+    strip(mid, .55, '#0a0a0a14');
+    if (i) strip(i * lane - w / 2 + .13, .05, '#1b1b1b58')
+  }
+  if (low) return;
+  c.save();
+  c.translate(s.x, s.z);
+  c.rotate(Math.atan2(s.dz, s.dx));
+  // Across the road: where one day's paving met the next.
+  c.fillStyle = '#1b1b1b60';
+  for (let t = 19 + seed * 40; t < d - 9; t += 61) c.fillRect(t, -w / 2 + .35, .06, w - .7);
+  // A trench filled in, with a tar seam round it.
+  for (let t = 31 + seed * 47; t < d - 14; t += 83 + seed * 30) {
+    const long = 2.4 + (t * 7 % 5), wide = min(lane - .5, 1.1 + t % 1.3), y = (floor(t) % n + .5) * lane - w / 2 - wide / 2;
+    c.fillStyle = t % 2 < 1 ? '#4c4c4c96' : '#7d7d7d66';
+    c.fillRect(t, y, long, wide);
+    c.strokeStyle = '#1919197a';
+    c.lineWidth = .07;
+    c.strokeRect(t, y, long, wide)
+  }
+  c.restore()
+}
 function paintStreets(c, tile, x, z, detail) {
   const id = key(x,z), roads = tile.paths.filter(p => !p.structure || p.structure.level);
   c.lineJoin = 'round';
@@ -291,7 +354,7 @@ function paintStreets(c, tile, x, z, detail) {
         continue
       }
       const shoulder = path.country && extra>.17;
-      c.strokeStyle = shoulder ? (extra>1?'#9a8765':'#8b7a5b') : color;
+      c.strokeStyle = shoulder ? (extra>1?'#9a8765':'#8b7a5b') : extra ? color : surface(path);
       const wide = shoulder ? extra*.52 : extra;
       c.lineWidth = roadWidth(path)+wide;
       c.stroke(path.path);
@@ -333,6 +396,7 @@ function paintStreets(c, tile, x, z, detail) {
     c.stroke()
   }
   if (detail) for (const s of tile.streets) if (!s.route.structure && !s.route.lane) roadWear(c,s,line);
+  if (detail && !lite) for (const s of tile.streets) if (!s.route.structure && !s.route.lane) asphaltWear(c,s);
   c.strokeStyle = laneInk;
   for (const m of tile.markings) {
     if (m.dash) {
@@ -367,7 +431,8 @@ function paintStreets(c, tile, x, z, detail) {
     }
     c.restore()
   }
-  paintLines(c,id);
+  paintLines(c,id,detail && !lite);
+  shadeUnderDecks(c,tile);
   for (const entry of tile.yields) hub.paintYield(c,entry);
 }
 

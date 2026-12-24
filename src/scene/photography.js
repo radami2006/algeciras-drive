@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { hub, register } from '../core/hub.js';
+import { asphaltTexture } from '../roads/asphalt.js';
 import { photoAssets } from '../data/surfaces.js';
 import { wallAssets } from '../data/masonry.js';
 import { plantAssets } from '../data/flora.js';
@@ -59,7 +60,8 @@ async function decodePhoto(data) {
 
 async function loadSurfaces() {
   const skyMap = decodeSky(photoAssets[2]);
-  const [asphalt, pavers] = await Promise.all(photoAssets.slice(0, 2).map(async data => {
+  const asphalt = asphaltTexture();
+  const [pavers] = await Promise.all(photoAssets.slice(1, 2).map(async data => {
     const image = await decodePhoto(data);
     const tex = new THREE.Texture(image);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

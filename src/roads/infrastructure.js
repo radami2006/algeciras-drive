@@ -3,7 +3,11 @@ import { elevation } from '../core/terrain.js';
 import { atan2, floor, hypot, key, max, min, routes } from '../core/network.js';
 import { passages, portBranch } from '../core/roadworks.js';
 import { surfaces } from '../scene/photography.js';
+import { lite } from '../core/graphics.js';
+import { deckGrain } from './asphalt.js';
 import { T, box, mesh, pavement, pos, quad } from '../scene/world.js';
+import { solidBox } from '../core/roam.js';
+import { deck } from './accesosur.js';
 import { roadWidth } from '../scene/markings.js';
 import { lightMaterial } from '../scene/daylight.js';
 register({ get roadCells() { return roadCells }, get rampCuts() { return rampCuts }, get structureMaterial() { return structureMaterial }, get roadPoint() { return roadPoint }, set roadPoint(v) { roadPoint = v }, get roadBand() { return roadBand }, set roadBand(v) { roadBand = v }, get wallTop() { return wallTop }, set wallTop(v) { wallTop = v }, get tunnelPortals() { return tunnelPortals }, set tunnelPortals(v) { tunnelPortals = v }, get roadPortal() { return roadPortal }, set roadPortal(v) { roadPortal = v }, get tunnelWalls() { return tunnelWalls }, set tunnelWalls(v) { tunnelWalls = v }, get bridgeDeck() { return bridgeDeck }, set bridgeDeck(v) { bridgeDeck = v }, get buildStructures() { return buildStructures }, set buildStructures(v) { buildStructures = v } });
@@ -12,14 +16,13 @@ register({ get roadCells() { return roadCells }, get rampCuts() { return rampCut
 // The cut on each approach is confined to that tile's existing ground map.
 const roadCells=new Map(), rampCuts=new Map();
 const structureMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
-structureMaterial.onBeforeCompile=shader=>{
+// The far and the light versions keep the flat colour, the mean of the grain.
+if (!lite) structureMaterial.onBeforeCompile=shader=>{
   shader.uniforms.deckAsphalt={value:surfaces.asphalt};
   shader.fragmentShader='uniform sampler2D deckAsphalt;\n'+shader.fragmentShader.replace(
     '#include <color_fragment>',`
     #include <color_fragment>
-    if(abs(diffuseColor.r-diffuseColor.b)<.002 && diffuseColor.r<.4){
-      vec3 grain=texture2D(deckAsphalt,vStreetPos.xz*.16).rgb;
-      diffuseColor.rgb*=clamp(vec3(1.)+1.85*(grain-vec3(.35,.34,.33)),.45,1.52);
+    if(abs(diffuseColor.r-diffuseColor.b)<.002 && diffuseColor.r<.4){${deckGrain}
     }
     `);
 };
@@ -158,13 +161,51 @@ function rampJoint({a,b,dx,dz,track}) {
     quad(q,r,R,Q,0x686868)
   }
 }
+// Where the piers of a span stand: evenly spaced, each one moved along the deck
+// until it is clear of every road that runs underneath.
+function piersOf(track) {
+  if (track.piers) return track.piers;
+  const out=track.piers=new Set(), long=track.end-track.start, n=Math.round(long/25)-1;
+  // The bridge of the southern access brings its own (puentesur.js).
+  if (track.viaduct || track===passages.get(deck.id) || n<1) return out;
+  const clear=section=>{
+    const {a,dx,dz}=section;
+    for (const s of pavement.get(key(a.x,a.z))?.streets || []) {
+      if (s.route.structure===track) continue;
+      // The whole pier, from one side of the deck to the other.
+      for (const r of [-track.half*.62,0,track.half*.62]) {
+        const x=a.x+r*dz,z=a.z-r*dx,t=max(0,min(s.d,(x-s.x)*s.dx+(z-s.z)*s.dz));
+        if (s.route.structure ? hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<s.route.structure.half+1.2 :
+            hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<roadWidth(s)*.5+1.6) return false
+      }
+    }
+    return true
+  };
+  for (let i=1;i<=n;i++) {
+    const want=track.start+long*i/(n+1);
+    let best,d=min(11,long/(n+1)*.45);
+    for (const s of track.sections) {
+      const e=Math.abs(s.a.s-want);
+      if (s.span && e<d && s.a.s-track.start>6 && track.end-s.a.s>6 && s.a.y-s.a.h>2.4 && clear(s)) { best=s; d=e }
+    }
+    if (best) out.add(best.index)
+  }
+  return out
+}
+for (const track of passages.values()) if (track.bridge) for (const i of piersOf(track)) {
+  const {a,dx,dz}=track.sections[i];
+  solidBox(a.x,a.z,1.1,track.half*1.3,atan2(dz,dx),'wall').height=9
+}
+
 function bridgeDeck(section,detail,j) {
   const {a,b,track,span}=section,w=track.half;
   // An approach marked at grade is an ordinary road on the ground: no deck
   // edge, no embankment wall and no parapets.
   if (!span && a.grade && b.grade) return;
-  roadBand(a,b,-w,-.72,w,-.72,0x737d80);
+  roadBand(a,b,-w,-.72,w,-.72,0x5d666a);
   for (const side of [-1,1]) {
+    // Two carriageways on one deck meet without an edge.
+    if (track.open===side) continue;
     const r=w*side;
     roadBand(a,b,r,-.72,r,0,0xaaa79f);
     if (!span) {
@@ -185,20 +226,44 @@ function bridgeDeck(section,detail,j) {
     if (detail) {
       roadBand(a,b,r-side*.07,.96,r-side*.07,1.08,0x647780);
       box(a.x+r*a.u,a.y+.79,a.z+r*a.v,.12,.34,.12,0x848f92);
-      if (j%3===0) box(a.x+(r-side*.23)*a.u,a.y+.61,a.z+(r-side*.23)*a.v,.115,.14,.115,0xfeb230)
+      if (j%3===0) box(a.x+(r-side*.23)*a.u,a.y+.61,a.z+(r-side*.23)*a.v,.115,.14,.115,0xfeb230);
+      // Edge beams under the slab.
+      if (span) roadBand(a,b,r*.72,-.72,r*.72,-1.12,0x868a86)
     }
   }
-  if (span && !track.viaduct && j%10===5 && a.s-track.start>9 && track.end-a.s>9) {
-    // Keep pillars off the roads running underneath the span.
-    const list=pavement.get(key(a.x,a.z))?.streets || [];
-    for (const s of list) {
-      if (s.route.structure===track) continue;
-      const t=max(0,min(s.d,(a.x-s.x)*s.dx+(a.z-s.z)*s.dz));
-      if (hypot(a.x-s.x-t*s.dx,a.z-s.z-t*s.dz)<roadWidth(s)*.5+3) return
-    }
-    const yaw=atan2(section.dz,section.dx);
-    box(a.x,a.h-.5,a.z,1.5,a.y-a.h-.24,2.1,0x918e87,yaw);
-    box(a.x,a.y-1.42,a.z,1.89,.8,w*1.6,0xbcb8b0,yaw)
+  if (!span) return;
+  // The abutment closes the embankment under each end of the span.
+  if (track!==passages.get(deck.id)) for (const [p,ends] of [[a,a.s===track.start],[b,b.s===track.end]]) if (ends) {
+    const foot=r=>{ const q=roadPoint(p,r); q[1]=min(elevation(q[0],q[2]),q[1]-1)-.8; return q };
+    quad(roadPoint(p,-w-.25,-.3),roadPoint(p,w+.25,-.3),foot(w+.25),foot(-w-.25),0x9b978d)
+  }
+  if (piersOf(track).has(j)) {
+    const yaw=atan2(section.dz,section.dx), base=min(a.h,a.left,a.right)-.8;
+    for (const r of w>3.4 ? [-w*.5,w*.5] : [0]) box(a.x+r*section.dz,base,a.z-r*section.dx,1.05,a.y-base-1.4,1.15,0x918e87,yaw);
+    box(a.x,a.y-1.42,a.z,1.35,.72,w*1.7,0xbcb8b0,yaw)
+  }
+}
+
+// A footbridge: a thin slab between steel railings, and stairs at both ends.
+function footDeck({a,b,track,span},detail,j) {
+  const w=track.half,n=span || !detail ? 1 : Math.max(1,Math.round(Math.abs(b.y-a.y)/.17));
+  const mix=(p,q,t)=>({x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,u:p.u+(q.u-p.u)*t,v:p.v+(q.v-p.v)*t,y:p.y+(q.y-p.y)*t,mix:1});
+  for (let i=0;i<n;i++) {
+    const p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),y=n>1 ? max(p.y,q.y) : 0;
+    if (n>1) { p.y=q.y=y }
+    roadBand(p,q,-w,0,w,0,span ? 0x8c6e63 : 0xb7b2a6);
+    if (n>1) for (const e of [p,q]) quad(roadPoint(e,-w),roadPoint(e,w),roadPoint(e,w,-.2),roadPoint(e,-w,-.2),0x98948a)
+  }
+  const A=mix(a,b,0),B=mix(a,b,1);
+  roadBand(A,B,-w,-.38,w,-.38,0x6e7072);
+  for (const r of [-w,w]) {
+    roadBand(A,B,r,-.38,r,.06,0x8d9296);
+    roadBand(A,B,r,1.02,r,1.12,0x3f6f9d);
+    if (detail) { roadBand(A,B,r,.55,r,.6,0x3f6f9d); box(a.x+r*a.u,a.y,a.z+r*a.v,.06,1.1,.06,0x3f6f9d) }
+  }
+  if (piersOf(track).has(j) || a.s===track.start || b.s===track.end) {
+    const p=b.s===track.end ? b : a,base=p.h-.5;
+    box(p.x,base,p.z,.5,p.y-base-.36,.5,0x8b8d8c)
   }
 }
 
@@ -208,9 +273,11 @@ function buildStructures(cell,id,detail) {
   for (const section of parts) {
     const {track,a,b}=section, {half:w,lanes,bridge}=track;
     const j=section.index;
+    if (track.foot) { footDeck(section,detail,j); continue }
     if (!bridge && a.grade && b.grade) continue;
     // The bevelled shoulders and the driving surface share cross sections.
     for (const side of [-1,1]) {
+      if (track.open===side) { roadBand(a,b,0,0,side*track.inner,0,0x686868); continue }
       roadBand(a,b,0,0,side*w,0,0x686868);
       if (detail) roadBand(a,b,side*(w-.63),.016,side*(w-.49),.016,0xecebdd)
     }
