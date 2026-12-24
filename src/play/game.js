@@ -628,7 +628,10 @@ function render() {
   hub.car.position.set(x, altitude + .01, z);
   hub.car.rotation.set(pitch, -angle, bank, 'YXZ');
   if (hub.driver) hub.driver.visible=false;
-  if (hub.walker) {
+  if (hub.cinema?.on) {
+    hub.driverCamera(true);
+    hub.cinema.view()
+  } else if (hub.walker) {
     hub.driverCamera(true);
     walkCamera()
   } else if (!hub.driverCamera()) chaseCamera(altitude);
@@ -1214,9 +1217,11 @@ function frame(now) {
   } else {
     const oldX=hub.walker?.x ?? x, oldZ=hub.walker?.z ?? z;
     const oldAngle=camAngle, oldSteer=steer, oldBrake=braking, oldSpeed=speed;
-    if (hub.wheel) dt*=.25;
+    // A scene of the story holds the game still (play/cinema.js).
+    const film=!!hub.cinema?.on;
+    if (hub.wheel && !film) dt*=.25;
     const frameDt=dt;
-    while (dt>0) {
+    while (dt>0 && !film) {
       const step=min(dt,1/90);
       if (hub.action?.interior.position) hub.action.interior.step(step);
       else if (hub.walker) walkStep(step);
@@ -1225,7 +1230,7 @@ function frame(now) {
       else drive(step,dt<=step);
       dt-=step
     }
-    const active=hub.action?.tick(frameDt);
+    const active=film ? hub.cinema.step(frameDt) : hub.action?.tick(frameDt);
     pedsBusy=(!hub.action?.interior.position && updatePeds(frameDt)) || !!active;
     const traffic=!!hub.updateTraffic?.(frameDt);
     if (hub.walker) near=roadName(hub.walker.x,hub.walker.z,hub.walker.track);

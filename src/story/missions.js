@@ -61,6 +61,37 @@
 // parados), `cans` (latas), `home`, `eve` y `hail` (al cambiar de personaje) y
 // `ends`: el primero cuyo `if(tags)` se cumple añade reward y sets y cambia outro.
 //
+// ESCENAS. Las cinemáticas están en scenes.js, por misión: `open` (apertura; dice
+// `intro`), `at: {paso: escena}` (dice el `say` de ese paso), `option: {id: escena}`
+// (dice el `say` de la opción de un branch), `close` (cierre; dice `outro`, y puede ser
+// una función del primer `sets` del final) y `live: {paso o id de opción: [órdenes por
+// línea]}`, gestos sin quitar el control. Las interpreta play/cinema.js con un doble del
+// jugador: no cambian la lógica de los pasos. Si una escena no puede verse (policía
+// encima, en barco o avión, en un interior, un error o hub.cinema.off = true), sus líneas
+// se dicen como siempre. Un reintento no repite la apertura ni las escenas ya vistas.
+//   at        {x, z}: lugar que se carga; sin él, donde está el jugador
+//   hour, weather  solo para la escena; al acabar vuelven los que había
+//   phone     quien no está en el plano se oye por teléfono
+//   noCar     oculta el coche del jugador (si estorba se oculta solo)
+//   people    {quién: {x, z, y (absoluta, si no es el suelo), a, pose, eyes, face}}; poses en
+//             POSES de cinema.js. Nerea y Saúl llevan la figura del jugador
+//   cars      {id: {kind, paint, x, z, a, path, v}}
+//   things    {id: {kind, x, z, y, a, held: quién, drop, hide, fly: [vx, vy, vz]}}
+//   shots     lista de planos:
+//     cámara  cam + look (coordenadas [x, altura sobre el suelo, z]; con un cuarto valor,
+//             altura absoluta) | on + from: [grados desde el frente, distancia, altura] |
+//             on + over: contraplano por encima del hombro de `over` (side: -1 el otro)
+//     lens    focal en mm; lensTo, para cerrar o abrir
+//     move    [derecha, arriba, adelante] en metros durante el plano; o `to` y `lookTo`
+//     follow  la mirada sigue a alguien o a un coche; con ride, también la cámara
+//     hand    pulso de la cámara en mano (0 a 1,5); alt: otros encuadres si está tapado
+//     say     líneas: su número en la lista de la misión, o [quién, texto]
+//     t       segundos como mínimo; con voz, dura lo que la voz. hold: pausa al final
+//     do, set órdenes a la gente: pose, eyes, face, walk: [[x, z], …], v, hide; set coloca
+//     cars, things   cambios de coches y objetos al empezar el plano
+//     title   sale el título de la misión. fade: segundos de fundido a negro al acabar
+//     each    {quién: plano o planos}: un plano por línea, según quien habla
+//
 // Las coordenadas salen de hub.places, de los ejes de calle de data/city.js, de
 // los pantalanes de scene/harbour.js y de la ruta de la grúa de
 // districts/puertovivo.js. Se han cotejado con el relieve y las plantas de los
