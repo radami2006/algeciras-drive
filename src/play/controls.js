@@ -15,7 +15,7 @@ const GROUPS = [
   ['Aviones militares', [['B', 'Soltar bombas, mantenida']]],
   ['Caza', [['Mayús', 'Poscombustión'], ['Clic', 'Cañón'], ['Clic der.', 'Misil guiado']]],
   ['Helicópteros', [['E Q', 'Subir y bajar'], ['W S', 'Avanzar y retroceder'], ['A D', 'Girar'], ['Clic', 'Disparar, si va armado'], ['F', 'Bajar, ya posado'], ['R', 'Volver a su sitio']]],
-  ['Armas', [['Tab', 'Elegir arma'], ['Rueda', 'Cambiar de arma'], ['1 – 9', 'Arma directa'], ['X', 'Detonar bombas lapa'], ['C', 'Primera o tercera persona'], ['K', 'Entrar en la armería']]],
+  ['Armas', [['Tab', 'Elegir arma'], ['Rueda', 'Cambiar de arma'], ['1 – 9', 'Tipo de arma · otra vez, la siguiente'], ['Tab + rueda', 'Otra del mismo tipo'], ['X', 'Detonar bombas lapa'], ['C', 'Primera o tercera persona'], ['K', 'Entrar en la armería']]],
   ['Cámara libre', [['G', 'Entrar y salir'], ['W A S D', 'Moverse'], ['E Q', 'Subir y bajar'], ['Mayús', 'Ir más rápido'], ['H', 'Ocultar todo']]],
   ['General', [['M', 'Mapa, ruta y viaje'], ['C', 'Cambiar cámara'], ['K', 'Puertas y mostradores'], ['V', 'Sonido'], ['Esc', 'Pausa'], ['F1', 'Controles']]]
 ];

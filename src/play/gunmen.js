@@ -27,13 +27,14 @@ const ground = (x, z) => standHeight(x, z, elevation(x, z));
 const feet = p => p.y ?? hub.car?.position.y ?? ground(p.x, p.z);
 
 // ---- lookouts ----
-// Each place: where, how many, what the stash is worth. Quiet for ten
+// Each place: where, how many and with what (indices of WEAPONS), what the
+// stash is worth. Quiet for ten
 // minutes after it has been taken.
 const SPOTS = [
-  {name: 'Alijo de El Rinconcillo', x: -66, z: -3634, men: 4, cash: 1400, prize: 2},
-  {name: 'Alijo de Palmones', x: 456, z: -4960, men: 4, cash: 1700, prize: 3},
-  {name: 'Alijo de Getares', x: -352, z: 4298, men: 3, cash: 1100, prize: 7},
-  {name: 'Alijo de La Atunara', x: 9268, z: -4668, men: 5, cash: 2400, prize: 4}
+  {name: 'Alijo de El Rinconcillo', x: -66, z: -3634, men: 4, arms: [4, 2, 11, 1], cash: 1400, prize: 2},
+  {name: 'Alijo de Palmones', x: 456, z: -4960, men: 4, arms: [3, 10, 1, 2], cash: 1700, prize: 3},
+  {name: 'Alijo de Getares', x: -352, z: 4298, men: 3, arms: [10, 2, 11], cash: 1100, prize: 7},
+  {name: 'Alijo de La Atunara', x: 9268, z: -4668, men: 5, arms: [13, 4, 12, 11, 10], cash: 2400, prize: 4}
 ];
 for (const s of SPOTS) s.rest = 0;
 let clock = 0, box, live = null;
@@ -51,7 +52,7 @@ function post(s) {
   for (let i = 0; i < s.men; i++) {
     const a = i / s.men * 2 * PI + .6, spot = freeSpot(s.x + 5 * cos(a), s.z + 5 * sin(a), 0, true);
     if (!spot || near(spot, s) > 25) continue;
-    const n = recruit(i % 2 ? 'dockworker' : 'jacket', 'narco', spot.x, spot.z, a, i === 0 && s.men > 3 ? 4 : i % 3 === 1 ? 2 : 1, 40);
+    const n = recruit(i % 2 ? 'dockworker' : 'jacket', 'narco', spot.x, spot.z, a, s.arms[i % s.arms.length], 40);
     n.group = s; s.guards.push(n)
   }
   // What they came in, left across the sand: something to hide behind.
@@ -93,7 +94,7 @@ function prompt(p) {
 function officer(u, i) {
   const side = i % 2 ? -1 : 1, x = u.x + cos(u.a) * side * 1.7 - sin(u.a) * (i > 1 ? 1.6 : 0), z = u.z + sin(u.a) * side * 1.7 + cos(u.a) * (i > 1 ? 1.6 : 0);
   const spot = resolveMove(x, z, 0, true, true) || {x: u.x, z: u.z}, heavy = u.type === 'swat';
-  const n = recruit('policia', 'cop', spot.x, spot.z, PI - u.a, heavy ? 4 : 1, heavy ? 75 : 48);
+  const n = recruit('policia', 'cop', spot.x, spot.z, PI - u.a, heavy ? i % 2 ? 4 : 12 : 1, heavy ? 75 : 48);
   n.unit = u; n.vest = true; n.state = 'fight'; n.wait = .5 + random() * .5;
   if (!i) shout(n, '¡Alto, policía!');
 }
@@ -122,6 +123,7 @@ function words(dt) {
 // ---- seeing, hiding, moving ----
 // Is there anything solid between two points at their own heights?
 function open3(ax, ay, az, bx, by, bz, cars, skip) {
+  if (hub.smokeBetween?.(ax, ay, az, bx, by, bz)) return false;
   const d = hypot(bx - ax, bz - az), k = max(2, Math.ceil(d / .9));
   for (let i = 1; i < k; i++) {
     const t = i / k, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
@@ -174,11 +176,11 @@ function fire(n, p, d) {
   // From about even at ten metres to one in ten at fifty; hard to hit on the
   // run, crouched, in a car, or with a leg or an arm hurt.
   const speed = walker ? p.speed || 0 : Math.abs(hub.speed), skill = (n.side === 'cop' ? .60 : .55) * (n.lame ? .75 : 1);
-  const odds = skill * max(.12, 1.15 - d / 48) * (walker ? speed > 4 ? .5 : speed > 1 ? .75 : 1 : .55) * (walker && p.crouch ? .75 : 1) * (n.fresh > 0 ? .35 : 1), hit = random() < odds;
+  const odds = skill * max(.12, 1.15 - d / 48) * (walker ? speed > 4 ? .5 : speed > 1 ? .75 : 1 : .55) * (walker && p.crouch ? .75 : 1) * (n.fresh > 0 ? .35 : 1) * (n.sore > 0 ? .4 : 1) * (hub.smokeBetween?.(n.x, n.y + 1.4, n.z, p.x, y + 1.2, p.z) ? .15 : 1), hit = random() < odds;
   const off = hit ? .12 : .5 + random() * 1.1, a = random() * 2 * PI;
-  hub.shotFx(muzzle, {x: p.x + cos(a) * off + (hit ? 0 : (p.x - n.x) * .4), y: y + 1.2 + (random() - .4) * off, z: p.z + sin(a) * off + (hit ? 0 : (p.z - n.z) * .4)}, w.snd, .45);
+  hub.shotFx(muzzle, {x: p.x + cos(a) * off + (hit ? 0 : (p.x - n.x) * .4), y: y + 1.2 + (random() - .4) * off, z: p.z + sin(a) * off + (hit ? 0 : (p.z - n.z) * .4)}, w.snd, .45 * (.7 + .4 * w.jolt));
   hub.alarm?.(n.x, n.z, 26);
-  if (hit) hub.police.hurt((n.weapon === 4 ? 6 : n.weapon === 2 ? 4 : 7) * (walker ? 1 : .6), n)
+  if (hit) hub.police.hurt((w.bite || 7) * (w.pellets > 1 ? max(.35, 1.2 - d / 22) : 1) * (walker ? 1 : .6), n)
 }
 
 // ---- hurt and killed ----
@@ -187,14 +189,21 @@ function rouse(n) {
   for (const o of all) if (o.live && o.st !== 1 && (o.state === 'idle' || o.state === 'warn')) { o.state = 'fight'; o.wait = .3 + random() * .7; o.fresh = 1.2; o.cover = null; o.think = 0 }
 }
 function wound(n, v) {
-  rouse(n); n.stun = v.leg ? .5 : .35; n.shove = .3; if (v.leg) n.lame = true;
+  rouse(n);
+  // Where it lands tells: the leg gives way, the head snaps, a round in the
+  // chest turns the shoulders, and the big ones put them back a step.
+  const hard = v.push > 4 || v.dmg > 20, across = v.x === undefined ? 0 : v.x * cos(n.h) - v.z * sin(n.h), along = v.x === undefined ? 0 : v.x * sin(n.h) + v.z * cos(n.h);
+  n.stun = max(n.stun, v.shock ? 6 : v.fire ? .3 : v.leg ? .8 : hard ? .65 : .32); n.zap = v.shock ? 6 : 0; if (v.leg) n.lame = true;
+  n.hit = {t: 0, for: v.leg ? .8 : hard ? .65 : .4, leg: !!v.leg, head: !!v.head, lean: along * (hard ? .5 : .28), twist: across * .8 + (random() - .5) * .3}; n.sore = hard ? 1.6 : .9;
+  if (hard && v.x !== undefined) { n.x += v.x * .001; n.vx = v.x * 1.6; n.vz = v.z * 1.6 }
+  if (v.fire) { n.cover = null; n.seek = 0 }
   if (n.side === 'cop') { if (!n.hurt) { n.hurt = true; hub.police.crime('robo') } return }
   // The last one standing, badly hurt, may give up.
   const mates = n.group?.guards.filter(o => o !== n && o.live && o.st !== 1).length;
   if (!mates && n.hp < 16 && n.state !== 'yield' && random() < .5) { n.state = 'yield'; shout(n, '¡Vale, vale! ¡Para ti!') }
 }
 function fell(n) {
-  rouse(n); n.cover = null;
+  if (!n.hushed) rouse(n); n.cover = null;
   const m = guns.pop() || gunMesh(n.weapon); setGun(m, n.weapon); if (!m.parent) scene.add(m); m.visible = true;
   m.position.set(n.x + .5, n.y + .05, n.z + .2); m.rotation.set(0, random() * 6, PI / 2);
   if (n.mesh) { n.mesh.visible = false; guns.push(n.mesh); n.mesh = null }
@@ -227,7 +236,13 @@ function mind(n, p, d, dt) {
   let aim = false, low = false; n.v = 0;
   if (n.state === 'yield') { n.arms = [HANDS_UP, HANDS_UP]; face(n, to, dt * 4); return pose(n, false, true, dt) }
   if (n.state === 'leave') { n.gone = (n.gone || 0) + dt; if (n.unit && !n.unit.gone && near(n, n.unit) > 2.2) { walk(n, n.unit.x, n.unit.z, 1.6, dt); face(n, n.th ?? n.h, dt * 6) } return pose(n, false, false, dt) }
-  if (n.stun > 0) return pose(n, n.up > .5, n.low > .5, dt);
+  n.sore = max(0, (n.sore || 0) - dt); if (n.zap > 0) n.zap -= dt;
+  if (n.stun > 0) {
+    // Knocked back a step, unless something is in the way.
+    if (n.vx || n.vz) { const q = resolveMove(n.x + n.vx * dt, n.z + n.vz * dt, 0, false, true), k = Math.exp(-dt * 6); if (q && !insideBuilding(q.x, q.z, elevation(q.x, q.z) + 1)) { n.x = q.x; n.z = q.z } n.vx *= k; n.vz *= k; if (hypot(n.vx, n.vz) < .1) n.vx = n.vz = 0 }
+    return pose(n, n.up > .5 && !n.zap && !n.hit?.leg, n.low > .5, dt)
+  }
+  n.vx = n.vz = 0;
   if (n.think <= 0) { n.think = .3 + random() * .2; n.clear = d < 75 && sees(n, p, false) }
   if (n.state === 'idle') {
     face(n, d < 16 && n.clear ? to : n.h + sin(clock * .4 + n.seed) * .3 * dt, dt * 3);
@@ -280,7 +295,14 @@ function pose(n, aim, low, dt) {
   n.phase = (n.phase + n.v * dt / cycleLength(max(.6, n.v))) % 1;
   n.shove = max(0, (n.shove || 0) - dt); n.kick = max(0, (n.kick || 0) - dt * 9);
   n.gait[0] = n.phase; n.gait[1] = n.v / n.tall; n.gait[2] = .55 * n.low; n.gait[3] = n.look.face;
-  n.head[2] = -.06 * n.low - .04 * n.up + n.shove * .8; n.y = ground(n.x, n.z);
+  n.head[2] = -.06 * n.low - .04 * n.up + n.shove * .3; n.head[3] = 0; n.head[1] = 0; n.y = ground(n.x, n.z);
+  const h = n.hit;
+  if (h && (h.t += dt) < h.for) {
+    const k = sin(PI * min(1, h.t / h.for) ** .55); n.head[2] -= h.leg ? 0 : h.lean * k; n.head[3] = h.twist * k; if (h.head) n.head[1] = .5 * k;
+    if (h.leg) { n.gait[2] = max(n.gait[2], .42 * k); n.head[2] -= .3 * k }
+    if (!h.leg) { n.armL[0] += .5 * k * dt * 9; n.armL[1] += .5 * k * dt * 9 }
+  }
+  if (n.zap > 0) { const k = min(1, n.zap * 2); n.gait[2] = .5 * k; n.head[2] = (-.42 - .05 * sin(clock * 61)) * k; n.head[3] = .07 * sin(clock * 47); n.head[1] = -.2 }
   if (gives) { if (n.mesh) n.mesh.visible = false; return }
   n.mesh ??= guns.pop() || gunMesh(n.weapon); if (!n.mesh.parent) scene.add(n.mesh);
   n.info = setGun(n.mesh, n.weapon); n.mesh.visible = !n.hidden;

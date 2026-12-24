@@ -119,7 +119,7 @@ function inSight(x, z) {
   c.getWorldDirection(v3);
   return (dx * v3.x + dz * v3.z) / (d * (hypot(v3.x, v3.z) || 1)) > .55
 }
-const FRESH = {hp: 28, st: 0, t: 0, fall: 0, air: 0, vy: 0, flip: 0, vflip: 0, vx: 0, vz: 0, v: 0, mode: 'walk', mt: 0, gaze: 0, dodge: 0, live: true};
+const FRESH = {hp: 28, prone: 1, zap: 0, st: 0, t: 0, fall: 0, air: 0, vy: 0, flip: 0, vflip: 0, vx: 0, vz: 0, v: 0, mode: 'walk', mt: 0, gaze: 0, dodge: 0, live: true};
 function place(n, spot, zone, th) {
   Object.assign(n, FRESH, spot, {zone, th, h: th});
   dress(n, pickKind(n));
@@ -240,7 +240,7 @@ function notice(n, d, w, dt) {
 
 // Arms [forward, outward, elbow, swing], head and spine for what someone is
 // doing, eased from the last pose.
-const RUN_ARM = [.12, .12, 1.4, 1.1], UP_ARM = [2.55, .42, .55, 0], LIMP = [1.1, .95, .3, 0], CROSSED = [.62, -.30, 1.62, 0], PHONE_ARM = [.60, -.02, 1.62, .03];
+const RUN_ARM = [.12, .12, 1.4, 1.1], UP_ARM = [2.55, .42, .55, 0], LIMP = [1.1, .95, .3, 0], DOUBLED = [.75, -.25, 1.7, 0], CROSSED = [.62, -.30, 1.62, 0], PHONE_ARM = [.60, -.02, 1.62, .03];
 const gesture = [0, 0, 0, 0];
 function stance(n, P, dt, now) {
   const a = archetypes[n.kind], k = Math.min(1, dt * 8), free = FREE_ARMS[n.kind];
@@ -267,10 +267,13 @@ function stance(n, P, dt, now) {
     if (Math.abs(rel) < 2) { yaw = Math.max(-1.05, Math.min(1.05, rel)); nod = Math.max(nod, 0); twist = yaw * .25 }
   }
   if (n.shove > 0) { n.shove -= dt; lean += .25 * n.shove / .35 }
+  // Under the shock gun: doubled up and shaking.
+  const zap = n.zap > 0 && n.st !== 1 ? Math.min(1, n.zap * 2) : 0;
+  if (zap) { R = L = DOUBLED; lean -= (.42 + .05 * sin(now * 61)) * zap; nod = -.2; twist = .07 * sin(now * 47) }
   for (let i = 0; i < 4; i++) { n.armR[i] += (R[i] - n.armR[i]) * k; n.armL[i] += (L[i] - n.armL[i]) * k }
   const H = n.head, G = n.gait;
   H[0] += (yaw - H[0]) * Math.min(1, dt * 6); H[1] += (nod - H[1]) * k; H[2] += (lean - H[2]) * k; H[3] += (twist - H[3]) * k;
-  G[0] = n.phase; G[1] = n.st === 1 ? 0 : n.v / n.tall; G[2] = 0; G[3] = n.look.face + (phone ? 16 : 0)
+  G[0] = n.phase; G[1] = n.st === 1 ? 0 : n.v / n.tall; G[2] = .5 * zap; G[3] = n.look.face + (phone ? 16 : 0)
 }
 
 // A driver dragged out of their car (scene/parking.js): a pedestrian at
@@ -402,6 +405,7 @@ function tumble(n, d, dt) {
 }
 function live(n, i, d, w, P, dt) {
   if (!w && d < 60) { carHit(n); if (n.st === 1) return }
+  if (n.zap > 0) { n.zap -= dt; n.v = 0; n.t = 0; return }
   if (n.st === 0 && d < 45) notice(n, d, w, dt);
   if (n.gaze > 0) n.gaze -= dt;
   if (n.st === 2) { n.t += dt; if (n.t > 5) { n.st = 0; resume(n); n.sp = archetypes[n.kind].pace * (.85 + Math.random() * .3) } }
@@ -464,7 +468,7 @@ function live(n, i, d, w, P, dt) {
 }
 function draw(n, d) {
   const f = n.fall;
-  e.set(f * PI / 2 + (n.flip || 0), n.h + PI, 0, 'YXZ');
+  e.set(f * (n.prone || 1) * PI / 2 + (n.flip || 0), n.h + PI, 0, 'YXZ');
   q.setFromEuler(e);
   size.set(n.wide * n.tall, n.tall, n.wide * n.tall);
   base.compose(v3.set(n.x, n.y + .13 * f + (n.air || 0), n.z), q, size);

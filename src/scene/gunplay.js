@@ -5,10 +5,11 @@ import { insideBuilding, overWater } from '../core/roam.js';
 import { deckHeight } from '../core/roadworks.js';
 import { scene } from './world.js';
 import * as sound from './sfx.js';
-import { MODS, WEAPONS } from '../core/weapons.js';
+import { GROUPS, MODS, WEAPONS } from '../core/weapons.js';
 import { armoury } from '../play/armoury.js';
-import { gunPicture } from './gunmodels.js';
-import { holdView, setView, viewMuzzle, viewShown } from './viewmodel.js';
+import { gunMesh, gunPicture, setGun } from './gunmodels.js';
+import { holdView, setView, viewInfo, viewMuzzle, viewShown } from './viewmodel.js';
+import * as fxs from './shotfx.js';
 import { updateBombs } from './bombs.js';
 import { inBridge } from './overheads.js';
 import { cry, everyone, flee, knock, topple } from './pedestrians.js';
@@ -16,14 +17,20 @@ import { carsNear, carAt, ownCar, rayCar, shootCar, damageCar, blastCars, update
 
 // Shooting: which weapon is out, its ammunition, recoil and spread, where
 // each round goes and what it leaves behind, and the wheel to choose one.
-const {boom, launch, impact, thud, whoosh, reloadSnd, dry, tick, beep, detClick, switchClick, aimClick} = sound;
+const {boom, launch, impact, thud, whoosh, dry, tick, beep, detClick, switchClick, aimClick} = sound;
+const {flashAt, streakAt, strike} = fxs, V = new THREE.Vector3(), U = new THREE.Vector3();
 const N = WEAPONS.length, {rounds, spare, mods, magOf} = armoury;
 // The game starts in the car with the gun put away (fists); getting out
 // brings back the weapon last carried on foot.
 let weapon = 0, footWeapon = 1, onFoot = false, held = false, hud, hudT = 0, shake = 0;
 hub.weapon = weapon;
 // loading: seconds left of the reload, drawT: until the weapon is up,
-// climb: how much of the recoil is still to come back down.
+// climb: how much of the recoil is still to come back down, rise and swing:
+// what the last shot has still to push, wish: a click that came a little
+// early, volley: rounds left of a burst, racked: the magazine was empty.
+let rise = 0, swing = 0, seen = 0, wish = 0, volley = 0, volleyT = 0, racked = false, sway = 0;
+// The jolt of the picture: a spring for the nod and one for the tilt.
+const jolt = [0, 0], tilt = [0, 0];
 let loading = 0, loadFor = 1, drawT = 0, bloom = 0, climb = 0, streak = 0, sinceShot = 9, hitT = 0, hitMark, shotT = 0, shotLoud = 0, cool = 0, clock = 0;
 hub.gunKick = 0;
 // The eye never holds still: the walking camera adds this to its angles.
@@ -40,12 +47,12 @@ function reload() {
   const w = WEAPONS[weapon];
   if (vehicleGun() || !w.mag || loading > 0 || rounds[weapon] >= magOf(weapon) || !canArm()) return;
   if (!spare[weapon]) { if (!rounds[weapon]) spent(); return }
-  loading = loadFor = w.load; held = false;
-  if (w.shells) sound.shellIn(); else if (!w.thrown) reloadSnd(w.load)
+  loading = loadFor = w.load; held = false; volley = 0; racked = !rounds[weapon];
+  if (w.shells) sound.shellIn(); else if (!w.thrown) sound.handle({drum: 'drum', break: 'break'}[act()] || (w.id === 'lmg' ? 'belt' : 'mag'), w.load, racked)
 }
 // Nothing left at all: back to whatever still has rounds.
 function spent() {
-  if (WEAPONS[weapon].thrown) return selectWeapon([1, 2, 3, 4].find(i => usable(i) && armoury.total(i)) ?? 0);
+  if (WEAPONS[weapon].thrown) return selectWeapon([4, 12, 13, 2, 1, 3, 10, 11].find(i => usable(i) && armoury.total(i)) ?? 0);
   hub.teleportNotice?.('Sin munición · Hay armerías en el mapa')
 }
 function loaded() {
@@ -53,13 +60,14 @@ function loaded() {
   rounds[weapon] += n; spare[weapon] -= n; loading = 0; hudT = .4;
   if (w.shells && rounds[weapon] < magOf(weapon) && spare[weapon]) { loading = loadFor = w.load; sound.shellIn() }
 }
+const act = () => viewInfo(weapon, mods[weapon]).act;
 hub.reload = reload;
 hub.trigger = on => trigger(on);
 hub.selectWeapon = i => selectWeapon(i);
 hub.ammo = () => ({left: rounds[weapon], mag: magOf(weapon), spare: spare[weapon], loading});
 // How far the reload has got, for whoever draws the hands: 0 when idle.
 const reloading = () => loading > 0 ? 1 - loading / loadFor : 0;
-hub.gunState = () => ({weapon, mods: mods[weapon], reload: reloading(), draw: drawT > 0 ? drawT / (WEAPONS[weapon].draw || .3) : 0, kick: hub.gunKick});
+hub.gunState = () => ({weapon, mods: mods[weapon], reload: reloading(), draw: drawT > 0 ? drawT / (WEAPONS[weapon].draw || .3) : 0, kick: hub.gunKick, since: sinceShot, empty: !!WEAPONS[weapon].mag && !rounds[weapon], racked});
 
 let hudText = '';
 function gunHud(dt, on) {
@@ -89,6 +97,7 @@ function gunHud(dt, on) {
 // The mark over the crosshair when a shot lands: thin for a hit, wide and
 // yellow in the head, red and heavy for a kill.
 function landed(kill, head) {
+  // Whoever it is, the hit is told once per shot, the best news of it.
   hitMark ??= document.getElementById('hit');
   hitMark.classList.toggle('kill', kill); hitMark.classList.toggle('head', head);
   hitMark.classList.remove('on'); void hitMark.getBoundingClientRect(); hitMark.classList.add('on');
@@ -151,7 +160,9 @@ let carMuzzle = null;
 function strayNow(w, p) {
   if (w.spread === undefined) return .012;
   const k = p?.aimK || 0, aimed = (w.aimed ?? .38) * (mods[weapon] & 8 && !vehicleGun() ? .7 : 1);
-  return w.spread * (1 + (aimed - 1) * k) * (p?.air ? 2.6 : p?.moving ? 1.55 : p?.crouch ? .7 : 1) + bloom * (1 - .45 * k)
+  // A heavy gun settles as it fires, as long as its feet are planted.
+  const steady = w.steady ? (1 - .5 * Math.min(1, streak / 10)) * (p?.moving ? 1.3 : 1) : 1;
+  return w.spread * steady * (1 + (aimed - 1) * k) * (p?.air ? 2.6 : p?.moving ? 1.55 : p?.crouch ? .7 : 1) + bloom * (1 - .45 * k)
 }
 function openCross(cross) {
   const w = gun(), cam = hub.camera;
@@ -159,7 +170,7 @@ function openCross(cross) {
   const px = Math.tan(strayNow(w, hub.walker) / 2) / Math.tan(cam.fov * PI / 360) * cam.zoom * innerHeight / 2;
   cross.style.setProperty('--gap', Math.min(110, w.melee || w.thrown ? 0 : 3 + px).toFixed(1) + 'px');
   cross.classList.toggle('dot', !!w.melee || !!w.thrown);
-  cross.classList.toggle('ring', !!w.shells);
+  cross.classList.toggle('ring', w.pellets > 1);
   // Down the sights of the first person the sights themselves do the job.
   cross.classList.toggle('away', !!hub.walker && viewShown() && (hub.walker.aimK || 0) > .5 && !w.melee && !w.thrown || loading > 0 && !w.thrown)
 }
@@ -191,61 +202,79 @@ function selectWeapon(i) {
   i = ((i % N) + N) % N;
   if (i === weapon) return;
   if (!usable(i)) { dry(); return }
-  weapon = i; held = false; loading = 0; bloom = 0;
+  weapon = i; held = false; loading = 0; bloom = 0; volley = wish = 0; racked = false; lastOf[WEAPONS[i].group] = i;
   drawT = WEAPONS[i].draw || .3;
   hub.weapon = weapon;
   hudT = 1.6;
   switchClick()
 }
+// Weapons go by their sort: the wheel has a slice for each and the number keys
+// one each; asking again for the same sort moves on to the next of its kind.
+const KINDS = GROUPS.map((_, g) => WEAPONS.map((w, i) => i).filter(i => WEAPONS[i].group === g)), ORDER = KINDS.flat(), lastOf = KINDS.map(k => k[0]);
+const ofKind = (g, i = lastOf[g]) => usable(i) ? i : KINDS[g].find(usable) ?? KINDS[g][0];
+function nextOf(g, from, dir = 1) { const k = KINDS[g]; for (let n = 1; n <= k.length; n++) { const i = k[((k.indexOf(from) + dir * n) % k.length + k.length) % k.length]; if (usable(i)) return i } return from }
+function selectGroup(g) { if (KINDS[g]) selectWeapon(WEAPONS[weapon].group === g ? nextOf(g, weapon) : ofKind(g)) }
 function cycleWeapon(dir = 1) {
-  for (let k = 1; k < N; k++) { const i = (weapon + dir * k + N * k) % N; if (usable(i)) return selectWeapon(i) }
+  const at = ORDER.indexOf(weapon);
+  for (let k = 1; k < N; k++) { const i = ORDER[(at + dir * k + N * k) % N]; if (usable(i)) return selectWeapon(i) }
 }
 
 // ---- weapon wheel: hold Tab, move the mouse towards a segment, release ----
-// Each slice shows the weapon's own model side on; the middle, what it does.
+// A slice for each sort of weapon, with the model of the one that would come
+// out; the mouse wheel or a click moves on to the next of the same sort, and
+// the dots under it say how many there are.
+const G = KINDS.length;
 let wheel, wheelSeg, wheelMid, wheelSel = 0, wheelX = 0, wheelY = 0, tabTimer = 0, tabDown = false;
-const RATES = [['Daño', w => w.rocket || w.grenade || w.sticky ? 1 : Math.sqrt((w.dmg || 0) * (w.pellets || 1) / 90)], ['Cadencia', w => Math.min(1, .115 / w.cool + .06)],
-  ['Alcance', w => w.melee ? .03 : w.grenade || w.sticky ? .2 : w.rocket ? .6 : Math.sqrt(w.range / 320)], ['Precisión', w => w.melee ? .9 : w.spread === undefined ? .4 : Math.max(.12, 1 - w.spread * (w.aimed ?? .38) * 28)]];
+const RATES = [['Daño', w => w.rocket || w.grenade || w.sticky || w.lob === 'shell' ? 1 : w.lob ? w.lob === 'fire' ? .7 : .03 : w.shock ? .08 : Math.sqrt((w.dmg || 0) * (w.pellets || 1) / 90)], ['Cadencia', w => Math.min(1, .115 * (w.burst || 1) / w.cool + .06)],
+  ['Alcance', w => w.melee ? .03 : w.thrown ? .2 : w.rocket ? .6 : Math.sqrt(w.range / 320)], ['Precisión', w => w.melee ? .9 : w.spread === undefined ? .4 : Math.max(.12, 1 - w.spread * (w.aimed ?? .38) * 28)]];
 const bars = w => RATES.map(([name, f]) => '<i><small>' + name + '</small><u style="--k:' + Math.min(1, f(w)).toFixed(2) + '"></u></i>').join('');
 function buildWheel() {
   wheel = document.createElement('div');
   wheel.id = 'wheel';
-  const C = 300, R = 292, r = 152, a = 2 * PI / N, f = (rad, ang) => (C + rad * sin(ang)).toFixed(1) + ' ' + (C - rad * cos(ang)).toFixed(1);
+  const C = 300, R = 292, r = 152, a = 2 * PI / G, f = (rad, ang) => (C + rad * sin(ang)).toFixed(1) + ' ' + (C - rad * cos(ang)).toFixed(1);
   let svg = '<svg viewBox="0 0 600 600">';
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < G; i++) {
     const a0 = (i - .5) * a + .012, a1 = (i + .5) * a - .012, m = 226, x = C + m * sin(i * a), y = C - m * cos(i * a);
     svg += '<g class="seg"><path d="M' + f(R, a0) + ' A' + R + ' ' + R + ' 0 0 1 ' + f(R, a1) + ' L' + f(r, a1) + ' A' + r + ' ' + r + ' 0 0 0 ' + f(r, a0) + 'Z"/>' +
       '<path class="edge" d="M' + f(r, a0) + ' A' + r + ' ' + r + ' 0 0 1 ' + f(r, a1) + '"/>' +
-      '<image x="' + (x - 62).toFixed(1) + '" y="' + (y - 34).toFixed(1) + '" width="124" height="54"/><text x="' + x.toFixed(1) + '" y="' + (y + 38).toFixed(1) + '"></text></g>'
+      '<image x="' + (x - 62).toFixed(1) + '" y="' + (y - 34).toFixed(1) + '" width="124" height="54"/><text x="' + x.toFixed(1) + '" y="' + (y + 36).toFixed(1) + '"></text><g class="dots"></g></g>'
   }
   wheel.innerHTML = svg + '</svg><div class="mid"><img alt=""><b></b><small></small><strong></strong><div class="rates"></div><span></span></div>';
   wheelSeg = [...wheel.querySelectorAll('.seg')];
   wheelMid = wheel.querySelector('.mid');
   document.body.appendChild(wheel)
 }
+let wheelPick = [];
 function wheelFill() {
-  wheelSeg.forEach((s, i) => {
-    const w = WEAPONS[i], own = usable(i);
+  wheelSeg.forEach((s, g) => {
+    const i = wheelPick[g], w = WEAPONS[i], own = usable(i), mine = KINDS[g].filter(usable), t = s.children[3], x = +t.getAttribute('x'), y = +t.getAttribute('y');
     s.children[2].setAttribute('href', gunPicture(i, mods[i], {w: 248, h: 108, ink: '#f4ecdb'}));
     s.classList.toggle('none', !own);
-    s.children[3].textContent = !own ? '' : w.melee ? '' : w.thrown ? '×' + armoury.total(i) : rounds[i] + ' / ' + spare[i]
+    t.textContent = !own || w.melee ? '' : w.thrown ? '×' + armoury.total(i) : rounds[i] + ' / ' + spare[i];
+    s.children[4].innerHTML = mine.length < 2 ? '' : mine.map((m, k) => '<circle cx="' + (x + (k - (mine.length - 1) / 2) * 11).toFixed(1) + '" cy="' + (y + 10) + '" r="3" fill="#f4ecdb" opacity="' + (m === i ? 1 : .32) + '"/>').join('')
   })
 }
 function wheelPaint() {
-  wheelSeg.forEach((s, i) => { s.classList.toggle('pick', i === wheelSel); s.classList.toggle('held', i === weapon) });
-  const w = WEAPONS[wheelSel], own = usable(wheelSel), [img, name, kind, ammo, rates, extra] = wheelMid.children;
-  img.src = gunPicture(wheelSel, mods[wheelSel], {w: 400, h: 170, ink: '#f4ecdb'});
+  const i = wheelPick[wheelSel];
+  wheelSeg.forEach((s, g) => { s.classList.toggle('pick', g === wheelSel); s.classList.toggle('held', g === WEAPONS[weapon].group) });
+  const w = WEAPONS[i], own = usable(i), [img, name, kind, ammo, rates, extra] = wheelMid.children;
+  img.src = gunPicture(i, mods[i], {w: 400, h: 170, ink: '#f4ecdb'});
   name.textContent = w.name; kind.textContent = w.kind;
-  ammo.textContent = !own ? armoury.has(wheelSel) ? 'No se puede usar desde el coche' : w.thrown ? 'No te quedan' : 'No la tienes' : w.melee ? '' : w.thrown ? 'Quedan ' + armoury.total(wheelSel) : rounds[wheelSel] + ' + ' + spare[wheelSel] + ' de reserva';
+  ammo.textContent = !own ? armoury.has(i) ? 'No se puede usar desde el coche' : w.thrown ? 'No te quedan' : 'No la tienes' : w.melee ? '' : w.thrown ? 'Quedan ' + armoury.total(i) : rounds[i] + ' + ' + spare[i] + ' de reserva';
   rates.innerHTML = bars(w);
-  extra.textContent = Object.keys(MODS).filter(m => mods[wheelSel] & m).map(m => MODS[m].name).join(' · ');
+  extra.textContent = Object.keys(MODS).filter(m => mods[i] & m).map(m => MODS[m].name).join(' · ');
   wheelMid.classList.toggle('none', !own)
+}
+function wheelStep(dir = 1) {
+  if (!hub.wheel) return;
+  const i = nextOf(wheelSel, wheelPick[wheelSel], dir); if (i === wheelPick[wheelSel]) return;
+  wheelPick[wheelSel] = i; wheelFill(); wheelPaint(); sound.notch()
 }
 function openWheel() {
   if (!canArm() || hub.wheel) return;
   if (!wheel) buildWheel();
-  wheelSel = weapon;
-  wheelX = sin(weapon * 2 * PI / N) * 70; wheelY = -cos(weapon * 2 * PI / N) * 70;
+  wheelSel = WEAPONS[weapon].group; wheelPick = KINDS.map((_, g) => g === wheelSel ? weapon : ofKind(g));
+  wheelX = sin(wheelSel * 2 * PI / G) * 70; wheelY = -cos(wheelSel * 2 * PI / G) * 70;
   hub.wheel = true; held = false;
   wheel.classList.add('on');
   wheelFill(); wheelPaint()
@@ -254,14 +283,14 @@ function closeWheel(apply) {
   if (!hub.wheel) return;
   hub.wheel = false;
   wheel.classList.remove('on');
-  if (apply) selectWeapon(wheelSel)
+  if (apply) selectWeapon(wheelPick[wheelSel])
 }
 function wheelMove(dx, dy) {
   wheelX += dx; wheelY += dy;
   const l = hypot(wheelX, wheelY);
   if (l > 130) { wheelX *= 130 / l; wheelY *= 130 / l }
   if (l < 25) return;
-  const ang = (atan2(wheelX, -wheelY) + 2 * PI) % (2 * PI), i = Math.round(ang / (2 * PI / N)) % N;
+  const ang = (atan2(wheelX, -wheelY) + 2 * PI) % (2 * PI), i = Math.round(ang / (2 * PI / G)) % G;
   if (i !== wheelSel) { wheelSel = i; wheelPaint(); sound.notch() }
 }
 // Tab down starts a timer; past 160 ms the wheel opens, otherwise a tap on
@@ -284,9 +313,9 @@ function zoomStep(dt, w) {
   const cam = hub.camera, wp = WEAPONS[weapon];
   if (!cam) return;
   if (zFov === undefined || Math.abs(cam.fov - zFov) > 1e-3) zBase = cam.fov;
-  const on = !!(w && w.aiming && wp.zoom && loading <= 0), sight = !!(w && w.aiming && mods[weapon] & 8 && !wp.zoom);
-  const want = on ? wp.zoom : sight ? zBase * .66 : zBase;
-  if (Math.abs(cam.fov - want) > .02) { cam.fov += (want - cam.fov) * Math.min(1, dt * 12); cam.updateProjectionMatrix() }
+  const on = !!(w && w.aiming && wp.zoom && loading <= 0), sight = !!(w && w.aiming && loading <= 0 && !wp.zoom && !wp.melee && !wp.thrown), close = Math.min(wp.near ?? .86, mods[weapon] & 8 ? .66 : 1);
+  const want = on ? wp.zoom : sight ? zBase * close : zBase;
+  if (Math.abs(cam.fov - want) > .02) { cam.fov += (want - cam.fov) * (1 - Math.exp(-dt * (wp.ads || 12) * 1.3)); cam.updateProjectionMatrix() }
   zFov = cam.fov;
   if (!scope && on) { scope = document.createElement('div'); scope.id = 'scope'; document.body.appendChild(scope) }
   hub.scoped = on && zBase - cam.fov > (zBase - wp.zoom) * .7;
@@ -295,17 +324,23 @@ function zoomStep(dt, w) {
   const s = hub.scoped ? (w.crouch ? .0011 : w.moving ? .006 : .0026) : 0;
   hub.aimSway.x = s * (sin(clock * 1.1) + .5 * sin(clock * 2.7)); hub.aimSway.y = s * .8 * (sin(clock * .83 + 1) + .4 * sin(clock * 2.1));
   if (shake > 0) { shake = Math.max(0, shake - dt); const k = .022 * Math.min(1, shake * 3); hub.aimSway.x += k * sin(clock * 71); hub.aimSway.y += k * sin(clock * 53 + 1) }
+  hub.aimSway.y += jolt[0]
 }
 
+// A spring that overshoots a little and settles; exact enough at any rate.
+function spring(q, k, c, dt) { for (let left = dt; left > 0; left -= .008) { const h = Math.min(.008, left); q[1] += (-k * q[0] - c * q[1]) * h; q[0] += q[1] * h } if (Math.abs(q[0]) < 1e-5 && Math.abs(q[1]) < 1e-3) q[0] = q[1] = 0 }
 const rockets = [], blasts = [], nades = [];
-let rocketGeo, rocketMats, blastGeo, nadeGeo, nadeMat;
+let rocketGeo, rocketMats, blastGeo;
 function fx(dt) {
   cool -= dt; clock += dt;
-  const p = hub.walker;
+  const p = hub.walker, w = WEAPONS[weapon];
   if (hub.punchT > 0) hub.punchT -= dt;
   if (hub.throwT > 0) hub.throwT -= dt;
   if (hub.wheel && !canArm()) closeWheel(false);
+  spring(jolt, 420, 26, dt); spring(tilt, 300, 20, dt);
   zoomStep(dt, p);
+  // Each weapon comes up to the eye at its own pace (walking.js moves it at 9).
+  if (p && w.ads) p.aimK = Math.max(0, Math.min(1, (p.aimK || 0) + ((p.aiming ? 1 : 0) - (p.aimK || 0)) * Math.max(-.9, Math.min(.9, dt * (w.ads - 9)))));
   if (drawT > 0) drawT -= dt;
   if (loading > 0 && (p?.task || p?.water != null)) loading = 0;
   if (loading > 0 && (loading -= dt) <= 0) loaded();
@@ -313,112 +348,50 @@ function fx(dt) {
   if (sinceShot > .35) streak = 0;
   bloom *= Math.exp(-dt * (sinceShot > .12 ? 8 : 3));
   hub.gunKick *= Math.exp(-dt * 13); if (hub.gunKick < .003) hub.gunKick = 0;
-  // The muzzle climbs with each shot and settles once the firing stops.
-  if (p && climb > 1e-4 && sinceShot > .1) { const down = climb * Math.min(1, dt * 8); p.pitch -= down; climb -= down }
+  if (p) {
+    // Pulling down against the climb counts: only the rest comes back.
+    const pulled = p.pitch - seen; if (pulled < 0 && climb > 0) climb = Math.max(0, climb + pulled);
+    const k = 1 - Math.exp(-dt * 42); p.pitch = Math.min(1.42, p.pitch + rise * k); p.yaw += swing * k; rise -= rise * k; swing -= swing * k;
+    // The muzzle climbs with each shot and settles once the firing stops.
+    if (climb > 1e-4 && sinceShot > Math.max(.07, (gun().auto ? gun().cool : 0) + .03)) { const down = climb * (1 - Math.exp(-dt * (w.settle || 8))); p.pitch -= down; climb -= down }
+    seen = p.pitch
+  } else rise = swing = climb = 0;
   if (hitT > 0 && (hitT -= dt) <= 0) hitMark.classList.remove('on');
   if (shotT > 0) shotT -= dt;
-  stepMarks(dt);
-  if (held && gun().auto && cool <= 0 && canArm()) fire();
+  if (volley > 0 && (volleyT -= dt) <= 0) fire(true);
+  // A click that came while the last round was still cycling is not lost.
+  if (wish > 0 && (wish -= dt) > 0 && cool <= 0 && drawT <= .05) { wish = 0; fire() }
+  for (let i = 0; i < 3 && held && gun().auto && cool <= 0 && canArm(); i++) { const before = cool; fire(false, true); if (cool === before) break }
+  if (cool < -.05) cool = -.05;
   for (const r of rockets) if (r.live) stepRocket(r, dt);
   for (const g of nades) if (g.live) stepNade(g, dt);
   for (const b of blasts) if (b.live) stepBlast(b, dt);
   stepSticky(dt);
   const first = setView(dt, p, weapon, mods[weapon], reloading(), drawT > 0 ? drawT / (WEAPONS[weapon].draw || .3) : 0);
+  fxs.step(dt, burn);
   const falling = updateBombs(dt);
-  return updateWrecks(dt) || falling || first || busy > 0
-}
-
-// ---- what a shot leaves: flash, streak, smoke, brass, holes ----
-let busy = 0, flashes, streaks, brass, holes, holeAt = 0;
-const chips = [], shells = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), U = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
-let chipGeo;
-function art(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
-function setupFx() {
-  const star = art(128, (g, s) => {
-    g.translate(s / 2, s / 2); const glow = g.createRadialGradient(0, 0, 0, 0, 0, s / 2); glow.addColorStop(0, 'rgba(255,250,220,1)'); glow.addColorStop(.18, 'rgba(255,214,120,.95)'); glow.addColorStop(.5, 'rgba(255,130,40,.25)'); glow.addColorStop(1, 'rgba(255,90,20,0)');
-    g.fillStyle = glow; for (let i = 0; i < 7; i++) { g.rotate(2 * PI / 7 + .1 * (i % 2)); g.beginPath(); g.moveTo(-s * .06, 0); g.lineTo(0, -s * (i % 2 ? .3 : .48)); g.lineTo(s * .06, 0); g.fill() } g.beginPath(); g.arc(0, 0, s * .2, 0, 7); g.fill()
-  });
-  flashes = [0, 1, 2, 3].map(() => { const m = new THREE.Sprite(new THREE.SpriteMaterial({map: star, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false})); m.visible = m.frustumCulled = false; m.renderOrder = 6; m.userData.t = 0; scene.add(m); return m });
-  const tm = new THREE.LineBasicMaterial({color: 0xffe9a8, transparent: true, opacity: .85, fog: false});
-  streaks = Array.from({length: 26}, () => { const m = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), tm); m.visible = m.frustumCulled = false; m.userData = {from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0, dur: 1}; scene.add(m); return m });
-  brass = new THREE.InstancedMesh(new THREE.CylinderGeometry(.006, .006, .024, 6), new THREE.MeshBasicMaterial({color: 0xa67c35}), 28); brass.frustumCulled = false; brass.count = 0; scene.add(brass);
-  holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(.16, .16), new THREE.MeshBasicMaterial({map: art(64, (g, s) => {
-    g.translate(s / 2, s / 2); const d = g.createRadialGradient(0, 0, 2, 0, 0, 26); d.addColorStop(0, 'rgba(14,12,11,1)'); d.addColorStop(.26, 'rgba(24,21,19,.95)'); d.addColorStop(.34, 'rgba(120,112,100,.55)'); d.addColorStop(1, 'rgba(120,112,100,0)'); g.fillStyle = d; g.fillRect(-s / 2, -s / 2, s, s);
-    g.strokeStyle = 'rgba(20,18,16,.7)'; for (let i = 0; i < 6; i++) { const a = i * 1.1 + .3; g.beginPath(); g.moveTo(cos(a) * 7, sin(a) * 7); g.lineTo(cos(a + .2) * (13 + i % 3 * 4), sin(a + .2) * (13 + i % 3 * 4)); g.stroke() }
-  }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3}), 70); holes.frustumCulled = false; holes.count = 0; scene.add(holes)
+  return updateWrecks(dt) || falling || first || sinceShot < 1.5 || fxs.restless()
 }
 // After the walking camera has moved: the weapon goes with it, and so does the
 // flash at its muzzle.
 hub.holdView = () => {
+  if (tilt[0]) hub.camera.rotation.z = tilt[0];
   holdView();
-  if (flashes && viewShown()) for (const f of flashes) if (f.userData.t > 0 && f.userData.mine) viewMuzzle(f.position)
+  if (viewShown()) fxs.followMuzzle(viewMuzzle)
 };
-function flashAt(at, size, first = false) {
-  if (!flashes) setupFx();
-  const f = flashes.reduce((a, o) => o.userData.t < a.userData.t ? o : a);
-  f.position.copy(at); f.scale.setScalar(size * (.8 + Math.random() * .5)); f.material.rotation = Math.random() * 7; f.material.depthTest = !first; f.userData.t = .045; f.userData.mine = first; f.visible = true
-}
-function streakAt(from, to) {
-  if (!streaks) setupFx();
-  const s = streaks.reduce((a, o) => o.userData.t < a.userData.t ? o : a), u = s.userData;
-  u.from.copy(from); u.to.copy(to); u.dur = u.t = Math.max(.03, Math.min(.16, from.distanceTo(to) / 520)); s.visible = true
-}
 // Shots of everybody else (police.js, gunmen.js) use the same light and noise.
 hub.shotFx = (from, to, snd = 'pistol', size = .5) => {
   const a = new THREE.Vector3(from.x, from.y, from.z), b = new THREE.Vector3(to.x, to.y, to.z), c = hub.camera.position;
-  flashAt(a, size); streakAt(a, b);
+  flashAt(a, size); streakAt(a, b, size > .6 ? 1.4 : 1); fxs.breathe(a, U.subVectors(b, a).normalize(), .8, false);
   sound.faint(Math.max(.12, 1 / (1 + a.distanceTo(c) / 22)), sound[snd] || sound.pistol);
-  // A near miss is heard going past.
-  U.copy(b).sub(a); const k = Math.max(0, Math.min(1.4, V.copy(c).sub(a).dot(U) / U.lengthSq())); if (k > .3 && V.copy(a).addScaledVector(U, k).distanceTo(c) < 2.4) sound.crack()
-};
-function chip(at, colour, size, life = .4, rise = 0) {
-  chipGeo ??= new THREE.IcosahedronGeometry(.5, 1);
-  let c = chips.find(o => !o.live);
-  if (!c) {
-    if (chips.length >= 22) c = chips.reduce((a, o) => o.t > a.t ? o : a);
-    else {
-      c = {m: new THREE.Mesh(chipGeo, new THREE.MeshBasicMaterial({transparent: true, depthWrite: false})), live: false, t: 0};
-      c.m.frustumCulled = false; scene.add(c.m); chips.push(c)
-    }
+  // A near miss is heard going past, and lands somewhere behind.
+  U.copy(b).sub(a); const len = U.length(), k = Math.max(0, Math.min(1.4, V.copy(c).sub(a).dot(U) / (len * len))), near = k > .3 ? V.copy(a).addScaledVector(U, k).distanceTo(c) : 99;
+  if (near < 2.4) sound.crack();
+  U.divideScalar(len || 1); const p = shooter();
+  if (p && len < 90) for (let t = len + .8; t < len + 16; t += .7) {
+    V.copy(a).addScaledVector(U, t); const ground = V.y <= deckHeight(V.x, V.z, p.track);
+    if (ground || insideBuilding(V.x, V.z, V.y)) { if (!ground) V.addScaledVector(U, -.7); mark(V.clone(), p.track, .9, ground); break }
   }
-  c.m.material.color.setHex(colour); c.m.position.copy(at); c.size = size; c.t = 0; c.life = life; c.rise = rise; c.live = c.m.visible = true
-}
-function eject(at, right) {
-  shells.push({p: at.clone(), v: right.clone().multiplyScalar(1.6 + Math.random()).add(U.set((Math.random() - .5) * .6, 1.7 + Math.random() * .8, (Math.random() - .5) * .6)), a: Math.random() * 6, s: 9 + Math.random() * 14, t: 0, rest: false});
-  if (shells.length > 28) shells.shift()
-}
-function hole(at, n) {
-  dents.delete(holeAt);
-  Q.setFromUnitVectors(Z, n); M.compose(V.copy(at).addScaledVector(n, .012), Q, U.setScalar(.75 + Math.random() * .5));
-  holes.setMatrixAt(holeAt, M); holeAt = (holeAt + 1) % 70; holes.count = Math.min(70, Math.max(holes.count, holeAt || 70)); holes.instanceMatrix.needsUpdate = true
-}
-// A hole in a car goes where the car goes: kept in its own axes.
-const dents = new Map(), L = new THREE.Matrix4();
-function dent(c, h, glass) {
-  const n = V.set(0, 0, 0).setComponent(Math.abs(h.face) - 1, Math.sign(h.face));
-  Q.setFromUnitVectors(Z, n);
-  const slot = holeAt, local = new THREE.Matrix4().compose(U.set(h.x, h.y, h.z).addScaledVector(n, .015), Q, new THREE.Vector3().setScalar(glass ? 1.5 : .8 + Math.random() * .3));
-  holeAt = (holeAt + 1) % 70; holes.count = Math.min(70, Math.max(holes.count, holeAt || 70));
-  if (c.own) { if (c.skin !== hub.carSkin) hub.marksMoved(c, null); c.skin = hub.carSkin }
-  dents.set(slot, {c, local}); keepDent(slot)
-}
-function keepDent(slot) {
-  const d = dents.get(slot);
-  holes.setMatrixAt(slot, d.c.matrix ? L.multiplyMatrices(d.c.matrix, d.local) : L.makeScale(0, 0, 0)); holes.instanceMatrix.needsUpdate = true
-}
-hub.marksMoved = (from, to) => { for (const [slot, d] of dents) if (d.c === from) { if (to) d.c = to; else { d.c = {}; keepDent(slot); dents.delete(slot) } } };
-function followDents() {
-  for (const [slot, d] of dents) {
-    if (d.c.own) { if (d.c.skin === hub.carSkin) keepDent(slot); else { d.c = {}; keepDent(slot); dents.delete(slot) } continue }
-    if (hub.trafficCars.includes(d.c) || hub.police?.units.includes(d.c)) { if (d.c.dead) d.c = {}; keepDent(slot) }
-    else if (!hub.parkedNear?.().includes(d.c)) d.c = {}, keepDent(slot);
-    if (!d.c.matrix) dents.delete(slot)
-  }
-}
-// Sparks and bits of glass where two cars meet (traffic.js).
-hub.sparks = (x, y, z, k) => {
-  if (!flashes) setupFx();
-  for (let i = 0; i < 2 + k * 5; i++) chip(V.set(x + (Math.random() - .5) * 1.1, y + (Math.random() - .3) * .5, z + (Math.random() - .5) * 1.1), i % 3 ? 0xffd27a : 0xe8f3f4, .15 + k * .35, .2 + Math.random() * .2, .6)
 };
 // Which way the surface that a round met faces: up on the ground, and on a
 // wall away from whatever is solid around the point.
@@ -427,32 +400,20 @@ function facing(at, track) {
   let x = 0, z = 0; for (let i = 0; i < 16; i++) { const a = i * PI / 8, s = insideBuilding(at.x + cos(a) * .3, at.z + sin(a) * .3, at.y) ? -1 : 1; x += cos(a) * s; z += sin(a) * s }
   const l = hypot(x, z); return l < .6 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(x / l, 0, z / l)
 }
-function stepMarks(dt) {
-  if (dents.size) followDents();
-  busy = Math.max(0, busy - dt);
-  if (flashes) for (const f of flashes) if (f.visible && (f.userData.t -= dt) <= 0) f.visible = false;
-  if (streaks) for (const s of streaks) {
-    if (!s.visible) continue;
-    const u = s.userData; u.t -= dt; if (u.t <= 0) { s.visible = false; continue }
-    const k = 1 - u.t / u.dur, pos = s.geometry.attributes.position; V.lerpVectors(u.from, u.to, Math.max(0, k - .3)); pos.setXYZ(0, V.x, V.y, V.z); V.lerpVectors(u.from, u.to, Math.min(1, k + .12)); pos.setXYZ(1, V.x, V.y, V.z); pos.needsUpdate = true
-  }
-  for (const c of chips) {
-    if (!c.live) continue;
-    c.t += dt;
-    const k = c.t / c.life;
-    if (k >= 1) { c.live = c.m.visible = false; continue }
-    c.m.scale.setScalar(c.size * (.25 + k * .8)); c.m.position.y += c.rise * dt;
-    c.m.material.opacity = (c.rise ? .28 : .65) * (1 - k)
-  }
-  if (shells.length) {
-    for (const s of shells) {
-      s.t += dt; if (s.rest) continue; s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt); s.a += s.s * dt;
-      const g = deckHeight(s.p.x, s.p.z, hub.walker?.track ?? null) + .008;
-      if (s.p.y < g) { s.p.y = g; if (s.v.y < -1) { sound.clink(.22); s.v.y *= -.35; s.v.x *= .5; s.v.z *= .5; s.s *= .5 } else { s.rest = true; s.a = PI / 2 } }
-    }
-    while (shells.length && shells[0].t > 7) shells.shift();
-    shells.forEach((s, i) => { M.makeRotationFromEuler(new THREE.Euler(s.a, s.s, PI / 2)); M.setPosition(s.p); brass.setMatrixAt(i, M) }); brass.count = shells.length; brass.instanceMatrix.needsUpdate = true
-  }
+// A round in the ground, a wall or the water. Returns what it was.
+function mark(at, track, k, dug = true) {
+  if (at.y <= .1 && overWater(at.x, at.z)) { strike('water', at, UP, k); return 'water' }
+  const n = facing(at, track), what = n.y > .5 && at.y <= deckHeight(at.x, at.z, track) + .15 ? fxs.soil(at.x, at.z) : 'wall';
+  if (dug) fxs.hole(at, n);
+  strike(what, at.addScaledVector(n, .05), n, k); return what
+}
+const UP = new THREE.Vector3(0, 1, 0);
+// How shut in the street is, for the echo: looked at now and then.
+let walledAt = 0;
+function listen(p) {
+  if (clock < walledAt) return; walledAt = clock + .7;
+  let k = 0; for (let i = 0; i < 8; i++) { const a = i * PI / 4; for (const r of [6, 13, 24]) if (insideBuilding(p.x + r * cos(a), p.z + r * sin(a), (p.y ?? 0) + 2)) { k += r < 10 ? 1.3 : r < 20 ? 1 : .6; break } }
+  sound.setRoom(Math.min(1, k / 6))
 }
 
 // What stops the shots of boats and aircraft besides the ground: the deck of a
@@ -517,42 +478,49 @@ function muzzlePos(m, cam) {
   return m
 }
 
-function fire() {
+// follow: another round of the same burst. on: the trigger is held, so what
+// the last frame ran over counts, and the rate is the same at any frame rate.
+function fire(follow = false, on = false) {
   const p = shooter();
-  if (!p || hub.wheel || cool > 0 || drawT > .05) return;
+  if (!p || hub.wheel || !follow && (cool > 0 || drawT > .05)) { volley = 0; return }
   const w = gun();
   // Fists in the car: the gun is away and the trigger does nothing.
-  if (p.car && w.melee || p.task || p.hang || p.water != null && !p.car) return;
+  if (p.car && w.melee || p.task || p.hang || p.water != null && !p.car) { volley = 0; return }
   const own = !!vehicleGun(), fitted = own ? 0 : mods[weapon];
   if (!own && w.mag) {
     // A shell gun can be fired half loaded.
     if (loading > 0) { if (w.shells && rounds[weapon]) loading = 0; else return }
-    if (rounds[weapon] <= 0) { held = false; if (!w.thrown) dry(); return reload() }
+    if (rounds[weapon] <= 0) { held = false; volley = 0; if (!w.thrown) dry(); return reload() }
     if (!armoury.endless) rounds[weapon]--
   }
-  cool = w.cool; sinceShot = 0; busy = 1.5;
-  if (!flashes) setupFx();
+  if (w.burst) { if (follow) volley--; else { volley = w.burst - 1; cool = w.cool + volley * w.gap } volleyT = w.gap }
+  else cool = (on ? cool : 0) + w.cool;
+  sinceShot = 0;
   const cam = hub.camera;
   let d, c;
-  if (p.car) { carAim(); d = aimDir.clone(); c = aimFrom.clone(); if (w.sticky || w.grenade) c.y += .5 }
+  if (p.car) { carAim(); d = aimDir.clone(); c = aimFrom.clone(); if (w.thrown) c.y += .5 }
   else { d = cam.getWorldDirection(new THREE.Vector3()); c = cam.position }
-  if (w.melee) return punchNpc(p, d);
+  if (w.melee) return strikeNear(p, d, w);
+  listen(p);
   p.aim = 1.6;
   const loud = (w.noise ?? 100) * (fitted & 1 ? .2 : 1);
   if (loud) { hub.police?.shot(p, loud); shotT = .08; shotLoud = loud }
-  if (w.grenade || w.sticky) { w.grenade ? grenade(p, c, d, cam) : stickyThrow(d, cam); if (!rounds[weapon] && spare[weapon]) { loading = loadFor = w.load } else if (!rounds[weapon]) setTimeout(spent, 350); return }
-  // Recoil: up, and sideways in a pattern that can be learnt.
-  streak++;
-  const calm = (fitted & 4 ? .7 : 1) * (p.crouch ? .8 : 1) * (1 - .18 * (p.aimK || 0)), up = w.kick * calm * (.85 + Math.random() * .3) * (w.auto ? Math.min(1.25, .7 + streak * .07) : 1);
-  const stray = strayNow(w, hub.walker);
-  p.pitch = Math.min(1.42, p.pitch + up); climb += up * .7; if (!p.car) p.yaw += (w.side || 0) * calm * (sin(streak * .9) + (Math.random() - .5) * 1.2);
-  hub.gunKick = Math.min(1.4, hub.gunKick * .5 + .55 + w.kick * 12);
-  bloom = Math.min(.075, bloom + w.kick * (hub.walker?.aimK > .5 ? .35 : .8));
-  if (w.kick > .03) shake = Math.max(shake, w.kick * 2.2);
+  if (w.thrown) { w.sticky ? stickyThrow(d, cam) : lob(w.lob || 'frag', c, d, cam); if (!rounds[weapon] && spare[weapon]) { loading = loadFor = w.load } else if (!rounds[weapon]) setTimeout(spent, 350); return }
+  // Recoil: up, and sideways by the weapon's own pattern. More than half at
+  // once, so that the click is felt; the rest over the next few frames.
+  const beat = streak++;
+  const calm = (fitted & 4 ? .7 : 1) * (p.crouch ? .8 : 1) * (1 - .18 * (p.aimK || 0)), up = w.kick * calm * (.92 + Math.random() * .16) * (w.auto ? Math.min(1.2, .75 + beat * .06) : 1);
+  const stray = strayNow(w, hub.walker), side = (w.side || 0) * calm * ((w.pat ? w.pat[beat % w.pat.length] : 0) + (Math.random() - .5) * .4), J = (w.jolt || .6) * calm;
+  if (!p.car) { p.pitch = Math.min(1.42, p.pitch + up * .55); seen = p.pitch; p.yaw += side * .55; rise += up * .45; swing += side * .45; climb += up * (w.back ?? .7) }
+  jolt[1] += .16 * J; tilt[1] += (Math.random() < .5 ? -1 : 1) * .14 * J;
+  hub.gunKick = Math.min(1.7, hub.gunKick * .5 + .3 + .75 * (w.jolt || .6));
+  bloom = Math.min(.075, bloom + w.kick * (hub.walker?.aimK > .5 ? .3 : .8));
+  if (w.kick > .045) shake = Math.max(shake, w.kick * 1.8);
+  if (w.lob) { const m = muzzlePos(new THREE.Vector3(), cam); flashAt(m, viewShown() ? .1 : .3, viewShown()); fxs.breathe(m, d, 1.6, viewShown()); sound[w.snd](); lob(w.lob, c, d, cam); after(w); return }
   if (w.rocket) return rocket(p, c, d, cam, w);
   const m = muzzlePos(new THREE.Vector3(), cam), dir = new THREE.Vector3(), at = new THREE.Vector3(), first = viewShown();
   const victims = new Map();
-  let carHits = 0, wrecked = false, solid = false, crewHit = false, headIn = false;
+  let sounded = null, carHits = 0, wrecked = false, solid = false, crewHit = false, headIn = false;
   for (let i = 0; i < w.pellets; i++) {
     const a = Math.random() * 2 * PI, r = stray * .5 * Math.sqrt(Math.random());
     dir.copy(d).addScaledVector(V.set(1, 0, 0).applyQuaternion(cam.quaternion), cos(a) * r).addScaledVector(U.set(0, 1, 0).applyQuaternion(cam.quaternion), sin(a) * r).normalize();
@@ -560,33 +528,38 @@ function fire() {
     const near = w.range * .35, dmg = w.dmg * (t <= near ? 1 : 1 - (1 - (w.far ?? .6)) * Math.min(1, (t - near) / (w.range - near)));
     at.copy(c).addScaledVector(dir, t);
     let struck = null;
-    if (car) { struck = shootCar(car, hit.into, dmg); carHits++; wrecked ||= !!car.dead || struck.killed; headIn ||= struck.head; if (struck.hurt) crewHit = true }
-    if (w.pellets === 1 || i % 2 === 0) streakAt(m, at);
+    if (car && !w.shock) { struck = shootCar(car, hit.into, dmg); carHits++; wrecked ||= !!car.dead || struck.killed; headIn ||= struck.head; if (struck.hurt) crewHit = true }
+    if (!w.shock && (w.pellets === 1 || i % 3 === 0)) streakAt(m, at, w.pellets > 1 ? .6 : w.dmg > 40 ? 1.7 : 1);
+    if (w.shock) { fxs.wire(m, at, .45); if (car) struck = {on: 'metal'} }
     if (hit.solid) {
       solid = true;
-      if (victim) chip(at, 0x8d3326, .26); else if (car) {
-        // Glass goes white, tyres sigh, and metal sparks and keeps the hole.
-        const glass = struck.on === 'glass';
-        chip(at, glass ? 0xe8f3f4 : struck.on === 'tyre' ? 0x2a2a2a : 0xffd27a, glass ? .5 : .3, glass ? .32 : .18);
-        if (struck.hurt && w.pellets < 3) chip(at, 0x8d3326, .2);
+      const force = w.pellets > 1 ? .6 : w.dmg > 40 ? 1.7 : 1, some = w.pellets === 1 || i % 2 === 0, back = U.copy(dir).negate();
+      if (victim) { if (some && !w.shock) strike('body', at, back, force) }
+      else if (car) {
+        // Glass crazes, tyres sigh, and metal sparks and keeps the hole.
+        const glass = struck.on === 'glass'; sounded = glass ? 'glass' : 'metal';
+        if (some) strike(struck.on === 'tyre' ? 'tyre' : sounded, at, back, force);
+        if (struck.hurt && w.pellets < 3) strike('body', at, back, .8);
         if (struck.on === 'tyre') sound.hush();
-        if (w.pellets === 1 || i % 2 === 0) dent(car, hit.into, glass)
+        if (some && !w.shock) fxs.dent(car, hit.into, glass)
       }
-      else if (hit.bare) chip(at, 0xffd27a, .6, .3, .3);
-      else if (at.y > .02 || !overWater(at.x, at.z)) { const n = facing(at, p.track); hole(at, n); if (w.pellets === 1 || i % 3 === 0) chip(at.addScaledVector(n, .08), 0xb9b2a4, .5, .5, .3) } else chip(at, 0xe6f2f2, .7, .5, 1.2)
+      else if (hit.bare) { strike('metal', at, back, force); sounded = 'metal' }
+      else if (some || !sounded) sounded = mark(at, p.track, force, !w.shock)
     }
     if (victim) {
-      const v = victims.get(victim) || {dmg: 0, x: dir.x, z: dir.z, head: false}, h = at.y - victim.y, crown = top(victim), head = h > crown - .27 * (victim.tall || 1);
+      const v = victims.get(victim) || {dmg: 0, x: dir.x, z: dir.z, head: false, push: w.push, shock: w.shock}, h = at.y - victim.y, crown = top(victim), head = h > crown - .27 * (victim.tall || 1);
       // Head three times, legs two thirds, and a vest takes a third off the chest.
       v.head ||= head; v.dmg += dmg * (head ? 3.2 : h < crown * .45 ? .65 : victim.vest ? .66 : 1); v.leg = !head && h < crown * .45;
       victims.set(victim, v)
     }
   }
-  flashAt(m, (first ? .2 - .1 * (hub.walker?.aimK || 0) : .42) * (w.pellets > 1 ? 1.6 : fitted & 1 ? .25 : 1) * (w.noise > 110 ? 1.25 : 1), first);
-  if (!(fitted & 1)) chip(m, 0xcfcac0, first ? .1 : .28, .5, .5);
-  if (!own && !w.shells) eject(first ? viewMuzzle(new THREE.Vector3(), true) : V.copy(m).addScaledVector(d, -.35).clone(), new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion));
+  const big = Math.min(1.7, .75 + (w.jolt || .6) * .45);
+  if (w.shock) fxs.shine(m, .5); else flashAt(m, (first ? .2 - .1 * (hub.walker?.aimK || 0) : .42) * big * (fitted & 1 ? .25 : 1), first);
+  if (!(fitted & 1) && !w.shock) fxs.breathe(m, d, big * (own ? .6 : 1), first);
+  if (!own && !w.caseless && act() !== 'pump' && act() !== 'turn') fxs.eject(first ? viewMuzzle(new THREE.Vector3(), true) : V.copy(m).addScaledVector(d, -.35).clone(), new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), false, w.kick > .01 ? 1.25 : 1);
   let down = false, head = false;
   for (const [n, v] of victims) {
+    if (w.shock) { stun(n, p); continue }
     n.hp = (n.hp ?? 28) - v.dmg; head ||= v.head;
     if (n.hp > 0) {
       if (n.armed) hub.gunmen.wound(n, v);
@@ -597,7 +570,7 @@ function fire() {
       }
       continue
     }
-    down = true;
+    down = true; fall(n, v);
     const l = hypot(v.x, v.z) || 1;
     // closer hits push harder (shotgun at point blank)
     const k = w.push * (w.pellets > 1 ? Math.max(.3, 1 - hypot(n.x - p.x, n.z - p.z) / w.range) * 1.6 : 1);
@@ -605,62 +578,118 @@ function fire() {
   }
   if (loud > 30) hub.alarm?.(p.x, p.z, 26);
   if (victims.size || carHits) landed(down || wrecked, head || headIn);
-  if (victims.size || crewHit) cry(); else if (solid) impact();
-  if (carHits) thud();
   (fitted & 1 ? sound.hush : sound[w.snd])();
-  if (!own && w.mag && !rounds[weapon]) { held = false; if (spare[weapon]) setTimeout(() => { if (!rounds[weapon]) reload() }, 260) }
+  if (victims.size || crewHit) { impact('body'); if (sinceCry < clock) { cry(); sinceCry = clock + .4 } } else if (solid && sounded) impact(sounded);
+  if (!own) after(w);
 }
-// Puños: hit whoever is within 1.5 m in front.
-function punchNpc(p, d) {
-  hub.punchT = .25; hub.punchHand = 1 - (hub.punchHand || 0);
-  const l = hypot(d.x, d.z) || 1, fx = d.x / l, fz = d.z / l;
+let sinceCry = 0;
+// Once the round has gone: the pump and the bolt, and an empty magazine.
+function after(w) {
+  const i = weapon, a = act(), eye = viewShown(), cam = hub.camera;
+  if (a === 'pump' || a === 'turn') {
+    const at = a === 'pump' ? .24 : .52; sound.pump(at, a === 'pump' ? .13 : .22);
+    setTimeout(() => { if (weapon === i && hub.walker) fxs.eject(eye && viewShown() ? viewMuzzle(new THREE.Vector3(), true) : muzzlePos(new THREE.Vector3(), cam).addScaledVector(cam.getWorldDirection(new THREE.Vector3()), -.55), new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), a === 'pump', 1.5) }, at * 1000)
+  }
+  if (w.mag && !rounds[i]) { held = false; volley = 0; if (spare[i]) setTimeout(() => { if (weapon === i && !rounds[i]) reload() }, a === 'turn' ? 1000 : 260) }
+}
+// Which way a body falls: away from the round, on its face if shot from behind.
+const fall = (n, v) => { n.prone = v.x * sin(n.h) + v.z * cos(n.h) > .2 || v.leg && Math.random() < .6 ? -1 : 1 };
+// The shock gun: down on their knees for six seconds, and nobody dies.
+function stun(n, p) {
+  n.zap = 6; n.v = 0;
+  if (n.armed) hub.gunmen.wound(n, {dmg: 0, shock: true}); else { flee(n, p); if (hub.police?.blame !== false) hub.police?.crime('hit', n) }
+}
+// Fists or knife: whoever is within reach in front. A knife in the back of
+// somebody who has not noticed is the end of it, and nobody hears.
+function strikeNear(p, d, w) {
+  hub.punchT = .25; hub.punchHand = w.blade ? 0 : 1 - (hub.punchHand || 0);
+  const l = hypot(d.x, d.z) || 1, fx = d.x / l, fz = d.z / l, blade = !!w.blade; jolt[1] -= .05; tilt[1] += blade ? .10 : .05 * (hub.punchHand ? 1 : -1);
   for (const n of everyone()) {
     if (!n.live || n.st === 1) continue;
     const dx = n.x - p.x, dz = n.z - p.z, dd = hypot(dx, dz);
-    if (dd > 1.6 || dd > .5 && (dx * fx + dz * fz) / dd < .5) continue;
-    sound.punch(); n.hp = (n.hp ?? 28) - WEAPONS[0].dmg;
-    if (n.hp > 0) { landed(false, false); if (n.armed) hub.gunmen.wound(n, {dmg: 13}); else { flee(n, p); n.shove = .35; if (hub.police?.blame !== false) hub.police?.crime('hit', n) } return }
-    landed(true, false); knock(n, fx * 5, fz * 5); topple(n, p); return
+    if (dd > (blade ? 1.8 : 1.6) || dd > .5 && (dx * fx + dz * fz) / dd < .5 || Math.abs(n.y - (p.y ?? n.y)) > 1.5) continue;
+    const behind = fx * sin(n.h) + fz * cos(n.h) > .45, sneak = blade && behind && (n.armed ? n.state === 'idle' || n.state === 'warn' : n.st === 0), v = {dmg: sneak ? 200 : w.dmg, x: fx, z: fz, push: 1.5};
+    if (blade) { sound.slash(true); strike('body', new THREE.Vector3(n.x - fx * .15, n.y + 1.15, n.z - fz * .15), U.set(-fx, .2, -fz)) } else sound.punch();
+    n.hp = (n.hp ?? 28) - v.dmg; hub.gunKick = Math.max(hub.gunKick, .3);
+    if (n.hp > 0) { landed(false, false); if (n.armed) hub.gunmen.wound(n, v); else { flee(n, p); n.shove = .35; if (hub.police?.blame !== false) hub.police?.crime('hit', n) } return }
+    landed(true, false); n.hushed = sneak; fall(n, v); const k = blade ? 1.2 : 5; knock(n, fx * k, fz * k);
+    if (sneak) { n.st = 1; n.t = 0 } else topple(n, p); return
   }
   // Or the car in front.
   const car = carAt(carsNear(p.x, p.z, 8), p.x + fx * 1.1, (p.y ?? 0) + 1, p.z + fz * 1.1, .25);
-  if (car) { damageCar(car, 4); thud() } else whoosh()
+  if (car) { damageCar(car, 4); if (blade) { impact('metal'); strike('metal', new THREE.Vector3(p.x + fx, (p.y ?? 0) + 1, p.z + fz), U.set(-fx, .2, -fz), .6) } else thud() } else if (blade) sound.slash(false); else whoosh()
 }
 // Left button: pull the trigger (automatic weapons keep firing while held).
 function trigger(on) {
+  if (hub.wheel) { if (on) wheelStep(1); return }
   held = on && (loading <= 0 || !!WEAPONS[weapon].shells);
-  if (on) fire()
+  if (!on) return;
+  if (cool > 0 || drawT > .05) wish = .24; else fire()
 }
 
-// ---- grenades: thrown in an arc, bounce once, blow up after 2.5 s ----
-function grenade(p, c, d, cam) {
-  if (!nadeGeo) { nadeGeo = new THREE.IcosahedronGeometry(.09, 1); nadeMat = new THREE.MeshBasicMaterial({color: 0x4d5a3a}) }
+// ---- what flies in an arc: a hand grenade, which bounces and blows up after
+// 2.5 s, a smoke one, a bottle of petrol, and the shell of the launcher; the
+// last two burst on whatever they meet.
+const FLY = {frag: [13, 4.5, 20, 7], smoke: [13, 4.5, 20, 16], fire: [13, 4, 20, 15], shell: [42, 1.6, 13, 0]};
+function lob(kind, c, d, cam) {
   let g = nades.find(o => !o.live);
+  const [speed, up, drop, model] = FLY[kind];
   if (!g) {
-    if (nades.length >= 4) return;
-    const mesh = new THREE.Mesh(nadeGeo, nadeMat); mesh.frustumCulled = false; scene.add(mesh);
-    g = {mesh, live: false, v: new THREE.Vector3(), t: 0, bounced: false}; nades.push(g)
+    if (nades.length >= 6) return;
+    const mesh = new THREE.Group(), body = gunMesh(7), shell = new THREE.Mesh(new THREE.CapsuleGeometry(.022, .05, 2, 6).rotateX(PI / 2), new THREE.MeshBasicMaterial({color: 0xb58a2c}));
+    mesh.add(body, shell); scene.add(mesh); shell.frustumCulled = false;
+    g = {mesh, body, shell, live: false, v: new THREE.Vector3(), t: 0, bounced: false}; nades.push(g)
   }
-  muzzlePos(g.mesh.position, cam);
-  g.v.set(d.x * 13, d.y * 13 + 4.5, d.z * 13);
+  g.body.visible = kind !== 'shell'; g.shell.visible = !g.body.visible; if (model) setGun(g.body, model);
+  muzzlePos(g.mesh.position, cam); g.mesh.rotation.set(0, 0, 0); if (kind === 'shell') g.mesh.lookAt(V.copy(g.mesh.position).add(d));
+  g.v.set(d.x * speed, d.y * speed + up, d.z * speed); g.drop = drop; g.kind = kind;
   g.t = 0; g.bounced = false; g.live = g.mesh.visible = true;
-  hub.throwT = .3;
-  whoosh()
+  if (kind !== 'shell') { hub.throwT = .3; whoosh() }
+}
+function land(g, x, y, z, car = null) {
+  g.live = g.mesh.visible = false;
+  if (g.kind === 'fire') { const gy = deckHeight(x, z, hub.walker?.track ?? null); impact('glass'); sound.faint(.5, whoosh); if (overWater(x, z)) return strike('water', V.set(x, y, z), UP); fxs.burnAt(x, Math.max(gy, y - 2), z); if (car) damageCar(car, 30); hub.alarm?.(x, z, 20) }
+  else if (g.kind === 'smoke') { sound.hush(); fxs.smokeAt(x, y, z) }
+  else explode(x, y, z, 5, car, g.kind === 'shell' ? 130 : undefined)
 }
 function stepNade(g, dt) {
-  const pos = g.mesh.position, v = g.v, tr = hub.walker?.track ?? null;
+  const pos = g.mesh.position, v = g.v, tr = hub.walker?.track ?? null, sharp = g.kind === 'shell' || g.kind === 'fire';
   g.t += dt;
-  if (g.t >= 2.5) { g.live = g.mesh.visible = false; explode(pos.x, pos.y, pos.z, 5); return }
-  v.y -= 20 * dt;
-  const ox = pos.x, oz = pos.z;
-  pos.addScaledVector(v, dt);
-  if (insideBuilding(pos.x, pos.z, pos.y)) { pos.x = ox; pos.z = oz; v.x *= -.4; v.z *= -.4 }
-  const gy = deckHeight(pos.x, pos.z, tr) + .09;
-  if (pos.y <= gy) {
-    pos.y = gy;
-    if (!g.bounced && v.y < -1) { g.bounced = true; v.y *= -.4; v.x *= .6; v.z *= .6; thud() }
-    else { v.y = 0; v.x *= Math.max(0, 1 - 6 * dt); v.z *= Math.max(0, 1 - 6 * dt) }
+  if (g.kind !== 'shell') { g.mesh.rotation.x += dt * (g.bounced ? 3 : 9); g.mesh.rotation.z += dt * 2 }
+  if (g.kind === 'fire' && Math.random() < dt * 40) fxs.sparks(pos, UP, 1, 1, 0xff8a2a);
+  if (g.t >= (g.kind === 'smoke' ? 1.4 : sharp ? 6 : 2.5)) return land(g, pos.x, pos.y, pos.z);
+  const steps = Math.ceil(v.length() * dt / .6) || 1, h = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    v.y -= g.drop * h;
+    const ox = pos.x, oy = pos.y, oz = pos.z;
+    pos.addScaledVector(v, h);
+    if (sharp) {
+      if (insideBuilding(pos.x, pos.z, pos.y) || inCraftWay(pos.x, pos.y, pos.z)) return land(g, ox, oy, oz);
+      const car = carAt(carsNear(pos.x, pos.z, 6), pos.x, pos.y, pos.z, .1); if (car && (hub.walker || g.t > .12)) return land(g, ox, oy, oz, g.kind === 'fire' ? car : null);
+      for (const n of everyone()) if (n.live && n.st !== 1 && Math.abs(n.x - pos.x) < .45 && Math.abs(n.z - pos.z) < .45 && pos.y > n.y && pos.y < n.y + 1.85) return land(g, pos.x, pos.y, pos.z);
+      const gy = deckHeight(pos.x, pos.z, tr); if (pos.y <= Math.max(gy, overWater(pos.x, pos.z) ? 0 : -99)) return land(g, pos.x, gy + .05, pos.z);
+      continue
+    }
+    if (insideBuilding(pos.x, pos.z, pos.y)) { pos.x = ox; pos.z = oz; v.x *= -.4; v.z *= -.4 }
+    const gy = deckHeight(pos.x, pos.z, tr) + .07;
+    if (pos.y <= gy) {
+      pos.y = gy;
+      if (!g.bounced && v.y < -1) { g.bounced = true; v.y *= -.4; v.x *= .6; v.z *= .6; thud() }
+      else { v.y = 0; v.x *= Math.max(0, 1 - 6 * h); v.z *= Math.max(0, 1 - 6 * h) }
+    }
   }
+}
+// Fire on the ground, four times a second: people, cars and whoever threw it.
+function burn(f, dt) {
+  if ((f.bite -= dt) > 0) return; f.bite = .25;
+  for (const n of everyone()) {
+    if (!n.live || n.st === 1 || Math.abs(n.y - f.y) > 1.5 || hypot(n.x - f.x, n.z - f.z) > f.R) continue;
+    n.hp = (n.hp ?? 28) - 5; strike('body', V.set(n.x, n.y + .9, n.z), UP, .4);
+    if (n.hp > 0) { if (n.armed) hub.gunmen.wound(n, {dmg: 5, fire: f}); else { flee(n, f); if (hub.police?.blame !== false) hub.police?.crime('hit', n) } }
+    else { n.prone = -1; landed(true, false); knock(n, (n.x - f.x) * .4, (n.z - f.z) * .4); topple(n, f) }
+  }
+  for (const c of carsNear(f.x, f.z, f.R + 1.5)) damageCar(c, 2.5);
+  const p = hub.walker; if (p && Math.abs((p.y ?? f.y) - f.y) < 1.5 && hypot(p.x - f.x, p.z - f.z) < f.R) hub.police?.hurt(4)
 }
 
 // ---- sticky bombs: thrown, stick on contact, X detonates all of them ----
@@ -773,7 +802,7 @@ function rocket(p, c, d, cam, w = WEAPONS[weapon]) {
   r.g.lookAt(m.x + r.dir.x, m.y + r.dir.y, m.z + r.dir.z);
   r.g.visible = r.live = true; r.dist = 0; r.R = w.R || 8; r.power = w.power; r.speed = w.speed || 60; r.reach = w.reach || 150;
   r.prey = w.seek ? prey(m, r.dir, r.reach) : null;
-  flashAt(m, .9, viewShown()); chip(m, 0xd8d4ca, 1.4, 1.1, .4);
+  flashAt(m, .9, viewShown()); fxs.breathe(m, r.dir, 3, false);
   launch()
 }
 // What a guided missile goes for: the vehicle closest to straight ahead.
@@ -808,6 +837,7 @@ function stepRocket(r, dt) {
     const car = !bang && cars.length ? carAt(cars, x, y, z, .15) : null;
     if (bang || car) { r.live = r.g.visible = false; explode(x, y, z, r.R, car, r.power); return }
   }
+  if (Math.random() < dt * 45) fxs.breathe(pos, V.copy(r.dir).negate(), 1.5, false);
   r.g.children[2].scale.setScalar(.8 + Math.random() * .6)
 }
 // power: hp taken from a car at the centre (falls off to the edge); direct:
@@ -828,7 +858,8 @@ function explode(x, y, z, R = 8, direct = null, power = R * 30) {
   b.fl.visible = b.smoke.visible = true;
   const P = hub.walker || {x: hub.x, z: hub.z}, dist = hypot(x - P.x, z - P.z);
   boom(Math.max(.3, 1 - dist / 200));
-  if (dist < 25 * R / 8) shake = Math.max(shake, .5 * (1 - dist / 25) + .1);
+  if (dist < 25 * R / 8) { shake = Math.max(shake, .5 * (1 - dist / 25) + .1); jolt[1] += .5 * (1 - dist / 25) }
+  fxs.burst(x, y, z, R);
   for (const n of everyone()) {
     if (!n.live) continue;
     const dx = n.x - x, dz = n.z - z, dd = hypot(dx, dz);
@@ -856,4 +887,4 @@ function stepBlast(b, dt) {
 }
 
 
-export { aimClick, aimCross, aiming, bars, carArmed, cycleWeapon, detonate, fx, gunHud, selectWeapon, shotLit, trigger, wheelKey, wheelMove };
+export { aimClick, aimCross, aiming, bars, carArmed, cycleWeapon, detonate, fx, gunHud, selectGroup, selectWeapon, shotLit, trigger, wheelKey, wheelMove, wheelStep };
