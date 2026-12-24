@@ -7,6 +7,7 @@ import { MODELS, PLANES } from './airliners.js';
 import { makeFields } from './airpaths.js';
 import { modelKit } from './modelkit.js';
 import { beam, block, face, raiseField, tube } from './monument.js';
+import { holdTraffic } from './stopline.js';
 import { Squad, away, eye, lamp, rowOf, seen, shades } from './fleetkit.js';
 
 // The airports of Gibraltar and Tangier at work: aircraft on their stands with
@@ -173,7 +174,7 @@ const gates = [[8224.5, -2426, PI], [8213.8, -2284, 0], [8236.6, -2426, PI], [82
   flatten([[0, 0], [w - .2, 0], [w - .2, .5], [0, .5]].map(([u, v]) => [back[0] + right[0] * u - sin(a) * v, back[1] + right[1] * u + cos(a) * v]), 0xf1efe8, .06);
   const tip = [post[0] - right[0] * reach, post[1] - right[1] * reach], bar = localObstacle([post[0], post[1], tip[0], tip[1], tip[0] - sin(a) * .15, tip[1] + cos(a) * .15], 'wall');
   bar.disabled = true;
-  return { id: 'g' + i, x: post[0], z: post[1], y: y + 1.05, a: a + PI, roll: 0, scale: reach / 5.3, coat: [0xffffff, 0xffffff, 0], stop: back, way: a, faces, bar, half: w }
+  return { id: 'g' + i, x: post[0], z: post[1], y: y + 1.05, a: a + PI, roll: 0, scale: reach / 5.3, coat: [0xffffff, 0xffffff, 0], line: [back[0], back[1], sin(a), -cos(a), w + 1], faces, bar }
 });
 raiseField();
 let closed = false, warned = 0, open = 1;
@@ -184,15 +185,7 @@ function crossing(dt) {
   const to = want && warned > 3 ? 0 : 1;
   open += max(-dt / 3, min(dt / 3.5, to - open));
   for (const g of gates) { g.roll = open * 1.42; g.bar.disabled = open > .35 }
-  if (want) for (const c of hub.trafficCars || []) {
-    if (c.loose || c.knocked > 0) continue;
-    for (const g of gates) {
-      const fx = sin(g.way), fz = -cos(g.way);
-      if (sin(c.a) * fx - cos(c.a) * fz < .6) continue;
-      const dx = g.stop[0] - c.x, dz = g.stop[1] - c.z, ahead = dx * fx + dz * fz - 2.6;
-      if (ahead > -1 && ahead < 45 && abs(dx * fz - dz * fx) < g.half + 1) c.v = min(c.v, Math.sqrt(8 * max(0, ahead)))
-    }
-  }
+  if (want) holdTraffic(gates.map(g => g.line))
 }
 const barred = () => warned > 7;
 
