@@ -356,7 +356,8 @@ function* paintSurface(x, z, detail) {
     rasterize(); yield 'details';
     hub.paintRinconcillo(c, x, z, detail);
     hub.paintStreets(c, tile, x, z, detail);
-    rasterize(); yield 'streets';
+    yield 'streets';
+    rasterize(); yield 'asphalt';
     if (typeof hub.finishRinconcillo === 'function') hub.finishRinconcillo(c,x,z,detail);
   }
   if (!tile) {
@@ -556,12 +557,12 @@ porch.matrixWorldAutoUpdate = false;
 sample.frustumCulled = false;
 porch.add(sample);
 const known = new WeakSet();
-function onPorch(m, work) {
+function onPorch(m, work, targets=low ? [show] : [show, plain]) {
   const before = renderer.getRenderTarget(), auto = renderer.info.autoReset;
   sample.geometry = m.geometry; sample.material = m.material;
   renderer.info.autoReset = false;
-  // The mirror of the car paint (High only) draws into a linear target.
-  for (const target of low ? [show] : [show, plain]) { renderer.setRenderTarget(target); work() }
+  // The local reflections (High only) are drawn into a linear target.
+  for (const target of targets) { renderer.setRenderTarget(target); work() }
   renderer.setRenderTarget(before);
   renderer.info.autoReset = auto
 }
@@ -577,10 +578,10 @@ const ready = k => {
   for (const program of renderer.properties.get(k).programs?.values() || []) if (!program.isReady()) return false;
   return true
 };
-function upload(m) {
+function upload(m, target) {
   const {start, count} = m.geometry.drawRange;
   m.geometry.setDrawRange(0, 0);
-  onPorch(m, () => renderer.render(porch, porchEye));
+  onPorch(m, () => renderer.render(porch, porchEye), [target]);
   m.geometry.setDrawRange(start, count)
 }
 
@@ -618,8 +619,10 @@ function* construct(job) {
   }
   cell.userData.bytes=bytes;
   while (!job.now && !waiting.every(ready)) yield 'wait';
-  for (const m of cell.children) {
-    upload(m);
+  renderer.initTexture(texture);
+  yield 'texture';
+  for (const target of low ? [show] : [show, plain]) for (const m of cell.children) {
+    upload(m,target);
     yield 'upload'
   }
 }
@@ -770,6 +773,8 @@ const rank=job=>job.distance+(job.old ? job.detail ? 1e5 : 1e6 : 0);
 function lookAhead(k,x,z) {
   if (hypot(goX,goZ)<5) return;
   const X=goX>0 ? (floor(x/120)+1)*120-x : x-floor(x/120)*120, Z=goZ>0 ? (floor(z/120)+1)*120-z : z-floor(z/120)*120;
+  // Close to a border only: the player may still turn.
+  if (min(X/abs(goX),Z/abs(goZ))>3.2) return;
   const east=X/abs(goX)<Z/abs(goZ), di=east ? Math.sign(goX) : 0, dj=east ? 0 : Math.sign(goZ);
   const next=k+di*10000+dj, tag=next+':'+chunkKey(0,true);
   if (tag===foreseen) return;
@@ -785,8 +790,9 @@ function lookAhead(k,x,z) {
       continue
     }
     if (current?.cacheKey===job.cacheKey) continue;
-    // What lies ahead and what gains detail first; what stays behind, last.
-    spare.push(Object.assign(job,{distance:1e9,order:(job.detail ? 0 : 10)-(i*goX+j*goZ)*.01+(chunks.has(chunkKey(job.id,!job.detail)) && !job.detail ? 20 : 0)}))
+    // What loses detail is behind, and has something to show already.
+    if (!job.detail && chunks.has(chunkKey(job.id,true))) continue;
+    spare.push(Object.assign(job,{distance:1e9,order:(job.detail ? 0 : 10)-(i*goX+j*goZ)*.01}))
   }
   spare.sort((a,b)=>a.order-b.order)
 }
@@ -809,7 +815,8 @@ function refresh(x,z) {
   while (queue.length && !queue[0].old && queue[0].distance<=35*35) buildCell(queue[0]);
   // A slow frame means a busy graphics card, not a busy processor.
   const gap=queue.length && !queue[0].old, budget=(lite ? 1.5 : 2.5)*min(2,max(1,dt/16.7))*(gap ? 1.6 : 1);
-  const until=performance.now()+budget;
+  // What is only foreseen has all the time in the world.
+  const until=performance.now()+(queue.length ? budget : budget*.7);
   while (performance.now()<until) {
     if (!current) {
       if (!queue.length) lookAhead(k,x,z);

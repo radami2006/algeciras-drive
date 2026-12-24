@@ -680,7 +680,7 @@ function* plantSteps(gx, gz, detail, image) {
   const id = key(gx, gz), r = seeded(id * 73 + 17), fresh = detail && !planted.has(id);
   if (fresh) planted.add(id);
   yield 'open';
-  vacantPlots(gx, gz, detail, image, open, free, fresh);
+  yield* vacantPlots(gx, gz, detail, image, open, free, fresh);
   yield 'plots';
   const total = lite ? 80 : low ? 170 : 270;
   for (let i = 0; i < total; i++) {
@@ -762,9 +762,9 @@ function* plantSteps(gx, gz, detail, image) {
   }
   if (!lite) {
     yield 'plants';
-    streetFences(gx, gz, detail, free, fresh);
+    yield* streetFences(gx, gz, detail, free, fresh);
     yield 'fences';
-    boundaries(gx, gz, detail, free, fresh)
+    yield* boundaries(gx, gz, detail, free, fresh)
   }
   freshTrees.length = 0
 }
@@ -795,17 +795,19 @@ const PLOTS = [ // kind, half width, half depth, tallest step of the ground
 ];
 const plotTowns = (x, z) => x < 7000 && z < 6300;
 
-function vacantPlots(gx, gz, detail, image, open, free, fresh) {
+function* vacantPlots(gx, gz, detail, image, open, free, fresh) {
   if (!plotTowns(gx, gz)) return;
   const r = seeded(key(gx, gz) * 131 + 5), scale = (image.width - 4) / 120, c = image.getContext('2d');
   c.save();
   // Ramp cuttings are holes in the tile: never paint them shut.
   c.globalCompositeOperation = 'source-atop';
   c.setTransform(scale, 0, 0, scale, 2 - gx * scale, 2 - gz * scale);
-  shortCuts(c, gx, gz, free);
+  yield* shortCuts(c, gx, gz, free);
+  yield 'cuts';
   const most = r() < .45 ? 2 : 1;
   let made = 0, last = -1;
   for (let i = 0; i < 26 && made < most; i++) {
+    yield 'plots';
     const x = gx + 8 + r() * 104, z = gz + 8 + r() * 104, pick = r(), own = r();
     const road = nearest(x, z);
     if (!road || road.dist > 46 || !inTown(x, z) || !free(x, z)) continue;
@@ -1034,11 +1036,12 @@ function pitch(o) {
 }
 
 // Feet wear a line across open ground wherever no wall follows the lattice.
-function shortCuts(c, gx, gz, free) {
+function* shortCuts(c, gx, gz, free) {
   const i0 = floor(gx / FIELD) - 2, j0 = floor(gz / FIELD) - 2;
   for (let i = i0; i < i0 + 5; i++) for (let j = j0; j < j0 + 5; j++) for (const [u, v] of [[1, 0], [0, 1]]) {
     const luck = hash2(i * 2 + u, j * 2 + v + 11);
     if (luck < .42 || luck > .74) continue;
+    yield 'cuts';
     const [x, z] = corner(i, j), [X, Z] = corner(i + u, j + v), n = Math.round(hypot(X - x, Z - z) / .8), bend = (hash2(i, j + 7) - .5) * 40;
     const l = hypot(X - x, Z - z), nx = -(Z - z) / l, nz = (X - x) / l;
     for (let k = 0; k <= n; k++) {
@@ -1052,7 +1055,7 @@ function shortCuts(c, gx, gz, free) {
 
 // Fences between the pavement of a street and the empty ground behind it.
 let frontage = null;
-function streetFences(gx, gz, detail, free, fresh) {
+function* streetFences(gx, gz, detail, free, fresh) {
   if (!plotTowns(gx, gz)) return;
   if (!frontage) {
     frontage = new Map();
@@ -1067,7 +1070,9 @@ function streetFences(gx, gz, detail, free, fresh) {
   const near = new Set();
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of frontage.get(key(gx + 60 + i * 120, gz + 60 + j * 120)) || []) near.add(s);
   const spans = [];
+  let count = 0;
   for (const s of near) for (const side of [-1, 1]) {
+    if (++count % 4 === 0) yield 'fences';
     const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, n = floor((s.d - 1) / 2.4), rows = [];
     for (let k = 0; k < n; k++) {
       // One owner and one kind of fence for every thirty metres or so.
@@ -1089,6 +1094,7 @@ function streetFences(gx, gz, detail, free, fresh) {
   }
   for (const [k, a, b, kind] of spans) {
     fencePanel(a, b, kind, k, detail);
+    if (++count % 16 === 0) yield 'panels';
     if (fresh && kind !== 5) laid.push([...a, ...b])
   }
 }
@@ -1101,12 +1107,13 @@ function palmAt(x, z, h, y) {
 
 // Field boundaries follow a warped lattice: dry-stone walls on the slopes,
 // post-and-wire fences around the plots near town. Many have fallen gaps.
-function boundaries(gx, gz, detail, free, fresh) {
+function* boundaries(gx, gz, detail, free, fresh) {
   const i0 = floor(gx / FIELD) - 2, j0 = floor(gz / FIELD) - 2;
   for (let i = i0; i < i0 + 5; i++) for (let j = j0; j < j0 + 5; j++) for (const [u, v] of [[1, 0], [0, 1]]) {
     if (hash2(i * 2 + u, j * 2 + v + 11) > .4) continue;
     const [x, z] = corner(i, j), [X, Z] = corner(i + u, j + v), d = hypot(X - x, Z - z), mid = landAt((x + X) / 2, (z + Z) / 2);
     if (mid.hard > .3) continue;
+    yield 'walls';
     const stone = mid.tone < .72 && mid.garden < .3 && hash2(i, j + 3) < .72;
     const steps = Math.round(d / 3), du = (X - x) / steps, dv = (Z - z) / steps, l = hypot(du, dv), nx = dv / l, nz = -du / l;
     const bend = (hash2(i + 9, j) - .5) * 14, at = k => {
