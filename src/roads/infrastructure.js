@@ -194,7 +194,8 @@ function piersOf(track) {
 }
 for (const track of passages.values()) if (track.bridge) for (const i of piersOf(track)) {
   const {a,dx,dz}=track.sections[i];
-  solidBox(a.x,a.z,1.1,track.half*1.3,atan2(dz,dx),'wall').height=9
+  solidBox(a.x,a.z,1.1,track.half*1.3,atan2(dz,dx),'wall').height=9;
+  (track.columns ||= []).push({x:a.x,z:a.z,dx,dz,l:.65,w:track.half*.65,top:a.y-.7})
 }
 
 function bridgeDeck(section,detail,j) {

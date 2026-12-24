@@ -31,6 +31,7 @@ const accesoNorte = (() => {
   if (!track) return;
   const nodes = track.nodes, sS = track.start, sE = track.end, W = track.half;
   track.viaduct = true;
+  track.depth = 2.75;
 
   // ---------------------------------------------------------- profile --
   const sAt = (x, z) => {
@@ -235,8 +236,10 @@ const accesoNorte = (() => {
         if (j % LAMP_EVERY === 8) lamp(a, 1)
       }
     });
-    if (j % PIER_EVERY === 6 && a.s - sS > 12 && sE - a.s > 12 && clear(a))
+    if (j % PIER_EVERY === 6 && a.s - sS > 12 && sE - a.s > 12 && clear(a)) {
+      (track.columns ||= []).push({ x: a.x, z: a.z, dx: sec.dx, dz: sec.dz, l: 1, w: 2, top: a.y - 2.75 });
       site(a.x, a.z, detail => pier(a, [sec.dx, sec.dz], detail))
+    }
   }
   return { track }
 })();

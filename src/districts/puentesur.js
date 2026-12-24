@@ -1,5 +1,5 @@
 import { elevation } from '../core/terrain.js';
-import { atan2, hypot, max } from '../core/network.js';
+import { atan2, cos, hypot, max, sin } from '../core/network.js';
 import { passages } from '../core/roadworks.js';
 import { low } from '../core/graphics.js';
 import { solidBox } from '../core/roam.js';
@@ -53,7 +53,7 @@ if (track) {
   for (const s of [track.start + 17.5, track.end - 6.5]) {
     const c = P(s, 0);
     block(c[0], c[1] - 2.15, c[2], 1.3, .8, w * 1.85, CONCRETE, a);
-    for (const r of [-4.6, 0, 4.6]) { const q = P(s, r), g = elevation(q[0], q[2]); block(q[0], g - .4, q[2], .95, q[1] - 2.1 - g + .4, .95, CONCRETE, a); solidBox(q[0], q[2], .95, .95, a, 'wall') }
+    for (const r of [-4.6, 0, 4.6]) { const q = P(s, r), g = elevation(q[0], q[2]); block(q[0], g - .4, q[2], .95, q[1] - 2.1 - g + .4, .95, CONCRETE, a); solidBox(q[0], q[2], .95, .95, a, 'wall'); (track.columns ||= []).push({ x: q[0], z: q[2], dx: cos(a), dz: sin(a), l: .5, w: .5, top: q[1] - 1.35 }) }
   }
   // Abutments: a wall across, and wings that follow the slope of the bank.
   for (const [s, o] of [[track.start, 1], [track.end, -1]]) {

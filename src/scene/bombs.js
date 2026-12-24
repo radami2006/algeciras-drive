@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { hub } from '../core/hub.js';
 import { cos, nearest, sin } from '../core/network.js';
 import { insideBuilding, overWater } from '../core/roam.js';
+import { bridgeAt, inBridge } from './overheads.js';
 import { elevation } from '../core/terrain.js';
 import { deckHeight } from '../core/roadworks.js';
 import { scene } from './world.js';
@@ -30,13 +31,13 @@ function setup() {
   for (const o of [mesh, ring, cloud]) { o.frustumCulled = false; scene.add(o) }
   mesh.count = 0; ring.visible = false; ring.renderOrder = 9
 }
-const floorAt = (x, z) => Math.max(0, elevation(x, z));
+const floorAt = (x, z, y) => Math.max(0, elevation(x, z), y === undefined ? -Infinity : bridgeAt(x, z, y)?.top ?? -Infinity);
 // Where a bomb let go now comes down, on open ground.
 function aim(c, vx, vz) {
   let y = floorAt(hub.x, hub.z), t = 0;
   for (let i = 0; i < 4; i++) {
     t = (c.vy + Math.sqrt(Math.max(0, c.vy * c.vy + 2 * FALL * (c.y - y)))) / FALL;
-    y = floorAt(hub.x + vx * t, hub.z + vz * t)
+    y = floorAt(hub.x + vx * t, hub.z + vz * t, c.y)
   }
   return [hub.x + vx * t, y, hub.z + vz * t]
 }
@@ -122,7 +123,7 @@ function updateBombs(dt) {
     for (let left = dt; left > 0; left -= .02) {
       const s = Math.min(.02, left);
       b.vy -= FALL * s; b.x += b.vx * s; b.y += b.vy * s; b.z += b.vz * s;
-      if (b.y <= (overWater(b.x, b.z) ? 0 : deckHeight(b.x, b.z, null)) || insideBuilding(b.x, b.z, b.y)) { live.splice(i, 1); land(b); break }
+      if (b.y <= (overWater(b.x, b.z) ? 0 : deckHeight(b.x, b.z, null)) || insideBuilding(b.x, b.z, b.y) || inBridge(b.x, b.z, b.y - .6, .6)) { live.splice(i, 1); land(b); break }
     }
   }
   // The blasts are under the belly, out of the pilot's sight: while a stick

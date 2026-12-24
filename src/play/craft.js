@@ -12,6 +12,7 @@ import { thud } from '../scene/sfx.js';
 import { berthOf, deckAt, heave, moor, updateShipping } from '../scene/shipping.js';
 import { seaUniforms } from '../scene/sea.js';
 import { drop, fields, liveries, lone, release, standing, updateAirfields } from '../scene/airfield.js';
+import { bridgeAt, hitsBridge } from '../scene/overheads.js';
 import { PLANES } from '../scene/airliners.js';
 import { finish, look as lookOut, shades } from '../scene/fleetkit.js';
 
@@ -40,7 +41,7 @@ const KINDS = {
   avioneta: { name: 'Avioneta', boat: false, length: 8, wide: 2.4, top: 98, stall: 27, cam: [13.5, 4.8], seat: [-.28, 1.12, -.35] },
   jet: { name: 'Avión de línea', boat: false, liner: true, length: PLANES.jet.length, wide: 4, span: PLANES.jet.span, high: 3.6, top: 145, stall: 60, pull: 3.3, bank: [.6, .75], climb: .24, ceiling: 900, taxi: .3, brake: 3.8, g: 19.6, cam: [46, 15], seat: [-.45, 3.2, -15.6], voice: 'jet', solid: true },
   prop: { name: 'Turbohélice de línea', boat: false, liner: true, length: PLANES.prop.length, wide: 3, span: PLANES.prop.span, high: 2.6, top: 112, stall: 45, pull: 3.6, bank: [.68, 1], climb: .26, ceiling: 800, taxi: .36, brake: 4.2, g: 19.6, cam: [35, 11.5], seat: [-.4, 2.1, -11], solid: true },
-  caza: { name: 'Caza', boat: false, military: true, length: 16, wide: 2.4, span: 10.9, high: 2, top: 165, stall: 58, pull: 9, bank: [1.2, 2.4], climb: .8, ceiling: 1200, taxi: .55, brake: 5.6, g: 21, cam: [20, 6], seat: [0, 1.98, -3.62], voice: 'jet', guard: 4, nose: true, reheat: true, boost: 250, bombs: { n: 14, every: .11, R: 11, side: 2.6 } },
+  caza: { name: 'Caza', boat: false, military: true, length: 16, wide: 2.4, span: 10.9, high: 2, top: 165, stall: 58, pull: 9, bank: [1.2, 2.4], climb: .8, ceiling: 1200, taxi: .55, brake: 5.6, g: 21, cam: [20, 6], seat: [0, 1.98, -3.62], voice: 'jet', guard: 4, nose: true, reheat: true, boost: 250, flaps: 30, bombs: { n: 14, every: .11, R: 11, side: 2.6 } },
   transporte: { name: 'Transporte militar', boat: false, military: true, length: 24.4, wide: 3, span: 25.9, high: 3, top: 116, stall: 41, pull: 3.7, bank: [.7, .95], climb: .27, ceiling: 800, taxi: .36, brake: 4.4, g: 19.6, cam: [33, 11.5], seat: [-.45, 2.0, -10.6], guard: 3, bombs: { n: 28, every: .13, R: 12, side: 4 }, solid: true },
   // Helicopters. top and rise in m/s.
   helicoptero: { name: 'Helicóptero de rescate', boat: false, heli: true, length: 10, wide: 2.4, top: 62, rise: 11, ceiling: 700, cam: [14, 6.2], seat: [-.36, .92, -1.06] },
@@ -201,6 +202,12 @@ function pose(c, t = 0) {
   c.model.rotation.set(.01 * bob + (sea ? sea.pitch : 0), -c.a, sea ? sea.roll + .02 * sin(t * 1.1 + c.phase) : 0)
 }
 
+// What an aircraft can rest on above the ground or the sea: a ship or a bridge.
+const platform = (x, z, y) => {
+  const ship = deckAt(x, z, y), bridge = bridgeAt(x, z, y);
+  return ship && (!bridge || ship.top > bridge.top) ? ship : bridge
+};
+
 // ---------------------------------------------------------------- taking --
 // The craft a person at (px, pz) can reach.
 hub.nearCraft = (px, pz) => {
@@ -289,15 +296,16 @@ hub.dropCraft = (at = null) => {
 function moveTo(c, at) {
   // On the deck of a ship it stays, and goes where the ship goes.
   const deck = !c.kind.boat && (at && c.grounded && moor(c, at.x, at.z, at.a, c.y) || c.aboard);
-  const ok = deck || at && (c.kind.boat ? room(at.x, at.z, 2) : !overWater(at.x, at.z) && c.grounded);
+  const bridge = !c.kind.boat && !deck && at && c.grounded && bridgeAt(at.x, at.z, c.y);
+  const ok = deck || bridge || at && (c.kind.boat ? room(at.x, at.z, 2) : !overWater(at.x, at.z) && c.grounded);
   const p = deck ? berthOf(deck) : ok ? at : c.home;
-  c.floor = deck ? p.y : ok && c.kind.heli && c.y > elevation(at.x, at.z) + 1 ? c.y : null;
+  c.floor = deck ? p.y : bridge ? bridge.top : ok && c.kind.heli && c.y > elevation(at.x, at.z) + 1 ? c.y : null;
   c.x = p.x; c.z = p.z; c.a = p.a;
   c.pitch = c.roll = 0;
   pose(c);
   if (c.kind.boat) return;
   shut(c);
-  if (c.kind.solid && !c.body && !deck) c.body = solidBox(c.x, c.z, c.kind.wide, c.kind.length * .94, c.a, 'wall')
+  if (c.kind.solid && !c.body && !deck && !bridge) c.body = solidBox(c.x, c.z, c.kind.wide, c.kind.length * .94, c.a, 'wall')
 }
 hub.leaveCraft = moveTo;
 // Standing still: wheels down, no flame.
@@ -315,10 +323,10 @@ hub.resetCraft = () => {
 hub.craftExit = () => {
   const c = hub.craft, side = c.kind.wide / 2 + .8;
   // On a roof or a deck there is only that to step on to.
-  const deck = !c.kind.boat && deckAt(hub.x, hub.z, c.y);
+  const deck = !c.kind.boat && platform(hub.x, hub.z, c.y);
   if (deck || c.kind.heli && c.y > elevation(hub.x, hub.z) + 1) {
     const at = (r, b) => ({ x: hub.x + r * cos(b), z: hub.z + r * sin(b), y: c.y, track: null });
-    if (deck) for (const r of [side, side + 1.5, 1]) for (const b of [PI, 0, PI / 2, -PI / 2]) { const q = at(r, hub.angle + b), on = deckAt(q.x, q.z, c.y); if (on && abs(on.top - c.y) < .7 && !insideBuilding(q.x, q.z, c.y)) return { ...q, y: on.top } }
+    if (deck) for (const r of [side, side + 1.5, 1]) for (const b of [PI, 0, PI / 2, -PI / 2]) { const q = at(r, hub.angle + b), on = platform(q.x, q.z, c.y); if (on && abs(on.top - c.y) < .7 && !insideBuilding(q.x, q.z, c.y)) return { ...q, y: on.top, track: on.track || null } }
     return at(side, hub.angle + PI)
   }
   const spots = [ashore(hub.x, hub.z, side, c.kind.boat ? 6 + c.kind.wide : 5)];
@@ -415,12 +423,14 @@ function fly(c, dt) {
   // Afterburner while shift is held; it cuts out at the edge of the map.
   const lit = k.boost && hub.keys.shift && !c.turnback && c.power > .3 && !hub.keys[' '];
   c.burn = toward(c.burn || 0, lit ? 1 : 0, dt * (lit ? 2.5 : 1.8));
-  c.power = max(0, min(1, c.power + (lit ? 1 : gas) * dt * .7));
+  c.power = max(0, min(1, c.power + (lit ? 1 : gas) * dt * (k.flaps && gas < 0 && !lit ? 1.6 : .7)));
   hub.steer += (turn - hub.steer) * min(1, dt * 3);
   const lift = min(1, (c.v / k.stall) ** 2);
-  // In the air the space bar is the air brake.
+  // In the air the space bar is the air brake. The fighter's is strong, half
+  // as much comes out with the throttle back, and it eases off near the stall.
+  const flap = c.grounded ? 0 : k.flaps ? k.flaps * (hub.keys[' '] ? 1 : gas < 0 ? .5 : 0) * max(0, min(1, (c.v - k.stall * 1.1) / 18)) : heavy && hub.keys[' '] ? 5 : 0;
   const top = k.top + ((k.boost || k.top) - k.top) * c.burn, push = pull * (1 + 1.2 * c.burn);
-  c.v += (push * c.power - push * (c.v / top) ** 2 - .15 - G * (k.reheat ? .3 : .55) * sin(c.pitch) * (c.grounded ? 0 : 1) - (heavy && !c.grounded && hub.keys[' '] ? 5 : 0)) * dt;
+  c.v += (push * c.power - push * (c.v / top) ** 2 - .15 - G * (k.reheat ? .3 : .55) * sin(c.pitch) * (c.grounded ? 0 : 1) - flap) * dt;
   if (c.grounded) c.v = toward(c.v, 0, dt * (hub.keys[' '] || gas < 0 && !c.power ? k.brake ?? 9 : heavy ? .2 : .5));
   c.v = max(0, c.v);
   // Pushed back off the stand, at a walk.
@@ -444,8 +454,13 @@ function fly(c, dt) {
     if (c.v > 22 || !c.grounded) return crash(c, true);
     X = hub.x; Z = hub.z; c.v = 0; c.back = 0
   }
-  const under = deckAt(X, Z, c.y);
-  if (c.grounded && (under || deckAt(hub.x, hub.z, c.y))) {
+  // Bridges: into the deck, a pier or the parapet. Under them there is room.
+  if (hitsBridge(hub.x, c.y, hub.z, X, c.y + (c.grounded ? 0 : c.vy * dt), Z, { a: hub.angle, l: k.length * .45, w: (k.span || 10) * .47, h: k.high || 2.2, pitch: c.pitch, roll: c.roll })) {
+    if (c.v > 22 || !c.grounded) return crash(c, true);
+    X = hub.x; Z = hub.z; c.v = 0; c.back = 0
+  }
+  const under = platform(X, Z, c.y);
+  if (c.grounded && (under || platform(hub.x, hub.z, c.y))) {
     // Rolling on a deck, up to what stands on it or off its edge.
     const nose = k.length * .4 * (going < 0 ? -1 : 1);
     if (insideBuilding(X + sin(hub.angle) * nose, Z - cos(hub.angle) * nose, c.y)) { if (c.v > 22) return crash(c, true); c.v = 0; c.back = 0 }
@@ -526,17 +541,20 @@ function hover(c, dt) {
     c.slide += c.spin * c.v * dt * .75; c.slide *= Math.exp(-dt * 1.1)
   } else { c.v = toward(c.v, 0, dt * 8); c.slide = 0 }
   c.roll += (-hub.steer * min(1, abs(c.v) / 30) * .5 + c.slide * .006 - c.roll) * min(1, dt * 2.4);
-  const lift = c.power > .75 ? up * k.rise * (up < 0 && c.y - (deckAt(hub.x, hub.z, c.y)?.top ?? max(0, groundAt(hub.x, hub.z))) < 9 ? .4 : 1) : min(0, up) * k.rise;
+  const lift = c.power > .75 ? up * k.rise * (up < 0 && c.y - (platform(hub.x, hub.z, c.y)?.top ?? max(0, groundAt(hub.x, hub.z))) < 9 ? .4 : 1) : min(0, up) * k.rise;
   c.vy += (lift - c.vy) * min(1, dt * 1.9);
   const a = hub.angle, X = hub.x + (sin(a) * c.v - cos(a) * c.slide) * dt, Z = hub.z - (cos(a) * c.v + sin(a) * c.slide) * dt;
   const blocked = (x, z, y) => !insideWorld(x, z) || [0, 1, 2, 3].some(i => insideBuilding(x + 2 * cos(a + i * PI / 2), z + 2 * sin(a + i * PI / 2), y));
-  if (blocked(X, Z, c.y + .3)) {
+  const at = { a, l: k.length * .4, w: 1.6, h: 2.9, rail: false };
+  if (blocked(X, Z, c.y + .3) || hitsBridge(hub.x, c.y, hub.z, X, c.y, Z, at)) {
     if (hypot(c.v, c.slide) > 17) return crash(c, true);
     if (abs(c.v) > 4) thud();
     c.v *= -.3; c.slide *= -.3
   } else { hub.x = X; hub.z = Z }
-  const deck = deckAt(hub.x, hub.z, c.y), sea = !deck && overWater(hub.x, hub.z), floor = deck ? deck.top : sea ? 1.6 : groundAt(hub.x, hub.z);
+  const deck = platform(hub.x, hub.z, c.y), sea = !deck && overWater(hub.x, hub.z), floor = deck ? deck.top : sea ? 1.6 : groundAt(hub.x, hub.z);
   let y = min(k.ceiling, c.y + c.vy * dt);
+  // Up against the underside of a bridge.
+  if (c.vy > 0 && hitsBridge(hub.x, c.y, hub.z, hub.x, y, hub.z, at)) { if (c.vy > 2) thud(); y = c.y; c.vy = 0 }
   // Down on a roof as on the ground.
   const roof = c.vy <= 0 && y > floor && blocked(hub.x, hub.z, y - .05);
   if (y <= floor || roof) {
