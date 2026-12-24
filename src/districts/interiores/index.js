@@ -1,0 +1,2 @@
+// Interiors of the main buildings, each one a room of play/rooms.js.
+import './lapalma.js';
