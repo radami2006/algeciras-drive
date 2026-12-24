@@ -8,8 +8,9 @@ function holdTraffic(stops) {
     if (c.loose || c.knocked > 0) continue;
     for (const [x, z, u, v, half] of stops) {
       const dx = x - c.x, dz = z - c.z, ahead = dx * u + dz * v - 2.6;
-      if (ahead < -1 || ahead > 45 || Math.abs(dx * v - dz * u) > half || Math.sin(c.a) * u - Math.cos(c.a) * v < .6) continue;
-      c.v = Math.min(c.v, Math.sqrt(8 * Math.max(0, ahead)))
+      if (ahead < (c.v < .3 ? -4 : -1) || ahead > 45 || Math.abs(dx * v - dz * u) > half || Math.sin(c.a) * u - Math.cos(c.a) * v < .6) continue;
+      // At the line the brake also takes off what the traffic adds each frame.
+      c.v = ahead < .3 ? Math.min(c.v, 0) : Math.min(c.v, Math.sqrt(8 * (ahead - .3)))
     }
   }
 }

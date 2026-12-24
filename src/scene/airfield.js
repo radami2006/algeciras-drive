@@ -178,6 +178,7 @@ const gates = [[8224.5, -2426, PI], [8213.8, -2284, 0], [8236.6, -2426, PI], [82
 });
 raiseField();
 let closed = false, warned = 0, open = 1;
+const known = new WeakSet();
 function crossing(dt) {
   const want = closed;
   warned = want ? warned + dt : 0;
@@ -185,20 +186,28 @@ function crossing(dt) {
   const to = want && warned > 3 ? 0 : 1;
   open += max(-dt / 3, min(dt / 3.5, to - open));
   for (const g of gates) { g.roll = open * 1.42; g.bar.disabled = open > .35 }
-  if (want) holdTraffic(gates.map(g => g.line))
+  if (want) holdTraffic(gates.map(g => g.line));
+  // The traffic makes its cars on any road: not on the runway once it is shut.
+  const cars = hub.trafficCars || [];
+  for (let i = cars.length - 1; i >= 0; i--) {
+    const c = cars[i];
+    if (known.has(c)) continue;
+    if (want && !c.guide && abs(c.x - 8222) < 40 && abs(c.z + 2355) < 74) cars.splice(i, 1);
+    else known.add(c)
+  }
 }
 const barred = () => warned > 7;
 
 // --------------------------------------------------------- the movements --
 // Anything on the runway ahead of s (m from its east end) within a wing.
 function onStrip(f, x, z, from, to, side = 27) { const [s, t] = f.along(x, z); return s > from && s < to && abs(t) < side }
-function busy(f, from, to) {
+function busy(f, from, to, cars = true) {
   const who = hub.walker, craft = hub.craft;
   if (who && onStrip(f, who.x, who.z, from, to)) return true;
   if (craft && !who) { if (!craft.kind.boat && craft.y < 110 && onStrip(f, hub.x, hub.z, from - 60, to + 60, craft.grounded ? 27 : 70)) return true }
   else if (onStrip(f, hub.x, hub.z, from, to)) return true;
   return (hub.fleet || []).some(c => !c.kind.boat && c !== craft && onStrip(f, c.x, c.z, from, to)) ||
-    (hub.trafficCars || []).some(c => onStrip(f, c.x, c.z, from, to, 24)) || (hub.police?.units || []).some(u => !u.T?.sea && !u.T?.air && onStrip(f, u.x, u.z, from, to))
+    cars && (hub.trafficCars || []).some(c => onStrip(f, c.x, c.z, from, to, f === GIB && abs(c.x - 8222) < 40 ? 66 : 27)) || (hub.police?.units || []).some(u => !u.T?.sea && !u.T?.air && onStrip(f, u.x, u.z, from, to))
 }
 // The player's aeroplane in the air close to a point.
 const flying = (x, y, z, r) => { const c = hub.craft; return !!c && !c.kind.boat && !c.grounded && !hub.walker && hypot(hub.x - x, hub.z - z) < r && abs(c.y - y) < 90 };
@@ -230,9 +239,9 @@ function move(f, dt) {
     // Short of the runway: wait for it to be free, then for the avenue.
     if (!f.cleared && f.s > stop - 2) {
       f.held += dt;
-      if (busy(f, -150, f.l + 50) || flying(p.x, 40, p.z, 1800)) { f.held = 0; if (f === GIB) closed = false }
+      if (busy(f, -150, f.l + 50, false) || flying(p.x, 40, p.z, 1800)) { f.held = 0; if (f === GIB) closed = false }
       else if (f !== GIB) f.cleared = f.held > 3;
-      else { closed = true; f.cleared = barred() }
+      else { closed = true; f.cleared = barred() && !busy(f, -150, f.l + 50) }
     }
     if (f.cleared && f.s > f.line - 2) { f.v = min(f.v, 3); go(f, 'roll', 4) }
   } else if (f.phase === 'roll' || f.phase === 'climb') {
@@ -242,8 +251,9 @@ function move(f, dt) {
       // Room to stop: brake for whatever has got on to the runway.
       const blocked = f.v < 42 && busy(f, s + 15, f.l) || f.wait > 0;
       f.v = blocked ? slower(f.v, 0, dt, 0, 4.5) : f.v + 2.7 * dt;
-      if (blocked && !f.v) { f.held += dt; if (f.held > 14 && f === GIB) { closed = false; f.held = 0; f.idle = true } } else if (f.idle) { f.idle = false }
-      if (!blocked && f === GIB && !closed) { closed = true }
+      // Kept waiting, it lets the road through for a while and tries again.
+      f.held = blocked && !f.v ? f.held + dt : 0;
+      if (f === GIB) closed = f.held % 34 < 20;
       if (f === GIB && closed && !barred() && s < 660) f.v = min(f.v, 0);
       if (f.v > 68 || f.v > 45 && s > f.l - 380) { f.from = f.s; go(f, 'climb') }
     } else {
