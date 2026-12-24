@@ -3,7 +3,7 @@ import { hub } from '../core/hub.js';
 import { abs, atan2, cos, hypot, index, max, min, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideBuilding, overWater, resolveMove, standHeight } from '../core/roam.js';
-import { deckHeight } from '../core/roadworks.js';
+import { deckHeight, projectRoad } from '../core/roadworks.js';
 import { low } from '../core/graphics.js';
 import { streetKinds, localKind } from '../vehicle/kinds.js';
 import { sunUniforms } from './daylight.js';
@@ -84,7 +84,7 @@ function roadNear(px, pz, rMin, rMax) {
     const s = list[Math.floor(Math.random() * list.length)], dir = Math.random() < .5 ? 1 : -1, way = allowed(s, dir) ? dir : -dir;
     if (s.d < 3) continue;
     const n = arc(s, way), t = Math.random() * s.d, w = n.fast ? 1 : n.ring ? 0 : n.s.route.lane ? .03 : n.W < 5.6 ? .16 : n.W < 7.4 ? .4 : .95;
-    if (!n.live || Math.random() > w * min(1, s.d / 25)) continue;
+    if (!n.live && !n.fast || Math.random() > w * min(1, s.d / 25)) continue;
     const d = hypot(n.x + n.u * t - px, n.z + n.v * t - pz);
     if (d < rMin || d > rMax) continue;
     return [n, t]
@@ -129,6 +129,8 @@ function spawnCar(px, pz, rMin, fresh) {
   if (!fresh && seen(x, z)) return null;
   // Nor between the barriers of a level crossing, or on the runway of Gibraltar.
   if (abs(x - 8222) < 40 && abs(z + 2355) < 90 || hub.levelCrossings?.some(q => abs(q.x - x) < q.r + 9 && abs(q.z - z) < q.r + 9 && hypot(q.x - x, q.z - z) < q.r + 9)) return null;
+  // On the ramp of a bridge that is not of this street there is no telling the level.
+  if (!a.deck && projectRoad(x, z, null, 2)) return null;
   const kind = pickKind(a, x, z), k = streetKinds[kind], c = body(kind);
   c.color.setHex(k.fixed ? k.coat : k.name === 'lorry' ? BOXES[Math.floor(Math.random() * BOXES.length)] : PAINTS[Math.floor(Math.random() * PAINTS.length)]);
   c.crew = randomCrew(k);
@@ -485,6 +487,8 @@ function think(c) {
   const halt = r => { const d = r - front, k = v * v / (2 * max(.15, d - .2)); if (d < .5) acc = min(acc, -max(3, k)); else if (k > 1.5 || d < 3) acc = min(acc, -k * 1.06) };
   let held = false;
   c.stop = 0;
+  // Where the map ends.
+  if (P.end) halt(P.R.at(-1) - 1);
   for (const s of P.stops) {
     const d = s.r - front;
     if (d > need * 1.4 + 14) break;
@@ -574,17 +578,18 @@ function shoved(c) {
   const {X, Z, U, V} = c.path, i = seek(c), dx = c.x - c.px, dz = c.z - c.pz;
   c.lat += dz * U[i] - dx * V[i]; c.r = max(c.path.R[0], c.r + dx * U[i] + dz * V[i])
 }
-// The level it is on: a deck reaches a few metres past its street, onto the
-// bank at each end, and that is where the wheels change over.
+// The level it is on. A deck or a cutting reaches past its own street, often
+// along the ramps of others: it is taken by its ends, and kept until it ends.
 function onDeck(c) {
-  for (const l of c.path.legs) {
-    if (l.r0 > c.r + 8) break;
-    const {deck} = l.a;
-    if (!deck || l.r1 < c.r - 12) continue;
-    const n = deck.nodes, off = (p, P) => hypot(c.x - p.x, c.z - p.z) < 16 && (c.x - p.x) * (P.x - p.x) + (c.z - p.z) * (P.z - p.z) < 0;
-    if (!off(n[0], n[1]) && !off(n.at(-1), n.at(-2)) && (l.r0 <= c.r && l.r1 >= c.r || hypot(c.x - n[0].x, c.z - n[0].z) < 16 || hypot(c.x - n.at(-1).x, c.z - n.at(-1).z) < 16)) return deck
-  }
-  return null
+  const edge = q => q && min(q.s, q.track.length - q.s), P = c.path, {deck} = legAt(P, c.r).a;
+  if (deck && edge(projectRoad(c.x, c.z, deck, 1)) > 0) return deck;
+  if (c.deck && edge(projectRoad(c.x, c.z, c.deck, 1)) > 0) return c.deck;
+  const q = projectRoad(c.x, c.z), {track, part} = q || {}, near = edge(q);
+  if (!(near > 0 && near <= 7) || track.foot || part.span || abs(part.dx * sin(c.a) - part.dz * cos(c.a)) < .85) return null;
+  // Only if its way goes on along it.
+  let i = P.i;
+  while (i < P.R.length - 1 && P.R[i] < c.r + 18) i++;
+  return edge(projectRoad(P.X[i], P.Z[i], track)) > near + 5 ? track : null
 }
 function roll(c, dt) {
   if (abs(c.x - c.px) > .004 || abs(c.z - c.pz) > .004) shoved(c);
@@ -673,7 +678,7 @@ function updateTraffic(dt) {
     const c = cars[i], d = hypot(c.x - px, c.z - pz);
     if (c.guide || d < 40) continue;
     // Far off, stuck for long, or one too many: gone when nobody sees it.
-    if (d > FOG + 90 || (d > GONE || !c.loose && (c.held > 35 || running > target + 3 && d > 90)) && looks-- > 0 && !seen(c.x, c.z)) { if (!c.loose) running--; forget(c) }
+    if (d > FOG + 90 || (d > GONE || !c.loose && (c.held > 35 || c.path?.end && c.v < 8 && d > 70 || running > target + 3 && d > 90)) && looks-- > 0 && !seen(c.x, c.z)) { if (!c.loose) running--; forget(c) }
   }
   for (let budget = fresh > 0 ? 30 : 2; running < target && budget--;) {
     const c = spawnCar(px, pz, fresh > 0 ? 22 : NEAR, fresh > 0);
@@ -790,7 +795,13 @@ function updateTraffic(dt) {
   }
 
   for (const c of cars) {
-    const floor = c.level = c.deck ? deckHeight(c.x, c.z, c.deck) : standHeight(c.x, c.z, elevation(c.x, c.z)), y = floor + .002 + c.y;
+    let floor = c.deck ? deckHeight(c.x, c.z, c.deck) : standHeight(c.x, c.z, elevation(c.x, c.z));
+    // A step in the ground, as at the mouth of a short ramp, is smoothed over.
+    if (c.ground !== undefined && abs(c.ground - floor) > .1 + abs(c.v || 0) * dt * .35 && abs(c.ground - floor) < 8 && !c.loose) c.step = (c.step || 0) + c.ground - floor;
+    c.ground = floor;
+    if (c.step) floor += c.step = abs(c.step) < .01 ? 0 : c.step * Math.exp(-dt * 5);
+    c.level = floor;
+    const y = floor + .002 + c.y;
     if (c.pitch || c.roll) {
       // Tumble about the body's middle rather than its base.
       tumble.setFromEuler(euler.set(c.pitch, -c.a, c.roll, 'YXZ'));

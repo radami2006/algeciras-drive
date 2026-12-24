@@ -145,7 +145,7 @@ function choose(c, a) {
       const d = leaving(l, a.to);
       if (!allowed(l, d)) continue;
       const n = arc(l, d), turn = wrap(atan2(n.u, -n.v) - atan2(a.u, -a.v)), bend = abs(turn);
-      if (pass < 2 && !n.live || pass < 1 && c.heavy && (n.W < 6.4 || bend > 1.95)) continue;
+      if (pass < 2 && !n.live && !(a.fast && n.fast) || pass < 1 && c.heavy && (n.W < 6.4 || bend > 1.95)) continue;
       let w = (n.W / 6) ** 1.4 * (n.s.route.lane ? .15 : 1) * (bend > 2.5 ? .02 : bend > 1.9 ? .3 : 1);
       if (bend < .5) w *= a.fast ? 6 : 2.2;
       if (a.fast && !n.fast) w *= .5;
