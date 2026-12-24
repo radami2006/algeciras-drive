@@ -3,3 +3,4 @@ import './lapalma.js';
 import './mercado.js';
 import './maritima.js';
 import './ayuntamiento.js';
+import './comisaria.js';
