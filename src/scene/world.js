@@ -182,7 +182,8 @@ for (const [, p] of buildings) {
   }
   cover(x,z,X,Z,'shadows',p)
 }
-function shadeWalls(c,tile) {
+const WALL_SHADE=[[5.2,'#30343a0e'],[2.62,'#171c2012'],[1.13,'#16191c1e'],[.47,'#181a203a']];
+function shadeWalls(c,tile,only) {
   if(!tile?.shadows.length) return;
   c.save();
   c.lineJoin='round';
@@ -192,7 +193,7 @@ function shadeWalls(c,tile) {
     for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
     c.closePath()
   }
-  for(const [w,color] of [[5.2,'#30343a0e'],[2.62,'#171c2012'],[1.13,'#16191c1e'],[.47,'#181a203a']]){
+  for(const [w,color] of only ? [only] : WALL_SHADE){
     c.lineWidth=w;
     c.strokeStyle=color;
     c.stroke()
@@ -314,7 +315,16 @@ function distantGround(shader) {
       diffuseColor.rgb=mix(mapped,land.rgb,vacant);
     `)
 }
-function surfaceTexture(x, z, detail) {
+// Runs a job written as a generator from start to end.
+function finish(steps) {
+  let step;
+  do step = steps.next(); while (!step.done);
+  return step.value
+}
+// Paints one tile, layer by layer, and hands the frame back between layers.
+// The canvas stays in main memory: plantLand reads it back, and reading a
+// canvas that lives on the graphics card waits for everything queued there.
+function* paintSurface(x, z, detail) {
   let tile = pavement.get(key(x, z));
   const cuts=hub.rampCuts.get(key(x,z));
   const promenade = x >= -600 && x <= -300 && z >= -840 && z < -120;
@@ -323,8 +333,10 @@ function surfaceTexture(x, z, detail) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size + 4;
   const c = canvas.getContext('2d', {
-    alpha: !!cuts
+    alpha: !!cuts, willReadFrequently: true
   });
+  // Drawing is only noted down until somebody reads: do the work in its own step.
+  const rasterize = () => { if (size > 200) c.getImageData(0, 0, 1, 1) };
   c.fillStyle = landBase;
   c.fillRect(0, 0, size + 4, size + 4);
   const scale = size / 120;
@@ -336,18 +348,25 @@ function surfaceTexture(x, z, detail) {
       // Sand reaches a little past the mapped outline, down to the water.
       if (edge) { c.strokeStyle = color; c.lineWidth = edge; c.lineJoin = 'round'; c.stroke(path) }
     }
+    rasterize(); yield 'zones';
     hub.paintPaths(c, tile);
     paintTracks(c, x, z);
+    rasterize(); yield 'paths';
     hub.groundDetails(c, x, z, detail);
+    rasterize(); yield 'details';
     hub.paintRinconcillo(c, x, z, detail);
     hub.paintStreets(c, tile, x, z, detail);
+    rasterize(); yield 'streets';
     if (typeof hub.finishRinconcillo === 'function') hub.finishRinconcillo(c,x,z,detail);
   }
   if (!tile) {
     hub.paintWaterfront(c,x,z);
     hub.paintRinconcillo(c,x,z,detail)
   }
-  if(detail) shadeWalls(c,tile);
+  if (detail && tile?.shadows.length) for (const pass of WALL_SHADE) {
+    shadeWalls(c,tile,pass);
+    rasterize(); yield 'shade'
+  }
   hub.paintTreeWells(c,detail);
   if (tile?.parking.length) hub.paintParkedShadows(c, tile.parking);
   if (cuts) {
@@ -357,6 +376,7 @@ function surfaceTexture(x, z, detail) {
     c.fill(cuts);
     c.stroke(cuts)
   }
+  rasterize();
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
   tex.flipY = false;
@@ -369,6 +389,7 @@ function surfaceTexture(x, z, detail) {
   }
   return tex
 }
+function surfaceTexture(x, z, detail) { return finish(paintSurface(x, z, detail)) }
 
 // The grid, diagonals and texture coordinates are identical for every
 // patch. Only height, absolute position and slope shading vary.
@@ -388,9 +409,9 @@ function patchGeometry(x,z) {
   return hub.cutQuay(g,x,z)
 }
 
-function ground(x, z, detail, geometry) {
+function ground(x, z, detail, geometry, texture) {
   const m = new T.MeshBasicMaterial({
-    map: surfaceTexture(x, z, detail),
+    map: texture || surfaceTexture(x, z, detail),
     alphaTest:hub.rampCuts.has(key(x,z)) ? .5 : 0,
     fog: false,
     vertexColors: true
@@ -502,55 +523,183 @@ function staticBounds(m) {
   m.frustumCulled=m.matrixAutoUpdate=false
 }
 
-function buildCell(job) {
-  const {id,gx,gz,detail,cacheKey,old,patch}=job;
+// ------------------------------------------------------------ streaming
+// A cell is built in many small steps, a few milliseconds per frame: the
+// pieces, the ground paint, the plants, the buffers and their upload. It only
+// shows once it is complete and its shaders are ready. Until then the player
+// sees the version it replaces, or the bare ground.
+let current = null;          // the cell under construction
+let aside = null;            // its half-made geometry, between frames
+let lastTime = 0, lastX = 0, lastZ = 0, goX = 0, goZ = 0, foreseen = '';
+const spare = [];            // cells the player is heading for
+
+// Other code uses the same buffers for its own meshes between two steps.
+function setAside() {
+  aside = {pos, colors, meshIndices, seed, fronts: hub.swapFronts()};
+  pos = []; colors = []; meshIndices = []
+}
+function takeUp() {
+  if (!aside) return;
+  ({pos, colors, meshIndices, seed} = aside);
+  hub.swapFronts(aside.fronts);
+  aside = null
+}
+
+// Uploads a mesh, and compiles its material, by drawing nothing of it.
+const porch = new T.Scene(), sample = new T.Mesh(), porchEye = new T.PerspectiveCamera();
+const show = new T.WebGLRenderTarget(4, 4), plain = new T.WebGLRenderTarget(4, 4);
+show.isXRRenderTarget = true; // the same programs as the picture; see post.js
+show.texture.colorSpace = T.SRGBColorSpace;
+show.texture.internalFormat = 'RGBA8';
+porch.fog = scene.fog;
+porch.matrixWorldAutoUpdate = false;
+sample.frustumCulled = false;
+porch.add(sample);
+const known = new WeakSet();
+function onPorch(m, work) {
+  const before = renderer.getRenderTarget(), auto = renderer.info.autoReset;
+  sample.geometry = m.geometry; sample.material = m.material;
+  renderer.info.autoReset = false;
+  // The mirror of the car paint (High only) draws into a linear target.
+  for (const target of low ? [show] : [show, plain]) { renderer.setRenderTarget(target); work() }
+  renderer.setRenderTarget(before);
+  renderer.info.autoReset = auto
+}
+// Starts the shaders and says which materials to wait for.
+function order(m) {
+  const list = [m.material].flat().filter(k => !known.has(k));
+  if (!list.length) return list;
+  onPorch(m, () => renderer.compile(porch, porchEye));
+  for (const k of list) known.add(k);
+  return list
+}
+const ready = k => {
+  for (const program of renderer.properties.get(k).programs?.values() || []) if (!program.isReady()) return false;
+  return true
+};
+function upload(m) {
+  const {start, count} = m.geometry.drawRange;
+  m.geometry.setDrawRange(0, 0);
+  onPorch(m, () => renderer.render(porch, porchEye));
+  m.geometry.setDrawRange(start, count)
+}
+
+function* construct(job) {
+  const {id,gx,gz,detail}=job;
   const work=cells.get(id);
   if (work) for (let i=0; i<work.length; i++) {
     seed=id*179+i*2171;
-    work[i](detail)
+    work[i](detail);
+    yield 'piece'
   }
-  const cell=new T.Object3D();
-  cell.matrixAutoUpdate=false;
-  cell.add(ground(gx,gz,detail,patch?.geometry));
+  const texture=yield* paintSurface(gx,gz,detail);
+  yield 'paint';
+  const cell=job.cell=new T.Object3D();
+  cell.matrixAutoUpdate=cell.matrixWorldAutoUpdate=false;
+  cell.add(ground(gx,gz,detail,job.patch?.geometry,texture));
+  yield 'ground';
   // Wild plants grow only where the finished tile shows unmapped land.
-  hub.plantLand?.(gx,gz,detail,cell.children[0].material.map.image);
+  if (hub.plantSteps) yield* hub.plantSteps(gx,gz,detail,texture.image);
+  yield 'plants';
   if (pos.length) cell.add(mesh());
+  yield 'mesh';
   hub.flushFronts(cell);
+  yield 'fronts';
   hub.buildStructures(cell,id,detail);
-  if (patch) scene.remove(patch);
-  if (old) old.visible=false;
-  const image=cell.children[0].material.map.image;
+  yield 'structures';
+  const image=texture.image, waiting=[];
   let bytes=image.width*image.height*8; // canvas and GPU texture
   for (const m of cell.children) {
     staticBounds(m);
     for (const a of Object.values(m.geometry.attributes)) bytes+=a.array.byteLength*2;
-    if (m.geometry.index) bytes+=m.geometry.index.array.byteLength*2
+    if (m.geometry.index) bytes+=m.geometry.index.array.byteLength*2;
+    waiting.push(...order(m));
+    yield 'bounds'
   }
   cell.userData.bytes=bytes;
-  chunkBytes+=bytes;
+  while (!job.now && !waiting.every(ready)) yield 'wait';
+  for (const m of cell.children) {
+    upload(m);
+    yield 'upload'
+  }
+}
+
+function dropCell(cell) {
+  scene.remove(cell);
+  for (const m of cell.children) m.geometry.dispose();
+  const material=cell.children[0].material;
+  material.map.dispose();
+  material.dispose()
+}
+
+// Goes on with the cell under construction until it is done or time is up.
+// Returns false when there is nothing to do but wait for the shaders.
+function advance(until) {
+  const job=current, log=hub.streamLog;
+  if (until===Infinity) job.now=true;
+  takeUp();
+  let step, t=log && performance.now();
+  do {
+    step=job.steps.next();
+    if (log) { const n=performance.now(); log(step.value || 'end', n-t, job); t=n }
+    if (step.done) break;
+    if (step.value==='wait' && !job.now) { setAside(); return false }
+  } while (performance.now()<until);
+  if (!step.done) { setAside(); return true }
+  aside=current=null;
+  place(job);
+  return true
+}
+
+function place(job) {
+  const {id,cacheKey,cell,patch}=job, at=queue.indexOf(job);
+  if (at>=0) queue.splice(at,1);
+  if (patch) {
+    scene.remove(patch);
+    if (patch.geometry!==cell.children[0].geometry) patch.geometry.dispose()
+  }
+  // The quality changed under way, or a 2D game wants nothing of this.
+  if (job.stale || cacheKey!==chunkKey(id,job.detail)) return dropCell(cell);
+  chunkBytes+=cell.userData.bytes;
   chunks.set(cacheKey,cell);
-  activeCells.set(id,cell);
-  scene.add(cell)
+  if (at<0) cell.visible=false; // built ahead: it waits for the player
+  else {
+    const old=activeCells.get(id);
+    if (old) old.visible=false;
+    activeCells.set(id,cell)
+  }
+  scene.add(cell);
+  // An initial shadow or reflection taken before the near ring finished
+  // must not stay stale while the player stands still. The shadow map
+  // reaches 84 metres.
+  if (job.distance<=100*100) nearDone=true;
+  if (nearDone && !queue.some(j=>j.distance<=100*100)) { nearDone=false; hub.lastSunX=Infinity }
+}
+let nearDone=false;
+
+function buildCell(job) {
+  if (current && current!==job) advance(Infinity);
+  if (current!==job) { current=job; job.steps=construct(job) }
+  advance(Infinity)
 }
 
 function evictCells(all=false) {
-  const limit=all ? 0 : lite ? 15 : low ? 36 : 68;
+  const limit=all ? 0 : lite ? 16 : low ? 40 : 72;
   const budget=(lite ? 28 : low ? 96 : 224)*1024*1024;
   if (chunks.size<=limit && chunkBytes<=budget) return;
   for (const [k,cell] of chunks) {
     if (cell.visible && !all) continue;
-    scene.remove(cell);
-    for (const m of cell.children) m.geometry.dispose();
-    const material=cell.children[0].material;
-    material.map.dispose();
-    material.dispose();
+    dropCell(cell);
     chunks.delete(k);
     chunkBytes-=cell.userData.bytes;
-    if (chunks.size<=limit && chunkBytes<=budget) break
+    // One per frame is enough, and freeing a dozen at once is felt.
+    if (!all || chunks.size<=limit && chunkBytes<=budget) break
   }
 }
 
 function clearQueue() {
+  spare.length=0;
+  if (current) { current.stale=true; advance(Infinity) }
   for (const {patch} of queue) if (patch) {
     scene.remove(patch);
     patch.geometry.dispose()
@@ -558,59 +707,118 @@ function clearQueue() {
   queue=[]
 }
 
+function jobFor(k, i, j, x, z) {
+  const id=k+i*10000+j, gx=(floor(x/120)+i)*120, gz=(floor(z/120)+j)*120;
+  const detail=max(abs(i),abs(j))<=(lite ? 0 : 1);
+  return {id,gx,gz,detail,cacheKey:chunkKey(id,detail)}
+}
+
+function enter(k,x,z,jumped) {
+  const previous=new Map(activeCells), wanted=queue;
+  queue=[];
+  spare.length=0;
+  foreseen='';
+  for (const cell of previous.values()) cell.visible=false;
+  activeCells.clear();
+  const r=lite ? 1 : low ? 2 : 3;
+  refreshHills(x,z,r);
+  for (let i=-r; i<=r; i++) for (let j=-r; j<=r; j++) {
+    const job=jobFor(k,i,j,x,z), {id,gx,gz,detail,cacheKey}=job, exact=chunks.get(cacheKey);
+    const old=exact || previous.get(id) || chunks.get(chunkKey(id,!detail));
+    if (old) {
+      old.visible=true;
+      activeCells.set(id,old)
+    }
+    if (exact) {
+      chunks.delete(cacheKey);
+      chunks.set(cacheKey,exact);
+      continue
+    }
+    const dx=max(0,abs(gx+60-x)-60), dz=max(0,abs(gz+60-z)-60), distance=dx*dx+dz*dz;
+    // Keep what was already asked for, with the ground it shows meanwhile.
+    const same=current?.cacheKey===cacheKey ? current : wanted.find(q=>q.cacheKey===cacheKey), item=same || job;
+    // Preserve the driving surface during a long jump. The permanent
+    // material takes ownership of this same geometry as each tile lands.
+    if (!old && !item.patch) {
+      item.patch=new T.Mesh(patchGeometry(gx,gz),hub.hillMaterial);
+      item.patch.matrixAutoUpdate=item.patch.matrixWorldAutoUpdate=false
+    }
+    if (!old) scene.add(item.patch);
+    queue.push(Object.assign(item,{old,distance}))
+  }
+  for (const job of wanted) if (job.patch && !queue.includes(job)) {
+    scene.remove(job.patch);
+    // The one under construction still needs its ground.
+    if (job!==current) job.patch.geometry.dispose()
+  }
+  queue.sort((a,b)=>rank(a)-rank(b));
+  // Signs are separate transparent decals. Never draw them farther
+  // away than the neighbourhood containing their supporting building.
+  for (const {label,cell} of hub.waterfrontSigns) {
+    const di=Math.round((cell-k)/10000);
+    label.visible=abs(di)<=r && abs(cell-k-di*10000)<=r
+  }
+  hub.collectCars(k,r);
+  // After a jump there is nothing around the player yet.
+  if (jumped) while (queue.length && queue[0].distance<=35*35) buildCell(queue[0])
+}
+// Near first, and before that whatever has nothing in its place. Simpler
+// versions of cells left behind can wait.
+const rank=job=>job.distance+(job.old ? job.detail ? 1e5 : 1e6 : 0);
+
+// The cells that will be wanted when the player crosses the next border.
+function lookAhead(k,x,z) {
+  if (hypot(goX,goZ)<5) return;
+  const X=goX>0 ? (floor(x/120)+1)*120-x : x-floor(x/120)*120, Z=goZ>0 ? (floor(z/120)+1)*120-z : z-floor(z/120)*120;
+  const east=X/abs(goX)<Z/abs(goZ), di=east ? Math.sign(goX) : 0, dj=east ? 0 : Math.sign(goZ);
+  const next=k+di*10000+dj, tag=next+':'+chunkKey(0,true);
+  if (tag===foreseen) return;
+  foreseen=tag;
+  spare.length=0;
+  const r=lite ? 1 : low ? 2 : 3;
+  for (let i=-r; i<=r; i++) for (let j=-r; j<=r; j++) {
+    const job=jobFor(next,i,j,x+di*120,z+dj*120), exact=chunks.get(job.cacheKey);
+    if (exact) {
+      // Do not throw away what is about to be used.
+      chunks.delete(job.cacheKey);
+      chunks.set(job.cacheKey,exact);
+      continue
+    }
+    if (current?.cacheKey===job.cacheKey) continue;
+    // What lies ahead and what gains detail first; what stays behind, last.
+    spare.push(Object.assign(job,{distance:1e9,order:(job.detail ? 0 : 10)-(i*goX+j*goZ)*.01+(chunks.has(chunkKey(job.id,!job.detail)) && !job.detail ? 20 : 0)}))
+  }
+  spare.sort((a,b)=>a.order-b.order)
+}
+
 function refresh(x,z) {
-  const k=key(x,z);
+  const k=key(x,z), now=performance.now(), dt=min(100,max(1,now-lastTime));
+  const di=lastChunk===null ? 0 : Math.round((k-lastChunk)/10000), dj=lastChunk===null ? 0 : k-lastChunk-di*10000;
+  const jump=hypot(x-lastX,z-lastZ);
+  if (jump>60) goX=goZ=0;
+  else {
+    goX+=((x-lastX)/dt*1000-goX)*.08;
+    goZ+=((z-lastZ)/dt*1000-goZ)*.08
+  }
+  lastX=x; lastZ=z; lastTime=now;
   if (lastChunk!==k) {
     lastChunk=k;
-    clearQueue();
-    const previous=new Map(activeCells);
-    for (const cell of previous.values()) cell.visible=false;
-    activeCells.clear();
-    const r=lite ? 1 : low ? 2 : 3;
-    refreshHills(x,z,r);
-    for (let i=-r; i<=r; i++) for (let j=-r; j<=r; j++) {
-      const id=k+i*10000+j;
-      const gx=(floor(x/120)+i)*120, gz=(floor(z/120)+j)*120;
-      const detail=max(abs(i),abs(j))<=(lite ? 0 : 1);
-      const cacheKey=chunkKey(id,detail), exact=chunks.get(cacheKey);
-      const old=exact || previous.get(id) || chunks.get(chunkKey(id,!detail));
-      if (old) {
-        old.visible=true;
-        activeCells.set(id,old)
-      }
-      if (exact) {
-        chunks.delete(cacheKey);
-        chunks.set(cacheKey,exact);
-        continue
-      }
-      const dx=max(0,abs(gx+60-x)-60), dz=max(0,abs(gz+60-z)-60);
-      let patch;
-      // Preserve the driving surface during a long jump. The permanent
-      // material takes ownership of this same geometry as each tile lands.
-      if (!old) {
-        patch=new T.Mesh(patchGeometry(gx,gz),hub.hillMaterial);
-        scene.add(patch)
-      }
-      queue.push({id,gx,gz,detail,cacheKey,old,patch,distance:dx*dx+dz*dz})
-    }
-    queue.sort((a,b)=>a.distance-b.distance);
-    // Signs are separate transparent decals. Never draw them farther
-    // away than the neighbourhood containing their supporting building.
-    for (const {label,cell} of hub.waterfrontSigns) {
-      const di=Math.round((cell-k)/10000);
-      label.visible=abs(di)<=r && abs(cell-k-di*10000)<=r
-    }
-    hub.collectCars(k,r)
+    enter(k,x,z,jump>60 || abs(di)>1 || abs(dj)>1 || !activeCells.size)
   }
-  const deadline=performance.now()+(lite ? 1.5 : 2.5);
-  while (queue.length) {
-    if (queue[0].distance>35*35 && performance.now()>=deadline) break;
-    const job=queue.shift();
-    buildCell(job);
-    // An initial shadow or reflection taken before the near ring finished
-    // must not stay stale while the player stands still.
-    if (job.distance<=120*120 && (!queue.length || queue[0].distance>120*120))
-      hub.lastSunX=Infinity
+  // Nobody should drive over a gap: that one cannot wait.
+  while (queue.length && !queue[0].old && queue[0].distance<=35*35) buildCell(queue[0]);
+  // A slow frame means a busy graphics card, not a busy processor.
+  const gap=queue.length && !queue[0].old, budget=(lite ? 1.5 : 2.5)*min(2,max(1,dt/16.7))*(gap ? 1.6 : 1);
+  const until=performance.now()+budget;
+  while (performance.now()<until) {
+    if (!current) {
+      if (!queue.length) lookAhead(k,x,z);
+      current=queue[0] || spare.shift();
+      if (!current) break;
+      if (chunks.has(current.cacheKey)) { current=null; continue }
+      current.steps=construct(current)
+    }
+    if (!advance(until)) break
   }
   evictCells()
 }

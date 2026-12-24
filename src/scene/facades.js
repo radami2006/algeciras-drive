@@ -7,7 +7,7 @@ import { T, pick, polygon, quad, rand, tri } from './world.js';
 import { foliage, plantFaces } from './vegetation.js';
 import { centreRoof, backWall, barrioAtlas, barrioGLSL, house, inCentre, nameSigns, panes, planOf } from './barrios.js';
 import { districtMaterials, districtProbe, districtReflect } from './architecture.js';
-register({ get makeFronts() { return makeFronts }, set makeFronts(v) { makeFronts = v }, get facadeMaterial() { return facadeMaterial }, get rails() { return rails }, get solidFaces() { return solidFaces }, get railFaces() { return railFaces }, get fronts() { return fronts }, set fronts(v) { fronts = v }, get frontUV() { return frontUV }, set frontUV(v) { frontUV = v }, get frontTint() { return frontTint }, set frontTint(v) { frontTint = v }, get frontQuad() { return frontQuad }, set frontQuad(v) { frontQuad = v }, get front() { return front }, set front(v) { front = v }, get flushFronts() { return flushFronts }, set flushFronts(v) { flushFronts = v }, get building() { return building }, set building(v) { building = v } });
+register({ get makeFronts() { return makeFronts }, set makeFronts(v) { makeFronts = v }, get facadeMaterial() { return facadeMaterial }, get rails() { return rails }, get solidFaces() { return solidFaces }, get railFaces() { return railFaces }, get fronts() { return fronts }, set fronts(v) { fronts = v }, get frontUV() { return frontUV }, set frontUV(v) { frontUV = v }, get frontTint() { return frontTint }, set frontTint(v) { frontTint = v }, get frontQuad() { return frontQuad }, set frontQuad(v) { frontQuad = v }, get front() { return front }, set front(v) { front = v }, get swapFronts() { return swapFronts }, get flushFronts() { return flushFronts }, set flushFronts(v) { flushFronts = v }, get building() { return building }, set building(v) { building = v } });
 // One locally drawn texture sheet for the entire municipality. Each 256 px
 // panel spans one storey and one bay. No per-window meshes or network requests.
 function makeFronts() {
@@ -481,6 +481,13 @@ function flushFronts(parent) {
   frontTint = []
 }
 
+// A cell under construction puts its half-made walls aside between frames.
+function swapFronts(next = [[], [], []]) {
+  const held = [fronts, frontUV, frontTint];
+  [fronts, frontUV, frontTint] = next;
+  return held
+}
+
 function building(h, p, detail, style) {
   nameSigns();
   if (p === hub.truchaFootprint) return;
@@ -652,4 +659,4 @@ function building(h, p, detail, style) {
   }
 }
 
-export { makeFronts, facadeMaterial, rails, solidFaces, railFaces, fronts, frontUV, frontTint, frontQuad, front, flushFronts, building };
+export { makeFronts, facadeMaterial, rails, solidFaces, railFaces, fronts, frontUV, frontTint, frontQuad, front, flushFronts, swapFronts, building };

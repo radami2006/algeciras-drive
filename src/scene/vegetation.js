@@ -7,7 +7,7 @@ import { surfaces } from './photography.js';
 import { T, box, cylinder, quad, rand, scene, tri } from './world.js';
 import { hillMaterial, horizon } from './panorama.js';
 import { landAt, matchHills } from './landcover.js';
-register({ get scannedLeaves() { return scannedLeaves }, set scannedLeaves(v) { scannedLeaves = v }, get branchTile() { return branchTile }, set branchTile(v) { branchTile = v }, get fanLeaf() { return fanLeaf }, set fanLeaf(v) { fanLeaf = v }, get plantAtlas() { return plantAtlas }, set plantAtlas(v) { plantAtlas = v }, get plantFaces() { return plantFaces }, get foliage() { return foliage }, get leafQuad() { return leafQuad }, set leafQuad(v) { leafQuad = v }, get freshTrees() { return freshTrees }, get paintTreeWells() { return paintTreeWells }, set paintTreeWells(v) { paintTreeWells = v }, get stem() { return stem }, set stem(v) { stem = v }, get spray() { return spray }, set spray(v) { spray = v }, get tuft() { return tuft }, set tuft(v) { tuft = v }, get shrub() { return shrub }, set shrub(v) { shrub = v }, get grove() { return grove }, set grove(v) { grove = v }, get fanPalm() { return fanPalm }, set fanPalm(v) { fanPalm = v }, get palm() { return palm }, set palm(v) { palm = v }, get oleander() { return oleander }, set oleander(v) { oleander = v }, get plantLand() { return plantLand }, set plantLand(v) { plantLand = v } });
+register({ get scannedLeaves() { return scannedLeaves }, set scannedLeaves(v) { scannedLeaves = v }, get branchTile() { return branchTile }, set branchTile(v) { branchTile = v }, get fanLeaf() { return fanLeaf }, set fanLeaf(v) { fanLeaf = v }, get plantAtlas() { return plantAtlas }, set plantAtlas(v) { plantAtlas = v }, get plantFaces() { return plantFaces }, get foliage() { return foliage }, get leafQuad() { return leafQuad }, set leafQuad(v) { leafQuad = v }, get freshTrees() { return freshTrees }, get paintTreeWells() { return paintTreeWells }, set paintTreeWells(v) { paintTreeWells = v }, get stem() { return stem }, set stem(v) { stem = v }, get spray() { return spray }, set spray(v) { spray = v }, get tuft() { return tuft }, set tuft(v) { tuft = v }, get shrub() { return shrub }, set shrub(v) { shrub = v }, get grove() { return grove }, set grove(v) { grove = v }, get fanPalm() { return fanPalm }, set fanPalm(v) { fanPalm = v }, get palm() { return palm }, set palm(v) { palm = v }, get oleander() { return oleander }, set oleander(v) { oleander = v }, get plantSteps() { return plantSteps }, get plantLand() { return plantLand }, set plantLand(v) { plantLand = v } });
 
 // Derive small branch clusters from CC0 leaf colour and opacity sheets.
 // Keeping the cutouts in the common atlas avoids separate meshes per leaf.
@@ -660,6 +660,9 @@ const corner = (i, j) => [(i + .5 + .62 * (hash2(i, j) - .5)) * FIELD, (j + .5 +
 // the same order for every level of detail, so the far version of a cell
 // shows a subset of the plants of the near one, in the same places.
 function plantLand(gx, gz, detail, image) {
+  for (const step of plantSteps(gx, gz, detail, image)) void step
+}
+function* plantSteps(gx, gz, detail, image) {
   if (hub.flat) return;
   buildBillboards();
   const open = openGround(image);
@@ -676,9 +679,12 @@ function plantLand(gx, gz, detail, image) {
   };
   const id = key(gx, gz), r = seeded(id * 73 + 17), fresh = detail && !planted.has(id);
   if (fresh) planted.add(id);
+  yield 'open';
   vacantPlots(gx, gz, detail, image, open, free, fresh);
+  yield 'plots';
   const total = lite ? 80 : low ? 170 : 270;
   for (let i = 0; i < total; i++) {
+    if (i % 10 === 9) yield 'plants';
     const x = gx + r() * 120, z = gz + r() * 120, luck = r(), size = r(), kind = r();
     if (!detail && luck > .3 && kind > .22) continue;
     if (!free(x, z)) continue;
@@ -755,7 +761,9 @@ function plantLand(gx, gz, detail, image) {
     }
   }
   if (!lite) {
+    yield 'plants';
     streetFences(gx, gz, detail, free, fresh);
+    yield 'fences';
     boundaries(gx, gz, detail, free, fresh)
   }
   freshTrees.length = 0
@@ -1294,4 +1302,4 @@ function buildBillboards() {
 matchHills(hillMaterial);
 matchHills([].concat(horizon.material)[0]);
 
-export { bayTown, scannedLeaves, branchTile, fanLeaf, plantAtlas, plantFaces, foliage, leafQuad, freshTrees, paintTreeWells, stem, spray, tuft, shrub, grove, fanPalm, palm, stonePine, wildOlive, corkOak, oleander, cane, palmetto, agave, pricklyPear, boulder, blockedAt, clearOfRoads, plantLand };
+export { bayTown, scannedLeaves, branchTile, fanLeaf, plantAtlas, plantFaces, foliage, leafQuad, freshTrees, paintTreeWells, stem, spray, tuft, shrub, grove, fanPalm, palm, stonePine, wildOlive, corkOak, oleander, cane, palmetto, agave, pricklyPear, boulder, blockedAt, clearOfRoads, plantLand, plantSteps };

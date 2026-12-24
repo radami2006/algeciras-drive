@@ -645,12 +645,21 @@ function render() {
     }
   }
   hub.sky.position.copy(hub.camera.position);
-  hub.updateLight(px,pz,groundHeight);
-  hub.updateBay(px,pz,hub.walker?.yaw ?? camAngle);
-  if (!hub.walker || (x-px)**2+(z-pz)**2<120**2) hub.reflectSurroundings();
-  else hub.resetProbe();
-  hub.post.draw(hub.scene,hub.camera)
+  // Shadows, mirrors and picture are drawn from the same moment: place
+  // everything once and not again for each of them.
+  hub.scene.updateMatrixWorld();
+  hub.scene.matrixWorldAutoUpdate=false;
+  try {
+    hub.updateLight(px,pz,groundHeight);
+    hub.updateBay(px,pz,hub.walker?.yaw ?? camAngle);
+    if (hub.walker && (x-px)**2+(z-pz)**2>=120**2) hub.resetProbe();
+    // From inside the car the reflections are close by and follow each frame.
+    // From outside only shop windows show them, and a face now and then does.
+    else if (!hub.probeReady || view>1 && !hub.walker || ++probeTurn%4===0) hub.reflectSurroundings();
+    hub.post.draw(hub.scene,hub.camera)
+  } finally { hub.scene.matrixWorldAutoUpdate=true }
 }
+let probeTurn=0;
 
 // Police and army vehicles are bigger: the camera sits further back and
 // higher, centred on them.
