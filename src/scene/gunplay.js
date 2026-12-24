@@ -10,6 +10,7 @@ import { armoury } from '../play/armoury.js';
 import { gunPicture } from './gunmodels.js';
 import { holdView, setView, viewMuzzle, viewShown } from './viewmodel.js';
 import { updateBombs } from './bombs.js';
+import { inBridge } from './overheads.js';
 import { cry, everyone, flee, knock, topple } from './pedestrians.js';
 import { carsNear, carAt, ownCar, rayCar, shootCar, damageCar, blastCars, updateWrecks } from './wrecks.js';
 
@@ -454,6 +455,9 @@ function stepMarks(dt) {
   }
 }
 
+// What stops the shots of boats and aircraft besides the ground: the deck of a
+// bridge, over or under it, and the hull of a ship.
+const inCraftWay = (x, y, z) => !hub.walker && hub.craft && (inBridge(x, z, y, .1, false, 0) || hub.shipHit?.(x, y, z));
 // March a ray from the camera; stops at ground, building, a street car
 // (car) or somebody standing.
 function march(p, c, d, maxT, npcsToo) {
@@ -481,22 +485,26 @@ function march(p, c, d, maxT, npcsToo) {
   }
   const blocked = u => {
     const x = c.x + d.x * u, y = c.y + d.y * u, z = c.z + d.z * u;
-    return y <= deckHeight(x, z, p.track) || y < 0 && overWater(x, z) || insideBuilding(x, z, y)
+    return !!inCraftWay(x, y, z) || y <= deckHeight(x, z, p.track) || y < 0 && overWater(x, z) || insideBuilding(x, z, y)
   };
   for (; t < end; t += .6) if (blocked(t)) {
     // Close in on the surface itself.
     let lo = Math.max(from, t - .6), hi = t;
     for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (blocked(mid)) hi = mid; else lo = mid }
-    return {t: hi, victim: null, car: null, solid: true}
+    return {t: hi, victim: null, car: null, solid: true, bare: !!inCraftWay(c.x + d.x * hi, c.y + d.y * hi, c.z + d.z * hi)}
   }
   return {t: end, victim, car, into, solid: !!victim || !!car}
 }
 // Height of the crown: people behind cover squat (gait 2).
 const top = n => 1.72 * (n.tall || 1) - (n.gait?.[2] || 0);
 let altSide = 1;
+// Where the model carries its weapon: to the side (both in turn), up, along.
+const MOUNTS = {gunship: [1.4, .8, -1.3], patrullera: [0, 2.45, -6.4]};
 function muzzlePos(m, cam) {
   // A vehicle's gun: on its roof, towards the front.
   if (hub.craft?.kind.nose) return m.set(other ? (altSide = -altSide) * 2.4 : .5, other ? 1.4 : 2.3, other ? -1 : -4).applyQuaternion(hub.car.quaternion).add(hub.car.position);
+  const mount = hub.craft && MOUNTS[hub.vehicleType];
+  if (mount) return m.set(mount[0] && (altSide = -altSide) * mount[0], mount[1], mount[2]).applyQuaternion(hub.car.quaternion).add(hub.car.position);
   if (vehicleGun()) return m.set(hub.x + sin(hub.angle) * 1.5, hub.car.position.y + 2.3, hub.z - cos(hub.angle) * 1.5);
   if (!hub.walker) {
     if (carMuzzle) { hub.car.updateMatrixWorld(true); return carMuzzle.getWorldPosition(m) }
@@ -564,6 +572,7 @@ function fire() {
         if (struck.on === 'tyre') sound.hush();
         if (w.pellets === 1 || i % 2 === 0) dent(car, hit.into, glass)
       }
+      else if (hit.bare) chip(at, 0xffd27a, .6, .3, .3);
       else if (at.y > .02 || !overWater(at.x, at.z)) { const n = facing(at, p.track); hole(at, n); if (w.pellets === 1 || i % 3 === 0) chip(at.addScaledVector(n, .08), 0xb9b2a4, .5, .5, .3) } else chip(at, 0xe6f2f2, .7, .5, 1.2)
     }
     if (victim) {
@@ -793,7 +802,7 @@ function stepRocket(r, dt) {
     const s = Math.min(1, left); left -= s;
     pos.addScaledVector(r.dir, s); r.dist += s;
     const {x, y, z} = pos;
-    let bang = r.dist > r.reach || y <= deckHeight(x, z, p?.track ?? null) || insideBuilding(x, z, y) || (y < 1.5 && overWater(x, z)) || !!hub.shipHit?.(x, y, z);
+    let bang = r.dist > r.reach || y <= deckHeight(x, z, p?.track ?? null) || insideBuilding(x, z, y) || (y < 1.5 && overWater(x, z)) || !!hub.shipHit?.(x, y, z) || !p && !!hub.craft && inBridge(x, z, y, .1, false, 0);
     if (!bang) for (const n of everyone()) if (n.live && n.st !== 1 && Math.abs(n.x - x) < .6 && Math.abs(n.z - z) < .6 && y > n.y - .2 && y < n.y + 1.9) { bang = true; break }
     // A rocket that hits a car blows it up outright.
     const car = !bang && cars.length ? carAt(cars, x, y, z, .15) : null;

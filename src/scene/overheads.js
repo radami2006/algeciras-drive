@@ -62,17 +62,21 @@ function bridgeAt(x, z, y = Infinity) {
 }
 // Whether something from y to y + h is inside a bridge at a point. What rests
 // on the deck, or is about to, is not.
-const inBridge = (x, z, y, h, rail = true) => slabsAt(x, z).some(s => y + .6 < (rail ? s.crest : s.top) && y + h > s.bottom);
+const inBridge = (x, z, y, h, rail = true, step = .6) => slabsAt(x, z).some(s => y + step < (rail ? s.crest : s.top) && y + h > s.bottom);
 // Whether an aircraft that moves between two places hits a bridge: its nose,
 // tail and wing tips are followed in steps shorter than the narrowest deck.
 function hitsBridge(x0, y0, z0, x1, y1, z1, { a, l, w, h, pitch = 0, roll = 0, rail = true }) {
   const u = cos(a), v = sin(a), n = max(1, Math.ceil(hypot(x1 - x0, y1 - y0, z1 - z0) / 1.5));
   for (const [p, q] of [[0, 0], [0, -l], [0, l], [w, 0], [-w, 0]]) {
     // Wings are thin and sit high; the body goes from the wheels up.
-    const lift = -q * sin(pitch) + p * sin(roll) + (p ? h * .6 : 0), tall = p ? h * .4 : h;
+    // Nose and tail count no lower than the wheels, or pulling up on a deck
+    // would strike it with the tail.
+    const lift = p ? p * sin(roll) + h * .6 : max(0, -q * sin(pitch)), tall = p ? h * .4 : h;
+    // On a slope the deck under the nose or the tail is higher than the wheels.
+    const step = .6 + Math.abs(q) * .1;
     for (let i = 1; i <= n; i++) {
       const t = i / n;
-      if (inBridge(x0 + (x1 - x0) * t + p * u - q * v, z0 + (z1 - z0) * t + p * v + q * u, y0 + (y1 - y0) * t + lift, tall, rail)) return true
+      if (inBridge(x0 + (x1 - x0) * t + p * u - q * v, z0 + (z1 - z0) * t + p * v + q * u, y0 + (y1 - y0) * t + lift, tall, rail, step)) return true
     }
   }
   return false
