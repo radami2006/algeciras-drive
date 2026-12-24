@@ -75,7 +75,7 @@ addRoom({
     // ---- people ----
     t.person('nurse', -8, -7, PI / 2); t.person('nurse', -8, -4.4, PI / 2); t.person('flatcap', -5.8, -6.9, -PI / 2);
     t.person('elder', 4.2, -2.78, PI, { sit: .44 }); t.person('phone', 6.5, -2.78, PI, { sit: .44 }); t.person('dockworker', 5.4, -5.98, 0, { sit: .44 }); t.person('student', 7.1, -7.58, PI, { sit: .44 }); t.person('office', 3.6, -7.58, PI, { sit: .44 });
-    t.person('nurse', 0, -14, 0, { walk: [[-.7, -13, 2], [-.7, -32, 5], [-.7, -25, 1]], speed: 1.25 }); t.person('nurse', 3.4, -25, .6); t.person('traveller', 5.4, -23.6, PI / 2);
+    t.person('nurse', 0, -14, 0, { walk: [[-.7, -13, 2], [-.7, -32, 5], [-.7, -25, 1]], speed: 1.25 }); t.person('nurse', 5.2, -31.6, 2.2); t.person('traveller', 5.4, -23.6, PI / 2);
     t.done()
   },
   enter() { this.t.enter() }, tick(dt, pos) { return this.t.tick(dt, pos) }

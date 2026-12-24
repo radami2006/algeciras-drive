@@ -1,6 +1,7 @@
 import { addRoom } from '../../play/rooms.js';
 import { hub } from '../../core/hub.js';
 import { workshop, notice, ramp, random } from './piezas.js';
+import { portal } from './portales.js';
 
 // Estación Marítima of the port of Algeciras: ticket hall at double height
 // behind a blue curtain wall, gallery to the boarding bridges and a glazed side
@@ -13,9 +14,12 @@ const W = 17, D = 22, H = 8.6, UP = 4.2;
 const LINES = [['NAVIERA LEVANTE', '#0b5a73', '#ffffff'], ['ESTRECHO EXPRÉS', '#c8452f', '#fff6e6'], ['LÍNEAS CALPE', '#1f7a5a', '#f7ffe9'], ['FERRIES AL-BAHR', '#263a6b', '#ffd98a']];
 const two = n => String(floor(n)).padStart(2, '0');
 
+// Between two columns of the glazed front of scene/landmarks.js, which had no door.
+portal(-21.7, 2.75, -.8016, .5978, { w: 3.4, h: 2.8, tone: 0x0f5a73 });
+
 addRoom({
   id: 'maritima', name: 'la Estación Marítima',
-  door: { x: -23.8, z: 1.9 }, start: { x: 0, z: -1.8, yaw: 0 }, exit: { x: 0, z: -1.1, r: 1.3 },
+  door: { x: -22.9, z: 3.65 }, start: { x: 0, z: -1.8, yaw: 0 }, exit: { x: 0, z: -1.1, r: 1.3 },
   floor: (x, z, y) => x > 12 && x < 14.2 && z < -7.4 && z > -14.9 ? z < -14.2 ? UP : ramp(z, -7.4, -14.2, 0, UP) : y > 3 && z < -14.2 ? UP : 0,
   build(kit) {
     const t = this.t = workshop(kit, { rumbo: .93, ambient: 2.15, night: .62, ground: 0xcfd0cb });
