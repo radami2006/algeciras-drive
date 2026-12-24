@@ -3,7 +3,7 @@ import { elevation } from '../core/terrain.js';
 import { buildings, floor, hypot, key } from '../core/network.js';
 import { insideRing, localObstacle, solids } from '../core/roam.js';
 import { lite } from '../core/graphics.js';
-import { T, cells, mesh, pavement, quad, scene, tri } from '../scene/world.js';
+import { T, add, cells, mesh, pavement, quad, scene, tri } from '../scene/world.js';
 import { cityOutline } from '../scene/panorama.js';
 import { atm, atmGLSL } from '../scene/skystate.js';
 import { yardFinish } from './puertovivo.js';
@@ -130,7 +130,7 @@ function carve(ways) {
       const item = [h, q, style];
       buildings.push(item); near.push(item); trace(item);
       localObstacle(q, 'building', h);
-      site(q[0], q[1], detail => hub.building(h, q, detail, style))
+      add(q[0], q[1], detail => hub.building(h, q, detail, style))
     }
   }
   for (const [[h, p], , tops] of done) {

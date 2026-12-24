@@ -385,9 +385,13 @@ for (const [kind, ...p] of LANES) {
   }
 }
 // Arches at the mouths of the covered passages.
+const drawn = [];
 for (const m of MOUTHS) {
+  if (drawn.some(d => hypot(d.x - m.x, d.z - m.z) < 4.5)) continue;
+  drawn.push(m);
   const y = elevation(m.x, m.z), a = atan2(m.u, -m.v);
-  if (m.h > 4.2) site(m.x, m.z, () => arch(m.x, m.z, a, m.half, m.half, y, .5, false, OCHRE))
+  const [R, L] = [1, -1].map(q => wallAt(m.x + m.u * .8, m.z + m.v * .8, -m.v * q, m.u * q, m.half + 1) || wallAt(m.x - m.u * .8, m.z - m.v * .8, -m.v * q, m.u * q, m.half + 1));
+  if (R && L && m.h > 4.2) site(m.x, m.z, () => arch(m.x, m.z, a, m.half, m.half, y, .5, false, OCHRE))
 }
 // What there is at the end of the lanes that stay blind.
 for (const [x, z, what] of BLIND) {

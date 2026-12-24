@@ -46,6 +46,7 @@ const MAPPED = [
 // to the next one, as a covered passage (sabat, 3), steps (4) or a short piece
 // of open lane (5), so that the medina can be walked in circuits.
 const JOINED = [
+  [5, 1258, 16092, 1244, 16092, 1224, 16076, 1220, 16058],
   [5, 1220, 16058, 1185, 16063, 1153, 16062], [3, 1503, 16083, 1490, 16093], [3, 1494, 16111, 1494, 16122], [4, 1426, 16214, 1408, 16228], [4, 1632, 16069, 1645, 16058],
   [3, 1360, 16033, 1364, 16044], [3, 1522, 16103, 1544, 16108], [3, 1174, 15664, 1175, 15652], [3, 1190, 15676, 1203, 15676], [3, 1150, 15666, 1150, 15651], [3, 1250, 15768, 1250, 15757],
   [3, 1163, 15775, 1153, 15768], [3, 1284, 15829, 1274, 15831], [3, 1186, 15791, 1188, 15812], [3, 1427, 15676, 1428, 15664], [3, 1491, 15897, 1491, 15904], [5, 1469, 15887, 1467, 15904],
@@ -57,7 +58,8 @@ const JOINED = [
 ];
 const LINKS = [...MAPPED, ...JOINED];
 // Lanes that stay blind, each with something at its end.
-const BLIND = [[1258, 16092, 'fountain'], [1573, 16088, 'workshop'], [1386, 15679, 'door']];
+const BLIND = [[1258, 16092, 'fountain'], // this one gives onto the garden
+  [1573, 16088, 'workshop'], [1386, 15679, 'door']];
 
 // Way through the houses that the map data has on top of a lane.
 function openLanes(lanes, covered) {
