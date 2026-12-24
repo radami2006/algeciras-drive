@@ -291,7 +291,7 @@ export const scenes = {
         people: {[S]: {x: -624, z: -150, a: 2.6, pose: 'kneel', eyes: 'latas'}, [N]: {x: -623.6, z: -147.8, a: .2, pose: 'stoop', eyes: S}},
         things: {latas: {kind: 'can', x: -623.6, z: -149.25}, cabo: {kind: 'rope', x: -623.25, z: -149.6}},
         shots: [
-          {cam: [-621.9, .75, -148.7], look: [-623.75, .42, -149.7], lens: 27, move: [.15, .1, 0], say: [0]},
+          {cam: [-621.9, .75, -148.7], look: [-623.75, .42, -149.7], lens: 27, move: [.15, .1, 0], say: [0], t: 4.6},
           {on: N, from: [-26, 1.5, -.05], lens: 45, say: [1]},
           {on: S, from: [26, 1.35, 0], lens: 50, say: [2], do: {[S]: {eyes: null, pose: 'crouch'}}, hold: 1, fade: .6}
         ]

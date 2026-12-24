@@ -362,7 +362,7 @@ function begin(m, from = null) {
   if (!from) {
     check = {step: 0, x: m.start.x, z: m.start.z, hour: m.hour};
     // The scene speaks the intro; without it the lines are read while playing.
-    if (!retry) { shown.clear(); opening = film(scenes[m.id]?.open, {lines: m.intro, title: m.title, small, done(titled) { if (!titled) name() }}) }
+    if (!retry) { shown.clear(); opening = film(scenes[m.id]?.open, {lines: m.intro, title: m.title, small, done(titled, broken) { if (!titled) name(); if (broken) lines.unshift(...m.intro) }}) }
     if (!opening) say(m.intro)
   }
   if (!opening) name();
