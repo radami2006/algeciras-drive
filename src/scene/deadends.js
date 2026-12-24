@@ -45,7 +45,7 @@ function finish(j, s) {
   }
   const ahead = elevation(j.a + u * min(12, clear + 1), j.b + v * min(12, clear + 1)) - y, r = noise(j.a, j.b);
   // A street within reach: the join belongs to the road map.
-  if (stop === 'road' && clear < 22 && abs(ahead) < 3.2) return null;
+  if (stop === 'road' && clear < 22 && abs(ahead) < 3.2) { cuts.push({ x: j.a, z: j.b, u, v, gap: clear, w: s.w, name: route.name, length: route.length }); return null }
   // Room for the turning head: as wide as the ground allows, up to 7 m.
   let R = w;
   if (route.length > 24 && s.d > 6) while (R < min(7, w + 3.4)) {
@@ -61,8 +61,8 @@ function finish(j, s) {
   return { x: j.a, z: j.b, u, v, w, R, clear, stop, kind, reach, r, ahead, route, y }
 }
 
-// All the real ends of a 120 m cell.
-const found = new Map();
+// All the real ends of a 120 m cell, and the joins still missing on the map.
+const found = new Map(), cuts = [];
 function deadEnds(gx, gz) {
   const id = key(gx + 60, gz + 60);
   let list = found.get(id);
@@ -161,4 +161,4 @@ function dress(e, town, put, card, solid) {
   }
 }
 
-export { deadEnds, dress, noise, onRoad, reserved };
+export { cuts, deadEnds, dress, noise, onRoad, reserved };

@@ -43,6 +43,12 @@ const TOWNS = {
 const HOMELY = new Set(['bloque', 'obra', 'douar', 'ville', 'pesca', 'estate', 'ladrillo', 'georgian', 'panel']);
 const CLOTH = [0xb3465a, 0x3f6d8c, 0xe0b04a, 0x4f7d62, 0xd8703a, 0xf4f1ea];
 const VEHICLES = [0xb3362c, 0x24282a, 0x2f5a7a, 0xe9e6dc, 0x5f6b45, 0xd9a13b];
+// The same draw that barrios.js uses to give each bay its shop.
+const luck = (a, b = 0, c = 0) => {
+  let h = Math.imul(floor(a * 10) ^ 0x2545f491, 0x9e3779b1) ^ Math.imul(floor(b * 10) + 0x632be5ab, 0x85ebca77) ^ Math.imul(c + 11, 0xc2b2ae3d);
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296
+};
 const townAt = (x, z) => inTanger(z) ? 'ma' : inGibraltar(x, z) ? 'gi' : 'es';
 
 // Doors that must stay clear: armouries and every place a mission sends you.
@@ -105,7 +111,7 @@ function* survey(id) {
 
   // -- the ends of the streets --
   for (const e of deadEnds(gx, gz)) {
-    if (!keepsClear(e.x, e.z, 3)) continue;
+    if (!keepsClear(e.x, e.z, 18)) continue;
     const g = ++group;
     dress(e, town, (kind, x, z, o) => { if (keepsClear(x, z, .5)) { put(kind, x, z, { ...o, p: 0, g }); take(x, z, .6) } },
       (type, i, x, y, z, nx, nz, w, h) => card(type, i, x, y, z, nx, nz, w, h, { p: 0, g }),
@@ -163,7 +169,13 @@ function* survey(id) {
             if (late) bar = [a, b, s.kind]
           }
         }
-      } else if (trade && gap > 4 && r < .75) { const k = isDoor(0) ? 1 : 0; if (cols > 1) bar = [k * w, min(d, (k + 2) * w), town === 'gi' ? 'pub' : town === 'ma' ? 'cafe' : 'bar'] }
+      } else if (trade && gap > 4 && town !== 'ma') {
+        // Only the bars that house() has drawn put tables out.
+        for (let k = 0; k < cols && !bar; k++) if (!isDoor(k) && luck(p[0] + k, p[1] + e.i, 2) < (e.parade ? .86 : .6)) {
+          const q = (floor(mine * 600) + e.i + k) % 10;
+          if (town === 'gi' ? q === 0 || q === 3 || q === 6 || q === 8 : q === 0 || q === 7) bar = [k * w, (k + 1) * w, town === 'gi' ? 'pub' : 'bar']
+        }
+      }
       else if (!trade && cols > 2 && floors < 4 && gap > 1.2 && r > .93 && slope < .06) {
         // A garage in a house front, with its reserved-kerb plate.
         const k = isDoor(0) ? cols - 1 : 0, a = k * w + .15, y = street(a + w / 2 - .15) + .05, [x, z] = at(a + w / 2 - .15, .05);
@@ -328,7 +340,8 @@ function stairs(h, p, plan, e, at, town, tw, put, out) {
 // Courts, corners and shores: open ground between buildings gets a tree with
 // seats or a game of football; the water's edge, somebody with a rod.
 function corners(id, gx, gz, town, tw, quarter, put, card, spot, out, group) {
-  let courts = 0, shore = 0;
+  let courts = 0, shore = 0, homes = 0;
+  for (const [, p, style] of footprints.get(id) || []) if (style !== 3 && !['nave', 'civic'].includes(barrios.plans.get(p)?.family)) homes++;
   for (let i = 0; i < 26; i++) {
     const x = gx + 6 + 108 * noise(id % 9973, i, 1), z = gz + 6 + 108 * noise(i, id % 9973, 2), r = noise(x, z, 6);
     if (reserved(x, z) || overWater(x, z)) continue;
@@ -348,7 +361,7 @@ function corners(id, gx, gz, town, tw, quarter, put, card, spot, out, group) {
       shore++;
       break
     }
-    if (courts > 1 || blockedAt(x, z, 4.4) || onRoad(x, z, 5.5) || !free(x, z, 4) || !keepsClear(x, z, 5)) continue;
+    if (courts > 1 || homes < 4 || blockedAt(x, z, 4.4) || onRoad(x, z, 5.5) || !free(x, z, 4) || !keepsClear(x, z, 5)) continue;
     // Lived-in ground only: walls on at least three sides, and level.
     let walls = 0;
     for (let k = 0; k < 8; k++) { const u = sin(k * PI / 4), v = cos(k * PI / 4); if ([8, 13, 18].some(q => blockedAt(x + u * q, z + v * q, 2.6))) walls++ }
