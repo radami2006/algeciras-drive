@@ -430,7 +430,9 @@ function fly(u, dt, p) {
   const T = u.T;
   u.orbit += dt * .35;
   const r = 24, tx = p.x + Math.cos(u.orbit) * r, tz = p.z + Math.sin(u.orbit) * r;
-  const ty = Math.max(elevation(tx, tz), elevation(p.x, p.z)) + T.air;
+  let ty = Math.max(elevation(tx, tz), elevation(p.x, p.z)) + T.air;
+  // After somebody who flies, up to where they are.
+  if (hub.craft && !hub.craft.kind.boat && !hub.walker) ty = Math.max(ty, Math.min(600, p.y + 5));
   const dx = tx - u.x, dz = tz - u.z, l = Math.hypot(dx, dz) || 1, sp = Math.min(afloat() ? Math.max(T.speed, Math.abs(hub.speed) * 1.08) : T.speed, l * 1.5);
   u.x += dx / l * sp * dt; u.z += dz / l * sp * dt;
   u.y += (ty - u.y) * Math.min(1, dt * 1.2);

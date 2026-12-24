@@ -842,7 +842,9 @@ function refresh(x,z) {
     enter(k,x,z,jump>60 || abs(di)>1 || abs(dj)>1 || !activeCells.size)
   }
   // Nobody should drive over a gap: that one cannot wait.
-  while (queue.length && !queue[0].old && queue[0].distance<=35*35) buildCell(queue[0]);
+  // From well above it, it can.
+  const aloft=!!hub.craft && !hub.walker && hub.cy>elevation(x,z)+45;
+  while (!aloft && queue.length && !queue[0].old && queue[0].distance<=35*35) buildCell(queue[0]);
   // A slow frame means a busy graphics card, not a busy processor.
   const gap=queue.length && !queue[0].old, budget=(lite ? 1.5 : 2.5)*min(2,max(1,dt/16.7))*(gap ? 1.6 : 1);
   // What is only foreseen has all the time in the world.

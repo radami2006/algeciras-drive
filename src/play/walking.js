@@ -173,6 +173,14 @@ function leaveCraft() {
   settleControls()
 }
 // The aircraft is lost: the player is left where it fell.
+hub.takeWheel=takeWheel;
+// On foot, let go of the craft last used: a car waits on the nearest street.
+hub.shedCraft=()=>{
+  if (!walker || !hub.craft) return;
+  const fresh=nearest(hub.x,hub.z,true);
+  hub.randomCar();
+  hub.x=fresh.x; hub.z=fresh.z; hub.speed=0
+};
 hub.abandonCraft=()=>{
   const p=walker=newWalker({x:hub.x,z:hub.z,track:null},hub.camAngle);
   place(p);

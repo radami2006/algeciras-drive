@@ -285,7 +285,7 @@ const setAim = on => {
 };
 document.addEventListener('mousedown',e=>{
   if (!playing() || hub.action?.interior.position) return;
-  if (e.button===2) setAim(true);
+  if (e.button===2) { setAim(true); if (!hub.walker && document.pointerLockElement && !flight && !hub.flat) hub.altFire?.() }
   // Shoot on mousedown: while the right button aims, a left press is a
   // chorded button and fires no pointerdown.
   else if (e.button===0 && document.pointerLockElement && !flight && !hub.flat) trigger(true)
@@ -602,6 +602,7 @@ function vertical(dt,grade) {
   }
 }
 
+let shownLean=0;
 // Still rocking on its springs?
 const settling = () => abs(body.vr)+abs(body.vp)+abs(body.vh)>.004 || kick>0;
 
@@ -619,7 +620,10 @@ function render() {
   const craft=hub.craft, pitch = craft ? craft.pitch : shownPitch;
   const bankTarget = airborne ? shownBank : Math.atan(roadSlope(x,z,angle+PI/2,1.6,hub.carPassage));
   shownBank += (bankTarget-shownBank)*min(1,dt*(airborne ? 5 : 16));
-  const bank = craft ? craft.roll : shownBank;
+  // Two wheels lean into the bend.
+  const lean = !craft && !hub.vehicleType && car().lean && !airborne ? Math.atan(sideways/9.8)*.85 : 0;
+  shownLean += (lean-shownLean)*min(1,dt*7);
+  const bank = craft ? craft.roll : shownBank-shownLean;
   hub.reversing.value=speed<-.1 ? 1 : 0;
   hub.car.position.set(x, altitude + .01, z);
   hub.car.rotation.set(pitch, -angle, bank, 'YXZ');
@@ -663,11 +667,11 @@ let probeTurn=0;
 
 // Police and army vehicles are bigger: the camera sits further back and
 // higher, centred on them.
-const VEHICLE_CAM = {semirrigida: [11.5, 4.3], lancha: [9.5, 3.7], avioneta: [13.5, 4.8], tank: [12, 6], heli: [14, 6.5], gunship: [14, 6.5], swat: [10, 4.6], jeep: [10, 4.6]};
+const VEHICLE_CAM = {tank: [12, 6], heli: [14, 6.5], gunship: [14, 6.5], swat: [10, 4.6], jeep: [10, 4.6]};
 const shoulderTarget = () => hub.vehicleType ? 0 : (hub.driveBy || 0)*2.2;
 function chaseCamera(altitude) {
   let dist = [7.25, 9.5][view], height = [3.15, 5.6][view];
-  const big = VEHICLE_CAM[hub.vehicleType];
+  const big = hub.craft?.kind.cam || VEHICLE_CAM[hub.vehicleType];
   if (big) { dist = big[0]*(view ? 1.25 : 1); height = big[1]*(view ? 1.25 : 1) }
   // Speed opens the lens and lets the car run a little ahead.
   const rush=min(1,max(0,abs(speed)-8)/48)*(hub.hover ? 0 : 1);
@@ -1072,7 +1076,7 @@ function changeCamera() {
   if (hub.flat) hub.flatZoom=(hub.flatZoom+1)%3;
   else if (hub.walker) hub.walker.thirdPerson=!hub.walker.thirdPerson;
   else {
-    view=(view+1)%(hub.craft ? 2 : 4);
+    view=(view+1)%(hub.craft || car().helmet ? 2 : 4);
     document.body.classList.toggle('cockpit',view===2);
   }
   invalidate()

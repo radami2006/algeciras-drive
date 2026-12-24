@@ -41,8 +41,8 @@ const HOURS = [.3, .22, .18, .16, .18, .28, .5, .85, 1.1, 1, .95, 1, 1.05, 1.1, 
 const hourly = () => { const h = ((hub.clock?.hour ?? 13) % 24 + 24) % 24, i = Math.floor(h), k = h - i; return HOURS[i] * (1 - k) + HOURS[(i + 1) % 24] * k };
 function pickKind(a, x, z) {
   const south = z > 10200, rock = x > 6900 && z < -2760, port = PORTS.some(([X, Z, r]) => hypot(x - X, z - Z) < r), h = hub.clock?.hour ?? 13;
-  const night = h < 6.5 || h > 23, w = {saloon: 17, compact: 18, hatchback: 13, crossover: 15, sports: 2, pickup: 3, van: 9, delivery: 6, taxi: 5, police: 1.4, nacional: .8, guardia: .7, ambulance: .7, scooter: 8, bus: 3, lorry: 1.2};
-  if (south) Object.assign(w, {saloon: 20, compact: 14, hatchback: 20, crossover: 8, sports: .6, van: 11, taxi: 22, police: 2.2, nacional: 0, guardia: 0, scooter: 11, bus: 3});
+  const night = h < 6.5 || h > 23, w = {saloon: 17, compact: 18, hatchback: 13, crossover: 15, sports: 2, pickup: 3, van: 9, delivery: 6, taxi: 5, police: 1.4, nacional: .8, guardia: .7, ambulance: .7, scooter: 8, moto: 4, bus: 3, lorry: 1.2};
+  if (south) Object.assign(w, {saloon: 20, compact: 14, hatchback: 20, crossover: 8, sports: .6, van: 11, taxi: 22, police: 2.2, nacional: 0, guardia: 0, scooter: 11, moto: 2, bus: 3});
   else if (rock) Object.assign(w, {crossover: 17, sports: 4, scooter: 16, guardia: 0, nacional: 0, lorry: .5, delivery: 5});
   if (port) { w.lorry += 8; w.delivery += 4 }
   if (a.fast) { w.lorry += port ? 8 : 5; w.scooter = 1; w.bus = .8; w.taxi *= .5; w.saloon += 8; w.guardia += .8 }

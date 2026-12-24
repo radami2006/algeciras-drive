@@ -8,7 +8,7 @@ import { makeFields } from './airpaths.js';
 import { modelKit } from './modelkit.js';
 import { beam, block, face, raiseField, tube } from './monument.js';
 import { holdTraffic } from './stopline.js';
-import { Squad, away, eye, lamp, rowOf, seen, shades } from './fleetkit.js';
+import { Squad, away, eye, lamp, rowOf, seen, shades, single } from './fleetkit.js';
 
 // The airports of Gibraltar and Tangier at work: aircraft on their stands with
 // the vehicles round them, hangars, signs and lamps of the runway, and one
@@ -23,17 +23,19 @@ const AIR = {
   calima: [0xc2572a, 0xf0c457, 'Calima'], alba: [0x2c5f8a, 0xf1efe8, 'aeroalba'], viento: [0x1f7a6c, 0xe9e4d5, 'VIENTO SUR'], rif: [0x8a2a35, 0xe0b040, 'Rifair'], mares: [0x2b3f66, 0x62b0c0, 'Tres Mares']
 };
 const coat = ([a, b, name]) => [a, b, rowOf(name)];
-const squads = { jet: new Squad(MODELS.jet, 8, { radius: 21, near: 420, far: 9000 }), prop: new Squad(MODELS.prop, 6, { radius: 16, near: 320, far: 5000 }) };
+const squads = { jet: new Squad(MODELS.jet, 14, { radius: 21, near: 420, far: 9000 }), prop: new Squad(MODELS.prop, 6, { radius: 16, near: 320, far: 5000 }) };
 
 // ------------------------------------------------------- aircraft on stands --
 const parkedAt = (type, livery, x, z, a) => ({ id: 'p' + x, type, coat: coat(livery), x, z, a, y: elevation(x, z), wheels: true, parked: true });
 const planes = [
-  parkedAt('prop', AIR.rif, 8352, -2478, 0), parkedAt('jet', AIR.mares, -7719.2, 22721, -.0969), parkedAt('prop', AIR.viento, -8010, 22880, -1.6)
+  parkedAt('prop', AIR.rif, 8352, -2478, 0), parkedAt('jet', AIR.mares, -7719.2, 22721, -.0969), parkedAt('prop', AIR.viento, -8010, 22880, -1.6),
+  parkedAt('jet', AIR.calima, 8436, -2540, 0), parkedAt('jet', AIR.alba, -7587.6, 22708.9, -.088), parkedAt('jet', AIR.calima, -7652.6, 22715.9, -.087),
+  parkedAt('jet', AIR.rif, -7782, 22724.9, -.08), parkedAt('jet', AIR.viento, -7873.9, 22727.9, -.078)
 ];
+const EQUIPPED = new Set(planes.slice(0, 3));
 for (const p of planes) {
   const { length, span, wide } = PLANES[p.type], c = cos(p.a), s = sin(p.a);
-  solidBox(p.x, p.z, wide, length, p.a);
-  solidBox(p.x - s * -2, p.z + c * -2, span, 4, p.a, 'guardrail')
+  p.solids = [solidBox(p.x, p.z, wide, length, p.a), solidBox(p.x - s * -2, p.z + c * -2, span, 4, p.a, 'guardrail')]
 }
 fields.forEach((f, i) => {
   f.plane = { id: 'f' + i, type: 'jet', coat: coat(i ? AIR.calima : AIR.alba), x: 0, z: 0, y: 0, a: 0, wheels: true };
@@ -77,7 +79,7 @@ function service(x, z, a, type, busy) {
   }
   for (const [u, v] of [[-span / 2, 5], [span / 2, 5], [0, -L / 2 - 1.6], [0, L / 2 + 1.4], [-6, -L * .22], [6, -L * .22]]) { const [X, Z] = at(u, v), y = ground(X, Z); tube(X, y, Z, .24, .05, .72, 0xe0561f, 6); tube(X, y + .3, Z, .17, .13, .16, 0xf2f0ea, 6) }
 }
-for (const p of planes) if (p.parked) service(p.x, p.z, p.a, p.type, p.type === 'jet' || p.x > 0);
+for (const p of planes) if (EQUIPPED.has(p)) service(p.x, p.z, p.a, p.type, p.type === 'jet' || p.x > 0);
 
 // Arched hangar of sheet steel, its doors half open to the apron (local -v).
 function hangar(x, z, a, W, D, H, c, stripe) {
@@ -179,8 +181,15 @@ const gates = [[8224.5, -2426, PI], [8213.8, -2284, 0], [8236.6, -2426, PI], [82
 raiseField();
 let closed = false, warned = 0, open = 1;
 const known = new WeakSet();
+// The player rolling towards the avenue, or on short final, shuts it as well.
+function mine() {
+  const c = hub.craft;
+  if (!c || c.kind.boat || c.kind.heli || hub.walker) return false;
+  const [s, t] = GIB.along(hub.x, hub.z), to = (674 - s) * cos(hub.angle - GIB.a);
+  return c.grounded ? abs(t) < 27 && s > -40 && s < GIB.l + 40 && to > -25 && hub.speed > 2 : c.y < 150 && abs(t) < 140 && to > -60 && to < 2400 && c.vy < .5 && abs(cos(hub.angle - GIB.a)) > .9
+}
 function crossing(dt) {
-  const want = closed;
+  const want = closed || mine();
   warned = want ? warned + dt : 0;
   // Lamps first; the arms come down three seconds later.
   const to = want && warned > 3 ? 0 : 1;
@@ -222,7 +231,7 @@ function move(f, dt) {
   const sqrt = Math.sqrt;
   let track = null, astern = false;
   if (f.phase === 'stand') { f.v = 0; if (f.wait < 0) { f.s = 0; go(f, 'push') } return }
-  if (f.phase === 'away') { p.hidden = true; if (f.wait < 0 && !busy(f, -200, f.l + 200) && !flying(f.on(-1500)[0], 90, f.on(-1500)[1], 2500)) { f.s = 0; f.v = 78; f.over = 0; go(f, 'in') } return }
+  if (f.phase === 'away') { p.hidden = true; if (f.wait < 0 && vacant(f) && !busy(f, -200, f.l + 200) && !flying(f.on(-1500)[0], 90, f.on(-1500)[1], 2500)) { f.s = 0; f.v = 78; f.over = 0; go(f, 'in') } return }
   p.hidden = false;
   if (f.phase === 'push') {
     track = f.push; astern = true;
@@ -308,10 +317,12 @@ function move(f, dt) {
   p.roll = f.air > 20 ? -max(-.45, min(.45, pose.bend * f.v * f.v / 9.8)) : 0;
   p.wheels = f.air < 45 || f.phase === 'in' && f.air < 160
 }
+// Nobody has left another aircraft on its stand.
+const vacant = f => !(hub.fleet || []).some(c => !c.kind.boat && hypot(c.x - f.stand[0], c.z - f.stand[1]) < 42);
 // Someone in front of the nose of an aircraft that is taxiing.
 function ahead(f, reach) {
   const p = f.plane, u = sin(p.a), v = -cos(p.a), test = (x, z) => { const dx = x - p.x, dz = z - p.z, d = dx * u + dz * v; return d > 8 && d < reach && abs(dx * v - dz * u) < 9 };
-  return test(hub.x, hub.z) || !!hub.walker && test(hub.walker.x, hub.walker.z) || (hub.trafficCars || []).some(c => test(c.x, c.z))
+  return test(hub.x, hub.z) || !!hub.walker && test(hub.walker.x, hub.walker.z) || (hub.trafficCars || []).some(c => test(c.x, c.z)) || (hub.fleet || []).some(c => !c.kind.boat && test(c.x, c.z))
 }
 function drop(o) {
   for (let i = Math.floor(o.left / obstacleCell); i <= Math.floor(o.right / obstacleCell); i++) for (let j = Math.floor(o.top / obstacleCell); j <= Math.floor(o.bottom / obstacleCell); j++) {
@@ -319,6 +330,25 @@ function drop(o) {
     if (k >= 0) l.splice(k, 1)
   }
 }
+// The player takes an aircraft off its stand: it is no longer part of the
+// airport. If it was the one that flies the line, another comes in later.
+let turn = 0;
+function release(p) {
+  for (const o of p.solids || []) drop(o);
+  p.solids = null;
+  const i = planes.indexOf(p), f = fields.find(f => f.plane === p);
+  if (i >= 0) planes.splice(i, 1);
+  if (!f) return;
+  if (f.solid) { drop(f.solid); f.solid = null }
+  f.plane = { ...p, id: p.id + '.' + ++turn, coat: coat(Object.values(AIR)[turn % 5]), hidden: true, craft: null };
+  planes.push(f.plane);
+  f.s = f.v = f.air = f.lift = 0; f.cleared = false;
+  go(f, 'away', 90)
+}
+// Those that can be boarded now, and one on its own to be flown.
+const standing = () => planes.filter(p => !p.hidden && (p.parked || fields.some(f => f.plane === p && f.phase === 'stand')));
+const lone = (type, coat) => single(squads[type], coat);
+const liveries = Object.values(AIR).map(coat);
 // Its body is an obstacle while it is near the player and on the ground.
 function outline(p) {
   const { length: L, wide: W, span } = PLANES[p.type], at = frame(p.x, p.z, p.a);
@@ -369,9 +399,9 @@ function updateAirfields(dt) {
   }
   if (away(GIB.x, GIB.z) < 5000 || hypot(q.x - GIB.x, q.z - GIB.z) < 5000) {
     crossing(dt);
-    if (closed || open < 1) {
+    if (warned || open < 1) {
       alive ||= away(8219, -2354) < 900;
-      if (closed && away(8219, -2354) < 1500) for (const g of gates) g.faces.forEach((c, i) => { if ((clock * 1.6 % 1 < .5) === (i % 2 === 0)) lamp(...c, 0xff2010, 1.5, 1, true) })
+      if (warned && away(8219, -2354) < 1500) for (const g of gates) g.faces.forEach((c, i) => { if ((clock * 1.6 % 1 < .5) === (i % 2 === 0)) lamp(...c, 0xff2010, 1.5, 1, true) })
     }
   }
   for (const p of planes) if (!p.hidden && p.y - ground(p.x, p.z) < 40 && away(p.x, p.z) < 900) { const k = PLANES[p.type], h = p.y - ground(p.x, p.z); shades.add(p.x + h * .5, ground(p.x, p.z) + .09, p.z - h * .4, p.a, k.span, k.length, .42 / (1 + h * .06), 0) }
@@ -384,4 +414,4 @@ function updateAirfields(dt) {
 }
 hub.airfields = fields;
 
-export { fields, gates, planes, updateAirfields };
+export { drop, fields, gates, liveries, lone, planes, release, standing, updateAirfields };

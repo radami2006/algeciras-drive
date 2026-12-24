@@ -161,6 +161,65 @@ function buildScooter(kind) {
   return build([[0, .78, .16], [0, .8, .52]], [[0, S.r, zf], [0, S.r, zr]], .9)
 }
 
+// Round bar between two points, for frames, forks and handlebars.
+const rod = (quad, a, b, r, col, what = TRIM, n = 6) => {
+  const d = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).normalize(), s = new THREE.Vector3(1, 0, 0).cross(d); if (s.lengthSq() < .05) s.set(0, 1, 0).cross(d); s.normalize();
+  const u = d.clone().cross(s), at = (p, i) => { const q = i * 2 * PI / n, c = cos(q) * r, e = sin(q) * r; return [p[0] + s.x * c + u.x * e, p[1] + s.y * c + u.y * e, p[2] + s.z * c + u.z * e] };
+  for (let i = 0; i < n; i++) { const q = (i + .5) * 2 * PI / n; quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i), col, what, s.clone().multiplyScalar(cos(q)).addScaledVector(u, sin(q)).toArray()) }
+};
+// A body of rounded sections along z: [z, bottom, top, half width].
+const shell = (quad, list, col, what, n = 8) => {
+  const at = ([z, y0, y1, w], i) => { const q = i * 2 * PI / n + PI / n; return [Math.sign(cos(q)) * Math.abs(cos(q)) ** .8 * w, (y0 + y1) / 2 + Math.sign(sin(q)) * Math.abs(sin(q)) ** .8 * (y1 - y0) / 2, z] };
+  for (let k = 1; k < list.length; k++) for (let i = 0; i < n; i++) { const q = (i + 1) * 2 * PI / n; quad(at(list[k - 1], i), at(list[k - 1], i + 1), at(list[k], i + 1), at(list[k], i), typeof col === 'function' ? col(k, i) : col, typeof what === 'function' ? what(k, i) : what, [cos(q), sin(q), 0]) }
+  for (const [k, e] of [[0, -1], [list.length - 1, 1]]) for (let i = 1; i < n - 1; i++) quad(at(list[k], 0), at(list[k], i), at(list[k], i + 1), at(list[k], i + 1), typeof col === 'function' ? col(max1(k), i) : col, typeof what === 'function' ? what(max1(k), i) : what, [0, 0, e])
+};
+const max1 = k => Math.max(1, k);
+
+// A road motorcycle without fairing, twin-cylinder.
+function buildMoto(kind) {
+  const {quad, box, onEnd, wheel, plate, build} = kit(), S = kind.shape, hl = S.L / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], bar = (...a) => rod(quad, ...a);
+  shell(quad, [[-.46, .78, .96, .1], [-.34, .72, 1.03, .19], [-.12, .72, 1.05, .2], [.1, .74, .94, .13]], WHITE, PAINT, 10);
+  shell(quad, [[.02, .74, .86, .12], [.2, .74, .85, .16], [.44, .76, .87, .16], [.7, .84, .95, .11], [.88, .92, .99, .06]], (k, i) => i > 0 && i < 4 ? DARK : WHITE, (k, i) => i > 0 && i < 4 ? TRIM : PAINT);
+  // Engine: crankcase, two finned cylinders, exhausts, radiator.
+  shell(quad, [[-.3, .26, .52, .14], [-.1, .22, .56, .2], [.2, .26, .54, .19]], STEEL, TRIM);
+  for (const [z, l] of [[-.26, -.22], [.02, .12]]) for (let i = 0; i < 4; i++) { const t = i / 4; box(-.11, .11, .5 + t * .2, .535 + t * .2, z + l * t - .08, z + l * t + .08, i % 2 ? STEEL : PLASTIC) }
+  box(-.17, .17, .42, .7, -.5, -.45, PLASTIC);
+  bar([.1, .62, -.42], [.16, .3, -.44], .024, RIM); bar([.16, .3, -.44], [.17, .24, .2], .026, RIM); bar([.17, .24, .2], [.24, .42, .52], .03, RIM); bar([.24, .42, .5], [.27, .62, .98], .055, STEEL, TRIM, 8);
+  // Frame, swinging arm, forks, bars, headlamp, mirrors.
+  for (const e of [-1, 1]) {
+    bar([e * .05, .92, -.5], [e * .15, .5, .1], .024, PLASTIC); bar([e * .15, .5, .1], [e * .1, .8, .45], .02, PLASTIC); bar([e * .11, .42, .2], [e * .11, S.r, zr], .026, STEEL); bar([e * .1, 1.0, -.5], [e * .1, S.r, zf], .026, RIM);
+    bar([0, 1.04, -.5], [e * .22, 1.08, -.5], .014, DARK); bar([e * .22, 1.08, -.5], [e * .39, 1.05, -.42], .014, DARK); bar([e * .29, 1.075, -.465], [e * .4, 1.047, -.415], .02, PLASTIC);
+    bar([e * .27, 1.08, -.48], [e * .33, 1.24, -.5], .008, DARK); box(...[e * .29, e * .41].sort((a, b) => a - b), 1.21, 1.29, -.52, -.5, DARK); bar([e * .1, .33, .22], [e * .28, .33, .2], .018, DARK);
+    const s = (a, b) => [e * a, e * b].sort((p, q) => p - q); onEnd(-1, -.6, ...s(.17, .23), .86, .91, AMBER); onEnd(1, .93, ...s(.1, .15), .86, .91, AMBER); bar([e * .06, .88, -.52], [e * .2, .88, -.58], .01, DARK)
+  }
+  shell(quad, [[-.68, .84, .98, .07], [-.64, .8, 1.02, .1], [-.52, .84, 1.0, .07]], WHITE, PAINT, 10); onEnd(-1, -.685, -.065, .065, .85, .97, LAMP, HEAD); box(-.09, .09, 1.05, 1.13, -.6, -.55, DARK);
+  onEnd(1, .895, -.05, .05, .925, .975, RED, TAIL); box(-.03, .03, .55, .9, .86, .9, PLASTIC); box(-.1, .1, .56, .7, .9, .915, PLATE);
+  for (let i = 0; i < 5; i++) { const a = .35 + i * .42, b = a + .42, r = S.r + .03, P = (x, q) => [x, S.r + r * sin(q), zf + r * -cos(q)]; quad(P(-.07, a), P(.07, a), P(.07, b), P(-.07, b), WHITE, PAINT, [0, sin(a), -cos(a)]) }
+  wheel(0, zf, S.r, .12, 1, 18); wheel(0, zr, S.r, .17, 2, 18);
+  return build([[0, .84, .14], [0, .9, .5]], [[0, S.r, zf], [0, S.r, zr]], .95)
+}
+
+// A farm and beach quad: four fat tyres, racks and a straddle seat.
+function buildQuad(kind) {
+  const {quad, box, onEnd, wheel, build} = kit(), S = kind.shape, hl = S.L / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], bar = (...a) => rod(quad, ...a);
+  shell(quad, [[-.72, .5, .8, .16], [-.5, .44, .92, .2], [-.2, .42, .9, .17], [.1, .42, .78, .16], [.7, .44, .76, .18]], WHITE, PAINT, 10);
+  shell(quad, [[-.12, .72, .86, .13], [.1, .72, .85, .17], [.55, .74, .88, .18], [.78, .78, .9, .13]], DARK, TRIM);
+  box(-.2, .2, .26, .44, -.55, .55, PLASTIC); box(-.14, .14, .22, .4, zr - .1, zr + .1, STEEL);
+  for (const e of [-1, 1]) {
+    const s = (a, b) => [e * a, e * b].sort((p, q) => p - q);
+    // Mudguards over each wheel, footboards, bumpers and racks.
+    for (const [z, r] of [[zf, .36], [zr, .37]]) for (let i = 0; i < 5; i++) { const a = .25 + i * .53, b = a + .53, P = (x, q) => [x, S.r + r * sin(q), z - r * cos(q)]; quad(P(e * .2, a), P(e * .56, a), P(e * .56, b), P(e * .2, b), WHITE, PAINT, [0, sin(a + .26), -cos(a + .26)]); quad(P(e * .2, a), P(e * .56, a), P(e * .56, b), P(e * .2, b), PLASTIC, TRIM, [0, -sin(a + .26), cos(a + .26)]) }
+    box(...s(.18, .5), .28, .32, -.28, .32, PLASTIC); bar([e * .16, .34, zf], [e * .42, S.r, zf], .024, STEEL); bar([e * .14, .32, zr], [e * .42, S.r, zr], .03, STEEL);
+    bar([e * .26, .3, -.95], [e * .26, .72, -.98], .018, DARK); bar([0, 1.02, -.42], [e * .34, 1.06, -.32], .015, DARK); bar([e * .26, 1.05, -.345], [e * .38, 1.065, -.31], .021, PLASTIC);
+    for (const [z0, z1, y] of [[-.86, -.5, .92], [.62, 1.0, .9]]) { bar([e * .4, y, z0], [e * .4, y, z1], .012, DARK); bar([e * .16, y, z0], [e * .16, y, z1], .012, DARK) }
+    onEnd(-1, -.885, ...s(.12, .3), .72, .82, LAMP, HEAD); box(...s(.1, .32), .7, .84, -.88, -.7, PLASTIC); onEnd(1, .94, ...s(.3, .46), .62, .7, RED, TAIL); box(...s(.28, .48), .6, .72, .84, .935, PLASTIC)
+  }
+  for (const [z, y] of [[-.86, .92], [-.5, .92], [.62, .9], [1.0, .9]]) bar([-.4, y, z], [.4, y, z], .012, DARK);
+  bar([-.26, .72, -.98], [.26, .72, -.98], .02, DARK); bar([-.26, .3, -.95], [.26, .3, -.95], .02, DARK); bar([0, .85, -.52], [0, 1.03, -.42], .03, DARK); box(-.07, .07, 1.03, 1.1, -.47, -.42, DARK);
+  for (const e of [-1, 1]) { wheel(e * .47, zf, S.r, .2, 1, 14); wheel(e * .46, zr, S.r, .25, 2, 14) }
+  return build([[0, .84, .22], [0, .87, .58]], [[-.47, S.r, zf], [.47, S.r, zf], [-.46, S.r, zr], [.46, S.r, zr]], .95)
+}
+
 const K = (name, shape, drive, more) => ({name, length: shape.L, wide: shape.W, high: shape.H, tall: shape.H / 1.5, fixed: false, ...more, shape, drive, batch: null});
 if (!streetKinds.some(k => k.name === 'bus')) streetKinds.push(
   K('bus', {L: 11.4, W: 2.5, H: 3.02, r: .48, axle: [2.65, 3.2], nose: 1, cowl: 1.1, deck: 1.35, tail: 1.35, glass: [-5.7, -5.68, 5.6, 5.68], roof: 2.3, doors: [-5.2, -3.9], y0: .34, plates: [.555, .475]},
@@ -168,5 +227,9 @@ if (!streetKinds.some(k => k.name === 'bus')) streetKinds.push(
   K('lorry', {L: 8.6, W: 2.46, H: 3.76, r: .5, axle: [1.32, 1.75], nose: 1.55, cowl: 1.58, deck: 2.6, tail: 1.2, glass: [-4.25, -4.1, -2.4, -2.3], roof: 2.3, doors: [-4, -3], y0: .5, box: true, plates: [.495, .585]},
     {mass: 15000, pull: 1.4, power: 13, top: 25, brake: 5.2, grip: 4.8, turn: .11, soft: 1.6}, {build: buildLorry, heavy: true}),
   K('scooter', {L: 1.86, W: .72, H: 1.12, r: .24, axle: [.27, .3], nose: .9, cowl: .98, deck: .8, tail: .7, glass: [-.1, -.05, .4, .45], roof: .3, doors: [0, .1], y0: .24},
-    {mass: 210, pull: 4.4, power: 60, top: 27, brake: 7.6, grip: 7.8, turn: .3, soft: .8}, {build: buildScooter, helmet: true})
+    {mass: 210, pull: 4.4, power: 60, top: 27, brake: 7.6, grip: 7.8, turn: .3, soft: .8}, {build: buildScooter, helmet: true, lean: 1}),
+  K('moto', {L: 2.12, W: .8, H: 1.28, r: .31, axle: [.36, .35], nose: .9, cowl: .98, deck: .9, tail: .8, glass: [-.1, -.05, .4, .45], roof: .3, doors: [0, .1], y0: .24},
+    {mass: 270, pull: 7.8, power: 225, top: 64, brake: 9.4, grip: 10.6, turn: .27, soft: .7}, {build: buildMoto, helmet: true, lean: 1}),
+  K('quad', {L: 2.05, W: 1.18, H: 1.12, r: .3, axle: [.42, .46], nose: .85, cowl: .95, deck: .85, tail: .75, glass: [-.1, -.05, .4, .45], roof: .3, doors: [0, .1], y0: .26},
+    {mass: 380, pull: 6, power: 74, top: 31, brake: 7.4, grip: 8.4, turn: .3, soft: 1.3}, {build: buildQuad, helmet: true})
 );

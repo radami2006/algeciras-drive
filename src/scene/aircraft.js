@@ -108,7 +108,8 @@ BUILD.avioneta = () => {
 };
 
 // A light twin helicopter with an enclosed tail rotor. Army: gun, rockets.
-function helicopter(army) {
+// Rescue: white, with doors, belly and tail in the colour of the service.
+function helicopter(army, rescue = false) {
   const W = workshop();
   const S = [[-3.0, .98, 1.15, 1.32, .24], [-2.82, .74, 1.17, 1.62, .78], [-2.4, .56, 1.2, 2.0, 1.24], [-1.75, .46, 1.24, 2.34, 1.54], [-.95, .43, 1.28, 2.48, 1.64], [.1, .43, 1.3, 2.52, 1.66], [1.2, .5, 1.36, 2.5, 1.56], [1.95, .84, 1.56, 2.42, 1.2], [2.6, 1.42, 1.85, 2.3, .7], [3.4, 1.62, 1.95, 2.26, .5], [4.9, 1.84, 2.04, 2.24, .32]];
   const skin = army ? FULL : WHITE, dress = army ? PAINT : TRIM;
@@ -155,7 +156,7 @@ function helicopter(army) {
   W.tube([[0, 3.5, 5.95], [0, 3.6, 5.95]], .05, RED, TAIL, 7);
   // Camera ball, searchlight, wire cutters, aerials.
   W.tube([[0, .56, -2.35], [0, .44, -2.35]], .06, DARK, TRIM, 7); W.stack([[.2, .16, .16, -2.35, 1], [.27, .27, .27, -2.35, 1], [.38, .27, .27, -2.35, 1], [.45, .16, .16, -2.35, 1]], DARK, TRIM, 3, 3); W.quad([-.07, .28, -2.5], [.07, .28, -2.5], [.07, .37, -2.5], [-.07, .37, -2.5], PANE, TRIM, [0, 0, -1]);
-  if (!army) W.tube([[.78, .4, -.6], [.78, .4, -.86]], [.13, .16], LAMP, HEAD, 10);
+  if (!army && !rescue) W.tube([[.78, .4, -.6], [.78, .4, -.86]], [.13, .16], LAMP, HEAD, 10);
   W.tube([[0, 2.42, -1.4], [0, 2.72, -1.5]], .015, DARK, TRIM, 4); W.tube([[0, 2.27, 3.0], [0, 2.5, 3.1]], .012, WHITE, TRIM, 4);
   if (army) for (const s of [-1, 1]) {
     // Stub wings with a rocket pod and a gun.
@@ -176,11 +177,12 @@ function helicopter(army) {
   const F = workshop();
   F.tube([[-.05, 0, 0], [.05, 0, 0]], .12, GREY, TRIM, 9);
   for (let k = 0; k < 8; k++) { const a = k * PI / 4, c = cos(a), s = sin(a); F.both([-.03, .1 * s - .04 * c, .1 * c + .04 * s], [.03, .1 * s + .04 * c, .1 * c - .04 * s], [.02, .54 * s + .05 * c, .54 * c - .05 * s], [-.02, .54 * s - .05 * c, .54 * c + .05 * s], STEEL) }
-  return { body: W.finish(), marks: army ? 'ejercito' : 'guardia', paint: army ? 0x5a6338 : 0x14563c, seats: [[-.36, .92, -1.06], [.36, .92, -1.06]],
-    parts: { rotor: { at: [0, 3.18, .1], geometry: Q.finish() }, fan: { at: [0, ...C], geometry: F.finish() } }, lamps: army ? [] : [[0, .36, .6], [0, 2.62, 2.05]] }
+  return { body: W.finish(), marks: army ? 'ejercito' : rescue ? 'rescate' : 'guardia', paint: army ? 0x5a6338 : rescue ? 0xd2502a : 0x14563c, seats: [[-.36, .92, -1.06], [.36, .92, -1.06]],
+    parts: { rotor: { at: [0, 3.18, .1], geometry: Q.finish() }, fan: { at: [0, ...C], geometry: F.finish() } }, lamps: army || rescue ? [] : [[0, .36, .6], [0, 2.62, 2.05]] }
 }
 BUILD.heli = () => helicopter(false);
 BUILD.gunship = () => helicopter(true);
+BUILD.helicoptero = () => helicopter(false, true);
 
 // Armoured 4x4: the tactical vehicle of the Guardia Civil, or the army's with
 // a gun on the roof.
@@ -246,7 +248,7 @@ function armoured(army) {
   else {
     sideMark(W, D, 1.12, 2.2, 1.12, 1.31, [.01, .5, .73, 1], 2); sideMark(W, D, -.3, .1, .74, 1.24, [.775, .47, .905, 1], 2); sideMark(W, D, .5, .8, 1.02, 1.18, [.771, .0625, .918, .375], 2);
   }
-  return { body: W.finish(.4), marks: army ? 'ejercito' : 'guardia', paint: army ? 0x5a6338 : 0x17352b, track, wheel: r, lamps: army ? [] : [[-.33, 2.29, -.31], [.33, 2.29, -.31]] }
+  return { body: W.finish(.4), marks: army ? 'ejercito' : 'guardia', paint: army ? 0x5a6338 : 0x17352b, track, wheel: r, lamps: army || rescue ? [] : [[-.33, 2.29, -.31], [.33, 2.29, -.31]] }
 }
 BUILD.swat = () => armoured(false);
 BUILD.jeep = () => armoured(true);
@@ -312,4 +314,4 @@ BUILD.tank = () => {
   return { body: W.finish(.5), marks: 'ejercito', paint: 0x5a6338, wheel: r, track: 1.42, parts: { turret: { at: [0, 1.6, -.1], geometry: Q.finish(.5) } } }
 };
 
-export { BUILD };
+export { BUILD, FIN, FOIL, H, between, girth, nav, over, ring, sideMark, under };

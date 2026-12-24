@@ -1,6 +1,6 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { freeSpot, insideBuilding } from '../core/roam.js';
+import { freeSpot, insideBuilding, overWater } from '../core/roam.js';
 import { WEAPONS } from '../core/weapons.js';
 import { missions } from '../story/missions.js';
 import { streetKinds } from '../scene/streetcars.js';
@@ -10,9 +10,8 @@ import { loosen } from '../scene/traffic.js';
 // button acts at once and the panel stays open. Switches show their state.
 const NAMES = {saloon: 'Berlina', compact: 'Compacto', sports: 'Deportivo', crossover: 'Crossover', pickup: 'Pickup', hatchback: 'Hatchback',
   taxi: 'Taxi', police: 'Policía Local', nacional: 'Policía Nacional', guardia: 'Guardia Civil', delivery: 'Furgoneta de reparto', van: 'Furgoneta', ambulance: 'Ambulancia',
-  petit: 'Petit taxi', surete: 'Sûreté'};
-const UNITS = [['patrol', 'Patrulla'], ['swat', 'Blindado policial'], ['jeep', 'Todoterreno del Ejército'], ['tank', 'Tanque'], ['heli', 'Helicóptero policial'],
-  ['gunship', 'Helicóptero artillado']];
+  petit: 'Petit taxi', surete: 'Sûreté', bus: 'Autobús', lorry: 'Camión', scooter: 'Escúter', moto: 'Motocicleta', quad: 'Quad'};
+const UNITS = [['patrol', 'Patrulla'], ['swat', 'Blindado policial'], ['jeep', 'Todoterreno del Ejército'], ['tank', 'Tanque']];
 const PAINTS = [0xb3191f, 0x1f4e9a, 0xf2f2ef, 0x1c1f24, 0xe0b21a, 0x2f5d3a, 0xd46a1c];
 const RATE = hub.clock?.rate ?? 1 / 60;
 
@@ -108,26 +107,12 @@ function build() {
     const w = hub.walker, yaw = w ? w.yaw : hub.angle, {x: x0, z: z0} = where();
     for (const d of [7, 10, 5, 13]) {
       const x = x0 + Math.sin(yaw) * d, z = z0 - Math.cos(yaw) * d;
-      if (!insideBuilding(x, z, elevation(x, z) + 1)) return {x, z, a: yaw + Math.PI / 2}
+      if (!overWater(x, z) && !insideBuilding(x, z, elevation(x, z) + 1)) return {x, z, a: yaw + Math.PI / 2}
     }
-    return {x: x0 + Math.sin(yaw) * 7, z: z0 - Math.cos(yaw) * 7, a: yaw + Math.PI / 2}
+    const at = freeSpot(x0, z0, yaw);
+    return at ? {x: at.x, z: at.z, a: yaw + Math.PI / 2} : null
   }
   tab('Vehículos');
-  section('Coches');
-  streetKinds.forEach((kind, i) => button(NAMES[kind.name] || kind.name, () => {
-    if (!kind.batch) return note('Modelo cargando…');
-    const at = ahead(), paint = kind.fixed && kind.livery ? kind.livery.getHex() : PAINTS[Math.floor(Math.random() * PAINTS.length)];
-    // An empty car: a loose body, which nobody drives.
-    loosen(i, paint, at.x, at.z, at.a).knocked = 1e9;
-    note((NAMES[kind.name] || kind.name) + ' listo')
-  }));
-  section('Policía y ejército');
-  for (const [type, name] of UNITS) button(name, () => {
-    const at = ahead();
-    hub.police.park(type, at.x, at.z, at.a);
-    note(name + ' listo')
-  });
-  section('Ir junto a un barco o un avión');
   // On foot beside it: boats need water and planes a runway.
   const onFoot = then => {
     if (!hub.walker) hub.toggleVehicle();
@@ -135,7 +120,67 @@ function build() {
     const wait = () => { if (hub.walker && !hub.walker.task) then(); else if (++tries < 40) setTimeout(wait, 100); else note('Sal antes del vehículo') };
     wait()
   };
-  for (const c of hub.fleet || []) button(c.kind.name + ' · ' + c.place, () => {
+  // Everything made here, oldest first; the ninth takes the place of the first.
+  const made = [], LIMIT = 8;
+  let ride = false;
+  const mine = m => m.src === 'craft' && hub.craft === m.car && !hub.walker;
+  const there = m => m.src === 'craft' ? hub.fleet.includes(m.car) : m.src === 'unit' ? hub.police.units.includes(m.car) : hub.trafficCars.includes(m.car);
+  const remove = m => {
+    if (!there(m) || mine(m)) return;
+    if (m.src === 'craft') { if (hub.craft === m.car) hub.shedCraft(); hub.discardCraft(m.car) }
+    else if (m.src === 'unit') hub.police.takeUnit(m.car);
+    else hub.trafficCars.splice(hub.trafficCars.indexOf(m.car), 1)
+  };
+  const tidy = () => { for (let i = made.length - 1; i >= 0; i--) if (!there(made[i])) made.splice(i, 1) };
+  const board = m => {
+    if (hub.flat || hub.walker?.task || hub.walker?.boarding || hub.action?.interior.position) return note('Ahora no puedes subir');
+    if (mine(m)) return;
+    hub.takeWheel(hub.craft === m.car ? {src: 'own', car: hub} : {src: m.src, car: m.car});
+    if (!hub.flat) hub.lastChunk = null
+  };
+  const keep = (src, car, name, extra = '') => {
+    tidy(); made.push({src, car, name});
+    while (made.length > LIMIT) remove(made.shift());
+    if (ride) board(made.at(-1)); else note(name + ' listo' + extra)
+  };
+  section('Lo que aparece');
+  button('Subirme al aparecer', () => { ride = !ride }, {on: () => ride});
+  button('Subir al último', () => { tidy(); made.length ? board(made.at(-1)) : note('No has hecho aparecer ninguno') }, {can: () => made.some(there)});
+  button('Borrar lo que ha aparecido', () => { tidy(); const n = made.length; made.forEach(remove); tidy(); note(n - made.length + ' vehículos borrados' + (made.length ? ' · El que llevas se queda' : '')) }, {can: () => made.some(there)});
+  const car = (kind, i) => button(NAMES[kind.name] || kind.name, () => {
+    if (!kind.batch) return note('Modelo cargando…');
+    const at = ahead();
+    if (!at) return note('Aquí no hay tierra firme');
+    const paint = kind.fixed && kind.livery ? kind.livery.getHex() : PAINTS[Math.floor(Math.random() * PAINTS.length)];
+    // An empty car: a loose body, which nobody drives.
+    const body = loosen(i, paint, at.x, at.z, at.a);
+    body.knocked = 1e9;
+    keep('traffic', body, NAMES[kind.name] || kind.name)
+  });
+  const unit = type => { const [, name] = UNITS.find(u => u[0] === type); button(name, () => {
+    const at = ahead(), u = at && hub.police.park(type, at.x, at.z, at.a);
+    if (u) keep('unit', u, name); else note('Aquí no hay tierra firme')
+  }) };
+  const craft = type => { const name = hub.craftKinds[type].name; button(name, () => {
+    const s = hub.summonCraft(type);
+    if (!s) return note('No hay sitio cerca para: ' + name);
+    const put = extra => keep('craft', s.c, name, extra);
+    // Out of reach from here: the player goes to it.
+    if (ride || !s.beside || !s.far && Math.hypot(s.beside.x - where().x, s.beside.z - where().z) < 60) return put('');
+    onFoot(() => { hub.walker.yaw = Math.atan2(s.c.x - s.beside.x, s.beside.z - s.c.z); hub.teleport({x: s.beside.x, z: s.beside.z}); put(hub.craftKinds[type].boat ? ' · Te llevo al agua más próxima' : ' · Te llevo a la pista más próxima') })
+  }, {can: free}) };
+  const street = names => names.forEach(n => { const i = streetKinds.findIndex(k => k.name === n); if (i >= 0) car(streetKinds[i], i) });
+  const OTHER = ['scooter', 'moto', 'quad'], HEAVY = ['bus', 'lorry'];
+  section('Motos y quads'); street(OTHER);
+  section('Autobuses y camiones'); street(HEAVY);
+  section('Barcos'); ['motoagua', 'lancha', 'semirrigida', 'velero', 'patrullera'].forEach(craft);
+  section('Aviones'); ['avioneta', 'prop', 'jet'].forEach(craft);
+  section('Helicópteros'); ['helicoptero', 'heli'].forEach(craft);
+  section('Militares'); ['caza', 'transporte', 'gunship'].forEach(craft); ['jeep', 'tank'].forEach(unit);
+  section('Policía'); ['patrol', 'swat'].forEach(unit);
+  section('Coches'); streetKinds.forEach((k, i) => { if (!OTHER.includes(k.name) && !HEAVY.includes(k.name)) car(k, i) });
+  section('Ir junto a un barco o un avión');
+  for (const c of (hub.fleet || []).filter(c => !c.loose && !c.borrowed)) button(c.kind.name + ' · ' + c.place, () => {
     const near = c.home.land && c.x === c.home.x && c.z === c.home.z ? c.home.land : freeSpot(c.x + Math.cos(c.a) * 4, c.z + Math.sin(c.a) * 4, 0, true);
     if (!near) return note('No hay sitio al lado');
     onFoot(() => { hub.walker.yaw = Math.atan2(c.x - near.x, near.z - c.z); hub.teleport({x: near.x, z: near.z}); note(c.kind.name + ' · ' + c.place) })

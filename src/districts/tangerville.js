@@ -283,31 +283,6 @@ const GLASS = glazing('#9ab8c2', '#30505c'), LATTICE = lattice('#f3f0e6', '#2740
 
   publish();
 
-  // Parked airliners, thirty-seven metres long, in invented colours.
-  const R = lite ? 8 : 12, ring = (z, r, y, k = 1) => Array.from({ length: R }, (_, i) => { const a = i * 2 * PI / R; return [r * k * cos(a), y + r * sin(a), z] });
-  const body = [[-18.6, .15, 3.1], [-17.6, 1, 3.2], [-15.6, 1.75, 3.45], [-13, 1.95, 3.6], [8, 1.95, 3.6], [13, 1.5, 3.95], [18.4, .35, 4.7]].map(q => ring(...q));
-  for (let i = 1; i < body.length; i++) for (let k = 0; k < R; k++) {
-    const j = (k + 1) % R, h = body[3][k][1] + body[3][j][1], c = i > 2 && i < 5 && h > 7.5 && h < 8.6 ? 0x3a4a54 : i === 2 && h > 8.2 && h < 10.6 ? 0x24313a : 0xf6f6f3;
-    quad(body[i - 1][k], body[i - 1][j], body[i][j], body[i][k], c, .72 + .2 * (h - 3.4) / 7.8 + .12)
-  }
-  for (const s of [-1, 1]) {
-    for (const [t, y] of [[1, 2.95], [.6, 2.65]]) quad([s * 1.7, y, -3.4], [s * 16.8, y + .95, 5.2], [s * 16.8, y + .95, 6.8], [s * 1.7, y, 3.4], 0xd9dcda, t);
-    quad([s * 16.8, 3.9, 5.2], [s * 16.8, 3.9, 6.8], [s * 17.2, 6, 7.6], [s * 17.2, 6, 6.8], 0x2f7f8f);
-    quad([s * .6, 4.6, 14.4], [s * 6.2, 5.1, 17.4], [s * 6.2, 5.1, 18.7], [s * .4, 4.6, 17.6], 0xd9dcda);
-    const E = [[-5, 1], [-3.9, 1.12], [-1.4, .8]].map(([z, r]) => ring(z, r, 1.95).map(([a, b, c]) => [a + s * 5.6, b, c]));
-    for (let i = 1; i < 3; i++) for (let k = 0; k < R; k++) quad(E[i - 1][k], E[i - 1][(k + 1) % R], E[i][(k + 1) % R], E[i][k], 0x2f7f8f, .8 + .02 * k);
-    for (let k = 1; k < R - 1; k++) tri(E[0][0], E[0][k], E[0][k + 1], 0x20282c);
-    box(s * 2.6, 0, 1.7, .45, 1.1, 1.1, 0x1f2325); box(s * 2.6, 1, 1.7, .18, 1.6, .18, 0x9aa0a2);
-    quad([s * .12, 5.1, 12.4], [s * .12, 11.4, 17.2], [s * .12, 11.4, 19.4], [s * .12, 5, 18], 0x2f7f8f, s > 0 ? 1 : .85)
-  }
-  box(0, 0, -13.4, .3, .8, .8, 0x1f2325); box(0, .7, -13.4, .16, 1.4, .16, 0x9aa0a2);
-  const planes = STANDS.filter((_, i) => i !== 2 && i !== 5), g = mesh(yardFinish).geometry, fleet = new T.InstancedMesh(g, yardFinish, planes.length), M = new T.Matrix4(), Q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), ONE = new T.Vector3(1, 1, 1);
-  planes.forEach(([x, z, X, Z], i) => {
-    const l = hypot(X - x, Z - z), u = (X - x) / l, v = (Z - z) / l, px = X - u * 27, pz = Z - v * 27, a = atan2(u, -v);
-    fleet.setMatrixAt(i, M.compose(new T.Vector3(px, elevation(px, pz), pz), Q.setFromAxisAngle(UP, -a), ONE));
-    fleet.setColorAt(i, new T.Color([0xffffff, 0xfff0e4, 0xffffff, 0xeef4ff][i % 4]));
-    solidBox(px, pz, 4, 37, a); solidBox(px - u * -2, pz - v * -2, 34, 5, a, 'guardrail')
-  });
-  fleet.computeBoundingSphere(); fleet.layers.enable(1); scene.add(fleet)
+  // The airliners parked here belong to scene/airfield.js.
 }
 publish();

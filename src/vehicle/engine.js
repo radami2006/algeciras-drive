@@ -135,7 +135,7 @@ function updateSound() {
   if (!active) return;
   const ramp=(param,value,time=.045)=>param.setTargetAtTime(value,t,time);
   const {exhaust,intake,wind,road}=motor;
-  const turning=hub.craft?.rpm ?? rpm, v=min(1.3,abs(hub.speed)/60), rev=turning/7500;
+  const turning=hub.craft?.rpm ?? (hub.hover ? 2500 : rpm), craft=hub.craft, v=min(1.3,abs(hub.speed)/60), rev=turning/7500;
   const cabin=!flat && hub.view===2;
   const pitch=turning/120;
   ramp(exhaust.oscillator.frequency,pitch,.052);
@@ -144,14 +144,16 @@ function updateSound() {
   ramp(intake.filter.frequency,520+rev*1280);
   // The engine is only heard while driving it (accelerating or reversing);
   // coasting leaves just wind and road.
-  const k=hub.keys, driving=k.w || k.s || k.arrowup || k.arrowdown || hub.craft?.power>.05 ? 1 : 0;
-  ramp(exhaust.gain,(.19+rev*.1+load*.18)*driving,driving ? .045 : .12);
+  const k=hub.keys, driving=craft?.kind.sail ? +!!craft.motor : k.w || k.s || k.arrowup || k.arrowdown || craft?.power>.05 || hub.hover ? 1 : 0;
+  // A jet is mostly a roar that grows with the throttle, over a thin whine.
+  const jet=craft?.kind.voice==='jet' ? .25+.75*craft.power : 0;
+  ramp(exhaust.gain,(.19+rev*.1+load*.18)*driving*(jet ? .3 : 1),driving ? .045 : .12);
   ramp(intake.gain,(.035+load*.21)*(.45+rev)*driving,driving ? .045 : .12);
-  ramp(wind.frequency,450+v*1160);
+  ramp(wind.frequency,450+v*1160+(jet ? 500*jet : 0));
   const tm=performance.now()/1000;
   ramp(motor.squealFilter.frequency,1500+slipAmt*1300+Math.sin(tm*13)*160+Math.sin(tm*5.3)*220,.04);
   ramp(motor.squeal,slipAmt*.55*(.8+.2*Math.sin(tm*9)),.05);
-  ramp(road,(cabin ? .34 : .52)*v+(shiftTime>0 ? .135 : 0)+(hub.keys[' '] ? min(.46,v*2) : 0))
+  ramp(road,(cabin ? .34 : .52)*v+(shiftTime>0 ? .135 : 0)+(hub.keys[' '] && !craft ? min(.46,v*2) : 0)+jet*.75)
 }
 
 $('sound').onclick=()=>{

@@ -304,22 +304,6 @@ group(1500, () => {
 
 // ---- airfield ----
 group(2600, () => {
-  // An airliner on the civil apron, in no real livery.
-  const plane = (x, z, a, k) => {
-    const f = frame(x, z, a), R = 1.9, n = 10, ring = [[-18.5, .15, 4.6], [-15, 1, 3.9], [-10, 1.8, 3.4], [-4, R, 3.3], [12, R, 3.3], [15.5, 1.5, 3.15], [17.6, .7, 2.8], [18.2, .05, 2.7]];
-    const p = ([u, r, c], j) => f.at(u, r * cos(j * 2 * PI / n), c + r * sin(j * 2 * PI / n));
-    for (let i = 0; i + 1 < ring.length; i++) for (let j = 0; j < n; j++) face([p(ring[i], j), p(ring[i], j + 1), p(ring[i + 1], j + 1), p(ring[i + 1], j)], j > 5 && j < 9 ? 0xdfe2e2 : i > 5 && (j === 1 || j === 2 || j === 3) ? 0x22303a : 0xf4f5f3);
-    for (const s of [1, -1]) {
-      f.face([[4.5, s * 1.5, 2.5], [-3.2, s * 1.5, 2.5], [-6.6, s * 17, 3.8], [-4.9, s * 17, 3.8]], 0xc9cdcd); f.face([[-6.6, s * 17, 3.8], [-4.9, s * 17, 3.8], [-6.4, s * 17.3, 5.6], [-7.4, s * 17.3, 5.6]], k);
-      f.face([[-14.4, s * .5, 4.5], [-17, s * .5, 4.5], [-18.6, s * 6, 4.9], [-17.4, s * 6, 4.9]], 0xc9cdcd);
-      f.box(2.6, s * 5.8, .75, 3.6, 1.6, 1.6, k); f.box(4.3, s * 5.8, .9, .3, 1.3, 1.3, 0x22282b);
-      f.box(-1.6, s * 2.8, 0, 1, 1.6, .5, IRON);
-      for (let u = -12; u < 14; u += 1.2) f.face([[u, s * 1.86, 3.75], [u + .5, s * 1.86, 3.75], [u + .5, s * 1.8, 4.15], [u, s * 1.8, 4.15]], 0x22303a)
-    }
-    f.face([[-12.6, 0, 4.9], [-17.8, 0, 4.7], [-19.2, 0, 10.4], [-17.4, 0, 10.4]], k); f.box(13.4, 0, 0, .6, 1.5, .35, IRON);
-    localObstacle([f.at(18, 2), f.at(-18, 2), f.at(-18, -2), f.at(18, -2)].flatMap(q => [q[0], q[2]]), 'wall', 5)
-  };
-  plane(8436, -2540, -PI / 2, 0xd9702e); plane(8650, -2556, -1.9, 0x3f6f8f);
   // Steps and a baggage train beside the stand.
   { const f = frame(8428, -2552, 0); f.box(-1, 0, 0, 1.6, .7, 3.4, 0xe9b83a); for (let i = 0; i < 4; i++) f.box(-6 - i * 3, 5, .3, 2.2, .7, 1.4, [0x4a6f8f, 0x8f5a3a][i % 2]) }
   // Control tower over the military side (height estimated).

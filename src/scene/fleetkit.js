@@ -181,6 +181,24 @@ class Squad {
   }
 }
 
+// One craft of a squad on its own, hung from whatever moves it: the one the
+// player flies. It shares the geometry; its matrix follows the scene graph.
+function single(squad, coat) {
+  const from = squad.set(1).m.geometry, g = new T.BufferGeometry();
+  for (const k of ['position', 'normal', 'tone', 'uv']) g.setAttribute(k, from.attributes[k]);
+  const A = new T.InstancedBufferAttribute(new Float32Array(4), 4), B = new T.InstancedBufferAttribute(new Float32Array(4), 4);
+  A.setXYZW(0, ...colour(coat[0]), coat[2]); B.setXYZW(0, ...colour(coat[1]), 1);
+  g.setAttribute('coatA', A); g.setAttribute('coatB', B);
+  const m = new T.InstancedMesh(g, paintwork, 1);
+  m.frustumCulled = false; m.layers.enable(1);
+  m.updateMatrixWorld = function (force) {
+    T.Object3D.prototype.updateMatrixWorld.call(this, force);
+    this.instanceMatrix.array.set(this.matrixWorld.elements); this.instanceMatrix.needsUpdate = true
+  };
+  m.userData.wheels = down => { if (B.getW(0) !== +down) { B.setW(0, +down); B.needsUpdate = true } };
+  return m
+}
+
 // ------------------------------------------------------------------ lamps --
 // Every light of what is in sight, written anew each frame. size in metres of
 // glow; day: it also shows in daylight (signals and landing lights).
@@ -302,4 +320,4 @@ function finish(time) {
   wakes.flush(time); shades.flush(time)
 }
 
-export { NAMES, Squad, away, eye, finish, lamp, look, rowOf, seen, shades, wakes };
+export { NAMES, Squad, away, eye, finish, lamp, look, rowOf, seen, shades, single, wakes };

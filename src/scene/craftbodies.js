@@ -213,6 +213,19 @@ const SHEETS = {
     g.clearRect(0, 0, 1024, 256); type(g, 'EJÉRCITO DE TIERRA', 380, 66, 84, '#151812', 740); type(g, 'ET-114732', 380, 194, 96, '#151812', 640);
     g.fillStyle = '#b8201c'; g.fillRect(790, 160, 150, 80); g.fillStyle = '#f2b51d'; g.fillRect(790, 180, 150, 40)
   }),
+  // Same layout as guardia: the words, twice, and the flag.
+  rescate: () => canvasOf(1024, 256, g => {
+    g.clearRect(0, 0, 1024, 256); type(g, 'RESCATE', 380, 66, 108, '#f4f4ef', 740); type(g, 'RESCATE', 380, 194, 108, '#20303a', 740);
+    g.fillStyle = '#b8201c'; g.fillRect(790, 160, 150, 80); g.fillStyle = '#f2b51d'; g.fillRect(790, 180, 150, 40)
+  }),
+  // Air force: roundel, saltire of the fin, number of the aircraft, name.
+  aire: () => canvasOf(1024, 256, g => {
+    g.clearRect(0, 0, 1024, 256);
+    for (const [r, c] of [[118, '#a8231c'], [78, '#e3aa1e'], [40, '#a8231c']]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill() }
+    g.fillStyle = '#f0f0ea'; g.fillRect(262, 6, 244, 244); g.strokeStyle = '#141617'; g.lineWidth = 34; g.beginPath(); g.moveTo(262, 6); g.lineTo(506, 250); g.moveTo(506, 6); g.lineTo(262, 250); g.stroke();
+    type(g, '47-12', 768, 70, 116, '#24292c', 480); type(g, 'EJÉRCITO DEL AIRE', 768, 196, 60, '#24292c', 500)
+  }),
+  velero: () => canvasOf(512, 128, g => { g.clearRect(0, 0, 512, 128); type(g, 'LUZ DE LEVANTE', 256, 66, 62, '#22384a', 496) }),
   matricula: () => canvasOf(512, 128, g => { g.clearRect(0, 0, 512, 128); type(g, '7ª AL 4-118-26', 256, 68, 84, '#1b3340', 490) })
 };
 const MARK_VERTEX = 'varying vec2 vuv; varying vec3 vN,vWorld; void main(){ vuv=uv; vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vWorld=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
@@ -496,4 +509,4 @@ const BUILD = {
       parts: { radar: { at: [-.25, T + 1.78, 2.02], geometry: (() => { const Q = workshop(); Q.stack([[0, 1.15, .1, 0, .6], [.1, 1.15, .1, 0, .6]], WHITE); return Q.finish() })() } } }
   }
 };
-export { workshop, BUILD, SHEETS, markMaterial, smooth, bucket, WHITE, GEL, GREY, DARK, BLACK, STEEL, RED, SEAT, PANE, GLASS, LAMP, FULL, RUBBER, CREAM, canvasOf, type, hex, lerp };
+export { boatHull, cleat, cushion, flag, topside, TEAK, DECK, FOUL, ORANGE, workshop, BUILD, SHEETS, markMaterial, smooth, bucket, WHITE, GEL, GREY, DARK, BLACK, STEEL, RED, SEAT, PANE, GLASS, LAMP, FULL, RUBBER, CREAM, canvasOf, type, hex, lerp };

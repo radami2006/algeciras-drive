@@ -102,9 +102,22 @@ const VEHICLE_GUNS = {
   jeep: {...WEAPONS[4], name: 'Ametralladora pesada', dmg: 20, cool: .12, push: 5},
   heli: {...WEAPONS[4], name: 'Ametralladora', dmg: 16, cool: .08, range: 150},
   gunship: {name: 'Cohetes', cool: .45, rocket: true, R: 8, kick: .02},
-  tank: {name: 'Cañón', cool: 1.4, rocket: true, R: 11, power: 500, kick: .05}
+  tank: {name: 'Cañón', cool: 1.4, rocket: true, R: 11, power: 500, kick: .05},
+  patrullera: {...WEAPONS[4], name: 'Ametralladora', dmg: 16, cool: .1, range: 180},
+  // Fixed along the nose (craft.kind.nose). alt: what the right button fires.
+  caza: {...WEAPONS[4], name: 'Cañón', dmg: 34, cool: .05, range: 700, spread: .006, kick: .003,
+    alt: {name: 'Misil', cool: 1.6, rocket: true, R: 10, power: 420, kick: .02, speed: 260, reach: 1600, seek: true}}
 };
-const vehicleGun = () => !hub.walker && VEHICLE_GUNS[hub.vehicleType];
+let other = null, altCool = 0;
+const vehicleGun = () => !hub.walker && (other || VEHICLE_GUNS[hub.vehicleType]);
+hub.altFire = () => {
+  const alt = !hub.walker && VEHICLE_GUNS[hub.vehicleType]?.alt;
+  if (!alt || clock < altCool) return;
+  const was = cool;
+  altCool = clock + alt.cool; other = alt; cool = 0;
+  fire();
+  other = null; cool = was
+};
 const gun = () => vehicleGun() || WEAPONS[weapon];
 const carArmed = () => !hub.walker && canArm() && !gun().melee;
 function shooter() {
@@ -120,6 +133,12 @@ function shooter() {
 const aimFrom = new THREE.Vector3(), aimDir = new THREE.Vector3();
 function carAim() {
   const cam = hub.camera;
+  // Guns fixed in the nose shoot where the aircraft points.
+  if (hub.craft?.kind.nose) {
+    aimDir.set(0, 0, -1).applyQuaternion(hub.car.quaternion);
+    aimFrom.copy(hub.car.position).addScaledVector(aimDir, 9); aimFrom.y += 1.6;
+    return
+  }
   cam.getWorldDirection(aimDir);
   aimDir.y += .12; aimDir.normalize();
   aimFrom.copy(cam.position)
@@ -160,7 +179,7 @@ function aimCross(cross, w) {
   carMuzzle = vehicleGun() ? hub.aimWindowArm(null) : hub.aimWindowArm(aimDir, weapon);
   // Which window the arm is out of: the camera moves over that shoulder.
   hub.driveBy = aimDir.x * cos(hub.angle) + aimDir.z * sin(hub.angle) > .2 ? 1 : -1;
-  crossAt.copy(aimFrom).addScaledVector(aimDir, 30).project(hub.camera);
+  crossAt.copy(aimFrom).addScaledVector(aimDir, hub.craft?.kind.nose ? 350 : 30).project(hub.camera);
   cross.hidden = crossAt.z > 1;
   cross.style.left = ((crossAt.x + 1) / 2 * innerWidth) + 'px';
   cross.style.top = ((1 - crossAt.y) / 2 * innerHeight) + 'px'
@@ -472,8 +491,10 @@ function march(p, c, d, maxT, npcsToo) {
 }
 // Height of the crown: people behind cover squat (gait 2).
 const top = n => 1.72 * (n.tall || 1) - (n.gait?.[2] || 0);
+let altSide = 1;
 function muzzlePos(m, cam) {
   // A vehicle's gun: on its roof, towards the front.
+  if (hub.craft?.kind.nose) return m.set(other ? (altSide = -altSide) * 2.4 : .5, other ? 1.4 : 2.3, other ? -1 : -4).applyQuaternion(hub.car.quaternion).add(hub.car.position);
   if (vehicleGun()) return m.set(hub.x + sin(hub.angle) * 1.5, hub.car.position.y + 2.3, hub.z - cos(hub.angle) * 1.5);
   if (!hub.walker) {
     if (carMuzzle) { hub.car.updateMatrixWorld(true); return carMuzzle.getWorldPosition(m) }
@@ -739,19 +760,38 @@ function rocket(p, c, d, cam, w = WEAPONS[weapon]) {
   if (r.dir.lengthSq() < 1) r.dir.copy(d);
   r.dir.normalize();
   r.g.lookAt(m.x + r.dir.x, m.y + r.dir.y, m.z + r.dir.z);
-  r.g.visible = r.live = true; r.dist = 0; r.R = w.R || 8; r.power = w.power;
+  r.g.visible = r.live = true; r.dist = 0; r.R = w.R || 8; r.power = w.power; r.speed = w.speed || 60; r.reach = w.reach || 150;
+  r.prey = w.seek ? prey(m, r.dir, r.reach) : null;
   flashAt(m, .9, viewShown()); chip(m, 0xd8d4ca, 1.4, 1.1, .4);
   launch()
 }
+// What a guided missile goes for: the vehicle closest to straight ahead.
+function prey(m, d, reach) {
+  let best = null, close = .9;
+  for (const o of [...(hub.police?.units || []), ...(hub.trafficCars || [])]) {
+    if (o.dead || o.dying || o.idle) continue;
+    const x = o.x - m.x, y = (o.y ?? 0) + 1 - m.y, z = o.z - m.z, l = hypot(x, y, z);
+    if (l > reach || l < 20) continue;
+    const k = (x * d.x + y * d.y + z * d.z) / l + (o.T ? .03 : 0);
+    if (k > close) { close = k; best = o }
+  }
+  return best
+}
 function stepRocket(r, dt) {
   const pos = r.g.position, p = hub.walker;
-  let left = 60 * dt;
+  let left = r.speed * dt;
+  if (r.prey && !r.prey.dead && !r.prey.dying) {
+    const o = r.prey, y = o.T ? o.y + 1 : deckHeight(o.x, o.z, o.deck ?? null) + .8;
+    V.set(o.x - pos.x, y - pos.y, o.z - pos.z).normalize();
+    r.dir.lerp(V, Math.min(1, dt * 3.2)).normalize();
+    r.g.lookAt(pos.x + r.dir.x, pos.y + r.dir.y, pos.z + r.dir.z)
+  }
   const cars = carsNear(pos.x, pos.z, left + 8);
   while (left > 0) {
     const s = Math.min(1, left); left -= s;
     pos.addScaledVector(r.dir, s); r.dist += s;
     const {x, y, z} = pos;
-    let bang = r.dist > 150 || y <= deckHeight(x, z, p?.track ?? null) || insideBuilding(x, z, y) || (y < 1.5 && overWater(x, z));
+    let bang = r.dist > r.reach || y <= deckHeight(x, z, p?.track ?? null) || insideBuilding(x, z, y) || (y < 1.5 && overWater(x, z));
     if (!bang) for (const n of everyone()) if (n.live && n.st !== 1 && Math.abs(n.x - x) < .6 && Math.abs(n.z - z) < .6 && y > n.y - .2 && y < n.y + 1.9) { bang = true; break }
     // A rocket that hits a car blows it up outright.
     const car = !bang && cars.length ? carAt(cars, x, y, z, .15) : null;

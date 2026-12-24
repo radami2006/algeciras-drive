@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILD } from './aircraft.js';
+import './warcraft.js';
 import { markMaterial, SHEETS } from './craftbodies.js';
 import { crewMesh, seatCrew, randomCrew } from './crew.js';
 import { skinMaterials } from './streetcars.js';

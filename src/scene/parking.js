@@ -129,6 +129,16 @@ function board(found) {
     return
   }
   if (found.src==='parked') return boardStreetCar(c);
+  // What flies or floats is handled by play/craft.js, whoever it was.
+  const T=found.src==='unit' && hub.police.TYPES[c.type];
+  if (T && (T.air || T.sea)) {
+    const prev=current();
+    hub.police.takeUnit(c);
+    hub.dropCraft();
+    hub.boardCraft(hub.adoptCraft(c.type,c.x,c.z,c.a));
+    leaveBehind(prev);
+    return
+  }
   const prev=current();
   hub.x=c.x; hub.z=c.z; hub.angle=c.a;
   if (found.src==='traffic') {
@@ -204,6 +214,8 @@ function boardStreetCar(c) {
 function wearSkin(kind,paint) {
   hub.dropCraft?.();
   hub.vehicleType=null; hub.hover=null;
+  // Nothing to see from inside a motorcycle.
+  if (kind.helmet && hub.view>1) hub.view=0;
   if (hub.carSkin) hub.car.remove(hub.carSkin);
   hub.carSkin=makeSkin(kind,hub.passenger && kind.body.seats.length>1 ? [hero(),hub.passenger] : [hero()]);
   hub.car.add(hub.carSkin);
