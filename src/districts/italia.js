@@ -671,7 +671,8 @@ const italia = (() => {
   };
   // Other modules' trees keep off the path too.
   const otherClear = hub.keepClear;
-  hub.keepClear = (x, z) => nearNorth(x, z, 3) || !!otherClear?.(x, z);
+  const [west, east] = [0, 1].map(i => (i ? max : min)(...NORTH.map(p => p[0])) + (i ? 3 : -3)), [top, foot] = [0, 1].map(i => (i ? max : min)(...NORTH.map(p => p[1])) + (i ? 3 : -3));
+  hub.keepClear = (x, z) => x > west && x < east && z > top && z < foot && nearNorth(x, z, 3) || !!otherClear?.(x, z);
   function pointOn(t, off = 0) {
     for (let i = 0; i < PATH.length - 1; i++) {
       const [x, z] = PATH[i], [X, Z] = PATH[i + 1], d = hypot(X - x, Z - z);

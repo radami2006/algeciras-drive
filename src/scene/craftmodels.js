@@ -9,6 +9,9 @@ import { skinMaterials } from './streetcars.js';
 // userData: paint (colour), drive (shared lights and wheels of the shader),
 // parts (moving pieces by name) and lamps (where the beacons go).
 const built = {}, signs = {};
+// Lofting a hull takes tens of milliseconds: done while the game loads, so that
+// nothing stalls when the first one comes into view.
+const prepare = types => { for (const t of types) built[t] ??= BUILD[t]() };
 function craftModel(type, { paint, crew } = {}) {
   const made = built[type] ??= BUILD[type](), group = new THREE.Group(), drive = new THREE.Vector4(), parts = {};
   const skin = (geometry, colour) => {
@@ -34,4 +37,4 @@ function craftModel(type, { paint, crew } = {}) {
   Object.assign(group.userData, { wheels: [], paint: body.material[0].uniforms.paintColour.value, parts, engines, lamps: made.lamps || [], lights: drive, wheelR: made.wheel || 1 });
   return group
 }
-export { craftModel, SHEETS };
+export { craftModel, prepare, SHEETS };
