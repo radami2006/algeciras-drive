@@ -117,13 +117,13 @@ function shine(at, k, time = .06) { if (k < glow) return; const b = atm.blaze.va
 function flashAt(at, size, first = false) {
   if (!quads) build();
   const f = flashes.reduce((a, o) => o.userData.t < a.userData.t ? o : a);
-  f.position.copy(at); f.scale.setScalar(size * (.8 + random() * .5)); f.material.rotation = random() * 7; f.material.depthTest = !first; f.userData.t = .045; f.userData.mine = first; f.visible = true;
+  f.position.copy(at); f.scale.setScalar(size * (.8 + random() * .5)); f.material.rotation = random() * 7; f.material.depthTest = !first; f.userData.t = .05; f.userData.born = true; f.userData.mine = first; f.visible = true;
   shine(at, min(1.6, .5 + size * 1.6))
 }
 function streakAt(from, to, k = 1) {
   if (!quads) build();
   const s = tracers.reduce((a, o) => o.t < a.t ? o : a);
-  s.from.copy(from); s.to.copy(to); s.k = k; s.dur = s.t = max(.035, min(.2, from.distanceTo(to) / 480))
+  s.from.copy(from); s.to.copy(to); s.k = k; s.born = true; s.dur = s.t = max(.035, min(.2, from.distanceTo(to) / 480))
 }
 // The flash at the muzzle of the first-person weapon goes along with it.
 function followMuzzle(where) { if (flashes) for (const f of flashes) if (f.userData.t > 0 && f.userData.mine) where(f.position) }
@@ -147,6 +147,7 @@ function stepBrass(dt) {
     if (s.p.y < s.g) { s.p.y = s.g; if (s.v.y < -1) { if (clock > clinkAt) { clinkAt = clock + .07; sound.clink(.3) } s.v.y *= -.35; s.v.x *= .5; s.v.z *= .5; s.s *= .5 } else { s.rest = true; s.a = PI / 2 } }
     M.makeRotationFromEuler(E.set(s.a, s.s, PI / 2)); M.scale(U.setScalar(s.k)); M.setPosition(s.p); brass.setMatrixAt(i, M)
   }
+  brass.material.color.setRGB(light.value.x * .75, light.value.y * .75, light.value.z * .75);
   if (moved) brass.instanceMatrix.needsUpdate = true
 }
 
@@ -182,7 +183,7 @@ const hole = (at, n) => { if (!quads) build(); holes.put(at, n, .75 + random() *
 function dent(c, h, glass) {
   if (!quads) build();
   if (c.own) { if (c.skin !== hub.carSkin) hub.marksMoved(c, null); c.skin = hub.carSkin }
-  if (glass) cracks.fix(c, h, 2.4 + random()); else holes.fix(c, h, .75 + random() * .3)
+  if (glass) cracks.fix(c, h, 1.7 + random() * .7); else holes.fix(c, h, .75 + random() * .3)
 }
 hub.marksMoved = (from, to) => { holes?.move(from, to); cracks?.move(from, to) };
 // Sparks and bits of glass where two cars meet (traffic.js).
@@ -198,11 +199,11 @@ const fires = [], clouds = [];
 function burnAt(x, y, z) { if (!quads) build(); if (fires.length > 3) fires.shift(); const f = {x, y, z, t: 0, life: 9, R: 2.6, due: 0, bite: 0}; fires.push(f); for (let i = 0; i < 16; i++) flame(f, 1.5); for (let i = 0; i < 12; i++) { const a = random() * 6.28; bit(x, y + .2, z, {life: .5 + random() * .4, vx: cos(a) * 3.5, vy: 2 + random() * 2, vz: sin(a) * 3.5, fall: 10, s0: .10, s1: .04, c: 0xffa040, glow: 1.4, add: 1, tile: 1}) } }
 function flame(f, k = 1) {
   const a = random() * 6.28, r = f.R * Math.sqrt(random()) * .92, edge = 1 - r / f.R * .55, fade = min(1, (f.life - f.t) / 2);
-  bit(f.x + r * cos(a), f.y + .2 * edge * k, f.z + r * sin(a), {life: .4 + random() * .35, vy: .9 + 1.4 * edge * k, vx: wild(.2), vz: wild(.2), s0: (.42 + .4 * edge) * k * fade, s1: .12, c: random() < .35 ? 0xffc04a : 0xff7a1c, glow: 1.25, a: .75, add: .9, tile: 3})
+  bit(f.x + r * cos(a), f.y + .2 * edge * k, f.z + r * sin(a), {life: .45 + random() * .4, vy: .9 + 1.5 * edge * k, vx: wild(.2), vz: wild(.2), s0: (.55 + .5 * edge) * k * fade, s1: .16, c: random() < .35 ? 0xffc04a : 0xff7a1c, glow: 1.25, a: .75, add: .9, tile: 3})
 }
 function smokeAt(x, y, z) {
   if (!quads) build(); if (clouds.length > 2) clouds.shift(); clouds.push({x, y, z, t: 0, life: 16, R: 0});
-  for (let i = 0; i < 15; i++) { const a = i * 2.4, r = 3.1 * Math.sqrt(i / 15); bit(x + .3 * cos(a), y + .4, z + .3 * sin(a), {wait: i * .05, life: 15 + random() * 2, vx: cos(a) * r * 1.7, vy: .5 + (i % 3) * .75, vz: sin(a) * r * 1.7, drag: 1.7, s0: .5, s1: 2.5 + random() * .5, c: i % 2 ? 0xc9ccca : 0xb4b8b7, a: .82, spin: .16}) }
+  for (let i = 0; i < 22; i++) { const a = i * 2.4, r = 2.9 * Math.sqrt(i / 22); bit(x + .3 * cos(a), y + .4, z + .3 * sin(a), {wait: i * .05, life: 15 + random() * 2, vx: cos(a) * r * 1.7, vy: .5 + (i % 3) * .75, vz: sin(a) * r * 1.7, drag: 1.7, s0: .5, s1: 2.5 + random() * .6, c: i % 2 ? 0xc9ccca : 0xaeb3b2, a: .95, spin: .16}) }
 }
 // Does smoke stand between two points? Each cloud counts as a ball.
 hub.smokeBetween = (ax, ay, az, bx, by, bz) => {
@@ -230,13 +231,14 @@ function wire(from, to, time) { zaps.push({from: from.clone(), to: to.clone(), t
 function step(dt, onBurn) {
   if (!quads) build();
   clock += dt;
-  for (const f of flashes) { if (f.userData.t > 0 ? (f.userData.t -= dt) <= 0 : !warmFor) f.visible = false }
+  for (const f of flashes) { // Shown for one frame at least, however slow the frame.
+    if (f.userData.born) f.userData.born = false; else if (f.userData.t > 0 ? (f.userData.t -= dt) <= 0 : !warmFor) f.visible = false }
   if (brass && caseAt >= 0) stepBrass(dt);
   holes.follow(); cracks.follow();
   for (let i = fires.length - 1; i >= 0; i--) {
     const f = fires[i]; f.t += dt; if (f.t > f.life) { fires.splice(i, 1); continue }
-    for (f.due += dt * 21; f.due > 1; f.due--) { flame(f); if (random() < .14) puff(U.set(f.x + wild(1.2), f.y + 1.3, f.z + wild(1.2)), UP, 0x3a3733, 1.5, 1.6, .35, 1.6, {drag: .8}) }
-    shine({x: f.x, y: f.y + .9, z: f.z}, min(1, (f.life - f.t) / 2) * (.95 + .2 * sin(clock * 23) + .12 * sin(clock * 41)), .12); onBurn?.(f, dt)
+    for (f.due += dt * 34; f.due > 1; f.due--) { flame(f); if (random() < .14) puff(U.set(f.x + wild(1.2), f.y + 1.3, f.z + wild(1.2)), UP, 0x3a3733, 1.5, 1.6, .35, 1.6, {drag: .8}) }
+    shine({x: f.x, y: f.y + .9, z: f.z}, min(1, (f.life - f.t) / 2) * (.55 + .12 * sin(clock * 23) + .07 * sin(clock * 41)), .12); onBurn?.(f, dt)
   }
   for (let i = clouds.length - 1; i >= 0; i--) { const c = clouds[i]; c.t += dt; c.R = 3.4 * min(1, c.t / 1.6) * (c.t > c.life - 3 ? .5 : 1); if (c.t > c.life) clouds.splice(i, 1) }
   for (let i = zaps.length - 1; i >= 0; i--) {
@@ -256,7 +258,7 @@ function step(dt, onBurn) {
   }
   for (const s of tracers) {
     if (s.t <= 0) continue;
-    s.t -= dt; const k = 1 - max(0, s.t) / s.dur, wireK = s.k < 0, a = wireK ? 0 : max(0, k - .22), b = wireK ? 1 : min(1, k + .16), o = n * 4; if (wireK) s.t = 0;
+    if (s.born) s.born = false; else s.t -= dt; const k = 1 - max(0, s.t) / s.dur, wireK = s.k < 0, a = wireK ? 0 : max(0, k - .22), b = wireK ? 1 : min(1, k + .16), o = n * 4; if (wireK) s.t = 0;
     V.lerpVectors(s.from, s.to, (a + b) / 2); U.subVectors(s.to, s.from).multiplyScalar((b - a) / 2); if (U.lengthSq() < .01) continue;
     P[o] = V.x; P[o + 1] = V.y; P[o + 2] = V.z; P[o + 3] = wireK ? .003 : .011 * s.k; D[o] = U.x; D[o + 1] = U.y; D[o + 2] = U.z; D[o + 3] = 1; K[o] = wireK ? .5 : 1.5; K[o + 1] = wireK ? .8 : 1.05; K[o + 2] = wireK ? 1.3 : .5; K[o + 3] = .9; X[n * 2] = wireK ? .6 : 1; X[n * 2 + 1] = 0; n++
   }

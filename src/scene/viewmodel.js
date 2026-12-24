@@ -110,7 +110,7 @@ function setView(dt, p, weapon, mods, load, draw) {
   // Out of the way while running, down while drawn or loaded.
   const breaks = info.act === 'break' || info.act === 'drum' && !w.shells, dip = w.shells ? .35 * hump(load, 0, .35, .6, 1) + .5 * (load > 0) : hump(load, 0, .16, .80, 1), away = ease(clamp(draw));
   x += bobX + lagX - .05 * run + (w.shells ? 0 : .012 * dip); y += bobY + breath + lagY - .05 * run - .035 * dip - .30 * away; z += K.z[0] * (1 - .35 * a) + .05 * run + .02 * dip;
-  e.set(.02 * calm - .28 * run + 1.1 * swing * cos(2 * S.step - .7) + K.x[0] * (1 - .68 * a) + (breaks ? -.18 : .30) * dip - .9 * away + (w.thrown ? -.35 - 1.1 * sin(PI * throwing) : 0), .06 * calm + .72 * run * (w.thrown ? 0 : 1) + .18 * dip + K.y[0] * (1 - .7 * a) - lagX * 1.2 + .9 * swing * sin(S.step - .5), (w.shells ? .35 : -.42) * dip - .10 * calm * (w.thrown ? 0 : 1) - .25 * run - 1.4 * swing * sin(S.step - .4) + K.r[0] * (1 - .6 * a) + (side[0] + turned[0]) * (1 - .75 * a));
+  e.set(.02 * calm - .28 * run + 1.1 * swing * cos(2 * S.step - .7) + K.x[0] * (1 - .68 * a) + (breaks ? .24 : .30) * dip - .9 * away + (w.thrown ? -.35 - 1.1 * sin(PI * throwing) : 0), .06 * calm + .72 * run * (w.thrown ? 0 : 1) + .18 * dip + K.y[0] * (1 - .7 * a) - lagX * 1.2 + .9 * swing * sin(S.step - .5), (w.shells ? .35 : -.42) * dip - .10 * calm * (w.thrown ? 0 : 1) - .25 * run - 1.4 * swing * sin(S.step - .4) + K.r[0] * (1 - .6 * a) + (side[0] + turned[0]) * (1 - .75 * a));
   if (w.melee) {
     // A slash from the right shoulder across, or a lunge every third time.
     const t = hub.punchT > 0 ? 1 - hub.punchT / .25 : 0, s = sin(PI * clamp(t)), wave = hub.punchT > 0 ? cos(PI * clamp(t)) : 0;
