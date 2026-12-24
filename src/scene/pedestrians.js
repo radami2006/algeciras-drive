@@ -100,6 +100,80 @@ function pickKind(n) {
   for (let i = 0; i < list.length; i++) if ((r -= list[i]) < 0) return i;
   return 0
 }
+hub.bustle = bustle;
+// ---- errands: places of scene/ambient.js where somebody has something to do ----
+const KIND = name => archetypes.findIndex(a => a.name === name);
+const FISHER = KIND('fisher'), COLLARS = [0x6b4a2c, 0x2a2622, 0xc9a06a, 0xe9e2d4, 0x8a6a48].map(k => new THREE.Color(k));
+let errands = [], errandsAt = 0;
+function errand(n, P) {
+  const now = performance.now();
+  if (now - errandsAt > 1500) { errandsAt = now; errands = hub.ambient?.spots(P, low ? 80 : 125) || [] }
+  if (!errands.length) return false;
+  const s = errands[Math.random() * errands.length | 0];
+  let k = 0;
+  for (const o of npcs) if (o.live && o.spot === s) k++;
+  if (k >= s.n || inSight(s.x, s.z) || s.type === 'football' && (k || low)) return false;
+  const y = floorAt(s.x, s.z, deckHeight(s.x, s.z, null));
+  if (s.type === 'football') return kickOff(n, s, y);
+  // Waiting side by side, or queueing one behind the other.
+  const line = s.type === 'bus' ? [s.dx * (k - 1) * .95, s.dz * (k - 1) * .95] : [-sin(s.h) * k * .85, -cos(s.h) * k * .85], x = s.x + line[0], z = s.z + line[1];
+  if (!resolveMove(x, z, 0, false, true, null) || insideBuilding(x, z, y + .5)) return false;
+  place(n, {x, z, y}, -1, s.h);
+  n.dog = null; n.spot = s; n.v = 0;
+  if (s.type === 'fish') { dress(n, FISHER); n.mode = 'stand'; n.mt = 1e6; return true }
+  if (n.kind === JOGGER) dress(n, KIND('phone'));
+  n.mode = s.type === 'bus' ? (Math.random() < .4 && FREE_ARMS[n.kind] ? 'phone' : 'watch') : 'stand';
+  n.mt = s.type === 'bus' ? 40 + Math.random() * 90 : 12 + Math.random() * 25;
+  return true
+}
+// A game of football in a square: they pass the ball to one another.
+const PLAYERS = archetypes.map((a, i) => i).filter(i => FREE_ARMS[i] && !archetypes[i].cast && !archetypes[i].south && !archetypes[i].stoop && !archetypes[i].child);
+let ball = null;
+function kickOff(n, s, y) {
+  if (ball?.team.some(o => o.live && o.game === ball)) return false;
+  const team = [n];
+  for (const o of npcs) { if (team.length >= s.n) break; if (!o.live && o !== n) team.push(o) }
+  if (team.length < 4) return false;
+  ball = {x: s.x, z: s.z, y, h: 0, s: 1, vx: 0, vz: 0, c: new THREE.Color(0xffffff), team, cx: s.x, cz: s.z, to: n, frame: 0};
+  team.forEach((o, i) => {
+    const a = i * 2 * PI / team.length;
+    place(o, {x: s.x + sin(a) * 4.6, z: s.z + cos(a) * 4.6, y}, -1, a + PI);
+    if (PLAYERS.length) dress(o, PLAYERS[Math.random() * PLAYERS.length | 0]);
+    Object.assign(o, {spot: s, game: ball, mode: 'play', post: a, dog: null, v: 0})
+  });
+  return true
+}
+function kickabout(n, dt) {
+  const g = n.game;
+  if (g.frame !== frame) {
+    g.frame = frame;
+    g.x += g.vx * dt; g.z += g.vz * dt; g.h += hypot(g.vx, g.vz) * dt;
+    const k = Math.max(0, 1 - .8 * dt); g.vx *= k; g.vz *= k;
+    const d = hypot(g.x - g.cx, g.z - g.cz);
+    if (d > 6.3) { const u = (g.x - g.cx) / d, v = (g.z - g.cz) / d, out = g.vx * u + g.vz * v; if (out > 0) { g.vx -= 1.6 * out * u; g.vz -= 1.6 * out * v } g.x = g.cx + u * 6.3; g.z = g.cz + v * 6.3 }
+  }
+  if (!g.to.live || g.to.game !== g) g.to = n;
+  const chase = g.to === n, tx = chase ? g.x : g.cx + sin(n.post + .3 * sin(frame * .004 + n.seed)) * 4.4, tz = chase ? g.z : g.cz + cos(n.post) * 4.4, d = hypot(tx - n.x, tz - n.z);
+  if (chase && d < .55) {
+    const mates = g.team.filter(o => o !== n && o.live && o.game === g), o = mates[Math.random() * mates.length | 0];
+    if (o) { const l = hypot(o.x - g.x, o.z - g.z) || 1, v = 2.2 + l * .85; g.vx = (o.x - g.x) / l * v; g.vz = (o.z - g.z) / l * v; g.to = o }
+  }
+  n.th = d > .6 ? atan2(tx - n.x, tz - n.z) : atan2(g.x - n.x, g.z - n.z);
+  n.v += ((chase ? Math.min(3.3, 1.2 + d) : d > .6 ? 1.5 : 0) - n.v) * Math.min(1, dt * 4);
+  if (n.v < .02) n.v = 0;
+  n.h = turn(n.h, n.th, 5 * dt);
+  n.x += sin(n.h) * n.v * dt; n.z += cos(n.h) * n.v * dt;
+  n.phase = (n.phase + n.v * dt / (cycleLength(n.v / n.tall) * n.tall)) % 1
+}
+// Dogs keep to their owner's side.
+const dogs = [];
+function walkDog(n, dt, now) {
+  const g = n.dog, tx = n.x + sin(n.h) * .55 + cos(n.h) * .5, tz = n.z + cos(n.h) * .55 - sin(n.h) * .5, d = hypot(tx - g.x, tz - g.z);
+  if (d > 6) { g.x = tx; g.z = tz }
+  else if (d > .08) { const m = Math.min(d, (n.v + d * 1.5) * dt); g.x += (tx - g.x) / d * m; g.z += (tz - g.z) / d * m; if (n.v > .1) g.h = turn(g.h, atan2(tx - g.x, tz - g.z), 5 * dt) }
+  g.y = n.y + (n.v > .3 ? .02 * Math.abs(sin(now * 9 + n.seed)) : 0);
+  dogs.push(g)
+}
 // Free ground inside an area: off every carriageway, buildings and water.
 function zoneSpot(i) {
   const [cx, cz, R] = HOT[i];
@@ -119,14 +193,16 @@ function inSight(x, z) {
   c.getWorldDirection(v3);
   return (dx * v3.x + dz * v3.z) / (d * (hypot(v3.x, v3.z) || 1)) > .55
 }
-const FRESH = {hp: 28, st: 0, t: 0, fall: 0, air: 0, vy: 0, flip: 0, vflip: 0, vx: 0, vz: 0, v: 0, mode: 'walk', mt: 0, gaze: 0, dodge: 0, live: true};
+const FRESH = {hp: 28, st: 0, t: 0, fall: 0, air: 0, vy: 0, flip: 0, vflip: 0, vx: 0, vz: 0, v: 0, mode: 'walk', mt: 0, gaze: 0, dodge: 0, live: true, spot: null, game: null, dog: null, lost: false};
 function place(n, spot, zone, th) {
   Object.assign(n, FRESH, spot, {zone, th, h: th});
   dress(n, pickKind(n));
   n.sp = archetypes[n.kind].pace * (.85 + Math.random() * .3);
-  n.v = n.sp
+  n.v = n.sp;
+  if (n.kind !== JOGGER && FREE_ARMS[n.kind] && Math.random() < (n.z > TANGIER ? .015 : .075)) n.dog = {x: n.x, z: n.z, y: n.y, h: th, s: .8 + Math.random() * .4, c: COLLARS[Math.random() * COLLARS.length | 0]}
 }
 function spawn(n, P) {
+  if (Math.random() < .4 && errand(n, P)) return true;
   const c = crowd(P);
   if (c.zone >= 0 && Math.random() < .2 + .6 * c.best) {
     const p = zoneSpot(c.zone);
@@ -196,6 +272,8 @@ function mingle(i) {
 }
 function flee(n, from) {
   if (n.st === 1) return;
+  // Whoever was off the pavement has to find the way back to it.
+  if (n.spot) { n.lost = n.spot.type === 'fish' || n.spot.type === 'football'; n.spot = n.game = null }
   n.st = 2; n.t = 0; n.sp = 3.6 + Math.random() * .8; resume(n);
   n.th = atan2(n.x - from.x, n.z - from.z) + (Math.random() - .5) * .6
 }
@@ -343,12 +421,13 @@ function updatePeds(dt) {
   // So are the armed ones (play/gunmen.js), who move by themselves.
   for (const n of fighters) { if (!w && n.st !== 1 && n.live) carHit(n); if (n.st === 1) tumble(n, hypot(n.x - P.x, n.z - P.z), dt); draw(n, hypot(n.x - P.x, n.z - P.z)) }
   if (off) { for (const n of npcs) n.live = false; settled = false; crowdMesh.end(); return burning || !!cast.length || !!fighters.length }
-  const want = Math.min(CAP - 6, Math.round((low ? 28 : BASE) * (1 + crowd(P).best * (low ? .6 : 1)) * bustle()));
+  const want = Math.min(CAP - 6, Math.round((low ? 28 : BASE) * (1 + crowd(P).best * (low ? .6 : 1)) * bustle()) - Math.round((hub.ambient?.seated || 0) * .35));
   // A shot (its flash still lit) sends everyone near running.
   const loud = shotLit();
   if (loud) { if (!shotHeard) alarm(P, Math.min(45, loud * .5)); shotHeard = true } else shotHeard = false;
   frame++;
   const now = performance.now() / 1000;
+  dogs.length = 0;
   let alive = 0, close = 0;
   for (const n of npcs) {
     if (!n.live) continue;
@@ -370,12 +449,15 @@ function updatePeds(dt) {
     const d = hypot(n.x - P.x, n.z - P.z);
     // Fewer people as the evening ends: those out of sight go home.
     if (alive > want + 4 && n.st === 0 && d > 12 && (d > 110 || !inSight(n.x, n.z)) && Math.random() < dt * .4) { n.live = false; alive--; continue }
+    if (n.dog && d < 75) walkDog(n, dt, now);
     if (n.st !== 1) live(n, i, d, w, P, dt);
     if (n.st === 1) tumble(n, d, dt);
     stance(n, P, dt, now);
     draw(n, d)
   }
   if (alive >= want * .9) settled = true;
+  hub.ambient?.live('perro', dogs);
+  hub.ambient?.live('balon', ball?.team.some(o => o.live && o.game === ball) ? [ball] : []);
   crowdMesh.end();
   return !!w || burning || !!fighters.length
 }
@@ -405,21 +487,23 @@ function live(n, i, d, w, P, dt) {
   if (n.st === 0 && d < 45) notice(n, d, w, dt);
   if (n.gaze > 0) n.gaze -= dt;
   if (n.st === 2) { n.t += dt; if (n.t > 5) { n.st = 0; resume(n); n.sp = archetypes[n.kind].pace * (.85 + Math.random() * .3) } }
+  if (n.mode === 'play' && n.game) return kickabout(n, dt);
   if (n.st === 0 && n.mode !== 'walk') {
     n.mt -= dt;
     if (n.mode === 'chat') n.th = atan2(n.gx - n.x, n.gz - n.z);
     else if (n.mode === 'hands') n.th = atan2(P.x - n.x, P.z - n.z);
     if (n.mt <= 0) {
       if (n.mode === 'hands') flee(n, P);
-      else { n.th = n.h + (n.mode === 'chat' ? PI * (.6 + Math.random() * .8) : (Math.random() - .5) * 2); resume(n) }
+      else { n.th = n.h + (n.mode === 'chat' ? PI * (.6 + Math.random() * .8) : (Math.random() - .5) * 2); n.spot = null; resume(n) }
     }
   }
   if ((frame + i) % 8 === 0 && n.st === 0 && d < 70) mingle(i);
   const still = n.st === 0 && n.mode !== 'walk';
   if (!still && (frame + i) % 4 === 0 && d < 150) {
     const ax = n.x + sin(n.h) * 1.3, az = n.z + cos(n.h) * 1.3;
+    if (n.lost) { const r = nearest(n.x, n.z); if (!r || onPavement(n.x, n.z)) n.lost = false; else n.th = atan2(r.x - n.x, r.z - n.z) }
     const hit = resolveMove(ax, az, 0, false, true, null);
-    if (!hit || overWater(ax, az) || hypot(hit.x - ax, hit.z - az) > .15 || insideBuilding(ax, az, n.y + .5) || !(n.zone >= 0 ? freeGround(ax, az, n.zone) : onPavement(ax, az))) {
+    if (!hit || overWater(ax, az) || hypot(hit.x - ax, hit.z - az) > .15 || insideBuilding(ax, az, n.y + .5) || !(n.lost || (n.zone >= 0 ? freeGround(ax, az, n.zone) : onPavement(ax, az)))) {
       // Never step onto the carriageway: turn back.
       n.th = n.h + PI * (.75 + Math.random() * .5);
       n.t = Math.min(n.t, 4.5)

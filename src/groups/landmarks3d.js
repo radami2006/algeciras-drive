@@ -48,3 +48,4 @@ import '../vehicle/coupe.js';
 import '../vehicle/dashboard.js';
 import '../vehicle/driver.js';
 import '../play/craft.js';
+import '../scene/ambient.js';
