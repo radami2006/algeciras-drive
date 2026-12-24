@@ -59,8 +59,8 @@ const SKY = `
       uniform float flash;
       // Is one of the packed switches on? (1 2 indicators, 4 8 blue lights)
       float packedW(){return vDrive.w+flash+.03;}
-      bool lit(float bit){return mod(floor(packedW()/(bit*2.)),2.)>.5;}
-      float lamps(){return max(0.,mod(packedW(),2.)-.03);}
+      bool switched(float bit){return mod(floor(packedW()/(bit*2.)),2.)>.5;}
+      float lampOn(){return max(0.,mod(packedW(),2.)-.03);}
       bool same(vec3 a,vec3 b){return dot(abs(a-b),vec3(1.))<.02;}
       bool is(float k){return abs(vFlag-k)<.3;}
       // The sky a polished surface shows, darkening towards the ground.
@@ -109,12 +109,12 @@ const BODY = kind => lightGLSL + SKY + `
         float gloss=(1.-burnt)*(painted>.5||t.r+t.g+t.b>1.8?1.:.25), f=pow(1.-max(0.,dot(N,V)),4.);
         c+=mirrored(R)*(.05+.42*f)*gloss+sunTint*pow(max(0.,dot(R,sunVector)),42.)*.55*lit*gloss;
         // Lamps.
-        float on=lamps()*(1.-burnt), brake=max(0.,vDrive.z)*(1.-burnt), back=max(0.,-vDrive.z)*(1.-burnt);
+        float on=lampOn()*(1.-burnt), brake=max(0.,vDrive.z)*(1.-burnt), back=max(0.,-vDrive.z)*(1.-burnt);
         if(is(2.)) c+=vec3(1.,.92,.74)*on*1.15;
         if(is(3.)) c+=vec3(.55,.02,.012)*on*.8+vec3(1.,.05,.03)*brake*1.1;
         if(is(7.)) c+=vec3(.05,1.,.25)*on*.6;
-        if(amber&&burnt<.5&&lit(vBody.x<0.?1.:2.)) c=vec3(1.5,.5,.03);
-        if(is(5.)&&burnt<.5&&lit(vBody.x<0.?4.:8.)) c=vec3(.25,.6,3.2);
+        if(amber&&burnt<.5&&switched(vBody.x<0.?1.:2.)) c=vec3(1.5,.5,.03);
+        if(is(5.)&&burnt<.5&&switched(vBody.x<0.?4.:8.)) c=vec3(.25,.6,3.2);
         if(is(4.)) c+=vec3(1.,.97,.9)*back*.9;
         gl_FragColor=vec4(mix(c,pow(hazeTint,vec3(2.2)),haze()),1.);
         #include <colorspace_fragment>
