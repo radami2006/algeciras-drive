@@ -69,7 +69,7 @@ for (const l of lines) pave(l);
 for (const [a, b] of main.tunnels) { const A = main.pose(a), B = main.pose(b); mouth(A, -A.dx, -A.dz, A.y); mouth(B, B.dx, B.dz, B.y) }
 { const A = main.pose(main.length - 30), B = tangier.pose(tangier.tunnels[0][0]); mouth(A, -A.dx, -A.dz, A.y, 30); mouth(B, -B.dx, -B.dz, B.y) }
 // Buffer stops of the dead ends.
-for (const [l, s] of [[main, .3], [yard, yard.length - .3], ...lines.filter(l => /^ST|^SPUR/.test(l.id)).map(l => [l, /SPUR/.test(l.id) ? l.length - .3 : .3])]) {
+for (const [l, s] of [[yard, yard.length - .3], ...lines.filter(l => /^SPUR/.test(l.id)).map(l => [l, /SPUR/.test(l.id) ? l.length - .3 : .3])]) {
   const e = l.pose(s), k = s > 1 ? 1 : -1, b = atan2(e.dz, e.dx);
   site(e.x, e.z, () => { box(e.x, e.y, e.z, .5, 1.3, 2.6, 0xb23a2c, b); box(e.x + e.dx * k * .9, e.y - .3, e.z + e.dz * k * .9, 1.6, 1, 2.2, 0xa29d92, b) })
 }
@@ -120,7 +120,7 @@ scene.add(bars, lights);
 // Platforms with lamps, benches and the name of the place. The hall and the
 // canopies of Algeciras are in districts/caridad.js, those of Tangier in
 // districts/tangerville.js.
-const STOPS = { algeciras: 96, barrios: 8330, roque: 13330 };
+const STOPS = { algeciras: 14, barrios: main.nearest(-1658, -4962).s, roque: main.nearest(949, -8832).s };
 function nameboard(text, sub) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 96;
   const g = c.getContext('2d');
@@ -151,9 +151,9 @@ function station(l, from, to, sides, w, text, roofed) {
     }
   }
 }
-// Algeciras: the long platform under the canopy that is there, and the one
-// across; Los Barrios and San Roque, two sides and a shelter.
-station(main, 14, 190, [1], 2.4, 'Algeciras', false);
+// Algeciras: platform 1 of districts/estacionhospital.js, brought up to the
+// track; Los Barrios and San Roque, their own.
+platform(main, 0, 190, -1, 2.8, .24);
 station(main, STOPS.barrios - 56, STOPS.barrios + 56, [1, -1], 3.6, 'Los Barrios', true);
 station(main, STOPS.roque - 56, STOPS.roque + 56, [-1], 3.6, 'San Roque', true);
 
@@ -200,7 +200,7 @@ const trains = [
 ];
 for (const t of trains) { t.length = long(t.fleet); t.total = t.run.reduce((n, r) => n + r[1].total, 0); t.struck = -9 }
 // At rest on the second track of the station and in the yard.
-const resting = [[lines.find(l => l.id === 'ST3'), 14, UNIT(0x3d5a80)], [lines.find(l => l.id === 'SPUR'), 200, GOODS.slice(1, 5)]].flatMap(([l, s, fleet]) => {
+const resting = [[lines.find(l => l.id === 'SPUR'), 200, GOODS.slice(1, 5)]].flatMap(([l, s, fleet]) => {
   let e = s;
   return fleet.map(([type, len, paint]) => { const c = e + len / 2; e += len + .5; return { type, paint, len, s: c, line: l } })
 });

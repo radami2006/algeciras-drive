@@ -117,6 +117,11 @@ function pave(line) {
         face(at(p, -2.75, p.y - .3), at(p, 2.75, p.y - .3), at(p, r, base), at(p, -l, base), WALL, [base, base, base, base], [0, 5.5, 5.5 + r, -l])
       }
     }
+    // Nothing grows on the track: this stops no one, but plants look at it.
+    if (i % 4 === 0 && !sunk && !flush && !bare) {
+      const e = pts[min(n - 1, i + 4)];
+      localObstacle([...at(a, -3.4, 0), ...at(e, -3.4, 0), ...at(e, 3.4, 0), ...at(a, 3.4, 0)].filter((v, j) => j % 3 !== 1), 'wall').disabled = true
+    }
     // Nobody walks or drives through a high bank.
     if (i % 4 === 0 && !still && !sunk && !deck && !flush) {
       const e = pts[min(n - 1, i + 4)], h = min(a.y - a.g, e.y - e.g);
