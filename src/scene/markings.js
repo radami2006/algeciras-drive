@@ -330,22 +330,6 @@ function asphaltWear(c, s) {
   }
   c.restore()
 }
-// Oil and rubber where cars wait behind a stop line.
-function oilStains(c, { width, stop, x, z }) {
-  if (!stop) return;
-  const n = max(1, Math.round(width / 3.4));
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
-    const t = abs(sin(x * 3.7 + z * 1.9 + i * 5.3 + k * 2.1)), X = ((i + .5) / n - .5) * (width - .6) + (t - .5) * .7, Y = stop * (5.4 + k * 5.1 + t * 1.6), r = .35 + t * .55;
-    const g = c.createRadialGradient(X, Y, 0, X, Y, r * 1.7);
-    g.addColorStop(0, '#0d0d0d78');
-    g.addColorStop(.45, '#0f0f0f3c');
-    g.addColorStop(1, '#10101000');
-    c.fillStyle = g;
-    c.beginPath();
-    c.ellipse(X, Y, r, r * 1.7, 0, 0, 7);
-    c.fill()
-  }
-}
 function paintStreets(c, tile, x, z, detail) {
   const id = key(x,z), roads = tile.paths.filter(p => !p.structure || p.structure.level);
   c.lineJoin = 'round';
@@ -437,7 +421,6 @@ function paintStreets(c, tile, x, z, detail) {
     const count = Math.max(3,Math.round(width/.94)), step = (width-.28)/count;
     c.fillStyle = '#696969';
     c.fillRect(-width*.5+.15,-2.16,width-.3,4.32);
-    if (detail && !lite) oilStains(c,{x,z,width,stop});
     if (stop) {
       c.fillStyle = '#e5e3d8';
       c.fillRect(-width*.5+.22,3.46*stop-.15,width-.44,.3)
@@ -448,7 +431,7 @@ function paintStreets(c, tile, x, z, detail) {
     }
     c.restore()
   }
-  paintLines(c,id);
+  paintLines(c,id,detail && !lite);
   shadeUnderDecks(c,tile);
   for (const entry of tile.yields) hub.paintYield(c,entry);
 }

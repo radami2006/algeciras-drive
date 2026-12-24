@@ -76,4 +76,19 @@ const deckGrain = `
       vec4 grain=texture2D(deckAsphalt,mat2(.8,.6,-.6,.8)*vStreetPos.xz*.31);
       diffuseColor.rgb*=1.01+(grain.r-.5)*1.05+(grain.b-.5)*.5;`;
 
-export { asphaltTexture, groundAsphalt, deckGrain };
+// Oil and rubber where cars wait, on a canvas whose +y runs back from the
+// stop line; from and to are the edges of the lanes.
+function oilStains(c, from, to, seed) {
+  const n = Math.max(1, Math.round((to - from) / 3.3)), hash = k => { const v = Math.sin(seed + k * 12.9898) * 43758.5453; return v - Math.floor(v) };
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) {
+    const t = hash(i * 4 + k), x = from + (i + .5) / n * (to - from) + (hash(k + i * 9 + 40) - .5) * .8, y = 1.5 + k * 1.6 + t, r = .22 + t * .42;
+    const g = c.createRadialGradient(x, y, 0, x, y, r * 1.6);
+    g.addColorStop(0, '#0d0d0d70');
+    g.addColorStop(.45, '#0f0f0f34');
+    g.addColorStop(1, '#10101000');
+    c.fillStyle = g;
+    c.fillRect(x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2)
+  }
+}
+
+export { oilStains, asphaltTexture, groundAsphalt, deckGrain };
