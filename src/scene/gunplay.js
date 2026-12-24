@@ -9,6 +9,7 @@ import { MODS, WEAPONS } from '../core/weapons.js';
 import { armoury } from '../play/armoury.js';
 import { gunPicture } from './gunmodels.js';
 import { holdView, setView, viewMuzzle, viewShown } from './viewmodel.js';
+import { updateBombs } from './bombs.js';
 import { cry, everyone, flee, knock, topple } from './pedestrians.js';
 import { carsNear, carAt, ownCar, rayCar, shootCar, damageCar, blastCars, updateWrecks } from './wrecks.js';
 
@@ -322,7 +323,8 @@ function fx(dt) {
   for (const b of blasts) if (b.live) stepBlast(b, dt);
   stepSticky(dt);
   const first = setView(dt, p, weapon, mods[weapon], reloading(), drawT > 0 ? drawT / (WEAPONS[weapon].draw || .3) : 0);
-  return updateWrecks(dt) || first || busy > 0
+  const falling = updateBombs(dt);
+  return updateWrecks(dt) || falling || first || busy > 0
 }
 
 // ---- what a shot leaves: flash, streak, smoke, brass, holes ----

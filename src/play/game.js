@@ -710,6 +710,11 @@ function chaseCamera(altitude) {
   const look = big ? Math.atan((height-1.6)/dist)*.78 : hub.carPassage && !hub.carPassage.bridge ? [.164,.234][view] : [.164,.3][view];
   hub.camera.rotation.set(-look - tilt + Math.atan((altitude + height - eye) / dist) + carPitch, -
     camAngle, 0);
+  // Back over the nose at a stick of bombs going off (scene/bombs.js).
+  if (hub.strikeView) {
+    hub.camera.position.set(x+sin(angle)*36+cos(angle)*11, altitude+15, z-cos(angle)*36+sin(angle)*11);
+    hub.camera.rotation.set(-.86,-angle-PI-.16,0)
+  }
   if (kick>.01) {
     const now=performance.now();
     hub.camera.rotation.x+=Math.sin(now*.071)*.022*kick;
