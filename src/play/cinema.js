@@ -82,6 +82,14 @@ export const POSES = {
   crouch: [[.72, .1, .75, 0], [.95, .05, .95, 0], -.42, .34, .34], kneel: [[1.15, .02, .35, 0], [.9, .05, .5, 0], -.55, .05, .3],
   behind: [[-.42, -.1, .7, 0], [-.42, -.1, .7, 0]], notes: [[.7, -.12, 1.35, 0], [.5, -.12, 1.5, 0], -.04, -.2], wave: [[2.5, .35, .5, 0], REST]
 };
+// The soft shadow under the feet.
+function shade() {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(.42, 20).rotateX(-PI / 2), new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: 'varying vec2 p;void main(){p=position.xz/.42;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec2 p;void main(){gl_FragColor=vec4(.02,.03,.05,.5*pow(max(0.,1.-length(p)),.8));}'}));
+  m.position.y = .035; m.renderOrder = 2;
+  return m
+}
 const ik = {hip: 0, knee: 0}, figures = {};
 class Player {
   constructor(who, hero) {
@@ -92,7 +100,7 @@ class Player {
       if (!figures[hero]) {
         const {mesh, bones} = createHero(hero), fig = new THREE.Group(), phone = new THREE.Mesh(new THREE.BoxGeometry(.012, .145, .07), painted(0x15181b, .4));
         phone.position.set(-.035, -.36, -.02); bones[BONE.foreR].add(phone);
-        fig.add(mesh); world.add(fig);
+        fig.add(mesh, shade()); world.add(fig);
         figures[hero] = {fig, mesh, bones, phone}
       }
       Object.assign(this, figures[hero])

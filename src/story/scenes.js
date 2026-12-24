@@ -69,6 +69,7 @@ export const scenes = {
     at: {
       // Desde la punta de la grúa: Saúl abajo, y un coche que no es de la estiba.
       3: {
+        at: {x: 240.2, z: -389.1},
         people: {[N]: {x: 240.2, z: -389.1, y: 46.4, a: -.93, pose: 'crouch', eyes: S}, [S]: {x: 170, z: -441, a: -.9, pose: 'pockets', eyes: 'Vigía'}, 'Vigía': {x: 167.8, z: -443.4, a: 2.2, eyes: 'coche'}, 'Quini': {x: 166.4, z: -441.8, a: 1.9, pose: 'crossed'}},
         cars: {coche: {kind: 'saloon', paint: 0x15181c, x: 165.2, z: -445.6, a: 1.1}},
         shots: [

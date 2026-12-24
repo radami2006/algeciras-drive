@@ -15,7 +15,7 @@ import { missions, byId, hint } from '../story/missions.js';
 import { utter, prepare, silence } from './voices.js';
 import { ring } from '../scene/sfx.js';
 import { Eyes, Flock, Cans, sendOff, painted, person, COLOURS } from './staging.js';
-import { play, stop as cutFilm, Player, at } from './cinema.js';
+import { play as playScene, stop as cutFilm, Player, at } from './cinema.js';
 import { scenes } from '../story/scenes.js';
 
 // Plays the missions of src/story/missions.js (the format is explained there):
@@ -340,7 +340,7 @@ function hit(v) {
 function film(sc, ctx) {
   if (!sc || !hub.cinema.ready) return false;
   hush();
-  return play(sc, ctx)
+  return playScene(sc, ctx)
 }
 const blank = () => ({tags: {}, gains: [], seen: 0, shake: 0});
 const copy = d => ({...d, tags: {...d.tags}, gains: [...d.gains], seen: 0});
