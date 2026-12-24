@@ -416,7 +416,7 @@ function advance(dt) {
     const s = film.shot, talking = s.wait > film.t ? true : speak(dt);
     const long = max(s.t || 0, s.say?.length ? 0 : s.t || 2.5), last = film.i === film.shots.length - 1;
     if (s.title && !film.titled && film.ctx.title) { film.titled = true; card.children[0].textContent = film.ctx.small || ''; card.children[1].textContent = film.ctx.title; film.card = 0 }
-    if (film.card !== undefined) { film.card += dt; card.style.opacity = clamp(film.card / .6, 0, 1) * clamp((4.2 - film.card) / .7, 0, 1) }
+    if (film.card !== undefined) { film.card += dt; card.style.opacity = clamp(film.card / .6, 0, 1) * clamp((min(4.2, long) - film.card) / .6, 0, 1) * (s.title ? 1 : 0) }
     if (!talking) film.rest = (film.rest || 0) + dt; else film.rest = 0;
     const over = !talking && film.t >= long && film.rest > (s.hold ?? .15);
     const fade = s.fade || 0;
