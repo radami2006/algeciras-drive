@@ -328,19 +328,7 @@ group(2600, () => {
   const air = signs.board('GIBRALTAR INTERNATIONAL AIRPORT', { back: '#f4f4f1', ink: '#1c3f66', edge: null, face: '700 27px Verdana, sans-serif' });
   signs.hang(air, 8359, elevation(8353, -2672) + 10.4, -2672, 30, 2.6, PI / 2);
   for (const [i, k] of ['gibraltar', 'union'].entries()) { const at = spot(8340, -2700 + i * 5, .5, 14); if (at) flag(...at, elevation(...at) - .2, 10, k) }
-  // Lamps and lifted barriers where the road crosses the runway.
-  for (const [X, Z] of [[8236, -2300], [8240, -2400]]) for (const w of [-14, 14]) {
-    const near = nearest(X + w, Z);
-    if (!near) continue;
-    const s = near.s, a = atan2(s.Z - s.z, s.X - s.x);
-    for (const side of [1, -1]) {
-      const at = spot(near.x - sin(a) * (s.w / 2 + 1.4) * side, near.z + cos(a) * (s.w / 2 + 1.4) * side, .4, 6);
-      if (!at) continue;
-      const y = elevation(...at);
-      block(at[0], y, at[1], .5, 1.1, .5, 0xf0c93a, a); for (let k = 0; k < 6; k++) block(at[0], y + 1 + k * .8, at[1], .14, .8, .14, k % 2 ? 0xf4f3ee : RED, a);
-      solidBox(at[0], at[1], .5, .5, a)
-    }
-  }
+  // The barriers and lights of the runway crossing are in scene/airfield.js.
   const stop = signs.board('STOP WHEN LIGHTS SHOW', { back: '#b3151c', ink: '#ffffff', sub: 'AIRCRAFT CROSSING' });
   for (const [x, z, a] of [[8252, -2432, PI], [8222, -2272, 0], [8262, -2424, PI], [8212, -2280, 0]]) { const at = spot(x, z, .6, 10); if (at) { const y = elevation(...at); block(at[0], y, at[1], .1, 2.6, .1, 0xc9c9c4); signs.hang(stop, at[0], y + 2, at[1], 3.2, .8, a, true) } }
 });
