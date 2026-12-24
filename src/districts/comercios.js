@@ -1,7 +1,7 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, atan2, buildings, cos, floor, hypot, max, min, sin } from '../core/network.js';
-import { insideBuilding, insideRing, solidBox } from '../core/roam.js';
+import { insideBuilding, insideRing, localObstacle, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T } from '../scene/world.js';
 import { gunPicture } from '../scene/gunmodels.js';
@@ -89,6 +89,23 @@ function store(p, k, to, { h = 6.2, wall = 0xdcd8cc, pole, solar = true, deck = 
   if (deck) for (let i = 0; i < 40; i++) { const { x, z } = dim(p), a = along(p), s = (i % 10 - 4.5) * 2.6, t = (floor(i / 10) - 1.5) * 9, X = x + cos(a) * s - sin(a) * t, Z = z + sin(a) * s + cos(a) * t; if (insideRing(X, Z, p)) block(X, top + .03, Z, .1, .02, 4.8, 0xe6e3d8, a) }
   if (pole) totem(...pole, [k]); if (extra) extra(front, top, g)
 }
+// Windows set in rows on a wall: [height, how tall, how wide], every `step` m.
+function windows(e, level, rows, step, { from = 0, to = e.d, sill = 0xc9c3b4, blind = 0xd9ceb4, skip } = {}) {
+  const n = floor((to - from - .6) / step), m = (to - from - n * step) / 2; if (n < 1) return;
+  for (const [y, h, w, bars] of rows) for (let i = 0; i < n; i++) {
+    const s = from + m + (i + .5) * step; if (skip && skip(s, y)) continue;
+    const q = luck(e.x + i, e.z + y), lit = q < .3, P = (a, b, r) => { const p = e.at(a, r); return [p[0], level + b, p[1]] }, pane = (a, A, b, B, r, c, g = 0) => face([P(s + a, y + b, r), P(s + A, y + b, r), P(s + A, y + B, r), P(s + a, y + B, r)], c, g), d = q > .72 ? h : q > .5 ? h * .4 : 0;
+    pane(-w / 2 - .12, w / 2 + .12, -.12, h + .12, .05, sill); pane(-w / 2, w / 2, 0, h, .08, lit ? 0x8f8b76 : 0x2c3a43, lit ? .8 : 0);
+    if (d) pane(-w / 2, w / 2, h - d, h, .1, blind); else pane(-.03, .03, 0, h, .1, sill); if (bars) for (let b = -w / 2 + .15; b < w / 2; b += .22) pane(b, b + .04, 0, h, .13, 0x23282b)
+  }
+}
+// A building that the cadastre extract leaves out: outline, collision and front.
+function missing(p, h, look = {}, rows = 3.1) {
+  buildings.push([h, p, 1]); localObstacle(p, 'building', h).rise = h; claim(p, h);
+  const { level: L, top } = nave(p, h, { wall: 0xe9e2d2, roof: 0xa29d92, trim: 0xcfc8b8, plinth: null, skin: 0, bay: 0, panes: false, doors: false, ...look });
+  if (rows) for (const e of edgesOf(p)) if (e.d > 4) windows(e, L, Array.from({ length: max(1, floor(h / rows)) }, (_, i) => [1.05 + (look.from || 0) + i * rows, 1.4, 1.7, 0]).filter(r => r[0] + 1.7 < h), 3.3);
+  return { level: L, top }
+}
 // A shop on the ground floor of whatever stands nearest to the street there.
 const used = [];
 function premises(x, z, k, w = 9) {
@@ -152,10 +169,16 @@ store(at(-1905, -707, 25), 'nortea', [-1860, -690], { h: 6.2, wall: 0xe6e3da });
 store(at(-1322, -1885, 25), 'baldo', [-1300, -1920], { pole: [-1287, -1903, 1.1], f: 1 });
 store(at(-1263, -2723, 25), 'cesta', [-1240, -2660], { h: 6 });
 
+// The block of Alamillos (OpenStreetMap way 283080092): three floors of flats in
+// an L round a court, under a tiled roof, with the supermarket below.
+{
+  const p = [-912.9,-2817,-862,-2810.1,-873.1,-2765.8,-888.5,-2770.6,-880.9,-2794.7,-916.6,-2799.5], { top } = missing(p, 10.6, { wall: 0xe6cfa6, roof: 0x8d8579, trim: 0xf1ece0, from: 3.4 });
+  for (const e of edgesOf(p)) if (e.d > 6) { const A = e.at(-.5, .7), B = e.at(e.d + .5, .7), C = e.at(e.d - 4, -4), D = e.at(4, -4); face([[A[0], top + .1, A[1]], [B[0], top + .1, B[1]], [C[0], top + 2.4, C[1]], [D[0], top + 2.4, D[1]]], 0x9a5a40); face([[A[0], top + .05, A[1]], [B[0], top + .05, B[1]], [C[0], top + .02, C[1]], [D[0], top + .02, D[1]]], 0xd9d2c2) }
+}
 // --------------------------------------------- shops under a block of flats
 for (const [x, z, k, w] of [
   [-597, -217, 'express'], [-756, -827, 'express'], [-1046, -309, 'cesta', 12], [-995, 1132, 'cesta'], [-1225, -1373, 'cesta'], [-1509, -714, 'cesta', 11],
-  [-2727, -1150, 'capazo'], [-1455, -331, 'capazo'], [-2038, -2003, 'capazo'], [-37, 1983, 'capazo'], [-2635, 1585, 'gavia'], [-880, -678, 'gavia'], [-999, -2028, 'gavia'], [-852, -1802, 'cesta', 11], [-1066, -73, 'cesta'],
+  [-2727, -1150, 'capazo'], [-1455, -331, 'capazo'], [-2038, -2003, 'capazo'], [-37, 1983, 'capazo'], [-2635, 1585, 'gavia'], [-880, -678, 'gavia'], [-999, -2028, 'gavia'], [-852, -1802, 'cesta', 11], [-1066, -73, 'cesta'], [-868, -2800, 'marisma', 13],
   [-1995, 74, 'noche', 7], [-1234, 1737, 'noche', 7], [-818, -335, 'burger'], [-1442, -1187, 'pollo'], [-329, 1277, 'pollo']]) premises(x, z, k, w);
 
 // The gun shops (play/gunshops.js opens the counter at each door).
@@ -165,4 +188,4 @@ for (const [x, z, k] of [[-700, -120, 'armeria'], [-1385, -1010, 'armas'], [-330
 raiseSheet(points, uvs, panel(atlas, low ? '' : 'c+=t.rgb*t.rgb*lampK*.55;'));
 settle();
 
-export { BRANDS, at, edgesOf, toward, used };
+export { BRANDS, missing, windows, at, edgesOf, toward, used };

@@ -1,11 +1,11 @@
 import { elevation } from '../core/terrain.js';
-import { PI, atan2, buildings, cos, floor, hypot, max, min, sin } from '../core/network.js';
+import { PI, abs, atan2, buildings, cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { insideBuilding, insideRing, localObstacle, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { luck, open, roadGap, tree } from './campo.js';
 import { panel, raiseSheet, sheet } from './campohitos.js';
 import { flag } from '../scene/fixtures.js';
-import { at, edgesOf, toward } from './comercios.js';
+import { at, edgesOf, toward, windows } from './comercios.js';
 import { GREY, beam, block, claim, clear, dim, face, lampAt, nave, pipe, settle, tube, yard } from './naves.js';
 
 // Public services of Algeciras: the police station, the fire station, the petrol stations, and the names of schools, health centres and
@@ -17,9 +17,9 @@ const SIGNS = [
   ['PARQUE DE BOMBEROS', null, '#e8b21c'], ['COMISARÍA DE POLICÍA', '#f3f1ea', '#2b2d2f'], ['ALGECIRAS', '#f3f1ea', '#2b2d2f'], ['BOMBEROS', '#e6cf1d', '#b3231d'],
   ['VIRAZÓN', '#1f7a5a', '#ffffff'], ['ALISIO', '#e0701c', '#ffffff'], ['GASOBAHÍA', '#1d4f86', '#f4d23a'], ['TIENDA · CAFÉ · PAN', '#23262a', '#ffffff'],
   ...['CEIP Caetaria', 'CEIP General Castaños', 'CEIP Juan Sebastián Elcano', 'CEIP Mediterráneo', 'CEIP Puerta del Mar', 'CEIP San García', 'CEIP Parque del Estrecho', 'CEIP Campo de Gibraltar', 'CEIP Santa Teresa de Jesús', 'CEIP Tartessos', 'CEIP San Bernardo',
-    'IES Ciudad de Algeciras', 'IES García Lorca', 'IES Kursaal', 'IES Las Palomas', 'IES Levante', 'IES Saladillo', 'IES Torre Almirante', 'IES Ventura Morón', 'IES Bahía de Algeciras'].map(t => [t, '#f3f1ea', '#1f6b45']),
+    'IES Ciudad de Algeciras', 'IES García Lorca', 'IES Kursaal', 'IES Las Palomas', 'IES Levante', 'IES Saladillo', 'IES Torre Almirante', 'IES Ventura Morón', 'IES Bahía de Algeciras', 'CEIP Adalides', 'CEIP Blanca de los Ríos', 'CEE Virgen de la Esperanza', 'CEIP Virgen del Mar', 'IES Baelo Claudia', 'IES Isla Verde', 'Colegio Manuel Tinoco', 'Centro de Adultos Virgen de Valme', 'Colegio'].map(t => [t, '#f3f1ea', '#1f6b45']),
   ...['Centro de Salud Norte', 'Centro de Salud El Saladillo', 'Centro de Salud La Bajadilla', 'Centro de Salud San García', 'Consultorio El Cobre'].map(t => [t, '#1f7a4c', '#ffffff']),
-  ...['Parroquia del Corpus Christi', 'Parroquia del Carmen', 'Parroquia de San García Abad', 'Parroquia Santísima Trinidad', 'Iglesia Santa María Micaela', 'Parroquia de San Pedro', 'Parroquia Santa María del Saladillo', 'Parroquia del Espíritu Santo', 'Parroquia María Auxiliadora'].map(t => [t, '#efe6d2', '#5a3b22'])];
+  ...['Parroquia del Corpus Christi', 'Parroquia del Carmen', 'Parroquia de San García Abad', 'Parroquia Santísima Trinidad', 'Iglesia Santa María Micaela', 'Parroquia de San Pedro', 'Parroquia Santa María del Saladillo', 'Parroquia del Espíritu Santo', 'Parroquia María Auxiliadora', 'Parroquia de San José'].map(t => [t, '#efe6d2', '#5a3b22'])];
 const H = 72, ROWS = SIGNS.length + 4, points = [], uvs = [], CELL = SIGNS.length; // the last rows: figures and emblems
 const atlas = sheet(1024, ROWS * H, c => {
   c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -34,16 +34,6 @@ function put(x, y, z, nx, nz, w, h, row, rows = 1, u = 0, U = 1) {
   points.push(x - a, y, z - b, x + a, y, z + b, x + a, y + h, z + b, x - a, y, z - b, x + a, y + h, z + b, x - a, y + h, z - b); uvs.push(u, V, U, V, U, W, u, V, U, W, u, W)
 }
 const sign = (x, y, z, nx, nz, w, text, k = .1) => put(x, y, z, nx, nz, w, w * k, SIGNS.findIndex(s => s[0] === text));
-// Windows set in rows on a wall: [height, how tall, how wide], every `step` m.
-function windows(e, level, rows, step, { from = 0, to = e.d, sill = 0xc9c3b4, blind = 0xd9ceb4, skip } = {}) {
-  const n = floor((to - from - .6) / step), m = (to - from - n * step) / 2; if (n < 1) return;
-  for (const [y, h, w, bars] of rows) for (let i = 0; i < n; i++) {
-    const s = from + m + (i + .5) * step; if (skip && skip(s, y)) continue;
-    const q = luck(e.x + i, e.z + y), lit = q < .3, P = (a, b, r) => { const p = e.at(a, r); return [p[0], level + b, p[1]] }, pane = (a, A, b, B, r, c, g = 0) => face([P(s + a, y + b, r), P(s + A, y + b, r), P(s + A, y + B, r), P(s + a, y + B, r)], c, g), d = q > .72 ? h : q > .5 ? h * .4 : 0;
-    pane(-w / 2 - .12, w / 2 + .12, -.12, h + .12, .05, sill); pane(-w / 2, w / 2, 0, h, .08, lit ? 0x8f8b76 : 0x2c3a43, lit ? .8 : 0);
-    if (d) pane(-w / 2, w / 2, h - d, h, .1, blind); else pane(-.03, .03, 0, h, .1, sill); if (bars) for (let b = -w / 2 + .15; b < w / 2; b += .22) pane(b, b + .04, 0, h, .13, 0x23282b)
-  }
-}
 const post = (x, z, h, r = .1, c = GREY) => pipe([x, elevation(x, z) - .4, z], [x, elevation(x, z) + h, z], r, c);
 const banner = (x, z, h, kind) => { if (open(x, z, .3, .3)) { flag(x, z, elevation(x, z), h, kind); solidBox(x, z, .3, .3, 0, 'post') } };
 
@@ -131,13 +121,16 @@ for (const [roof, shop, brand, ink, where, to] of [
 
 // ------------------------------------ schools, health centres and parishes
 const doors = [], taken = new Set();
-function named(x, z, text, kind, r = 85) {
+function named(x, z, text, kind, r = 85, skin) {
   let best = null;
   for (const [h, p] of buildings) {
     if (hypot(p[0] - x, p[1] - z) > r + 60) continue; const c = dim(p), d = hypot(c.x - x, c.z - z); if (d > r || c.area < (kind === 'school' ? 260 : 90) || h < 3 || h > 10.5 || taken.has(p)) continue;
     for (const e of edgesOf(p)) { if (e.d < 5) continue; const m = e.at(e.d / 2, 2.2), g = roadGap(...m); if (g < .3 || g > 34 || insideBuilding(m[0], m[1], elevation(...m) + .5)) continue; const s = d * (kind === 'school' ? 1 : 2) + g * 1.2 - min(e.d, 20) * .8 - min(c.area, 1500) / (kind === 'school' ? 40 : 60); if (!best || s < best.s) best = { s, e, h, p } }
   }
   if (!best) { console.warn('No building for', text); return }
+  // Schools the cadastre gives as plain blocks: rows of classrooms in a painted
+  // frame instead of balconies.
+  if (skin) { claim(best.p, best.h); const { level: L } = nave(best.p, best.h, { wall: skin[0], roof: skin[1], trim: skin[2], plinth: null, skin: 0, bay: 0, panes: false, doors: false }); for (const k of edgesOf(best.p)) if (k.d > 5) windows(k, L, Array.from({ length: max(1, floor(best.h / 3.1)) }, (_, i) => [1.15 + i * 3.1, 1.5, 2.3, i ? 0 : 1]), 3.2, { sill: skin[2], blind: 0xd9d2bf, from: 1, to: k.d - 1, skip: (q, y) => k.mx === best.e.mx && k.mz === best.e.mz && y < 4 && abs(q - k.d / 2) < 5.4 }) }
   taken.add(best.p); const { e, h } = best, m = e.at(e.d / 2, .42), y = max(elevation(...e.at(e.d / 2, .6)), elevation(...e.at(e.d * .3, .6)), elevation(...e.at(e.d * .7, .6))), w = min(e.d * .8, 8.4), top = min(h - 1, 3.5), a = e.a, L = (s, q, H, l, k, d, c, g) => { const v = e.at(e.d / 2 + s, q); block(v[0], y + H, v[1], l, k, d, c, a, g) };
   const far = [14, 11, 8, 6, 4].find(q => { const v = e.at(e.d / 2, q); return !insideBuilding(v[0], v[1], elevation(...v) + 1) }) || 3; doors.push([text, ...e.at(e.d / 2, far), e.mx, e.mz]); L(0, .2, top - .12, w + .3, w * .1 + .24, .4, 0x8f9391); sign(m[0], y + top, m[1], e.nx, e.nz, w, text); const l = e.at(e.d / 2, .8); lampAt(l[0], y + top + w * .1 + .3, l[1]);
   L(0, .06, 0, 2.6, 2.5, .1, kind === 'parish' ? 0x5a3b22 : 0x3d5a62, kind === 'parish' ? 0 : .25); if (kind !== 'parish') { L(0, .14, 0, .08, 2.5, .06, 0xe0e3e1); L(0, .8, 2.6, 3.6, .16, 1.5, 0xc9ccc8) }
@@ -158,10 +151,13 @@ function named(x, z, text, kind, r = 85) {
   for (const k of [[-13, -7, 13, -7], [13, -7, 13, 7], [13, 7, -13, 7], [-13, 7, -13, -7], [0, -7, 0, 7], [-13, -3, -8, -3], [-8, -3, -8, 3], [-8, 3, -13, 3], [13, -3, 8, -3], [8, -3, 8, 3], [8, 3, 13, 3]]) line(...k);
   for (const s of [-13.3, 13.3]) { for (const q of [-1.5, 1.5]) { const v = V(s, q), g = elevation(...v); pipe([v[0], g, v[1]], [v[0], g + 2, v[1]], .06, 0xe9e8e2) } const v = V(s, 0), A = V(s, -1.5), B = V(s, 1.5), g = elevation(...v); pipe([A[0], elevation(...A) + 2, A[1]], [B[0], elevation(...B) + 2, B[1]], .06, 0xe9e8e2); const k = V(s * 1.05, 0); pipe([k[0], g, k[1]], [k[0], g + 3.6, k[1]], .08, GREY); block(v[0], g + 2.8, v[1], .08, 1.1, 1.8, 0xf0eee6, t); solidBox(v[0], v[1], .3, 3, t, 'wall') }
 }
-for (const [x, z, t] of [[-138, 2243, 'CEIP Caetaria'], [-969, -332, 'CEIP General Castaños'], [-602, 1181, 'CEIP Juan Sebastián Elcano'], [-653, -2106, 'CEIP Mediterráneo'], [-1009, -3126, 'CEIP Puerta del Mar'], [-925, 2745, 'CEIP San García'], [-643, 3241, 'CEIP Parque del Estrecho'], [-1500, -400, 'CEIP Campo de Gibraltar'], [-1092, -985, 'CEIP Santa Teresa de Jesús'], [-1100, 1628, 'CEIP Tartessos'], [-1098, -1503, 'CEIP San Bernardo'],
-  [-960, 1345, 'IES Ciudad de Algeciras'], [-966, 1091, 'IES García Lorca'], [-1012, -433, 'IES Kursaal'], [-2452, -1945, 'IES Las Palomas'], [-790, -2264, 'IES Levante'], [-949, 1023, 'IES Saladillo'], [-619, -2009, 'IES Torre Almirante'], [-772, 305, 'IES Ventura Morón'], [-911, -1921, 'IES Bahía de Algeciras']]) named(x, z, t, 'school');
+for (const [x, z, t, skin] of [[-138, 2243, 'CEIP Caetaria'], [-969, -332, 'CEIP General Castaños'], [-602, 1181, 'CEIP Juan Sebastián Elcano'], [-653, -2106, 'CEIP Mediterráneo'], [-1009, -3126, 'CEIP Puerta del Mar'], [-925, 2745, 'CEIP San García'], [-643, 3241, 'CEIP Parque del Estrecho'], [-1500, -400, 'CEIP Campo de Gibraltar', [0xf0e6cc, 0x9d9a92, 0x8c4a35]], [-1092, -985, 'CEIP Santa Teresa de Jesús'], [-1100, 1628, 'CEIP Tartessos'], [-1098, -1503, 'CEIP San Bernardo', [0xe9d6ae, 0xa86a4e, 0x7c4a36]],
+  [-960, 1345, 'IES Ciudad de Algeciras'], [-966, 1091, 'IES García Lorca'], [-1012, -433, 'IES Kursaal'], [-2452, -1945, 'IES Las Palomas'], [-790, -2264, 'IES Levante'], [-949, 1023, 'IES Saladillo'], [-619, -2009, 'IES Torre Almirante'], [-772, 305, 'IES Ventura Morón', [0xd9cdb6, 0xa29d92, 0x3d5a6b]], [-911, -1921, 'IES Bahía de Algeciras', [0xe6e1d3, 0xa86a4e, 0x2f6b50]],
+  [-2388, -2029, 'CEIP Adalides', [0xece3cf, 0x9d9a92, 0x2f5f86]], [-2296, -1194, 'CEIP Blanca de los Ríos', [0xf0e6cc, 0xa3a097, 0x9a4b33]], [-715, -1154, 'CEIP Virgen del Mar', [0xe9e4d6, 0xa3a097, 0x2f6f8c]], [-1705, -769, 'IES Baelo Claudia', [0xdfc7a0, 0x8f8d88, 0x6b4636]], [-1508, -899, 'IES Isla Verde', [0xe8e2d2, 0xa3a097, 0x3c7a4e]], [-1321, -560, 'Colegio Manuel Tinoco', [0xeadcb8, 0xa3a097, 0x9a4b33]],
+  // Private schools carry no name of their own.
+  [-2009, -2782, 'Colegio', [0xf1ece0, 0xa86a4e, 0x35506b]], [-1233, -2525, 'Colegio', [0xe4c9a0, 0xa86a4e, 0x7c4a36]]]) named(x, z, t, 'school', 85, skin);
 for (const [x, z, t] of [[-1210, -1442, 'Centro de Salud Norte'], [-809, 919, 'Centro de Salud El Saladillo'], [-1494, -213, 'Centro de Salud La Bajadilla'], [-644, 2807, 'Centro de Salud San García'], [-2758, 1436, 'Consultorio El Cobre']]) named(x, z, t, 'health', 60);
-for (const [x, z, t] of [[-971, -1100, 'Parroquia del Corpus Christi'], [-802, 282, 'Parroquia del Carmen'], [-29, 2227, 'Parroquia de San García Abad'], [-828, -1955, 'Parroquia Santísima Trinidad'], [-1601, -130, 'Iglesia Santa María Micaela'], [-543, 1114, 'Parroquia de San Pedro'], [-967, 1572, 'Parroquia Santa María del Saladillo'], [-1239, 763, 'Parroquia del Espíritu Santo'], [-1152, 6, 'Parroquia María Auxiliadora']]) named(x, z, t, 'parish', 40);
+for (const [x, z, t] of [[-971, -1100, 'Parroquia del Corpus Christi'], [-802, 282, 'Parroquia del Carmen'], [-29, 2227, 'Parroquia de San García Abad'], [-828, -1955, 'Parroquia Santísima Trinidad'], [-1601, -130, 'Iglesia Santa María Micaela'], [-543, 1114, 'Parroquia de San Pedro'], [-967, 1572, 'Parroquia Santa María del Saladillo'], [-1239, 763, 'Parroquia del Espíritu Santo'], [-1152, 6, 'Parroquia María Auxiliadora', 'Parroquia de San José']]) named(x, z, t, 'parish', 40);
 
 raiseSheet(points, uvs, panel(atlas, low ? '' : 'c+=t.rgb*t.rgb*lampK*.35;'));
 settle();
