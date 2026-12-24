@@ -15,11 +15,14 @@ const PLASTIC = hex(0x26282b), DARK = hex(0x121315), WELL = hex(0x0b0c0d), SEAT 
 const {min, max, abs, sin, cos, sqrt, PI} = Math;
 const lerp = (a, b, t) => a + (b - a) * t;
 
-function buildCar(kind) {
+// far: the same outline for a car some fifty metres off, with a third of the
+// triangles: no trim, linings or instruments, and rounder parts cut coarser.
+function buildCar(kind, far = false) {
   const S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], R = S.r + .055, wy = S.r;
   const [gA, gB, gC, gD] = S.glass, roofY = S.roofline || S.H;
   const solid = [], glass = [];
   let axle = [0, 0, 0], shade = 1;
+  const ARC = far ? 4 : 8;
   const coat = kind.coat === undefined ? null : hex(kind.coat);
   // out: a rough outward direction, which decides the winding.
   function tri(a, b, c, color, what, out, list = solid) {
@@ -66,11 +69,11 @@ function buildCar(kind) {
   };
   const lower = z => { for (const c of [zf, zr]) { const d = abs(z - c); if (d < R) return max(S.y0, wy + sqrt(R * R - d * d)) } return S.y0 };
   const reach = sqrt(R * R - (S.y0 - wy) ** 2), cols = [];
-  for (const c of [zf, zr]) for (let i = 0; i <= 8; i++) cols.push(c - reach * cos(i * PI / 8));
-  for (const z of [-hl + .42, hl - .35, gA, gD, -.4, .1, .55, .95, ...S.doors]) if (z > -hl + .3 && z < hl - .25 && !cols.some(c => abs(c - z) < .035)) cols.push(z);
+  for (const c of [zf, zr]) for (let i = 0; i <= ARC; i++) cols.push(c - reach * cos(i * PI / ARC));
+  for (const z of far ? [-hl + .42, hl - .35, gA, gD] : [-hl + .42, hl - .35, gA, gD, -.4, .1, .55, .95, ...S.doors]) if (z > -hl + .3 && z < hl - .25 && !cols.some(c => abs(c - z) < .035)) cols.push(z);
   cols.sort((a, b) => a - b);
   const zs = cols.filter((z, i) => !i || z - cols[i - 1] > .015);
-  const T = S.modern ? [0, .2, .55, .8, 1] : [0, .5, .8, 1];
+  const T = far ? S.clad ? [0, .2, .55, 1] : [0, .5, 1] : S.modern ? [0, .2, .55, .8, 1] : [0, .5, .8, 1];
   for (const s of [-1, 1]) {
     const column = z => T.map(t => { const y = lerp(lower(z), shoulder(z), t); return [s * side(z, y), y, z] });
     const end = e => T.map(t => { const p = face(e, s, lerp(S.y0, shoulder(e * hl), t)); return p });
@@ -85,37 +88,40 @@ function buildCar(kind) {
     // Wheel wells: the arch turned inwards, and a wall behind the wheel.
     for (const c of [zf, zr]) {
       const arc = [];
-      for (let i = 0; i <= 8; i++) { const z = c - reach * cos(i * PI / 8), y = lower(z); arc.push([[s * side(z, y), y, z], [s * (hw - .34), y, z]]) }
+      for (let i = 0; i <= ARC; i++) { const z = c - reach * cos(i * PI / ARC), y = lower(z); arc.push([[s * side(z, y), y, z], [s * (hw - .34), y, z]]) }
       for (let i = 1; i < arc.length; i++) quad(arc[i - 1][0], arc[i - 1][1], arc[i][1], arc[i][0], WELL, TRIM, [0, wy - (arc[i][0][1] + .001), c - (arc[i][0][2] + arc[i - 1][0][2]) / 2]);
-      for (let i = 1; i < arc.length; i++) quad(arc[i - 1][1], arc[i][1], [s * (hw - .34), .1, arc[i][1][2]], [s * (hw - .34), .1, arc[i - 1][1][2]], WELL, TRIM, [s, 0, 0]);
-      if (S.clad) for (let i = 1; i < arc.length; i++) {
+      if (far) { const x = s * (hw - .34), a = arc[0][0][2], b = arc[ARC][0][2]; quad([x, .1, a], [x, .1, b], [x, wy + R, b], [x, wy + R, a], WELL, TRIM, [s, 0, 0]) }
+      else for (let i = 1; i < arc.length; i++) quad(arc[i - 1][1], arc[i][1], [s * (hw - .34), .1, arc[i][1][2]], [s * (hw - .34), .1, arc[i - 1][1][2]], WELL, TRIM, [s, 0, 0]);
+      if (S.clad && !far) for (let i = 1; i < arc.length; i++) {
         const lip = k => { const z = c - (reach + .05) * cos(k * PI / 8), y = max(S.y0, wy + (R + .05) * sin(k * PI / 8)); return [s * (side(z, y) + .012), y, z] }, inn = k => [arc[k][0][0] + s * .012, arc[k][0][1], arc[k][0][2]];
         quad(inn(i - 1), inn(i), lip(i), lip(i - 1), PLASTIC, TRIM, [s, 0, 0])
       }
     }
     // Door gaps, handles, mirrors and a rubbing strip.
     const strip = (z0, z1, y0, y1, c, d = .006) => { const P = (z, y) => [s * (side(z, y) + d), y, z]; const m = (z0 + z1) / 2; quad(P(z0, y0), P(m, y0), P(m, y1), P(z0, y1), c, TRIM, [s, 0, 0]); quad(P(m, y0), P(z1, y0), P(z1, y1), P(m, y1), c, TRIM, [s, 0, 0]) };
-    for (const z of S.doors) for (const [a, b] of [[0, .5], [.5, 1]]) {
+    if (!far) for (const z of S.doors) for (const [a, b] of [[0, .5], [.5, 1]]) {
       const lo = max(lower(z), S.y0 + .1), hi = shoulder(z);
       strip(z - .006, z + .006, lerp(lo, hi, a), lerp(lo, hi, b), SEAM)
     }
-    for (let i = 1; i < S.doors.length; i++) if (!S.panel || i === 1) { const z = S.doors[i] - .1, y = shoulder(z) - .11; block(min(s * side(z, y), s * (side(z, y) + .028)), max(s * side(z, y), s * (side(z, y) + .028)), y, y + .03, z - .15, z, coat || S.clad ? PLASTIC : WHITE, coat || S.clad ? TRIM : PAINT) }
+    if (!far) for (let i = 1; i < S.doors.length; i++) if (!S.panel || i === 1) { const z = S.doors[i] - .1, y = shoulder(z) - .11; block(min(s * side(z, y), s * (side(z, y) + .028)), max(s * side(z, y), s * (side(z, y) + .028)), y, y + .03, z - .15, z, coat || S.clad ? PLASTIC : WHITE, coat || S.clad ? TRIM : PAINT) }
     const mz = lerp(gA, gB, .3), my = top(gA) + .05, mx = s * (plan(mz) * .89 - .02), big = S.panel || S.box ? .24 : .12;
-    block(min(mx, mx + s * .1), max(mx, mx + s * .1), my - .03, my + .03, mz - .03, mz + .03, DARK);
+    if (!far) block(min(mx, mx + s * .1), max(mx, mx + s * .1), my - .03, my + .03, mz - .03, mz + .03, DARK);
     block(min(mx + s * .07, mx + s * .24), max(mx + s * .07, mx + s * .24), my, my + big, mz - .05, mz + .05, ...(S.dark || !S.modern && (S.clad || S.panel) ? [PLASTIC, TRIM] : [S.modern ? hex(0xe4e6e6) : WHITE, S.modern ? TRIM : PAINT]));
-    quad([mx + s * .085, my + .015, mz + .052], [mx + s * .225, my + .015, mz + .052], [mx + s * .225, my + big - .015, mz + .052], [mx + s * .085, my + big - .015, mz + .052], CHROME, TRIM, [0, 0, 1])
+    if (!far) quad([mx + s * .085, my + .015, mz + .052], [mx + s * .225, my + .015, mz + .052], [mx + s * .225, my + big - .015, mz + .052], [mx + s * .085, my + big - .015, mz + .052], CHROME, TRIM, [0, 0, 1])
   }
   // Nose and tail.
-  const X = [-1, -.8, -.45, 0, .45, .8, 1];
+  const X = far ? [-1, -.6, 0, .6, 1] : [-1, -.8, -.45, 0, .45, .8, 1];
   for (const e of [-1, 1]) {
-    const h = top(e * hl), Y = [S.y0, lerp(S.y0, h, S.modern ? .24 : .28), lerp(S.y0, h, .5), h - EDGE];
+    const h = top(e * hl), Y = far ? [S.y0, lerp(S.y0, h, .5), h - EDGE] : [S.y0, lerp(S.y0, h, S.modern ? .24 : .28), lerp(S.y0, h, .5), h - EDGE];
     sheet(Y.map(y => X.map(x => face(e, x, y))), (i) => S.clad && i === 0 ? PLASTIC : WHITE, i => S.clad && i === 0 ? TRIM : PAINT, [0, 0, e]);
     const lip = X.map(x => face(e, x, h - EDGE)), up = X.map(x => face(e, x * .93, h));
     sheet([lip, up], WHITE, PAINT, [0, .5, e])
   }
   // Something set into or onto an end face, following its curve.
   function patch(e, x0, x1, y0, y1, color, what = TRIM, d = .012, y0b = y0, y1b = y1) {
-    const n = max(1, Math.ceil(abs(x1 - x0) / .3)), P = (t, v) => { const p = face(e, lerp(x0, x1, t), lerp(lerp(y0, y0b, t), lerp(y1, y1b, t), v)); return [p[0], p[1], p[2] + e * d] };
+    // Thin lines go; the rest stands off a little more from the coarser face.
+    if (far) { if (y1 - y0 < .055 && what === TRIM) return; d += .02 }
+    const n = max(1, Math.ceil(abs(x1 - x0) / (far ? .7 : .3))), P = (t, v) => { const p = face(e, lerp(x0, x1, t), lerp(lerp(y0, y0b, t), lerp(y1, y1b, t), v)); return [p[0], p[1], p[2] + e * d] };
     for (let i = 0; i < n; i++) quad(P(i / n, 0), P((i + 1) / n, 0), P((i + 1) / n, 1), P(i / n, 1), color, what, [0, 0, e])
   }
   const rx0 = S.roof / 2, n0 = S.nose, t0 = S.tail, u = (h, k) => lerp(S.y0, h, k);
@@ -159,11 +165,11 @@ function buildCar(kind) {
   plate(1, u(t0, S.box || S.bed ? .24 : .58), .042, kind.band === 'taxi' ? EU : PLATE);
   if (!S.clad) patch(1, -.98, .98, u(t0, .46), u(t0, .5), SEAM, TRIM, .01);
   // One plain exhaust under the rear bumper.
-  block(-hw * .56 - .035, -hw * .56 + .035, S.y0 - .05, S.y0 + .012, hl - .5, hl - .13, CHROME);
-  block(-hw * .56 - .024, -hw * .56 + .024, S.y0 - .04, S.y0 + .002, hl - .14, hl - .126, DARK);
+  if (!far) block(-hw * .56 - .035, -hw * .56 + .035, S.y0 - .05, S.y0 + .012, hl - .5, hl - .13, CHROME);
+  if (!far) block(-hw * .56 - .024, -hw * .56 + .024, S.y0 - .04, S.y0 + .002, hl - .14, hl - .126, DARK);
   // Bonnet, boot and the floor pan.
-  const deckRow = (z, crown) => [-.9, -.5, 0, .5, .9].map(x => [x * plan(z), top(z) + crown * (1 - (x / .9) ** 2), z]);
-  const faceRow = e => [-.93, -.5, 0, .5, .93].map(x => face(e, x, top(e * hl)));
+  const deckRow = (z, crown) => (far ? [-.9, 0, .9] : [-.9, -.5, 0, .5, .9]).map(x => [x * plan(z), top(z) + crown * (1 - (x / .9) ** 2), z]);
+  const faceRow = e => (far ? [-.93, 0, .93] : [-.93, -.5, 0, .5, .93]).map(x => face(e, x, top(e * hl)));
   // The same columns as the sides, so that the edges meet.
   const front = zs.filter(z => z < gA + .02), rear = zs.filter(z => z > gD - .02);
   sheet([faceRow(-1), ...front.map(z => deckRow(z, .04 * min(1, (z + hl) / .6))), deckRow(gA + .1, .03)], WHITE, PAINT, [0, 1, 0]);
@@ -176,13 +182,13 @@ function buildCar(kind) {
   const eave = (k, s) => { const z = lerp(gB, gC, k); return [s * rx * (1 - .04 * (2 * k - 1) ** 2), roofY - sag - (S.hatch ? .03 * k * k : .02 * (2 * k - 1) ** 2), z] };
   const wall = (k, t, s) => { const a = belt(k, s), b = eave(k, s), q = sin(t * PI) * .018; return [lerp(a[0], b[0], t) + s * q, lerp(a[1], b[1], t), lerp(a[2], b[2], t)] };
   const inner = (list, k = 1) => (a, b, c, d, out) => quad(a, b, c, d, SEAT, TRIM, out.map(v => -v), list);
-  const lining = inner(solid);
+  const lining = far ? () => {} : inner(solid);
   const cell = (a, b, c, d, isGlass, out, what = PAINT, color = WHITE) => {
     if (isGlass) quad(a, b, c, d, GLASS, TRIM, out, glass);
     else { quad(a, b, c, d, color, what, out); lining(a, b, c, d, out) }
   };
   for (const s of [-1, 1]) {
-    const U = [0, 1], W = [0, .06, .9, 1];
+    const U = [0, 1], W = far ? [0, .06, 1] : [0, .06, .9, 1];
     for (const w of S.win) U.push(...w);
     U.sort((a, b) => a - b);
     if (S.panel) U.splice(-1, 0, .5, .75);
@@ -194,22 +200,22 @@ function buildCar(kind) {
     }
   }
   // Windscreen and rear window, curved across, in a painted frame.
-  const across = [-1, -.9, -.45, 0, .45, .9, 1];
+  const across = far ? [-1, -.9, 0, .9, 1] : [-1, -.9, -.45, 0, .45, .9, 1];
   const screen = (e, x, t) => {
     const k = e < 0 ? 0 : 1, a = belt(k, 1), b = eave(k, 1), q = (1 - x * x);
     const crown = t > .5 ? (t - .5) * 2 * sag * q : 0;
     return [x * lerp(a[0], b[0], t), lerp(a[1], b[1], t) + crown + (e < 0 ? -.01 : 0) * (1 - t), lerp(a[2], b[2], t) + e * q * (e < 0 ? .1 : .06) * round]
   };
-  for (const e of [-1, 1]) for (let i = 1; i < across.length; i++) for (const [a, b, mid] of [[0, .05, false], [.05, .93, true], [.93, 1, false]]) {
+  for (const e of [-1, 1]) for (let i = 1; i < across.length; i++) for (const [a, b, mid] of far ? [[0, 1, true]] : [[0, .05, false], [.05, .93, true], [.93, 1, false]]) {
     const x0 = across[i - 1], x1 = across[i], frame = abs(x0 + x1) / 2 > .9;
     const wiper = e < 0 && a === 0;
     cell(screen(e, x0, a), screen(e, x1, a), screen(e, x1, b), screen(e, x0, b), mid && !frame, [0, .5, e], wiper ? TRIM : PAINT, wiper ? DARK : WHITE)
   }
   // Roof.
-  const K = [0, .33, .67, 1];
+  const K = far ? [0, .5, 1] : [0, .33, .67, 1];
   const roofAt = (k, x) => { const a = eave(k, 1), q = 1 - x * x; return [x * a[0], a[1] + sag * q, a[2] + (k === 0 ? -.1 * q * round : k === 1 ? .06 * q * round : 0)] };
   sheet(K.map(k => across.map(x => roofAt(k, x))), WHITE, PAINT, [0, 1, 0]);
-  sheet(K.map(k => across.map(x => roofAt(k, x))), SEAT, TRIM, [0, -1, 0]);
+  if (!far) sheet(K.map(k => across.map(x => roofAt(k, x))), SEAT, TRIM, [0, -1, 0]);
 
   // ---- cabin ----
   const back = S.panel ? lerp(gA, gD, .33) : gD - .06, fz = .3, fl = S.y0 + .05;
@@ -226,15 +232,15 @@ function buildCar(kind) {
   rows.forEach((z, r) => {
     for (const s of [-1, 1]) {
       const x = s * sx;
-      block(x - .23, x + .23, hip - .2, hip, z - .3, z + .2, SEAT);
+      if (!far) block(x - .23, x + .23, hip - .2, hip, z - .3, z + .2, SEAT);
       block(x - .22, x + .22, hip - .1, hip + (r ? .36 : .47), z + .16, z + .28, SEAT);
-      if (!r) block(x - .1, x + .1, hip + .51, hip + .6, z + .19, z + .26, SEAT);
+      if (!r && !far) block(x - .1, x + .1, hip + .51, hip + .6, z + .19, z + .26, SEAT);
       if (!(r && S.two)) seats.push([x, hip, z])
     }
   });
   // Steering wheel, a thin ring of eight pieces.
   const wheelAt = [-sx, hip + .32, row1 - .47];
-  for (let i = 0; i < 8; i++) {
+  if (!far) for (let i = 0; i < 8; i++) {
     const P = (a, r) => { const u1 = r * cos(a), v = r * sin(a); return [wheelAt[0] + u1, wheelAt[1] + v * .9, wheelAt[2] - v * .42] }, a = i * PI / 4, b = a + PI / 4;
     for (const o of [1, -1]) quad(P(a, .18), P(b, .18), P(b, .15), P(a, .15), DARK, TRIM, [0, .4 * o, o])
   }
@@ -285,7 +291,7 @@ function buildCar(kind) {
   const bodyTris = solid.length;
 
   // ---- wheels ----
-  const wheels = [], N = 14, tw = S.r > .34 ? .23 : .2;
+  const wheels = [], N = far ? 8 : 14, tw = S.r > .34 ? .23 : .2;
   for (const [c, steer] of [[zf, 1], [zr, 2]]) for (const s of [-1, 1]) {
     axle = [wy, c, steer];
     const xo = s * (hw - .03), xi = xo - s * tw, P = (x, r, i) => [x, wy + r * sin(i * 2 * PI / N), c + r * cos(i * 2 * PI / N)];
@@ -294,6 +300,11 @@ function buildCar(kind) {
     for (let i = 0; i < N; i++) {
       const o = [0, sin((i + .5) * 2 * PI / N), cos((i + .5) * 2 * PI / N)];
       quad(P(xo - s * .02, S.r, i), P(xo - s * .02, S.r, i + 1), P(xi + s * .02, S.r, i + 1), P(xi + s * .02, S.r, i), TYRE, TRIM, o);
+      if (far) {
+        tri(P(xo, S.r, i), P(xo, S.r, i + 1), [xo, wy, c], TYRE, TRIM, [s, 0, 0]);
+        tri(P(xo + s * .012, rim, i), P(xo + s * .012, rim, i + 1), [xo + s * .012, wy, c], i % 2 ? CHROME : PLASTIC, TRIM, [s, 0, 0]);
+        continue
+      }
       quad(P(xo - s * .02, S.r, i), P(xo - s * .02, S.r, i + 1), P(xo, S.r * .92, i + 1), P(xo, S.r * .92, i), TYRE, TRIM, [s, o[1], o[2]]);
       quad(P(xo, S.r * .92, i), P(xo, S.r * .92, i + 1), P(xo - s * .008, rim, i + 1), P(xo - s * .008, rim, i), TYRE, TRIM, [s, 0, 0]);
       quad(P(xo - s * .008, rim, i), P(xo - s * .008, rim, i + 1), P(xo - s * .02, rim * .86, i + 1), P(xo - s * .02, rim * .86, i), RIM, TRIM, [s, 0, 0]);

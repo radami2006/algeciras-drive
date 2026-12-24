@@ -11,7 +11,7 @@ const hex = c => new THREE.Color(c).toArray(), {sin, cos, PI, sign} = Math;
 const WHITE = [1, 1, 1], DARK = hex(0x121315), PLASTIC = hex(0x26282b), SEAT = hex(0x2f4d63), STEEL = hex(0x5c6166), LAMP = hex(0xdfe6ea), RED = hex(0x9c1512),
   AMBER = hex(0xd27812), TYRE = hex(0x17181a), RIM = hex(0xa9adb1), PLATE = hex(0xe9e9e2), EU = hex(0x1b3f9b), INK = hex(0x55585c), GLASS = hex(0x18242a), CAB = hex(0xe9ebea), FLOOR = hex(0x3b3e41);
 
-function kit() {
+function kit(far) {
   const solid = [], glass = [];
   let axle = [0, 0, 0];
   function tri(a, b, c, col, what, out, list) {
@@ -34,7 +34,7 @@ function kit() {
   // A flat patch on a side (e = -1, 1), the nose or the tail.
   const onSide = (e, x, y0, y1, z0, z1, col, what = TRIM, list = solid) => quad([e * x, y0, z0], [e * x, y0, z1], [e * x, y1, z1], [e * x, y1, z0], col, what, [e, 0, 0], list);
   const onEnd = (e, z, x0, x1, y0, y1, col, what = TRIM, list = solid) => quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], col, what, [0, 0, e], list);
-  function wheel(x, z, r, w, steer, n = 14) {
+  function wheel(x, z, r, w, steer, n = far ? 7 : 14) {
     axle = [r, z, steer];
     for (const e of [-1, 1]) {
       const xo = x + e * w / 2, P = (q, i, x = xo) => [x, r + q * sin(i * 2 * PI / n), z + q * cos(i * 2 * PI / n)];
@@ -61,8 +61,8 @@ function kit() {
   return {solid, glass, quad, box, onSide, onEnd, wheel, plate, build}
 }
 
-function buildBus(kind) {
-  const {glass, quad, box, onSide, onEnd, wheel, plate, build} = kit(), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], y0 = .34, y1 = 1.12, y2 = 2.38, top = S.H;
+function buildBus(kind, far) {
+  const {glass, quad, box, onSide, onEnd, wheel, plate, build} = kit(far), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], y0 = .34, y1 = 1.12, y2 = 2.38, top = S.H;
   // Lower panels between the wheel arches, the floor and the roof.
   const arch = .62, cuts = [[-hl, zf - arch], [zf + arch, zr - arch], [zr + arch, hl]];
   for (const e of [-1, 1]) {
@@ -107,8 +107,8 @@ function buildBus(kind) {
   return build(seats, [[-hw + .17, S.r, zf], [hw - .17, S.r, zf], [-hw + .2, S.r, zr], [hw - .2, S.r, zr]], 1.1)
 }
 
-function buildLorry(kind) {
-  const {glass, quad, box, onSide, onEnd, wheel, plate, build} = kit(), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], cab = -hl + 2.05;
+function buildLorry(kind, far) {
+  const {glass, quad, box, onSide, onEnd, wheel, plate, build} = kit(far), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], cab = -hl + 2.05;
   // Cab: panels, a big flat windscreen, a deflector on the roof.
   for (const e of [-1, 1]) {
     onSide(e, 1.2, .95, 1.62, -hl + .06, cab, CAB); onSide(e, 1.2, .5, .95, -hl + .06, zf - .56, CAB); onSide(e, 1.2, .5, .95, zf + .56, cab, CAB);

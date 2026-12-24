@@ -173,25 +173,32 @@ function makeSkin(kind, crew) {
   return group
 }
 
+function batchOf(scene, kind, shape, mats, own) {
+  const geometry = shape.clone();
+  const drive = new THREE.InstancedBufferAttribute(new Float32Array(own * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('drive', drive);
+  const batch = new THREE.InstancedMesh(geometry, mats, own);
+  batch.setColorAt(0, kind.base);
+  batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  batch.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  batch.frustumCulled = batch.matrixAutoUpdate = false;
+  batch.userData.cars = [];
+  batch.userData.drive = drive;
+  batch.count = 0;
+  batch.visible = false;
+  scene.add(batch);
+  return batch
+}
+// Each kind has two batches: the full car, and a plain one for further off.
 function buildStreetCars(scene, capacity) {
   for (const kind of streetKinds) {
     const own = kind.build ? 90 : capacity;
     kind.body = kind.build ? kind.build(kind) : buildCar(kind);
-    const geometry = kind.body.geometry.clone();
-    const drive = new THREE.InstancedBufferAttribute(new Float32Array(own * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('drive', drive);
-    const batch = new THREE.InstancedMesh(geometry, materials(kind, true), own);
     kind.base = kind.livery = new THREE.Color(kind.coat ?? 0xffffff);
-    batch.setColorAt(0, kind.base);
-    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    batch.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    batch.frustumCulled = batch.matrixAutoUpdate = false;
-    batch.userData.cars = [];
-    batch.userData.drive = drive;
-    batch.count = 0;
-    batch.visible = false;
-    scene.add(batch);
-    kind.batch = batch
+    const mats = materials(kind, true);
+    kind.batch = batchOf(scene, kind, kind.body.geometry, mats, own);
+    // The scooter is light enough as it is.
+    kind.far = kind.helmet ? kind.batch : batchOf(scene, kind, (kind.build || buildCar)(kind, true).geometry, mats, own)
   }
 }
 

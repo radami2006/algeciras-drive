@@ -2,6 +2,7 @@ import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, cos, key, max, nearest, sin } from '../core/network.js';
 import { T, activeCells, camera, col, scene } from './world.js';
+import { low } from '../core/graphics.js';
 import { cityOutline, horizon, selectScenery } from './panorama.js';
 import { parked, parkedCars } from './streets.js';
 import { harbour, mirrorCamera } from './harbour.js';
@@ -51,7 +52,7 @@ for (const c of parkedCars) {
   placeCar(c)
 }
 buildStreetCars(scene,parkedCars.length+90);
-const streetDraws=streetKinds.map(k=>k.batch);
+const streetDraws=[...new Set(streetKinds.flatMap(k=>[k.batch,k.far]))];
 
 // The player's own car: one of the everyday models in a common paint, new
 // on every spawn.
@@ -231,14 +232,24 @@ function draw(batch,c,drive) {
   drive ? batch.userData.drive.setXYZW(i,drive.x,drive.y,drive.z,drive.w) : batch.userData.drive.setXYZW(i,0,0,0,0);
   batch.userData.changed=true
 }
+// Which of a kind's two batches a car goes in. Always measured from the player's
+// view, so that shadow and reflection match; a zoomed view reaches further, and
+// a band of a few metres keeps a car on the limit from flickering.
+let plainFrom=45;
+function batchFor(c) {
+  const kind=streetKinds[c.kind], d=c.bounds.center.distanceTo(camera.position);
+  c.plain=d>(c.plain ? plainFrom-4 : plainFrom);
+  return c.plain ? kind.far : kind.batch
+}
 function nearbyCars(eye,frustum) {
+  plainFrom=(low ? 32 : 45)*max(1,.613/Math.tan(camera.fov*PI/360));
   for (const batch of streetDraws) {
     batch.count=0;
     batch.userData.changed=false
   }
   for (const c of localCars) {
     if (!frustum.intersectsSphere(c.bounds)) continue;
-    const batch=streetKinds[c.kind].batch;
+    const batch=batchFor(c);
     if (batch.userData.cars[batch.count]===c) batch.count++;
     else draw(batch,c)
   }
@@ -248,7 +259,7 @@ function nearbyCars(eye,frustum) {
   for (const c of trafficCars) {
     if (!frustum.intersectsSphere(c.bounds)) continue;
     const kind=streetKinds[c.kind];
-    draw(kind.batch,c,c.drive);
+    draw(batchFor(c),c,c.drive);
     if (!main || !c.crew || c.dead || c.bounds.center.distanceToSquared(camera.position)>95**2) continue;
     for (const who of c.crew) if (riders.count<120) seatCrew(riders,riders.count++,c.matrix,kind.body.seats[who.seat],who)
   }
