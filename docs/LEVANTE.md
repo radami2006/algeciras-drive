@@ -96,14 +96,14 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   Las motos y el quad son coches de calle (`heavies.js`).
 - Misiones: `src/play/story.js` interpreta los datos de `src/story/missions.js`
   (el formato está explicado allí) y corre dentro de `hub.action.tick`. P01 a P06
-  se juegan; de M07 en adelante solo existe el guion. El avance va en la cookie de
+  y M07 a M12 se juegan; de M13 en adelante solo existe el guion. El avance va en la cookie de
   la partida (`run.s`: `d` terminadas, `f` marcas, `c`/`n`/`r` Casa, Nombre y
   Rastro). `save: true` en un paso es punto de reintento. Con una misión en
   marcha no hay viaje rápido ni cámara libre.
   `hub.story` permite probar desde la consola: `begin('P03')`, `fail('quit')`.
 - La historia está en `docs/HISTORIA.md` y `docs/MISIONES.md`: Saúl Barea, «Cabo»,
   asciende a capo; Nerea juega el prólogo. Las dos protagonistas son una propuesta
-  sin confirmar por el usuario. `src/story/missions.js` aún no está conectado.
+  sin confirmar por el usuario.
 - En el tráfico siempre va alguien dentro; los coches aparcados están vacíos.
 - Mar: `patrullera` en `police.js` persigue a quien va en barco o nadando; la
   semirrígida está prohibida y una patrullera de ronda la persigue si la ve 5 s.
@@ -143,5 +143,19 @@ Descartado para gráficas integradas: antialias temporal y reflejos en espacio d
 - `scene/viewmodel.js`: arma y manos en primera persona. En tercera, `carry()` en `vehicle/driver.js` coloca el arma y resuelve los brazos.
 - `scene/gunplay.js`: disparo, recarga, retroceso, impactos, rueda y explosivos. `hub.shotFx` es el fogonazo y el ruido de los disparos ajenos.
 - `play/gunmen.js` (`hub.gunmen`): vigilantes de los cuatro alijos y agentes que bajan del coche. No aparecen alijos durante una misión.
-- `play/gunshops.js`: el mostrador. Los locales los levanta `districts/comercios.js` y deja las puertas en `hub.gunshops`.
+- `play/gunshops.js`: el mostrador. Los locales los levanta `districts/comercios.js` y deja las puertas en `hub.gunshops`; `play/gunrooms.js` hace los tres interiores y llena los expositores recorriendo `WEAPONS`.
+- Las armas nuevas van al final de `WEAPONS`: las partidas guardan el índice. La rueda las agrupa en nueve tipos.
+- `scene/shotfx.js`: chispas, humo, fuego y trazadoras, todo en un lote.
 - Policía: un disparo no da estrellas por sí solo. Tiene que oírlo o verlo un agente, o llamar un testigo (`police.js`, `shot`, `witness`, `phone`), que tarda de 8 a 12 s y se puede evitar.
+
+## Interiores
+
+- `src/play/rooms.js` es la base: `addRoom` registra una sala con su puerta en la ciudad y la construye la primera vez que se entra. Se entra andando hacia la puerta o con la tecla de acción; durante una misión, solo con la tecla. Dentro solo se dibuja la sala.
+- Salas: las ocho armerías y, en `src/districts/interiores/`, La Palma, Mercado Torroja, Estación Marítima, Ayuntamiento, comisaría, hospital, Plaza de Andalucía y aeropuerto de Gibraltar. La distribución y los muebles son aproximados.
+- `hub.enterRoom('lapalma')` entra directamente si se va a pie.
+
+## Cinemáticas
+
+- `src/play/cinema.js` las reproduce con el motor del juego y `src/story/scenes.js` guarda los planos. El formato está en la cabecera de `src/story/missions.js`.
+- Un doble ocupa el lugar del jugador y el juego queda congelado; al terminar o saltar, todo sigue como estaba. No se repiten en un reintento.
+- `hub.cinema.off = true` las desactiva para pruebas.
