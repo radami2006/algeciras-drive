@@ -1,6 +1,6 @@
 import { hub } from '../core/hub.js';
 import { home, shops } from '../districts/nucleo.js';
-import { interior } from '../districts/interior.js';
+import { interior, roomPrompt, tickRooms } from './rooms.js';
 import * as police from './police.js';
 import './admin.js';
 import './story.js';
@@ -37,12 +37,15 @@ function shopNear(p) {
 }
 function choice() {
   if(hub.story?.prompt) return hub.story.prompt;
+  if(interior.room) return roomPrompt();
   if(interior.position) return interior.exit?['Salir de casa',interior.leave]:[];
   const p=player(),[a,b]=home.local(p);
   if(hub.walker && Math.abs(a)<2.6 && b>0 && b<2.8)
     return hub.police.stars?['Pierde a la policía para entrar']:['Entrar en casa',interior.enter];
   if(Math.abs(a)<5 && b>0 && b<13)
     return home.busy?['Verja en movimiento…']:[(home.open?'Cerrar':'Abrir')+' verja',home.toggle];
+  const room=roomPrompt(p);
+  if(room) return room;
   const stash=gunmen.prompt(p);
   if(stash) return stash;
   const arms=hub.walker && nearShop(p);
@@ -80,11 +83,11 @@ function tick(dt) {
   }
   const armed=gunmen.tick(dt), active=police.tick(dt) || armed, telling=hub.story.tick(dt);
   const wanted=police.status() && police.status()+(loot?' · Botín '+loot+' €':'');
-  const floor=interior.position;
+  const inside=tickRooms(dt), floor=!interior.room && interior.position;
   text(status,till?'Atraco · '+Math.floor(elapsed/3*100)+' % · Quédate junto al mostrador':
     wanted || (floor?(floor.y>1.6?'Planta alta · Escalera al fondo':'Planta baja · Escalera a la derecha'):''));
   text(prompt,choice()[0]||'');
-  return !!(till || active || telling || home.busy);
+  return !!(till || active || telling || inside || home.busy);
 }
 hub.action={interact,tick,interior,home,shops,patrols,get cash(){return cash}, set cash(v){cash=v},
   get locked(){return !!(till || hub.police.stars || interior.position)}};
