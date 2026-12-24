@@ -379,7 +379,8 @@ function ask(g, chained = false) {
     if (!before(o, g) || clock - o.c.red < .4) continue;
     if (o.c.v < 1 && (o.c.stood > .8 || o.asked && clock - o.asked > .8)) continue;
     const d = o.in - of;
-    if (d < 70 && d / max(3, o.c.v) < T + 1) return false
+    // The longer the wait, the smaller the space that will do.
+    if (d < 70 && d / max(3, o.c.v) < (T + 1) * max(.6, 1.1 - (clock - g.asked) * .025)) return false
   }
   // The player and the police respect no signs: keep clear of where they head.
   for (const b of around) {
