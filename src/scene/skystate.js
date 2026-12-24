@@ -24,6 +24,8 @@ export const atm = {
   sunVec: { value: sunDir },                   // shared with sunUniforms.sunVector
   litK: { value: 0 },                          // share of homes with the light on
   shopK: { value: 0 },                         // share of lit shop windows
+  // The flash of a shot or a fire near the camera: where, and how strong.
+  blaze: { value: new THREE.Vector4(0, -1e5, 0, 0) },
   // Street lamps near the player: lamp head x, y, z and reach in metres.
   lamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -1e5, 0, 1)) }
 };
@@ -38,7 +40,7 @@ export const skyU = {
 export const atmGLSL = `
   uniform vec3 skyAmbient,sunTint,hazeTint,skyZenith,skyGlow,sunTrue,moonTrue,sunVec;
   uniform float nightK,lampK,wetK,litK,shopK;
-  uniform vec4 lamps[${LAMPS}];
+  uniform vec4 lamps[${LAMPS}],blaze;
   // Light for raw (display-space) shaders: dome ambient plus sun by s.
   vec3 skyLightRaw(float s){return skyAmbient*1.55+sunTint*s*.42;}
   // The light a face gets from all around: the dome above, brighter on the side
@@ -61,13 +63,15 @@ export const atmGLSL = `
   }
   // Warm sodium pools under the street lamps near the player (night only).
   vec3 lampLight(vec3 p){
-    if(lampK<.02)return vec3(0.);
+    vec3 shot=vec3(0.);
+    if(blaze.w>0.){vec3 d=p-blaze.xyz;float r=dot(d,d);shot=vec3(1.,.66,.32)*blaze.w*max(0.,1.-r*.004)/(1.+r*.16);}
+    if(lampK<.02)return shot;
     float s=0.;
     for(int i=0;i<${LAMPS};i++){
       vec3 d=p-lamps[i].xyz;
       float k=max(0.,1.-length(d)/lamps[i].w);
       s+=k*k*(1.-.85*smoothstep(-.6,1.6,d.y));
     }
-    return vec3(1.,.6,.25)*min(s,1.1)*lampK;
+    return vec3(1.,.6,.25)*min(s,1.1)*lampK+shot;
   }
 `;
