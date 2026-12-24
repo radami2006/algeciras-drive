@@ -307,7 +307,7 @@ const toward = (v, to, step) => v < to ? min(to, v + step) : max(to, v - step);
 // How far to the side of its line the car will be at distance r.
 function lean(c, r) {
   const s = c.shift;
-  if (!s) return toward(c.lat, 0, .28 * (r - c.r));
+  if (!s) return c.keep ? c.lat : toward(c.lat, 0, .28 * (r - c.r));
   return r < s.to ? toward(c.lat, s.by, .28 * (r - c.r)) : toward(toward(c.lat, s.by, .28 * max(0, s.to - c.r)), 0, .28 * (r - s.to))
 }
 function seek(c) {
@@ -467,6 +467,12 @@ function think(c) {
     top = min(top, abs(along) < 32 ? 1.6 : 5)
   }
   if (!c.pulled && c.shift?.siren) c.shift = null;
+  // Beside its line with somebody alongside: stay there until they are past.
+  c.keep = !c.shift && abs(c.lat) > .25 && around.some(b => {
+    if (b.ref === c || apart(b.y, c.level)) return false;
+    const f = sin(c.a), g = -cos(c.a), dx = b.x - c.x, dz = b.z - c.z, side = dz * f - dx * g;
+    return abs(dx * f + dz * g) < c.long + b.l + 1 && abs(side) < c.half + b.w + abs(c.lat) + .3 && side * c.lat < 0
+  });
 
   let acc = v <= top ? strong * (1 - (v / max(.5, top)) ** 4) : -min(4.5, (v - top) * 1.6);
   if (lead) {
@@ -570,8 +576,8 @@ function onDeck(c) {
     if (l.r0 > c.r + 8) break;
     const {deck} = l.a;
     if (!deck || l.r1 < c.r - 12) continue;
-    const n = deck.nodes, p = n[0], q = n.at(-1), P = n[1], Q = n.at(-2);
-    if ((c.x - p.x) * (P.x - p.x) + (c.z - p.z) * (P.z - p.z) >= 0 && (c.x - q.x) * (Q.x - q.x) + (c.z - q.z) * (Q.z - q.z) >= 0) return deck
+    const n = deck.nodes, off = (p, P) => hypot(c.x - p.x, c.z - p.z) < 16 && (c.x - p.x) * (P.x - p.x) + (c.z - p.z) * (P.z - p.z) < 0;
+    if (!off(n[0], n[1]) && !off(n.at(-1), n.at(-2)) && (l.r0 <= c.r && l.r1 >= c.r || hypot(c.x - n[0].x, c.z - n[0].z) < 16 || hypot(c.x - n.at(-1).x, c.z - n.at(-1).z) < 16)) return deck
   }
   return null
 }
@@ -590,7 +596,7 @@ function roll(c, dt) {
     const v = c.v = max(0, c.v + c.acc * dt), {X, Z, R} = c.path, i = seek(c);
     if (v > 0 && i < R.length - 1) c.r = min(R.at(-1), c.r + v * dt * (R[i + 1] - R[i]) / (hypot(X[i + 1] - X[i], Z[i + 1] - Z[i]) || 1));
     if (c.shift && c.r > c.shift.to) c.shift = null;
-    c.lat = toward(c.lat, c.shift ? c.shift.by : 0, min(1.7, .3 * v) * dt);
+    c.lat = toward(c.lat, c.shift ? c.shift.by : c.keep ? c.lat : 0, min(1.7, .3 * v) * dt);
     if (v > .01 || c.lat) { turn = settleOnPath(c); c.deck = onDeck(c) }
     c.drive.x -= v * dt / streetKinds[c.kind].shape.r;
     c.slow = c.slow * Math.exp(-dt * 6) + (v0 - v);
@@ -641,6 +647,7 @@ function settle(dt, units) {
   }
 }
 const tumble = new THREE.Quaternion(), euler = new THREE.Euler(), lift = new THREE.Vector3(), spot = new THREE.Vector3(), unit = new THREE.Vector3(1, 1, 1);
+const driving = new Set();
 let wasX = 1e9, wasZ = 1e9, fresh = 0;
 function updateTraffic(dt) {
   if (hub.flat || hub.flight || !hub.car) return false;
@@ -651,6 +658,8 @@ function updateTraffic(dt) {
   const jumped = hypot(px - wasX, pz - wasZ) > 60 || !cars.spawned;
   if (jumped) { fresh = 1; placeT = 0 }
   wasX = px; wasZ = pz; cars.spawned = true;
+  // Cars that others took off the list (a mission, a theft) free their turns.
+  if (placeT <= dt) { for (const c of driving) if (!cars.includes(c)) { drop(c); driving.delete(c) } }
   if ((placeT -= dt) <= 0) { placeT = 1.5; placeK = placeFactor(px, pz) }
   const target = Math.round(hub.trafficCount * min(low ? 1.15 : 1.5, hourly() * placeK));
   let running = 0, looks = 3;
@@ -663,7 +672,7 @@ function updateTraffic(dt) {
   }
   for (let budget = fresh > 0 ? 30 : 2; running < target && budget--;) {
     const c = spawnCar(px, pz, fresh > 0 ? 22 : NEAR, fresh > 0);
-    if (c) { cars.push(c); running++ }
+    if (c) { cars.push(c); driving.add(c); running++ }
   }
   fresh -= dt;
 

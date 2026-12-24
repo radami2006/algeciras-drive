@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, cos, key, max, sin } from '../core/network.js';
+import { PI, abs, cos, key, max, nearest, sin } from '../core/network.js';
 import { T, activeCells, camera, col, scene } from './world.js';
 import { cityOutline, horizon, selectScenery } from './panorama.js';
 import { parked, parkedCars } from './streets.js';
@@ -11,6 +11,7 @@ import { streetKinds, buildStreetCars, makeSkin } from './streetcars.js';
 import { hero, crewMesh, seatCrew, uploadCrew } from './crew.js';
 import { trafficCars, loosen } from './traffic.js';
 import { solidBox } from '../core/roam.js';
+import { drop, flow, roadWidth } from './lanes.js';
 register({ get nearStreetCar() { return nearStreetCar }, get boardStreetCar() { return boardStreetCar }, get board() { return board } });
 register({ get fleetGroups() { return fleetGroups }, get localCars() { return localCars }, get collectCars() { return collectCars }, set collectCars(v) { collectCars = v }, get nearbyCars() { return nearbyCars }, set nearbyCars(v) { nearbyCars = v }, get viewFrustum() { return viewFrustum }, get viewProjection() { return viewProjection } });
 
@@ -34,12 +35,22 @@ function placeCar(c) {
   c.color=col(c.paint);
   c.bounds=new T.Sphere(new T.Vector3(x,y+.84,z),2.85)
 }
+// Along the kerb they point the way the traffic goes on that side.
+function faceTraffic(c) {
+  const h=nearest(c.x,c.z), s=h?.s;
+  if (!s || h.dist>roadWidth(s)/2+3.2) return;
+  const u=(s.X-s.x)/s.d, v=(s.Z-s.z)/s.d, along=sin(c.a)*u-cos(c.a)*v;
+  if (abs(along)<.94) return;
+  const way=flow(s) || ((c.z-s.z)*u-(c.x-s.x)*v>0 ? 1 : -1);
+  if (along*way<0) c.a+=PI
+}
 for (const c of parkedCars) {
+  faceTraffic(c);
   const k=streetKinds[c.kind];
   if (k.fixed) c.paint=k.coat;
   placeCar(c)
 }
-buildStreetCars(scene,parkedCars.length+60);
+buildStreetCars(scene,parkedCars.length+90);
 const streetDraws=streetKinds.map(k=>k.batch);
 
 // The player's own car: one of the everyday models in a common paint, new
@@ -84,7 +95,8 @@ function nearStreetCar(px,pz,range) {
     if (d<range && (!best || d<best.d)) best={car:c,d,src}
   };
   for (const c of localCars) consider(c,'parked',.95,streetKinds[c.kind].length/2);
-  for (const c of trafficCars) if (!c.dead && abs(c.roll||0)<.3 && c.y<.3) consider(c,'traffic',.95,streetKinds[c.kind].length/2);
+  const level=hub.walker?.y;
+  for (const c of trafficCars) if (!c.dead && (level==null || c.level==null || abs(level-c.level)<2.2) && abs(c.roll||0)<.3 && c.y<.3) consider(c,'traffic',.95,streetKinds[c.kind].length/2);
   for (const u of hub.police?.units || []) if (!u.dying && u.y-elevation(u.x,u.z)<3) consider(u,'unit',u.hw,u.hl);
   return best
 }
@@ -94,9 +106,9 @@ function nearStreetCar(px,pz,range) {
 function leaveBehind(prev) {
   if (prev.craft) hub.leaveCraft(prev.craft,prev);
   else if (prev.type) hub.police?.park(prev.type,prev.x,prev.z,prev.a);
-  else loosen(prev.kind,prev.paint,prev.x,prev.z,prev.a)
+  else loosen(prev.kind,prev.paint,prev.x,prev.z,prev.a,prev.deck)
 }
-const current=()=>({x:hub.x,z:hub.z,a:hub.angle,paint:hub.carPaint.value.getHex(),kind:hub.carKind ?? 1,type:hub.vehicleType || null,craft:hub.craft || null});
+const current=()=>({x:hub.x,z:hub.z,a:hub.angle,paint:hub.carPaint.value.getHex(),kind:hub.carKind ?? 1,type:hub.vehicleType || null,craft:hub.craft || null,deck:hub.carPassage || null});
 // Wear a police or army model (no wheels to spin).
 function wearModel(type) {
   hub.dropCraft?.();
@@ -121,6 +133,8 @@ function board(found) {
   if (found.src==='traffic') {
     const i=trafficCars.indexOf(c);
     if (i>=0) trafficCars.splice(i,1);
+    drop(c);
+    hub.carPassage=c.deck || null;
     const kind=streetKinds[c.kind], paint=c.color.getHex();
     hub.vehicleType=null; hub.carKind=c.kind;
     hub.carPaint.value.set(paint);

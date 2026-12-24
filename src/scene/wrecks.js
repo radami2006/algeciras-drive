@@ -189,7 +189,8 @@ function blastCars(x, y, z, R, direct, power) {
   if (direct) direct.armour ? damageCar(direct, 350) : destroyCar(direct);
   const reach = R + 2.5;
   for (const c of carsNear(x, z, reach + 3)) {
-    if (c === direct) continue;
+    // Not one on the bridge above, or on the road under it.
+    if (c === direct || c.level != null && Math.abs(y - c.level - .8) > R + 1.5) continue;
     const dx = c.x - x, dz = c.z - z, d = Math.max(0, hypot(dx, dz) - 1);
     if (d >= reach) continue;
     const k = 1 - d / reach;
