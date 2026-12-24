@@ -10,6 +10,7 @@ import { lightGLSL } from '../scene/daylight.js';
 import { hero, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
 import { thud } from '../scene/sfx.js';
 import { heave, updateShipping } from '../scene/shipping.js';
+import { seaUniforms } from '../scene/sea.js';
 import { drop, fields, liveries, lone, release, standing, updateAirfields } from '../scene/airfield.js';
 import { PLANES } from '../scene/airliners.js';
 import { finish, look as lookOut, shades } from '../scene/fleetkit.js';
@@ -29,7 +30,7 @@ hub.cutterModel = () => craftModel('patrullera', { crew: 0x24402f });
 const KINDS = {
   semirrigida: { name: 'Semirrígida', boat: true, length: 9.4, wide: 2.9, top: 46, pull: 7.5, turn: .95, cam: [11.5, 4.3], seat: [0, 1.02, .98] },
   lancha: { name: 'Lancha', boat: true, length: 6.8, wide: 2.4, top: 32, pull: 5.2, turn: 1.15, cam: [9.5, 3.7], seat: [.45, .7, .14] },
-  motoagua: { name: 'Moto de agua', boat: true, length: 3.4, wide: 1.2, top: 29, pull: 8.5, turn: 1.75, lean: 1, cam: [6.8, 2.7], seat: [0, .88, .3] },
+  motoagua: { name: 'Moto de agua', boat: true, length: 3.4, wide: 1.2, closed: true, top: 29, pull: 8.5, turn: 1.75, lean: 1, cam: [6.8, 2.7], seat: [0, .88, .3] },
   velero: { name: 'Velero', boat: true, sail: true, length: 11.2, wide: 3.3, top: 9.5, pull: 1.6, turn: .62, cam: [19, 8], seat: [0, .88, 4.35] },
   patrullera: { name: 'Patrullera', boat: true, length: 14.4, wide: 4, top: 40, pull: 5.4, turn: .72, cam: [18, 7.5], seat: [.4, 3.37, .28], guard: 3 },
   // Aircraft. pull: thrust (m/s2), top and stall: m/s, bank: how far it rolls
@@ -648,6 +649,11 @@ function sails(c) {
   for (const m of [P.mayor, P.foque]) { m.visible = up > .04; m.scale.set(a < 0 ? -1 : 1, max(.05, up), 1) }
   P.boom.rotation.y = P.mayor.rotation.y = a; P.foque.rotation.y = a * .55
 }
+// The sea is cut away inside the player's boat (sea.js). A jet ski has no
+// inside, and riding high it would show the hole.
+// (parking.js draws its cars from the same hook.)
+const before = scene.onBeforeRender;
+scene.onBeforeRender = (...a) => { before(...a); if (hub.craft?.kind.closed) seaUniforms.hullSize.value.set(1e-3, 1e-3) };
 hub.fleet = fleet;
 // ----------------------------------------------------------- on request --
 // Puts a craft near the player, or at the nearest place where that kind can

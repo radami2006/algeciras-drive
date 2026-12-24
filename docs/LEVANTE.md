@@ -89,6 +89,11 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
 - El Estrecho se cruza en lancha, en avioneta (`src/play/craft.js`, `hub.craft`) o en
   el ferri de pago, a pie o con el coche. Son vehículos aparte: los coches siguen sin
   volar ni navegar. Con R vuelven al amarre o a la pista.
+- `KINDS` de `craft.js` reúne todo lo que navega o vuela (barcos, `sail`, velas en
+  `breeze`; aviones, `fly`; helicópteros, `hover`) y `STANDS`, dónde espera. Los aviones
+  de línea parados los presta `airfield.js` (`standing`, `release`). `guard` es el nivel
+  de búsqueda al robarlo. `hub.summonCraft` los hace aparecer desde F2, con un tope de 8.
+  Las motos y el quad son coches de calle (`heavies.js`).
 - Misiones: `src/play/story.js` interpreta los datos de `src/story/missions.js`
   (el formato está explicado allí) y corre dentro de `hub.action.tick`. P01 a P06
   se juegan; de M07 en adelante solo existe el guion. El avance va en la cookie de

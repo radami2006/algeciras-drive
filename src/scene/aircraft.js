@@ -248,7 +248,7 @@ function armoured(army) {
   else {
     sideMark(W, D, 1.12, 2.2, 1.12, 1.31, [.01, .5, .73, 1], 2); sideMark(W, D, -.3, .1, .74, 1.24, [.775, .47, .905, 1], 2); sideMark(W, D, .5, .8, 1.02, 1.18, [.771, .0625, .918, .375], 2);
   }
-  return { body: W.finish(.4), marks: army ? 'ejercito' : 'guardia', paint: army ? 0x5a6338 : 0x17352b, track, wheel: r, lamps: army || rescue ? [] : [[-.33, 2.29, -.31], [.33, 2.29, -.31]] }
+  return { body: W.finish(.4), marks: army ? 'ejercito' : 'guardia', paint: army ? 0x5a6338 : 0x17352b, track, wheel: r, lamps: army ? [] : [[-.33, 2.29, -.31], [.33, 2.29, -.31]] }
 }
 BUILD.swat = () => armoured(false);
 BUILD.jeep = () => armoured(true);

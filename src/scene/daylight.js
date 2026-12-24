@@ -47,6 +47,8 @@ const sunUniforms = {
     value: sunDir
   },
   ...atm,
+  // Width and length of the player's vehicle against a saloon's.
+  carBulk: { value: new T.Vector2(1, 1) },
   carOrigin: {
     value: new T.Vector3()
   },
@@ -68,6 +70,10 @@ function updateLight(x, z, h) {
   sunUniforms.tailGlow.value=hub.walker ? 0 : atm.lampK.value*(hub.braking ? 1 : .3);
   sunUniforms.pedestrian.value.set(x,z,hub.driver?.visible ? 1 : 0);
   sunUniforms.carOrigin.value.copy(hub.car.position);
+  // Aircraft have a shadow of their own (play/craft.js).
+  if (hub.craft && !hub.craft.kind.boat) sunUniforms.carOrigin.value.x += 50000;
+  const slim = !hub.vehicleType && hub.car.userData.slim;
+  slim ? sunUniforms.carBulk.value.set(slim.wide / 1.86, slim.length / 4) : sunUniforms.carBulk.value.set(1, 1);
   sunUniforms.carHeading.value.set(sin(hub.angle), cos(hub.angle));
   sunUniforms.eco.value = low;
   // The player's own headlights come on with the street lamps.
@@ -112,7 +118,7 @@ const lightGLSL = atmGLSL + `
   uniform mat4 sunMatrix;
   uniform float shadowStep;
   uniform float tailGlow,headK;
-  uniform vec3 sunVector,carOrigin,pedestrian;
+  uniform vec3 sunVector,carOrigin,pedestrian; uniform vec2 carBulk;
   uniform vec2 carHeading;
   uniform bool eco;
   varying vec3 vStreetPos;
@@ -275,7 +281,7 @@ function lightMaterial(mat, kind) {
       ${kind==='architecture'?(mat===facadeMaterial?facadeLights:sheetLights):''}
       ${kind==='ground'?`
         vec3 delta=vStreetPos-carOrigin;
-        vec2 local=vec2(dot(delta.xz,carHeading.yx),dot(delta.xz,vec2(-carHeading.x,carHeading.y)));
+        vec2 local=vec2(dot(delta.xz,carHeading.yx),dot(delta.xz,vec2(-carHeading.x,carHeading.y)))/carBulk;
         float ao=length(max(abs(local)-vec2(.73,1.56),vec2(0.)));
         vec2 castDir=sunVector.xz/sunVector.y;
         if(pedestrian.z>0.){
@@ -287,6 +293,7 @@ function lightMaterial(mat, kind) {
           outgoingLight*=.45+.55*smoothstep(.06,.43,length(offset));
         }
         vec2 shift=vec2(dot(castDir,carHeading.yx),dot(castDir,vec2(-carHeading.x,carHeading.y)));
+        shift/=carBulk;
         float shell=length(max(abs(local+shift*.65)-vec2(.93,1.962),vec2(0.)));
         float top=length(max(abs(local+shift*1.22)-vec2(.72,1.12),vec2(0.)));
         float projected=min(shell,top);
