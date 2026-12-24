@@ -80,6 +80,8 @@ function deckAt(x, z, y = Infinity) {
   for (const s of ships) {
     if (!s.cells || hypot(s.x - x, s.z - z) > s.hull.length / 2 + 2) continue;
     for (const { o } of s.parts) if (o.roof <= y + .6 && (!best || o.roof > best.top) && x > o.left && x < o.right && z > o.top && z < o.bottom && insideRing(x, z, o.p)) best = { ship: s, top: o.roof }
+    // The open after deck of the ferry that carries people is not one of its parts.
+    if (s.own && hub.ferry.y <= y + .6 && !(best?.top > hub.ferry.y) && hub.ferry.contains(x, z)) best = { ship: s, top: hub.ferry.y }
   }
   return best
 }
@@ -171,7 +173,11 @@ function updateShipping(dt) {
     const hurt = (s.life !== undefined || s.gone) && founder(s, dt, away(s.x, s.z));
     if (hurt) alive = true;
     const k = s.hull, near = !hub.flight && !(s.wreck && Math.abs(s.roll) > .16) && !s.gone && hypot(s.x - p.x, s.z - p.z) < 170 + k.length;
-    if (near) { stand(s); if (boat && s.moves) shoulder(s, boat, dt) } else if (s.cells) lift(s);
+    if (near) { stand(s); if (boat && s.moves) shoulder(s, boat, dt) } else if (s.cells) {
+      lift(s);
+      // An aircraft with its pilot loses the deck of a ship that goes down.
+      if (s.wreck && party.some(q => q.s === s && q.who === hub)) { hub.craft.grounded = false; hub.craft.vy = 0 }
+    }
     s.hidden = !!s.gone || !seen(s.x, 5, s.z, k.length * .55, k.length > 60 ? 9000 : 2600);
     if (s.hidden) continue;
     const small = k.length < 60, r = away(s.x, s.z);

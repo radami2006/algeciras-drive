@@ -1,5 +1,6 @@
 import { hub } from '../core/hub.js';
 import { cos, hypot, max, min, sin } from '../core/network.js';
+import { overWater } from '../core/roam.js';
 import { elevation } from '../core/terrain.js';
 import { DECKS } from './shipdecks.js';
 import { puff } from './bombs.js';
@@ -41,7 +42,9 @@ hub.blastShips = (x, y, z, R, power) => {
 };
 function sink(s) {
   const big = s.hull.length > 60;
-  s.wreck = { t: 0, next: 0, blasts: big ? 7 : 2, wait: big ? 3.2 : .8, time: big ? 24 : 7, side: Math.random() < .5 ? -1 : 1, by: Math.random() < .5 ? -1 : 1 };
+  // Alongside, it heels away from the quay and not over it.
+  const dry = [-1, 1].map(q => [-.3, 0, .3].some(w => { const u = q * (s.hull.beam / 2 + 9), v = w * s.hull.length; return !overWater(s.x + u * cos(s.a) - v * sin(s.a), s.z + u * sin(s.a) + v * cos(s.a)) }));
+  s.wreck = { t: 0, next: 0, blasts: big ? 7 : 2, wait: big ? 3.2 : .8, time: big ? 24 : 7, side: dry[0] === dry[1] ? Math.random() < .5 ? -1 : 1 : dry[0] ? -1 : 1, by: Math.random() < .5 ? -1 : 1 };
   s.v = 0;
   const police = hub.police;
   if (police && !police.off && police.blame !== false && !hub.story?.active && police.stars < 3) police.setStars(3);

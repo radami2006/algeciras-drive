@@ -326,7 +326,7 @@ hub.craftExit = () => {
   const deck = !c.kind.boat && platform(hub.x, hub.z, c.y);
   if (deck || c.kind.heli && c.y > elevation(hub.x, hub.z) + 1) {
     const at = (r, b) => ({ x: hub.x + r * cos(b), z: hub.z + r * sin(b), y: c.y, track: null });
-    if (deck) for (const r of [side, side + 1.5, 1]) for (const b of [PI, 0, PI / 2, -PI / 2]) { const q = at(r, hub.angle + b), on = platform(q.x, q.z, c.y); if (on && abs(on.top - c.y) < .7 && !insideBuilding(q.x, q.z, c.y)) return { ...q, y: on.top, track: on.track || null } }
+    if (deck) for (const r of [side, side + 1.5, 1]) for (const b of [PI, 0, PI / 2, -PI / 2]) { const q = at(r, hub.angle + b), on = platform(q.x, q.z, c.y); if (on && on.top - c.y < .7 && c.y - on.top < 1.2 && !insideBuilding(q.x, q.z, c.y)) return { ...q, y: on.top, track: on.track || null } }
     return at(side, hub.angle + PI)
   }
   const spots = [ashore(hub.x, hub.z, side, c.kind.boat ? 6 + c.kind.wide : 5)];
