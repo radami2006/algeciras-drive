@@ -399,7 +399,7 @@ function furnish(kit, k, K, state) {
   // Two lamps and the sky of the ceiling light what moves and what is boxed.
   const warm = new T.Color(...K.warm); kit.scene.background = new T.Color(0x0c0d0c);
   kit.scene.add(new T.HemisphereLight(new T.Color(1, .95, .86), new T.Color(...K.warm).multiplyScalar(.45), 1.7));
-  for (const [x, z] of long ? [[-X * .5, .8], [X * .5, .8]] : [[-.5, 2.8], [-.5, -1.4]]) { const p = new T.PointLight(warm, 9, 0, 1.6); p.position.set(x, H - .5, z); kit.scene.add(p) }
+  for (const [x, z] of long ? [[-X * .5, .8], [X * .5, .8]] : [[-.5, 2.8], [-.5, -.5]]) { const p = new T.PointLight(warm, 9, 0, 1.6); p.position.set(x, H - .5, z); kit.scene.add(p) }
   if (state.fire) { state.fire = kit.add(new T.Mesh(state.fire.geometry(), glow)); state.fire.position.set(...state.fireAt); state.fire.material.side = T.DoubleSide; state.ember = new T.PointLight(0xff7a30, 3, 5, 1.8); state.ember.position.set(4.7, .5, state.fireAt[2]); kit.scene.add(state.ember) }
   state.hand = new T.Mesh(gunModel(sold[0], 0).geometry, handLit); state.hand.visible = false; state.hand.frustumCulled = false; state.hand.renderOrder = 3; kit.scene.add(state.hand);
   if (state.keeper = keeperMesh(K)) kit.scene.add(state.keeper);
@@ -419,7 +419,7 @@ export function addGunshop(shop) {
   const take = s => { back(); S.held = s; show(s, false); S.hand.geometry = s.mesh.geometry; S.hand.visible = true; S.t = 0; clink() };
   // What the eyes rest on: the place nearest to the line of sight.
   const seen = pos => {
-    const { yaw, pitch } = hub.walker, dx = sin(yaw) * cos(pitch), dy = sin(pitch), dz = -cos(yaw) * cos(pitch); let best = null, least = .20;
+    const { yaw, pitch } = hub.walker, dx = sin(yaw) * cos(pitch), dy = sin(pitch), dz = -cos(yaw) * cos(pitch); let best = null, least = .3;
     for (const s of S.slots) {
       const x = s.at[0] - pos.x, y = s.at[1] - pos.y - 1.62, z = s.at[2] - pos.z, d = hypot(x, y, z); if (d > 2.7 || (pos.x - s.x) * sin(s.yaw) - (pos.z - s.z) * cos(s.yaw) < 0) continue;
       const along = (x * dx + y * dy + z * dz) / d, a = Math.acos(min(1, along)) * min(1, .45 + d * .3); if (a < least) { least = a; best = s }
