@@ -127,6 +127,8 @@ function spawnCar(px, pz, rMin, fresh) {
   // Never on top of another car, nor on a junction.
   if (hypot(x - hub.x, z - hub.z) < 16 || cars.some(o => abs(o.x - x) < 26 && abs(o.z - z) < 26 && hypot(o.x - x, o.z - z) < 13 + (o.heavy ? 5 : 0))) return null;
   if (!fresh && seen(x, z)) return null;
+  // Nor between the barriers of a level crossing, or on the runway of Gibraltar.
+  if (abs(x - 8222) < 40 && abs(z + 2355) < 90 || hub.levelCrossings?.some(q => abs(q.x - x) < q.r + 9 && abs(q.z - z) < q.r + 9 && hypot(q.x - x, q.z - z) < q.r + 9)) return null;
   const kind = pickKind(a, x, z), k = streetKinds[kind], c = body(kind);
   c.color.setHex(k.fixed ? k.coat : k.name === 'lorry' ? BOXES[Math.floor(Math.random() * BOXES.length)] : PAINTS[Math.floor(Math.random() * PAINTS.length)]);
   c.crew = randomCrew(k);
