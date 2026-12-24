@@ -546,7 +546,8 @@ pave([1330, 15738, 1331, 15681, 1364, 15681, 1366, 15712, 1360, 15738], '#bdb29c
 }
 
 // ---- the Zoco Chico ----
-function cafeRow(x, z, dx, dz, u0, u1, uv, tone) {
+// thin: a single row of tables, where a lane passes in front.
+function cafeRow(x, z, dx, dz, u0, u1, uv, tone, thin = false) {
   const w = wallAt(x, z, dx, dz, 24);
   if (!w) return;
   const y = elevation(w.x + w.nx, w.z + w.nz), f = frame(w, y), a = max(u0, -w.left + .3), b = min(u1, w.right - .3);
@@ -555,20 +556,20 @@ function cafeRow(x, z, dx, dz, u0, u1, uv, tone) {
     quad(f(a, 3.25, .05), f(b, 3.25, .05), f(b, 2.6, 2.9), f(a, 2.6, 2.9), tone, 1.06);
     quad(f(a, 2.6, 2.9), f(b, 2.6, 2.9), f(b, 2.35, 2.91), f(a, 2.35, 2.91), tone, .86);
     if (!detail) return;
-    for (let u = a + .8; u < b - .5; u += 1.75) for (const o of low ? [1.3] : [1.1, 2.5]) {
+    for (let u = a + .8; u < b - .5; u += 1.75) for (const o of thin ? [.6] : low ? [1.3] : [1.1, 2.5]) {
       const p = f(u, 0, o), g = elevation(p[0], p[2]);
       table(p[0], g, p[2], 0xe4e0d2);
       for (const s of [-.6, .6]) { const q = f(u + s, 0, o - .12); chair(q[0], elevation(q[0], q[2]), q[2], w.nx, w.nz, s < 0 ? 0xb98d52 : 0xa3773f) }
     }
   });
   board(uv, w, y, 3, 3.35, (a + b) / 2, .1, 320, .25);
-  const c = f((a + b) / 2, 0, 1.7);
-  solidBox(c[0], c[2], b - a, 1.8, atan2(w.tz, w.tx), 'guardrail')
+  const c = f((a + b) / 2, 0, thin ? .5 : 1.7);
+  solidBox(c[0], c[2], b - a, thin ? .9 : 1.8, atan2(w.tz, w.tx), 'guardrail')
 }
 pave([1457, 16049, 1457, 16031, 1491, 16033, 1496, 16029, 1514, 16033, 1514, 16048, 1494, 16047], '#c3b8a2');
 cafeRow(1474, 16040, 0, -1, -8, 8, lettering('Café Nassim', 'مقهى النسيم', '#7a3b22', '#f7efd8'), 0xa83a2a);
 cafeRow(1480, 16040, 0, 1, -6, 6, lettering('Café El Bahja', 'مقهى البهجة', '#1f5f4e', '#f7efd8'), 0x2f6a66);
-cafeRow(1503, 16040, .3, 1, -5, 5, lettering('Pension Zaytoun', 'نزل الزيتون', '#f1e6cc', '#5b3418', '#5b3418'), 0xe7dcc0);
+cafeRow(1503, 16040, .3, 1, -5, 5, lettering('Pension Zaytoun', 'نزل الزيتون', '#f1e6cc', '#5b3418', '#5b3418'), 0xe7dcc0, true);
 {
   const w = wallAt(1466, 16042, -1, -.3, 20);
   if (w) board(lettering('Place Souk Dakhel', 'ساحة السوق الداخل', '#1f4f8a', '#ffffff'), w, elevation(w.x + w.nx, w.z + w.nz), 1.1, 2.7)
