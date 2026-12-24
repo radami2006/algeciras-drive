@@ -5,3 +5,4 @@ import './maritima.js';
 import './ayuntamiento.js';
 import './comisaria.js';
 import './hospital.js';
+import './galeria.js';
