@@ -308,7 +308,7 @@ function asphaltWear(c, s) {
   };
   if (w > 5.2) for (let i = 0; i < n; i++) {
     const mid = (i + .5) * lane - w / 2;
-    for (const r of [-.82, .82]) strip(mid + r, .5, '#0c0c0c24');
+    for (const r of [-.82, .82]) strip(mid + r, .5, '#0c0c0c1a');
     strip(mid, .55, '#0a0a0a14');
     if (i) strip(i * lane - w / 2 + .13, .05, '#1b1b1b58')
   }

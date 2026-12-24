@@ -64,13 +64,13 @@ function asphaltTexture() {
 // Three reads: aggregate at two metres a tile, stains and cracks at sixteen
 // and at seventy, each turned so that no two repeat together.
 const groundAsphalt = `
-    vec4 grit=texture2D(roadPhoto,uv*.47);
+    vec4 grit=texture2D(roadPhoto,uv*.6);
     vec4 worn=texture2D(roadPhoto,mat2(.8,.6,-.6,.8)*uv*.061);
     float broad=texture2D(roadPhoto,mat2(.28,.96,-.96,.28)*uv*.0137).b-.5;
     float macro=(worn.b-.5)*.62+broad*.7;
     float fine=grit.g+(worn.r-.5)*.5;
     float sealed=worn.a*smoothstep(.0,.13,broad);
-    vec3 road=vec3(1.01+(grit.r-.5)*1.15+(grit.g-.5)*.4+macro)*(1.-.36*sealed*asphalt);`;
+    vec3 road=vec3(1.01+(grit.r-.5)*.85+(grit.g-.5)*.4+macro)*(1.-.36*sealed*asphalt);`;
 // One read, for bridges and tunnels.
 const deckGrain = `
       vec4 grain=texture2D(deckAsphalt,mat2(.8,.6,-.6,.8)*vStreetPos.xz*.31);
