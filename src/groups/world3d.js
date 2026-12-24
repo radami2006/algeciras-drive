@@ -9,6 +9,7 @@ import '../scene/landmarks.js';
 import '../scene/streets.js';
 import '../scene/waterfront.js';
 import * as urbanData from '../data/urban.js';
+import '../scene/oneways.js';
 import '../scene/markings.js';
 import '../districts/paseo.js';
 import '../districts/cristina.js';
