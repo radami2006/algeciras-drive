@@ -100,6 +100,7 @@ for (const [ref, ids] of Object.entries(transport.refs)) for (const k of ids) re
 
 function layCrossings(reroute, addWay) {
   layUnderpasses(addWay);
+  layFootbridges();
   for (const row of BRIDGES) {
     const [hint, a, b, c, d] = row, base = routes[hint];
     if (!base?.parts.length || base.span || transport.spans.some(e => e[0].includes(hint))) { row.why = 'way'; continue }
@@ -205,6 +206,20 @@ function layUnderpasses(addWay) {
     for (const s of r.parts) { s.w = r.w; s.name = name }
     urbanData.ways[r.id] = (like.id in urbanData.ways ? urbanData.ways[like.id] & 32 : 0) | (oneWay ? 18 : 2);
     transport.spans.push([[r.id], name, 0, half, 2, start, end, xy])
+  })
+}
+
+// Stairs, a level walkway and stairs: a track that belongs to no street.
+function layFootbridges() {
+  FOOTBRIDGES.forEach(([name, top, ...rest], k) => {
+    const xy = rest[0], n = xy.length / 2, L = line(Array.from({ length: n }, (_, i) => [xy[i * 2], xy[i * 2 + 1]]));
+    const s0 = L.s[1], s1 = L.s[n - 2], lift = s => {
+      const end = s < s0 ? 0 : s > s1 ? n - 1 : -1;
+      if (end < 0) return top;
+      const y = elevation(...L.pts[end]), t = end ? (L.length - s) / (L.length - s1) : s / s0;
+      return y + (top - y) * t
+    };
+    transport.spans.push([['pie' + k], name, 1, 1.25, 1, 1, n - 2, xy, { lift, foot: true }])
   })
 }
 

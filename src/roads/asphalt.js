@@ -31,9 +31,9 @@ function asphaltTexture() {
   // Cracks wander; the sealed ones are wider.
   for (let n = 0; n < 9; n++) {
     let x = rand() * SIZE, y = rand() * SIZE, a = rand() * 2 * PI;
-    const r = n < 4 ? 1.25 : .7;
+    const r = n < 3 ? 1 : .55;
     for (let t = 0, long = 60 + rand() * 170; t < long; t++) {
-      a += (rand() - .5) * .75 + sin(t * .11 + n) * .05;
+      a += (rand() - .5) * .34;
       x += cos(a) * .7; y += sin(a) * .7;
       for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
         const k = wrap(floor(x) + i) + wrap(floor(y) + j) * SIZE;
@@ -70,7 +70,7 @@ const groundAsphalt = `
     float macro=(worn.b-.5)*.62+broad*.7;
     float fine=grit.g+(worn.r-.5)*.5;
     float sealed=worn.a*smoothstep(.0,.13,broad);
-    vec3 road=vec3(1.01+(grit.r-.5)*1.15+(grit.g-.5)*.4+macro)*(1.-.5*sealed*asphalt);`;
+    vec3 road=vec3(1.01+(grit.r-.5)*1.15+(grit.g-.5)*.4+macro)*(1.-.36*sealed*asphalt);`;
 // One read, for bridges and tunnels.
 const deckGrain = `
       vec4 grain=texture2D(deckAsphalt,mat2(.8,.6,-.6,.8)*vStreetPos.xz*.31);

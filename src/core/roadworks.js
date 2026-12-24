@@ -27,7 +27,7 @@ function makePassage(entry) {
   const [ids,name,bridge,half,lanes,start,end,xy,level]=entry;
   const id=ids[0], nodes=[];
   const track={id,name,bridge,half,lanes,nodes,sections:[]};
-  for (const k of ids) routes[k].structure=track;
+  for (const k of ids) if (routes[k]) routes[k].structure=track;
   for (let i=0;i<xy.length;i+=2) {
     const x=xy[i],z=xy[i+1];
     if (!i) nodes.push({x,z,s:0});
@@ -90,6 +90,7 @@ function makePassage(entry) {
     track.under=level.under;
     track.open=level.open;
     track.inner=level.inner;
+    track.foot=level.foot;
     for (const p of nodes) {
       const edge=min(p.s,track.length-p.s);
       p.y=p.s>=track.start && p.s<=track.end ? level.lift(p.s) : max(p.h,level.lift(p.s));
@@ -230,6 +231,8 @@ function roadMove(X,Z,a,placing,walking,current) {
         && abs(branch.y-q.y)<1.6) q=branch
   }
   const {track,s,part}=q;
+  // Cars pass by the stairs of a footbridge.
+  if (track.foot && !walking) return;
   if (s<=0 || s>=track.length) return;
   // Where an approach runs at street level it is an ordinary street.
   const level=part.a.grade || part.b.grade;

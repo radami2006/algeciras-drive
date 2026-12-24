@@ -280,7 +280,7 @@ function shadeUnderDecks(c, tile) {
     if (span.length < 2) continue;
     c.beginPath();
     for (const p of span) c.lineTo(p.x, p.z);
-    for (const [w, color] of [[track.half * 2 + 1.6, '#14171d2e'], [track.half * 2 - .6, '#14171d42']]) {
+    for (const [w, color] of [[track.half * 2 + 1.6, '#14171d18'], [track.half * 2 - .6, '#14171d24']]) {
       c.lineWidth = w;
       c.strokeStyle = color;
       c.stroke()

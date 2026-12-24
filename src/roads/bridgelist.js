@@ -83,7 +83,14 @@ export const BRIDGES = [
   [15594, 5168.1, 16535.1, 5194.1, 16518.6],
   [15595, 5188.5, 16511.9, 5164.2, 16527.2]
 ];
-export const FOOTBRIDGES = [];
+// Footbridges: [name, level of the walkway, east, south, ...]. The first and
+// last stretch are the stairs, whose place is worked out, not mapped.
+export const FOOTBRIDGES = [
+  ["Pasarela", 20.3, [-1668.1, -3164.4, -1673.2, -3171.4, -1694.5, -3201, -1712.7, -3228.1, -1684, -3247, -1655.2, -3204.5, -1650.6, -3197.7]],
+  ["Pasarela", 20.15, [-679, -2764.4, -676.8, -2765.6, -638.4, -2784.9, -626.5, -2761.1, -618.5, -2739.6, -614.8, -2729.8]],
+  ["Pasarela", 43.4, [-1529.4, 1771.4, -1541.2, 1763.8, -1569.3, 1745.8, -1568.3, 1744.2, -1552.7, 1754.1, -1531.9, 1723.2, -1546.5, 1712.3, -1545.5, 1710.9, -1517.3, 1729.3, -1505.8, 1736.8]],
+  ["Pasarela", 8.6, [8093.2, -1939.1, 8101.9, -1934.4, 8126.8, -1920.9, 8138.6, -1914.5]]
+];
 // Underpasses of Tangier: the map stops at their ramps. [name, one way, first
 // and last vertex of the covered part, east, south, ...], as traffic runs.
 // Sidi Mohamed Ben Abdellah has two bores four metres apart; here it is one.

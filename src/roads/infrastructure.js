@@ -244,12 +244,36 @@ function bridgeDeck(section,detail,j) {
   }
 }
 
+// A footbridge: a thin slab between steel railings, and stairs at both ends.
+function footDeck({a,b,track,span},detail,j) {
+  const w=track.half,n=span || !detail ? 1 : Math.max(1,Math.round(Math.abs(b.y-a.y)/.17));
+  const mix=(p,q,t)=>({x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,u:p.u+(q.u-p.u)*t,v:p.v+(q.v-p.v)*t,y:p.y+(q.y-p.y)*t,mix:1});
+  for (let i=0;i<n;i++) {
+    const p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),y=n>1 ? max(p.y,q.y) : 0;
+    if (n>1) { p.y=q.y=y }
+    roadBand(p,q,-w,0,w,0,span ? 0x8c6e63 : 0xb7b2a6);
+    if (n>1) for (const e of [p,q]) quad(roadPoint(e,-w),roadPoint(e,w),roadPoint(e,w,-.2),roadPoint(e,-w,-.2),0x98948a)
+  }
+  const A=mix(a,b,0),B=mix(a,b,1);
+  roadBand(A,B,-w,-.38,w,-.38,0x6e7072);
+  for (const r of [-w,w]) {
+    roadBand(A,B,r,-.38,r,.06,0x8d9296);
+    roadBand(A,B,r,1.02,r,1.12,0x3f6f9d);
+    if (detail) { roadBand(A,B,r,.55,r,.6,0x3f6f9d); box(a.x+r*a.u,a.y,a.z+r*a.v,.06,1.1,.06,0x3f6f9d) }
+  }
+  if (piersOf(track).has(j) || a.s===track.start || b.s===track.end) {
+    const p=b.s===track.end ? b : a,base=p.h-.5;
+    box(p.x,base,p.z,.5,p.y-base-.36,.5,0x8b8d8c)
+  }
+}
+
 function buildStructures(cell,id,detail) {
   const parts=roadCells.get(id);
   if (!parts) return;
   for (const section of parts) {
     const {track,a,b}=section, {half:w,lanes,bridge}=track;
     const j=section.index;
+    if (track.foot) { footDeck(section,detail,j); continue }
     if (!bridge && a.grade && b.grade) continue;
     // The bevelled shoulders and the driving surface share cross sections.
     for (const side of [-1,1]) {
