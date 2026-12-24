@@ -4,7 +4,7 @@ import { interior, roomPrompt, tickRooms } from './rooms.js';
 import * as police from './police.js';
 import './admin.js';
 import './story.js';
-import { nearShop, openShop } from './gunshops.js';
+import './gunshops.js';
 import * as gunmen from './gunmen.js';
 
 const prompt=document.createElement('button'), status=document.createElement('div');
@@ -36,8 +36,8 @@ function shopNear(p) {
   return shops.find(s=>p.x>s.x+1 && distance(p,s)<4.4);
 }
 function choice() {
+  if(interior.room) return roomPrompt()||[];
   if(hub.story?.prompt) return hub.story.prompt;
-  if(interior.room) return roomPrompt();
   if(interior.position) return interior.exit?['Salir de casa',interior.leave]:[];
   const p=player(),[a,b]=home.local(p);
   if(hub.walker && Math.abs(a)<2.6 && b>0 && b<2.8)
@@ -48,8 +48,6 @@ function choice() {
   if(room) return room;
   const stash=gunmen.prompt(p);
   if(stash) return stash;
-  const arms=hub.walker && nearShop(p);
-  if(arms) return police.units.length && hub.police.stars ? [arms.name+' · Cerrado mientras te busquen'] : ['Entrar en '+arms.name,()=>openShop(arms)];
   const s=shopNear(p);
   if(till) return ['Cancelar atraco',()=>{till=null}];
   if(s && hub.walker) {

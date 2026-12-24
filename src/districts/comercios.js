@@ -39,8 +39,15 @@ const atlas = sheet(1024, ROWS * H, c => {
   const y = (KEYS.length + 4) * H, h = 2 * H; c.fillStyle = '#6b4a2e'; c.fillRect(0, y, 1024, h);
   for (let i = 0; i < 32; i++) { c.fillStyle = i % 2 ? '#5d3f27' : '#73502f'; c.fillRect(i * 32, y, 30, h) }
   [[3, 24, 24], [4, 24, 78], [5, 24, 132], [4, 210, 24], [2, 224, 78], [3, 210, 132], [5, 640, 24], [2, 660, 78], [4, 640, 132], [3, 826, 24], [1, 850, 74], [5, 826, 132]].forEach(([g, x, t]) => { c.fillStyle = '#2c1d12'; c.fillRect(x - 6, y + t + 44, 176, 5); const pic = gunPicture(g, 0, { w: 164, h: 46, raw: true }); c.drawImage(pic, x, y + t) });
-  c.fillStyle = '#12262b40'; c.fillRect(0, y, 1024, h); c.fillStyle = '#16211c'; c.fillRect(410, y, 204, h); c.fillStyle = '#8fb0b4'; c.fillRect(424, y + 12, 82, h - 24); c.fillRect(518, y + 12, 82, h - 24); c.fillStyle = '#e6c27a'; c.fillRect(496, y + 90, 6, 30); c.fillRect(522, y + 90, 6, 30);
-  c.fillStyle = '#e6c27a'; c.font = '700 20px Arial, sans-serif'; c.fillText('ABIERTO', 465, y + 60); c.fillStyle = '#1b2623'; for (let x = 0; x < 1024; x += 26) if (x < 404 || x > 612) c.fillRect(x, y, 3, h); c.fillRect(0, y, 1024, 8); c.fillRect(0, y + h - 10, 1024, 10); c.fillRect(0, y + 92, 410, 3); c.fillRect(614, y + 92, 410, 3)
+  c.fillStyle = '#12262b40'; c.fillRect(0, y, 1024, h); c.fillStyle = '#16211c'; c.fillRect(402, y, 220, h);
+  { // Seen through the open door: floor, side walls, and the counter at the back.
+    const quad = (f, ...q) => { c.fillStyle = f; c.beginPath(); q.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](a, y + b)); c.fill() }, L = 412, R = 612, B = h - 2;
+    quad('#e9c98c', [L, 8], [R, 8], [560, 52], [464, 52]); quad('#a97a48', [L, 8], [464, 52], [464, 128], [L, B]); quad('#94683b', [R, 8], [560, 52], [560, 128], [R, B]); quad('#8a6544', [L, B], [464, 128], [560, 128], [R, B]); quad('#d7a866', [464, 52], [560, 52], [560, 128], [464, 128]);
+    for (let i = 1; i < 5; i++) quad('#6d4d32', [L + 40 * i, B], [464 + 19 * i, 128], [465 + 19 * i, 128], [L + 40 * i + 3, B]);
+    for (let j = 0; j < 4; j++) { c.fillStyle = '#4a3220'; c.fillRect(470, y + 62 + j * 11, 84, 2); for (const [x, d] of [[420, 1], [604, -1]]) quad('#3b2718', [x, 40 + j * 28], [x + 36 * d, 62 + j * 16], [x + 36 * d, 65 + j * 16], [x, 46 + j * 28]) }
+    c.fillStyle = '#5a3620'; c.fillRect(472, y + 108, 80, 24); c.fillStyle = '#cfe6df'; c.fillRect(472, y + 104, 80, 5); c.fillStyle = '#2b3a34'; c.fillRect(505, y + 80, 14, 25); c.fillStyle = '#d8a27c'; c.beginPath(); c.arc(512, y + 75, 6, 0, 7); c.fill(); c.fillStyle = '#fff3cf'; for (const x of [484, 512, 540]) c.fillRect(x - 9, y + 44, 18, 4)
+  }
+  c.fillStyle = '#e6c27a'; c.font = '700 20px Arial, sans-serif'; c.fillStyle = '#7a1f1c'; c.fillRect(300, y + 100, 100, 28); c.fillStyle = '#f4e6c4'; c.fillText('ABIERTO', 350, y + 115); c.fillStyle = '#1b2623'; for (let x = 0; x < 1024; x += 26) if (x < 404 || x > 612) c.fillRect(x, y, 3, h); c.fillRect(0, y, 1024, 8); c.fillRect(0, y + h - 10, 1024, 10); c.fillRect(0, y + 92, 410, 3); c.fillRect(614, y + 92, 410, 3)
 });
 // A sheet of the atlas facing (nx, nz), centred on x, z with its foot at y.
 function put(x, y, z, nx, nz, w, h, row, rows = 1, u = 0, U = 1) {
@@ -100,7 +107,7 @@ function premises(x, z, k, w = 9) {
   const { e, t, m } = best, W = min(w, e.d - .6), s = max(W / 2, min(e.d - W / 2, t)), ys = [-W / 2, 0, W / 2].map(q => elevation(...e.at(s + q, .8))), y = max(...ys) + .04, c = BRANDS[k][3]; used.push([...m, e.nx, e.nz]);
   const o = e.at(s, .2), f = e.at(s, .42), b = e.at(s, 1.12), n = e.at(s, .56); block(o[0], min(...ys) - .5, o[1], W + .3, y + 3.75 - min(...ys) + .5, .4, 0x565f61, e.a); glass(f[0], y, f[1], e.nx, e.nz, W, 2.65, ['armeria', 'armas', 'tiro'].includes(k) ? 2 : floor(luck(x, z) * 2)); block(n[0], y + 2.65, n[1], W + .4, 1.12, 1.08, c, e.a); const S = min(W, 8.6); sign(b[0], y + 2.68, b[1], e.nx, e.nz, S, k);
   for (const q of [-.3, .3]) { const l = e.at(s + W * q, .7); lampAt(l[0], y + 2.45, l[1]) }
-  return { x: m[0], z: m[1], nx: e.nx, nz: e.nz }
+  return { x: m[0], z: m[1], nx: e.nx, nz: e.nz, a: e.a, y, at: r => e.at(s, r) }
 }
 
 // ------------------------------------------------------- the shopping centres
@@ -158,9 +165,24 @@ for (const [x, z, k, w] of [
   [-2727, -1150, 'capazo'], [-1455, -331, 'capazo'], [-2038, -2003, 'capazo'], [-37, 1983, 'capazo'], [-2635, 1585, 'gavia'], [-880, -678, 'gavia'], [-999, -2028, 'gavia'], [-852, -1802, 'cesta', 11], [-1066, -73, 'cesta'],
   [-1995, 74, 'noche', 7], [-1234, 1737, 'noche', 7], [-818, -335, 'burger'], [-1442, -1187, 'pollo'], [-329, 1277, 'pollo']]) premises(x, z, k, w);
 
-// The gun shops (play/gunshops.js opens the counter at each door).
+// The gun shops (play/gunshops.js furnishes them; one walks in at the door).
 hub.gunshops ||= [];
-for (const [x, z, k] of [[-700, -120, 'armeria'], [-1385, -1010, 'armas'], [-330, 1200, 'tiro'], [-1240, 1650, 'armeria'], [-1290, -2820, 'armas'], [8190, -3900, 'tiro'], [5040, -8850, 'armeria'], [-4680, -6050, 'armas']]) { const d = premises(x, z, k, 9); if (d) hub.gunshops.push({ name: { armeria: 'Armería El Levantazo', armas: 'Armería Tío Curro', tiro: 'Caza y Tiro La Perdiz' }[k], x: d.x, z: d.z }) }
+for (const [x, z, k] of [[-700, -120, 'armeria'], [-1385, -1010, 'armas'], [-330, 1200, 'tiro'], [-1240, 1650, 'armeria'], [-1290, -2820, 'armas'], [8190, -3900, 'tiro'], [5040, -8850, 'armeria'], [-4680, -6050, 'armas']]) {
+  const d = premises(x, z, k, 9); if (!d) continue;
+  const c = BRANDS[k][3], u = cos(d.a), v = sin(d.a), on = (s, r) => { const [X, Z] = d.at(r); return [X + u * s, Z + v * s] };
+  // Both leaves stand open to the street, around a doorway lit from within.
+  for (const s of [-1, 1]) {
+    const jamb = on(s * .98, .52), leaf = on(s * .98, .98), pull = on(s * .92, 1.2);
+    block(jamb[0], d.y, jamb[1], .14, 2.5, .3, c, d.a);
+    for (const [y, h] of [[0, .28], [.28, 1.98], [2.26, .16]]) block(leaf[0], d.y + y, leaf[1], y === .28 ? .025 : .06, h, .78, y === .28 ? 0x9fc0c4 : c, d.a);
+    for (const r of [.62, 1.34]) { const e = on(s * .98, r); block(e[0], d.y, e[1], .07, 2.42, .07, c, d.a) }
+    block(pull[0], d.y + .85, pull[1], .05, .5, .05, 0xe6c27a, d.a)
+  }
+  const top = on(0, .52), mat = on(0, 1.15), sill = on(0, .62);
+  block(top[0], d.y + 2.46, top[1], 2.1, .16, .3, 0xffe2a6, d.a); block(sill[0], d.y - .3, sill[1], 1.84, .32, .5, 0xb9a88a, d.a); block(mat[0], d.y - .3, mat[1], 1.5, .325, .7, 0x5b3a28, d.a);
+  const p = d.at(1.25);
+  hub.gunshops.push({ name: { armeria: 'Armería El Levantazo', armas: 'Armería Tío Curro', tiro: 'Caza y Tiro La Perdiz' }[k], kind: k, x: p[0], z: p[1], yaw: atan2(d.nx, -d.nz) })
+}
 
 raiseSheet(points, uvs, panel(atlas, low ? '' : 'c+=t.rgb*t.rgb*lampK*.55;'));
 settle();
