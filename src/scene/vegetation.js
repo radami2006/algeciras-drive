@@ -663,7 +663,6 @@ function plantLand(gx, gz, detail, image) {
   for (const step of plantSteps(gx, gz, detail, image)) void step
 }
 function* plantSteps(gx, gz, detail, image) {
-  if (hub.flat) return;
   buildBillboards();
   const open = openGround(image);
   const free = (x, z, r = 0) => {

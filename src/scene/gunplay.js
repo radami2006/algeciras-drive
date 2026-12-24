@@ -27,7 +27,7 @@ hub.gunKick = 0;
 // The eye never holds still: the walking camera adds this to its angles.
 hub.aimSway = {x: 0, y: 0};
 
-const canArm = () => !hub.flat && !hub.flight && !!(hub.walker || hub.car);
+const canArm = () => !hub.flight && !!(hub.walker || hub.car);
 const FROM_CAR = i => ['pistol', 'smg', 'throw', 'fist'].includes(WEAPONS[i].pose);
 const usable = i => armoury.has(i) && (!!hub.walker || FROM_CAR(i));
 const aiming = () => !!hub.walker?.aiming && !WEAPONS[weapon].melee && !WEAPONS[weapon].thrown;
@@ -173,7 +173,7 @@ function aimCross(cross, w) {
   const armed = !w && carArmed() && !!hub.camera && !!hub.aimWindowArm;
   if (!armed) carMuzzle = hub.aimWindowArm?.(null);
   if (w || armed) openCross(cross);
-  if (w && !hub.flat) { cross.hidden = false; cross.style.left = cross.style.top = ''; return }
+  if (w) { cross.hidden = false; cross.style.left = cross.style.top = ''; return }
   if (!armed) { cross.hidden = true; return }
   carAim();
   carMuzzle = vehicleGun() ? hub.aimWindowArm(null) : hub.aimWindowArm(aimDir, weapon);
@@ -282,7 +282,7 @@ function zoomStep(dt, w) {
   const cam = hub.camera, wp = WEAPONS[weapon];
   if (!cam) return;
   if (zFov === undefined || Math.abs(cam.fov - zFov) > 1e-3) zBase = cam.fov;
-  const on = !!(w && w.aiming && wp.zoom && !hub.flat && loading <= 0), sight = !!(w && w.aiming && mods[weapon] & 8 && !wp.zoom);
+  const on = !!(w && w.aiming && wp.zoom && loading <= 0), sight = !!(w && w.aiming && mods[weapon] & 8 && !wp.zoom);
   const want = on ? wp.zoom : sight ? zBase * .66 : zBase;
   if (Math.abs(cam.fov - want) > .02) { cam.fov += (want - cam.fov) * Math.min(1, dt * 12); cam.updateProjectionMatrix() }
   zFov = cam.fov;
@@ -316,7 +316,7 @@ function fx(dt) {
   if (hitT > 0 && (hitT -= dt) <= 0) hitMark.classList.remove('on');
   if (shotT > 0) shotT -= dt;
   stepMarks(dt);
-  if (held && gun().auto && cool <= 0 && canArm() && !hub.flat) fire();
+  if (held && gun().auto && cool <= 0 && canArm()) fire();
   for (const r of rockets) if (r.live) stepRocket(r, dt);
   for (const g of nades) if (g.live) stepNade(g, dt);
   for (const b of blasts) if (b.live) stepBlast(b, dt);
@@ -509,7 +509,7 @@ function muzzlePos(m, cam) {
 
 function fire() {
   const p = shooter();
-  if (!p || hub.flat || hub.wheel || cool > 0 || drawT > .05) return;
+  if (!p || hub.wheel || cool > 0 || drawT > .05) return;
   const w = gun();
   // Fists in the car: the gun is away and the trigger does nothing.
   if (p.car && w.melee || p.task || p.hang || p.water != null && !p.car) return;

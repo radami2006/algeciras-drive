@@ -57,13 +57,12 @@ function choice() {
   return nearby?[nearby.name+(hub.walker?' · Acércate al mostrador':' · Baja del coche')]:[];
 }
 function interact() {
-  if(hub.mode || hub.flat || hub.wheel) return;
+  if(hub.mode || hub.wheel) return;
   choice()[1]?.();
   hub.invalidate();
 }
 prompt.onclick=interact;
 function tick(dt) {
-  if(hub.flat) { prompt.hidden=status.hidden=true; hub.story.tick(0); return false }
   home.update(dt);
   for(const s of shops) s.cooldown=Math.max(0,s.cooldown-dt);
   const p=player();

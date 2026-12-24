@@ -667,7 +667,7 @@ const tumble = new THREE.Quaternion(), euler = new THREE.Euler(), lift = new THR
 const driving = new Set();
 let wasX = 1e9, wasZ = 1e9, fresh = 0;
 function updateTraffic(dt) {
-  if (hub.flat || hub.flight || !hub.car) return false;
+  if (hub.flight || !hub.car) return false;
   const px = hub.walker?.x ?? hub.x, pz = hub.walker?.z ?? hub.z;
   prepare(); clock += dt;
   if (hub.honk !== useHorn) { honk = hub.honk; hub.honk = useHorn }

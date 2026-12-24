@@ -736,11 +736,10 @@ function offer(dt) {
 }
 
 // ---- every frame ----
-let slow = 0, wasFlat = false;
+let slow = 0;
 const clockText = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 function tick(dt) {
-  if (hub.flat !== wasFlat) { wasFlat = hub.flat; job.hidden = said.hidden = stamp.hidden = wasFlat; if (!wasFlat) stamp.hidden = stampT <= 0, said.hidden = !spoken }
-  if (hub.flat || document.body.hasAttribute('data-loading')) return false;
+  if (document.body.hasAttribute('data-loading')) return false;
   time += dt;
   glow.uniforms.time.value = time % 100;
   if (stampT > 0 && (stampT -= dt) <= 0) stamp.hidden = true;
@@ -797,8 +796,7 @@ new MutationObserver(() => {
   quit.hidden = !mission;
   note.textContent = '';
   const add = (b, t) => { const x = document.createElement('b'); x.textContent = b; note.append(x, t) };
-  if (hub.flat) note.append('La historia se juega en 3D.');
-  else if (mission) add(mission.title, ' · ' + (mission.steps[step].text || ''));
+  if (mission) add(mission.title, ' · ' + (mission.steps[step].text || ''));
   else if (open().length) add('Historia', ' · Te esperan en: ' + missionStart().place);
   else add('Historia', ' · Acto I terminado');
   const marks = Object.keys(WORDS).filter(k => saved[k[0]]).map(k => WORDS[k] + ' ' + saved[k[0]]);

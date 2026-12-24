@@ -4,9 +4,9 @@ import { elevation, elevations, gridWidth, south as southElevations, southDepth,
 import { $, PI, abs, atan2, cos, hypot, max, min, nearest, routes, sin } from '../core/network.js';
 import { freeSpot, insideBuilding, overWater, resolveMove, standHeight } from '../core/roam.js';
 import { getOption, setOption } from '../core/save.js';
-import { applyGraphics, loading3D, quality, ready3D, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
+import { applyGraphics, releaseSceneCache, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
-import { drawFlat, coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './flat.js';
+import { coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './paths.js';
 import { updatePeds } from '../scene/pedestrians.js';
 import { trigger, cycleWeapon, selectWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/gunplay.js';
 import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
@@ -106,7 +106,7 @@ function spawn(X = -660, Z = -1050, a, look, keep = false) {
     hub.carPassage=clear.track || null;
     near = roadName(x,z,hub.carPassage)
   }
-  if (!hub.flat) hub.lastChunk = null;
+  hub.lastChunk = null;
   if (hub.walker) {
     hub.walker=null;
     updateControls()
@@ -117,7 +117,7 @@ function spawn(X = -660, Z = -1050, a, look, keep = false) {
 }
 
 function reset() {
-  if (hub.craft && !hub.flat) return hub.resetCraft();
+  if (hub.craft) return hub.resetCraft();
   if (hub.carPassage) {
     const hit=projectRoad(x,z,hub.carPassage,3);
     if (hit) {
@@ -145,7 +145,6 @@ function playing() { return !mode || mode==='flight' }
 
 function toggleFlight() {
   if (hub.action?.locked || hub.story?.active) return teleportNotice('Termina la acción antes de volar');
-  if (hub.flat) return;
   if (flight) {
     const p=hub.camera.position, yaw=-flight.yaw;
     const spot=freeSpot(p.x,p.z,yaw,false,flight.track);
@@ -269,7 +268,7 @@ document.addEventListener('pointerlockerror',()=>{
 let wantLock=true, autoTry=false;
 function autoLock() {
   if (!wantLock || hub.admin?.open || !playing() || opening || document.hidden || document.pointerLockElement) return;
-  const canvas=$(hub.flat ? 'flat' : 'game');
+  const canvas=$('game');
   if (!canvas.requestPointerLock) return;
   autoTry=true;
   try { canvas.requestPointerLock()?.catch?.(()=>{}) } catch { /* needs a gesture */ }
@@ -285,22 +284,23 @@ const setAim = on => {
 };
 document.addEventListener('mousedown',e=>{
   if (!playing() || hub.action?.interior.position) return;
-  if (e.button===2) { setAim(true); if (!hub.walker && document.pointerLockElement && !flight && !hub.flat) hub.altFire?.() }
+  if (e.button===2) { setAim(true); if (!hub.walker && document.pointerLockElement && !flight) hub.altFire?.() }
   // Shoot on mousedown: while the right button aims, a left press is a
   // chorded button and fires no pointerdown.
-  else if (e.button===0 && document.pointerLockElement && !flight && !hub.flat) trigger(true)
+  else if (e.button===0 && document.pointerLockElement && !flight) trigger(true)
 },true);
 document.addEventListener('mouseup',e=>{ if (e.button===2) setAim(false); else if (e.button===0) trigger(false) },true);
 window.addEventListener('blur',()=>{ setAim(false); trigger(false); wheelKey(false) });
 let wheelAt=0;
 document.addEventListener('wheel',e=>{
-  if (!playing() || flight || hub.flat || hub.wheel) return;
+  if (!playing() || flight || hub.wheel) return;
   const now=performance.now();
   if (now-wheelAt<120 || !e.deltaY) return;
   wheelAt=now;
   cycleWeapon(e.deltaY>0 ? 1 : -1)
 },{passive:true});
-for (const canvas of [$('game'),$('flat')]) {
+{
+  const canvas=$('game');
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.onpointerdown = e => {
     if (!playing() || e.button!==0) return;
@@ -335,7 +335,7 @@ for (const canvas of [$('game'),$('flat')]) {
 let braking=false, turningCamera=false, lookBack=false, lookIdle=0;
 function setBrake(on) {
   braking=on;
-  if (ready3D) hub.lampStrength.value=on ? 1 : 0
+  hub.lampStrength.value=on ? 1 : 0
 }
 
 function groundHeight() {
@@ -482,7 +482,7 @@ function drive(dt, updateRoad=true) {
   }
   if (!!keys.b!==lookBack) { lookBack=!lookBack; camAngle+=PI }
   if (wornKind!==hub.carKind) { wornKind=hub.carKind; wear=100 }
-  if (wear<45 && !hub.flat && (smokeT-=dt)<0) {
+  if (wear<45 && (smokeT-=dt)<0) {
     smokeT=wear<20 ? .06 : .14;
     const nose=car().length*.36;
     hub.smoke?.(x+sin(angle)*nose,(cy ?? 0)+car().high*.62,z-cos(angle)*nose,false,wear<20 ? .55 : .32)
@@ -498,7 +498,7 @@ function drive(dt, updateRoad=true) {
   {
     const amount=max(burnLevel,slipNow>.14 ? min(1,(slipNow-.1)*1.8) : 0);
     setTyres(burnLevel>.05,amount);
-    if (!hub.flat) {
+    {
       const rear=[], ca=cos(angle), sa=sin(angle);
       if (amount>0) for(const [wx,,wz] of car().body.wheels) if (wz>=0) rear.push([x+wx*ca-wz*sa, z+wx*sa+wz*ca]);
       tyreEffects(dt,rear,deckHeight(x,z,hub.carPassage)+.02,angle,amount,max(.5,abs(speed)*dt+.3),burnLevel>.05)
@@ -607,7 +607,7 @@ let shownLean=0;
 const settling = () => abs(body.vr)+abs(body.vp)+abs(body.vh)>.004 || kick>0;
 
 function render() {
-  if (hub.flat) return drawFlat();
+  if (hub.lost) return;
   if (hub.action?.interior.position) return hub.action.interior.render();
   const px=hub.walker?.x ?? x, pz=hub.walker?.z ?? z;
   hub.refresh(px,pz);
@@ -870,7 +870,7 @@ function gps(big = false) {
       c.fillText(i + 1, X, Z + 100 * ratio)
     })
   }
-  if (!big && !hub.flat && hub.action) {
+  if (!big && hub.action) {
     for (const marker of [...hub.action.shops,...hub.action.patrols]) {
       c.beginPath();
       c.arc(marker.x,marker.z,10/scale,0,2*PI);
@@ -882,7 +882,7 @@ function gps(big = false) {
     }
   }
   hub.radarYaw = -yaw;
-  if (!hub.flat) { hub.shopMarks?.(c,scale,big,px,pz); hub.story?.chart(c,scale,big,px,pz) }
+  hub.shopMarks?.(c,scale,big,px,pz); hub.story?.chart(c,scale,big,px,pz)
   if (hub.walker && !flight && hypot(px-x,pz-z)*scale>36) {
     c.save();
     c.translate(x,z);
@@ -944,7 +944,7 @@ let hintPoint=null;
 function boardHint() {
   const el=$('boardHint'), w=hub.walker;
   let target=null;
-  if (w && !hub.flat && !mode && !hub.action?.interior.position) {
+  if (w && !mode && !hub.action?.interior.position) {
     const found=!w.task && !w.hang && !w.boarding && vehicleNear(w);
     if (found) target=[found.car.x,found.car.z,w.track];
   }
@@ -979,7 +979,7 @@ function hud() {
   const roadName = near && near.dist < near.s.w / 2 + 1.5 ? near.s.name : '';
   const landmark = places.find(([,u,v]) => (u-X)**2+(v-Z)**2<90**2);
   const waterfront = X > -490 && X < -305 && Z < -110 && Z > -830;
-  const sea = !hub.flat && !roadName && hub.seaName && elevation(X,Z)<.1 && (hub.craft || hub.walker?.water!=null) && hub.seaName(X,Z);
+  const sea = !roadName && hub.seaName && elevation(X,Z)<.1 && (hub.craft || hub.walker?.water!=null) && hub.seaName(X,Z);
   setText('street', roadName || sea || (waterfront ? 'Llano Amarillo' : landmark?.[0]) ||
     (near && near.dist < 6 ? townAt(X,Z) : 'Campo a través'));
   if (hub.walker) {
@@ -1005,21 +1005,21 @@ function hud() {
     }
   }
   updateMini(X,Z,a);
-  if (!hub.walker && !hub.flat && view===2) hub.drawCluster(km,percent);
+  if (!hub.walker && view===2) hub.drawCluster(km,percent);
 }
 
 function updateMini(X,Z,a) {
   if (miniX!==X || miniZ!==Z || miniAngle!==a || hub.action?.patrols.length) {
     miniX=hub.action?.patrols.length ? undefined : X; miniZ=Z; miniAngle=a;
     gps();
-    if (!hub.flat && !flight) hub.cabinMap.needsUpdate=true
+    if (!flight) hub.cabinMap.needsUpdate=true
   }
 }
 
 function updateControls() {
   const walking=!!hub.walker, action=walking ? 'Subir' : 'Bajar';
   document.body.classList.toggle('walking',walking);
-  document.body.classList.toggle('cockpit',!hub.flat && !walking && view===2);
+  document.body.classList.toggle('cockpit',!walking && view===2);
   $('vehicle').title=action+' (F)';
   $('vehicle').setAttribute('aria-label',walking ? 'Subir al coche' : 'Bajar del coche');
   $('vehicle').setAttribute('aria-pressed',String(walking));
@@ -1032,7 +1032,6 @@ function updateControls() {
 }
 
 function closeMenu() {
-  if (loading3D) return;
   drag = null;
   orbit = carPitch = 0;
   mode = flight ? 'flight' : '';
@@ -1043,7 +1042,7 @@ function closeMenu() {
 
 function menu(m) {
   if (m==='map' && hub.action?.locked) return teleportNotice('Sal de casa o termina la acción antes de viajar');
-  if (opening || loading3D) return;
+  if (opening) return;
   if (mode === m) {
     closeMenu();
     return
@@ -1073,8 +1072,7 @@ $('vehicle').onclick = () => toggleVehicle();
 $('returnCar').onclick = () => toggleVehicle(true);
 function changeCamera() {
   if (mode) return;
-  if (hub.flat) hub.flatZoom=(hub.flatZoom+1)%3;
-  else if (hub.walker) hub.walker.thirdPerson=!hub.walker.thirdPerson;
+  if (hub.walker) hub.walker.thirdPerson=!hub.walker.thirdPerson;
   else {
     view=(view+1)%(hub.craft || car().helmet ? 2 : 4);
     document.body.classList.toggle('cockpit',view===2);
@@ -1091,7 +1089,7 @@ window.onkeydown = e => {
   if (!mode && hub.action?.interior.position && ['tab','j',' ','x','c','f','r','enter'].includes(k)) return;
   if (!mode && k==='r' && hub.action?.locked) return;
   if ((k===' ' || k.startsWith('arrow')) && mode!=='pause') e.preventDefault();
-  if (k==='tab' && playing() && !flight && !hub.flat) { e.preventDefault(); if (!e.repeat) wheelKey(true); return }
+  if (k==='tab' && playing() && !flight) { e.preventDefault(); if (!e.repeat) wheelKey(true); return }
   if (e.repeat) return;
   if (k==='escape' && document.pointerLockElement) { wantLock=false; return releaseMouse() }
   if (k==='m') return menu('map');
@@ -1191,7 +1189,7 @@ function invalidate() {
 
 function frame(now) {
   frameId=0;
-  if (document.hidden || !playing()) return;
+  if (document.hidden || hub.lost || !playing()) return;
   const ms=last ? now-last : 1000/60;
   if (last) sampleFrame(ms);
   last=now;
@@ -1199,7 +1197,7 @@ function frame(now) {
   const force=dirty;
   dirty=false;
   let moving=false, ambient=false;
-  if (!hub.flat) {
+  {
     // Sky, weather and harbour: each says whether it is still changing.
     const sky=hub.updateAtmosphere?.(dt), port=hub.updateHarbour?.(dt), craft=hub.updateCraft?.(dt), train=hub.updateTrain?.(dt);
     ambient=!!(sky || port || craft || train)
@@ -1217,7 +1215,7 @@ function frame(now) {
       const step=min(dt,1/90);
       if (hub.action?.interior.position) hub.action.interior.step(step);
       else if (hub.walker) walkStep(step);
-      else if (hub.craft) hub.flat ? spawn(x,z) : hub.craftStep(step);
+      else if (hub.craft) hub.craftStep(step);
       else if (hub.hover) hoverDrive(step,dt<=step);
       else drive(step,dt<=step);
       dt-=step
@@ -1234,7 +1232,7 @@ function frame(now) {
       hudTime=now
     }
     if (force || ambient || active || traffic || hub.walker || airborne || shoulderShift!==shoulderTarget() || settling() || burning || slipNow>.05 || effectsLive() || oldX!==x || oldZ!==z || oldAngle!==camAngle ||
-      oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || (!hub.flat && (hub.queue.length || hub.lastChunk==null || hub.face<6))) render();
+      oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || ((hub.queue.length || hub.lastChunk==null || hub.face<6))) render();
     boardHint()
   }
   enterZone(now);
@@ -1243,10 +1241,10 @@ function frame(now) {
   if (opening) {
     // Start as soon as the foreground is built. Distant tiles and the
     // remaining reflection faces can stream while the player drives.
-    if (hub.flat || !hub.queue.length || hub.queue[0].distance>120**2) finishOpening();
+    if (!hub.queue.length || hub.queue[0].distance>120**2) finishOpening();
     else if ($('percent').textContent!=='96%') loadStage(96,'Dibujando el frente marítimo…')
   }
-  if (moving || ambient || dirty || pedsBusy || (!hub.flat && (hub.queue.length || (!flight && hub.face<6)))) wake();
+  if (moving || ambient || dirty || pedsBusy || ((hub.queue.length || (!flight && hub.face<6)))) wake();
   else last=0
 }
 
@@ -1376,7 +1374,7 @@ function setRoute(spot) {
   gps(true);
   showRoute()
 }
-const showRoute = () => { $('route').textContent = hub.waypoint && !chosen ? 'Quitar la ruta' : 'Marcar ruta'; $('route').disabled = !chosen && !hub.waypoint || !!hub.flat };
+const showRoute = () => { $('route').textContent = hub.waypoint && !chosen ? 'Quitar la ruta' : 'Marcar ruta'; $('route').disabled = !chosen && !hub.waypoint };
 $('route').onclick = () => {
   if (!chosen) return setRoute(null);
   setRoute(chosen);
@@ -1557,33 +1555,24 @@ function teleport(spot) {
   cy=null;
   airborne=false;
   resetEngine();
-  if (!hub.flat) hub.lastChunk=null;
+  hub.lastChunk=null;
   closeMenu();
   teleportNotice(near && near.dist < 6 && near.s.name ? near.s.name : 'Teletransporte completado')
 }
 window.onresize=resize;
+// The graphics card can drop the page (a driver reset, too little memory). The
+// game holds still until the browser gives the canvas back.
 $('game').addEventListener('webglcontextlost',event=>{
   event.preventDefault();
-  hub.unavailable=true;
-  if (hub.flat) return;
+  hub.lost=true;
   releaseMouse();
-  if (flight) {
-    flight=null;
-    document.body.classList.remove('flying','hideFlightHUD');
-    $('flightHelp').hidden=true;
-    hub.car.visible=true;
-    if (mode==='flight') closeMenu()
-  }
-  hub.flat=true;
-  applyGraphics();
-  teleportNotice('3D no disponible · Vista desde arriba')
+  teleportNotice('La tarjeta gráfica se ha reiniciado · Recuperando… Si no vuelve, recarga la página')
 });
 $('game').addEventListener('webglcontextrestored',()=>{
-  hub.unavailable=false;
-  if (quality!=='2d' && ready3D) {
-    hub.flat=false;
-    applyGraphics()
-  } else showQuality()
+  hub.lost=false;
+  releaseSceneCache();
+  applyGraphics();
+  invalidate()
 });
 applyGraphics();
 spawn();

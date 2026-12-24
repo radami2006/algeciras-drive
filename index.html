@@ -3,7 +3,7 @@
 <style>
 body.indoors :is(#cross,#weaponName,#returnCar,#radar,#keys,#vehicle,#map,#grade){display:none!important}
 @font-face{font-family:Rotulo;src:url(/rotulo.woff2);font-weight:100 900;font-display:swap}@font-face{font-family:Texto;src:url(/texto.woff2);font-weight:1 1000;font-display:swap}@font-face{font-family:Barlow;src:url(/barlow.ttf);font-display:swap}@font-face{font-family:Display;src:url(/display.ttf);font-display:swap}
-*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#91d6f9;color:white;font:16px Texto,Arial;overflow:hidden;--mint:#57f2cc;--ink:#0b1c2bef;--pad:clamp(16px,2.4vw,36px)}#game,#flat{position:fixed;inset:0;width:100%;height:100%}button,.glass{background:var(--ink);border:1px solid #ffffff30;color:white;border-radius:16px;box-shadow:0 4px 14px #06192d21}button{font:inherit;cursor:pointer;display:grid;place-items:center;width:48px;height:48px;border-radius:14px}button:hover{background:#264059;color:var(--mint)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#91d6f9;color:white;font:16px Texto,Arial;overflow:hidden;--mint:#57f2cc;--ink:#0b1c2bef;--pad:clamp(16px,2.4vw,36px)}#game{position:fixed;inset:0;width:100%;height:100%}button,.glass{background:var(--ink);border:1px solid #ffffff30;color:white;border-radius:16px;box-shadow:0 4px 14px #06192d21}button{font:inherit;cursor:pointer;display:grid;place-items:center;width:48px;height:48px;border-radius:14px}button:hover{background:#264059;color:var(--mint)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #location{position:absolute;top:var(--pad);left:var(--pad);display:flex;align-items:center;padding:13px 22px 14px 16px;gap:12px}#location svg{color:var(--mint);width:29px;height:32px}small{display:block;color:var(--mint);font-size:11px;letter-spacing:2px;margin-bottom:3px}#street{font-size:20px;letter-spacing:-.4px}nav{position:absolute;right:var(--pad);top:var(--pad);display:flex;gap:10px}
 #radar{position:absolute;left:var(--pad);bottom:var(--pad);border:5px solid var(--ink);width:clamp(145px,15vw,214px);height:auto;aspect-ratio:1;border-radius:50%;overflow:hidden;padding:0;outline:1px solid #ffffff70}#mini{width:100%;height:100%}
 #dial{position:absolute;right:var(--pad);bottom:var(--pad);width:clamp(148px,14vw,200px);aspect-ratio:1;border-radius:50%;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}#gauge{position:absolute;inset:0;width:100%;height:100%}#speed{font:italic 800 clamp(60px,5.4vw,80px)/.93 Rotulo;padding-right:6px}#dial small{color:white;opacity:.8;margin:5px 0 0 4px}#gear{position:absolute;bottom:8%;color:var(--mint);font-size:16px}
@@ -60,8 +60,8 @@ body.flying #game{cursor:grab}body.flying #game:active{cursor:grabbing}
 #touch [data-key=shift],#touch [data-key=j]{font-size:16px}
 #touch #cameraView{font-size:18px}
 @media(min-width:950px) and (pointer:fine){body.cockpit:not(.flying) #dial{display:none}}
-#flat,#game{cursor:grab}
-#flat:active,#game:active{cursor:grabbing}
+#game{cursor:grab}
+#game:active{cursor:grabbing}
 #toast,#keys{pointer-events:none}
 #cross{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #000);opacity:.85;-webkit-mask:radial-gradient(circle,transparent 2px,#000 3px)}
 #cross[hidden]{display:none}
@@ -268,7 +268,7 @@ body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
   <header><small>ALGECIRAS · EL ESTRECHO</small><h1><em>Levante</em></h1></header>
   <footer><b id="percent">4%</b><span role="status" id="stage">Cargando calles…</span><div id="progress"><i></i></div></footer>
 </section>
-<canvas id="game"></canvas><canvas id="flat" hidden></canvas>
+<canvas id="game"></canvas>
 <div id="boardHint" hidden><span>Subir</span><i></i></div>
 <div class="glass" id="flightHelp" hidden><strong>CÁMARA LIBRE</strong><span id="flightPosition"></span><br>
 WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el ratón · Esc para soltarlo<br>
@@ -299,7 +299,7 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <small>LEVANTE</small><h1>Pausa</h1>
 <div id="video"><small id="graphicsLabel">GRÁFICOS</small>
 <div id="quality" role="group" aria-labelledby="graphicsLabel">
-<button data-quality="auto">Auto</button><button data-quality="lite">Ligero</button><button data-quality="low">Medio</button><button data-quality="high">Alto</button><button data-quality="2d">2D</button>
+<button data-quality="auto">Auto</button><button data-quality="lite">Ligero</button><button data-quality="low">Medio</button><button data-quality="high">Alto</button>
 </div><div id="qualityInfo" role="status"></div>
 <div class="extras"><button id="motionBlur" aria-pressed="false">Desenfoque al correr</button><button id="meterOn" aria-pressed="false">Medir rendimiento</button></div></div>
 <button class="primary" id="resume">Seguir</button>

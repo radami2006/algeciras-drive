@@ -12,7 +12,7 @@ let skyBack = false, moneyBack = false, off = false, written = '';
 if (num(run.x) && num(run.z) && hub.insideWorld(run.x, run.z)) hub.spawn(run.x, run.z, num(run.a) ? run.a : undefined);
 
 function restore() {
-  // The sky and the shops load after this module, and never load in 2D.
+  // The sky and the shops load after this module.
   if (!skyBack && hub.clock && hub.setHour) {
     skyBack = true;
     if (KINDS.includes(run.w)) hub.setWeather(run.w, true);

@@ -1259,7 +1259,7 @@ function updateHarbour(dt = 0) {
   }
   // Something visible moves while the port is within sight.
   const reach = lite ? 500 : low ? 900 : 1600;
-  return !hub.flat && (hypot(voyage.x - eye.x, voyage.z - eye.z) < reach ||
+  return (hypot(voyage.x - eye.x, voyage.z - eye.z) < reach ||
     eye.x > -420 - reach * .3 && eye.x < 1650 + reach && eye.z > -2100 - reach && eye.z < 1150 + reach)
 }
 register({ get updateHarbour() { return updateHarbour } });

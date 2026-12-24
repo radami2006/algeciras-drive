@@ -2,9 +2,9 @@
 
 Play online at **https://radami2006.github.io/algeciras-drive/**. GitHub Pages serves the `gh-pages` branch. Each push to `main` builds the game with GitHub Actions and publishes it there, and `npm run deploy` does the same from a local copy.
 
-The same site also serves **Algeciras Drive.html**, a portable file with all code, city data, terrain, textures, fonts and license notices. You can download it, move it to another folder or computer and play offline. The attribution links are optional. WebGL 2 enables 3D. A top-down Canvas 2D view starts automatically if WebGL 2 is unavailable.
+The same site also serves **Algeciras Drive.html**, a portable file with all code, city data, terrain, textures, fonts and license notices. You can download it, move it to another folder or computer and play offline. The attribution links are optional. WebGL 2 enables 3D.
 
-Browsers without DecompressionStream can play in 2D on level ground with elevation readouts disabled. All runtime assets are included.
+The game needs WebGL 2 and DecompressionStream; without them it says so on the loading screen. All runtime assets are included.
 
 ## Driving
 
@@ -12,7 +12,7 @@ Browsers without DecompressionStream can play in 2D on level ground with elevati
 - The five-speed gearbox shifts by itself. X requests an earlier downshift when it is safe for the engine. V toggles the sound.
 - Each vehicle has its own weight, power, brakes and grip (`src/vehicle/kinds.js`). Cars stay on the ground: a crest can lift them, and one that ends up in the sea sinks.
 - Space applies the handbrake. R centers the car on the nearest street.
-- Click the scene to capture the mouse. Move it to look around without dragging. Click again to center the driving camera. Esc releases the cursor. Dragging, Q/E and touch controls also work. C cycles through four driving views or changes zoom in 2D.
+- Click the scene to capture the mouse. Move it to look around without dragging. Click again to center the driving camera. Esc releases the cursor. Dragging, Q/E and touch controls also work. C cycles through four driving views.
 - M opens the map with 22 fast-travel stops. Drag to pan, scroll to zoom, then select a destination and confirm it with Enter or the travel button. Right-click the minimap for a nearby jump. Opening the map releases the cursor.
 
 ## On foot and in flight
@@ -29,7 +29,6 @@ Press P or Esc to pause. Choose a graphics mode in the pause menu. The browser r
 - **High** keeps the full scenery radius, 2048-pixel shadows, local reflections on the paint and glass, and bay reflections. The long edge is capped at 1720 pixels.
 - **Low** uses a 960-pixel cap, a shorter scenery radius, smaller shadows and sky reflections.
 - **Lite** uses a 640-pixel cap, nine nearby tiles, simpler materials and contact shadows.
-- **2D** uses a cached overhead map with the same driving, walking, terrain and travel controls. Starting directly in 2D skips the 3D engine, photography and extra scenery, including procedural parked vehicles. The portable file still contains those assets so you can switch to 3D offline.
 
 The loading screen uses a muted local video of in-game camera orbits around the Punta Carnero lighthouse, Plaza Alta and Mercado Torroja. It plays before the city is built and stops as soon as the foreground is ready. Reduced motion uses a still image.
 
@@ -41,7 +40,7 @@ This is a stylized arcade free drive. Some streets are widened and unmodelled cr
 
 ## Tunnels and bridges
 
-Use the Acceso Norte, Avenida Agua Marina, Puente de La Juliana and Nudo Sur stops to try the new roads. The game follows 13 tunnel and underpass alignments and 13 elevated routes, counting parallel carriageways separately and joining consecutive spans. In the Nudo Sur, take the right fork for the N-350 towards the port. Driving, walking and the camera follow the selected road level. The 2D view brings the active route to the foreground.
+Use the Acceso Norte, Avenida Agua Marina, Puente de La Juliana and Nudo Sur stops to try the new roads. The game follows 13 tunnel and underpass alignments and 13 elevated routes, counting parallel carriageways separately and joining consecutive spans. In the Nudo Sur, take the right fork for the N-350 towards the port. Driving, walking and the camera follow the selected road level.
 
 The transport.js data uses the same OpenStreetMap extract and ODbL licence as city.js. The N-357 uses one bidirectional bore based on the [Ministry of Transport project description](https://cdn.transportes.gob.es/portal-web-transportes/ministerio/participacion-publica/no-normativo/carreteras/41-CA-4220/Anexo_41-CA-4220_Resolucion_DGC_Apr.Prov.PC_vi.pdf#page=3). Widths, vertical profiles, ramp lengths, signs and barriers are estimates fitted to the game terrain. Some short approaches are steeper than their real equivalents. In 3D, roadside barriers are generated from carriageway spacing, bends, slopes and junctions on the A-7, N-340, N-357 and southern N-350.
 
@@ -130,12 +129,12 @@ Install [Node.js](https://nodejs.org/) 20 or later and run `npm install` once.
 - `src/districts/`: hand-modelled neighbourhoods and landmarks.
 - `src/roads/`: guardrails, signs, roundabouts and road structures.
 - `src/vehicle/`: the coupe, the dashboard, the driver figure and the engine and gearbox.
-- `src/play/`: the game loop, controls, the HUD, the map, walking, flight and the 2D view.
+- `src/play/`: the game loop, controls, the HUD, the map, walking and flight.
 - `src/data/`: generated data modules. Do not edit them by hand. The scripts in `tools/` rebuild them.
 - `public/`: fonts and loading-screen media, copied as they are.
 - `tools/`: Python data pipeline, Playwright tests and the portable-file builder (`portable.mjs`).
 
-Modules import what they use from modules that load earlier. A reference to a module that loads later, or to a 3D module that may not be loaded, goes through the shared registry in `src/core/hub.js` (for example `hub.renderer`). Writes to another module's variables also go through it (`hub.flat = true`). Every module registers its top-level bindings there. With `?debug` in the URL, and always in `npm run dev`, they are also exposed as globals for the console and the tests.
+Modules import what they use from modules that load earlier. A reference to a module that loads later goes through the shared registry in `src/core/hub.js` (for example `hub.renderer`). Writes to another module's variables also go through it (`hub.flat = true`). Every module registers its top-level bindings there. With `?debug` in the URL, and always in `npm run dev`, they are also exposed as globals for the console and the tests.
 
 The Python tools run from any folder. To regenerate city.js on Windows, install Python packages osmium, shapely, requests and pyproj, download the Andalucía PBF from Geofabrik as %TEMP%\andalucia.osm.pbf, then run `python tools/extract.py` followed by `python tools/build.py`. The build runs cadastre.py and boundary.py automatically. To refresh building data alone, run `python tools/cadastre.py` after clearing the cached algeciras-bu.zip in the temporary directory. The perimeter is [OSM relation 342446](https://www.openstreetmap.org/relation/342446). Different OSM snapshots may change road geometry or require adjusting handcrafted scenery.
 

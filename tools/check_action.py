@@ -13,7 +13,7 @@ with serve() as url, sync_playwright() as pw:
     def visit(name):
         page.keyboard.press("m")
         page.locator("#places button").filter(has_text=name).click()
-        page.wait_for_function("!mode && !flat")
+        page.wait_for_function("!mode")
 
     visit("Núcleo 4")
     assert page.evaluate("!resolveMove(-166,2500,angle,true)")

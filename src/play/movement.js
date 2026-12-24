@@ -26,7 +26,7 @@ function movingCars(X,Z,range=7) {
     const y=hub.cy ?? deckHeight(hub.x,hub.z,hub.carPassage);
     out.push(carBox(hub,hub.x,hub.z,hub.angle,size?.hw ?? .95,size?.hl ?? 2.2,y,size?.h ?? 1.45))
   }
-  if (!hub.flat) for (const c of hub.trafficCars || noObstacles)
+  for (const c of hub.trafficCars || noObstacles)
     if (!c.dead && abs(c.x-X)<range && abs(c.z-Z)<range && !(c.y>.5))
       out.push(carBox(c,c.x,c.z,c.a,.95,2.2,standHeight(c.x,c.z,elevation(c.x,c.z))+(c.y||0),1.45));
   return out

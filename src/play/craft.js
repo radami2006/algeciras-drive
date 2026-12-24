@@ -307,7 +307,7 @@ hub.resetCraft = () => {
   hub.speed = hub.steer = hub.orbit = 0;
   hub.boardCraft(c);
   hub.camAngle = hub.angle;
-  if (!hub.flat) hub.lastChunk = null
+  hub.lastChunk = null
 };
 // Where to step off: the shore if it is close, otherwise over the side.
 hub.craftExit = () => {
@@ -590,7 +590,7 @@ function crossing(from) {
     } else hub.spawn(to.x, to.z, undefined, undefined, true);
     hub.setHour?.(hub.clock.hour + 1);
     inside = to;
-    if (!hub.flat) hub.lastChunk = null;
+    hub.lastChunk = null;
     hub.invalidate();
     setTimeout(() => { curtain.classList.remove('on'); trip = false; notice(to.name) }, 2600)
   }, 900)

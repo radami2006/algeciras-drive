@@ -292,7 +292,7 @@ function pose(n, aim, low, dt) {
 
 // Returns true while anybody armed is about.
 function tick(dt) {
-  if (hub.flat || hub.action?.interior.position) { for (const n of fighters) if (n.mesh) n.mesh.visible = false; if (said) said.hidden = true; return false }
+  if (hub.action?.interior.position) { for (const n of fighters) if (n.mesh) n.mesh.visible = false; if (said) said.hidden = true; return false }
   clock += dt;
   const p = target();
   words(dt); collect(dt);

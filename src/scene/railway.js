@@ -271,7 +271,7 @@ hub.updateTrain = dt => {
   clock += dt; beat -= dt;
   for (const t of trains) t.clock += dt;
   const p = hub.flight ? hub.camera.position : hub.walker || hub;
-  if (hub.flat || hub.action?.interior?.position) { trains.forEach(hide); bars.visible = lights.visible = false; return false }
+  if (hub.action?.interior?.position) { trains.forEach(hide); bars.visible = lights.visible = false; return false }
   EYE.copy(hub.camera.position);
   if (beat < 0) {
     beat = .4; reveal(EYE);

@@ -414,7 +414,7 @@ function updateAtmosphere(dt) {
   const moved = Math.abs(hub.clock.hour - lastHour) > .01 || Math.abs(fogMul - lastFog) > .004;
   if (moved || raining) {
     lastHour = hub.clock.hour; lastFog = fogMul;
-    if (!hub.flat && (pulse || raining)) hub.invalidate?.()
+    if ((pulse || raining)) hub.invalidate?.()
   }
   return moved || raining
 }

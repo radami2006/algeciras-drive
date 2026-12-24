@@ -329,10 +329,10 @@ function carHit(n) {
 // Returns true while pedestrians are animating (keeps the frame loop awake).
 function updatePeds(dt) {
   const cross = document.getElementById('cross'), w = hub.walker;
-  const P = w || {x: hub.x, z: hub.z}, off = hub.flat || lite;
+  const P = w || {x: hub.x, z: hub.z}, off = lite;
   aimCross(cross, w);
-  gunHud(dt, !hub.flat && (!!w || carArmed()));
-  const cast = !hub.flat && hub.story?.actors || [];
+  gunHud(dt, (!!w || carArmed()));
+  const cast = hub.story?.actors || [];
   if ((!off || cast.length || fighters.length) && !crowdMesh) init();
   // Weapons work without a crowd too: Lite has none.
   const burning = fx(dt);

@@ -688,7 +688,7 @@ function place(job) {
     scene.remove(patch);
     if (patch.geometry!==cell.children[0].geometry) patch.geometry.dispose()
   }
-  // The quality changed under way, or a 2D game wants nothing of this.
+  // The quality changed under way.
   if (job.stale || cacheKey!==chunkKey(id,job.detail)) return dropCell(cell);
   chunkBytes+=cell.userData.bytes;
   chunks.set(cacheKey,cell);

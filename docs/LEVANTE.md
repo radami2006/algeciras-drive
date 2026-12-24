@@ -57,7 +57,7 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
 - Cada agente edita solo sus archivos. Si necesita otro, lo pide en su informe.
 - No hacer commit, no cambiar de rama, no tocar `src/data/`.
 - Sin atribuciones de autoría automática en código ni commits.
-- Mantener 2D, Lite y el HTML portátil funcionando. Sin peticiones de red.
+- Mantener Lite y el HTML portátil funcionando. Sin peticiones de red.
 - Presupuesto en High: +60 llamadas de dibujo como máximo por sistema.
 - Comprobar en Chrome sin ventana con Playwright, en un puerto propio, y mirar
   las capturas antes de dar algo por terminado. Guardarlas fuera del repo.
@@ -99,7 +99,7 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   se juegan; de M07 en adelante solo existe el guion. El avance va en la cookie de
   la partida (`run.s`: `d` terminadas, `f` marcas, `c`/`n`/`r` Casa, Nombre y
   Rastro). `save: true` en un paso es punto de reintento. Con una misión en
-  marcha no hay viaje rápido ni cámara libre, y en 2D no hay historia.
+  marcha no hay viaje rápido ni cámara libre.
   `hub.story` permite probar desde la consola: `begin('P03')`, `fail('quit')`.
 - La historia está en `docs/HISTORIA.md` y `docs/MISIONES.md`: Saúl Barea, «Cabo»,
   asciende a capo; Nerea juega el prólogo. Las dos protagonistas son una propuesta

@@ -1,7 +1,7 @@
 // Shared registry of every module's top-level bindings.
 //
 // Modules import earlier modules directly. A reference to a module that
-// loads later, or that may never load (the 3D groups in 2D mode), and any
+// loads later, and any
 // write to another module's binding goes through the hub instead. Each
 // entry is a live getter/setter, so `hub.x = 1` updates the owner's `let x`.
 export const hub = Object.create(null);

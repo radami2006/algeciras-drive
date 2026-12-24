@@ -39,7 +39,7 @@ const ease = t => t * t * (3 - 2 * t), clamp = t => max(0, min(1, t)), within = 
 function setView(dt, p, weapon, mods, load, draw) {
   const w = WEAPONS[weapon];
   // walkCamera hides the player's figure when the eye is in her head.
-  const on = !!p && !hub.flat && !hub.scoped && !hub.action?.interior.position && p.inside && !p.task && !p.hang && p.water === null && p.act !== 'roll' && !(hub.wheel && !weapon);
+  const on = !!p && !hub.scoped && !hub.action?.interior.position && p.inside && !p.task && !p.hang && p.water === null && p.act !== 'roll' && !(hub.wheel && !weapon);
   if (!on) { if (root) root.visible = false; shown = false; return false }
   if (!root || who !== (hub.hero || 'nerea')) build();
   if (!shown) { S.yaw = p.yaw; S.pitch = p.pitch; S.thud = 0; for (const i in T) T[i].fill(0) }

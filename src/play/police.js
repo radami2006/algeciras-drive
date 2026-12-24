@@ -484,7 +484,7 @@ function phone(dt, p) {
 // A shot in the open: people run, and only a good many of them, or one that
 // the police hear themselves, bring anybody.
 function shot(p, loud) {
-  if (hub.flat || hub.action?.interior.position || !hub.police.blame) return;
+  if (hub.action?.interior.position || !hub.police.blame) return;
   threat = 0;
   const cop = copNear(p, Math.min(90, loud * .8));
   if (stars) { if (cop) lost = 0; return }
@@ -526,7 +526,6 @@ function setStars(n) {
 function robbery() { if (hub.police.off) return; heat = Math.max(heat, NEED[1]); charge(1, true, 'Salta la alarma') }
 
 function tick(dt) {
-  if (hub.flat) return false;
   clock += dt;
   const p = player();
   hurtT = Math.max(0, hurtT - dt);

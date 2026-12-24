@@ -133,10 +133,10 @@ function build() {
   };
   const tidy = () => { for (let i = made.length - 1; i >= 0; i--) if (!there(made[i])) made.splice(i, 1) };
   const board = m => {
-    if (hub.flat || hub.walker?.task || hub.walker?.boarding || hub.action?.interior.position) return note('Ahora no puedes subir');
+    if (hub.walker?.task || hub.walker?.boarding || hub.action?.interior.position) return note('Ahora no puedes subir');
     if (mine(m)) return;
     hub.takeWheel(hub.craft === m.car ? {src: 'own', car: hub} : {src: m.src, car: m.car});
-    if (!hub.flat) hub.lastChunk = null
+    hub.lastChunk = null
   };
   const keep = (src, car, name, extra = '') => {
     tidy(); made.push({src, car, name});
@@ -264,7 +264,7 @@ function toggle(open = panel.hidden) {
   if (open) { if (!built) build(); hub.releaseMouse?.(); hub.trigger?.(false); refresh(); timer = setInterval(refresh, 400) }
 }
 window.addEventListener('keydown', e => {
-  if (e.key === 'F2') { e.preventDefault(); if (!panel.hidden || !hub.flat && hub.playing()) toggle() }
+  if (e.key === 'F2') { e.preventDefault(); if (!panel.hidden || hub.playing()) toggle() }
   // Esc closes this panel only, not into the pause menu.
   else if (e.key === 'Escape' && !panel.hidden) { e.stopImmediatePropagation(); toggle(false) }
 }, true);

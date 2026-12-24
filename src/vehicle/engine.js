@@ -1,7 +1,6 @@
 import { getOption, setOption } from '../core/save.js';
 import { hub, register } from '../core/hub.js';
 import { $, abs, max, min } from '../core/network.js';
-import { flat } from '../core/graphics.js';
 import { walker } from '../play/walking.js';
 register({ get ratios() { return ratios }, get maxKmh() { return maxKmh }, get gearIndex() { return gearIndex }, set gearIndex(v) { gearIndex = v }, get shiftTime() { return shiftTime }, set shiftTime(v) { shiftTime = v }, get rpm() { return rpm }, set rpm(v) { rpm = v }, get load() { return load }, set load(v) { load = v }, get deceleration() { return deceleration }, set deceleration(v) { deceleration = v }, get resetEngine() { return resetEngine }, set resetEngine(v) { resetEngine = v }, get downshift() { return downshift }, set downshift(v) { downshift = v }, get gearLabel() { return gearLabel }, set gearLabel(v) { gearLabel = v }, get powertrain() { return powertrain }, set powertrain(v) { powertrain = v }, get audio() { return audio }, set audio(v) { audio = v }, get motor() { return motor }, set motor(v) { motor = v }, get sound() { return sound }, set sound(v) { sound = v }, get engineAudio() { return engineAudio }, set engineAudio(v) { engineAudio = v }, get updateSound() { return updateSound }, set updateSound(v) { updateSound = v } });
 
@@ -136,7 +135,7 @@ function updateSound() {
   const ramp=(param,value,time=.045)=>param.setTargetAtTime(value,t,time);
   const {exhaust,intake,wind,road}=motor;
   const turning=hub.craft?.rpm ?? (hub.hover ? 2500 : rpm), craft=hub.craft, v=min(1.3,abs(hub.speed)/60), rev=turning/7500;
-  const cabin=!flat && hub.view===2;
+  const cabin=hub.view===2;
   const pitch=turning/120;
   ramp(exhaust.oscillator.frequency,pitch,.052);
   ramp(intake.oscillator.frequency,pitch*1.003,.049);

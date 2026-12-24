@@ -36,12 +36,10 @@ async function boot() {
   await import('./groups/base.js');
   loadStage(17,'Midiendo el relieve…');
   if (typeof DecompressionStream==='undefined') {
-    // Older browsers can still use the street network and footprint data.
-    // Leave altitude readouts off rather than inventing a terrain profile.
-    hub.unavailable=hub.flat=true;
-    hub.$('grade').hidden=true
+    throw Object.assign(Error('No DecompressionStream'),{advice:'Tu navegador es demasiado antiguo para el juego. Actualízalo y vuelve a entrar.'})
   } else {
-    hub.flat = hub.flat || !hub.openGraphics();
+    if (!hub.openGraphics())
+      throw Object.assign(Error('No WebGL 2'),{advice:'El navegador no puede usar la tarjeta gráfica. Activa «Usar aceleración por hardware» en sus ajustes, ciérralo del todo y vuelve a entrar.'});
     hub.elevations = new Int16Array(await unpack(hub.reliefData));
     if (hub.elevations.length !== gridWidth * gridDepth) throw Error('Incomplete elevation grid');
     // Rows are stored as differences.
@@ -61,18 +59,12 @@ async function boot() {
     hub.shoreRoads = shores.mendShoreRoads(new Set(hub.transport.spans.flatMap(e => e[0])))
   }
   await import('./groups/roadworks.js');
-  if (!hub.flat) {
-      try { await load3D() }
-      catch (error) {
-        console.warn('Using the 2D city because 3D assets could not be loaded.',error);
-        hub.unavailable=hub.flat=true
-      }
-  }
+  await load3D();
   loadStage(84,'Arrancando el coche…');
   await import('./groups/play.js')
 }
 boot().catch(error => {
-  document.getElementById('stage').textContent =
+  document.getElementById('stage').textContent = error.advice ||
     'No se ha podido cargar la ciudad. Usa un navegador actual y no separes los archivos del juego.';
   document.getElementById('percent').hidden=true;
   document.getElementById('tour').pause();

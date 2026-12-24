@@ -69,7 +69,7 @@ function vehicleNear(p) {
   const street=hub.nearStreetCar?.(p.x,p.z,streetRange);
   const own=hypot(p.x-hub.x,p.z-hub.z);
   const ownBox=hypot(max(0,abs((p.x-hub.x)*cos(hub.angle)+(p.z-hub.z)*sin(hub.angle))-1),max(0,abs((p.z-hub.z)*cos(hub.angle)-(p.x-hub.x)*sin(hub.angle))-2.23));
-  const craft=!hub.flat && hub.nearCraft?.(p.x,p.z);
+  const craft=hub.nearCraft?.(p.x,p.z);
   if (hub.craft && ownBox<(hub.craft.kind.boat ? 7 : 3)) return {src:'own',car:hub,d:ownBox};
   if (craft && (!street || craft.d<street.d) && (hub.craft || own>boardingRange || craft.d<ownBox)) return craft;
   if (street && (own>boardingRange || street.d<ownBox)) return street;
@@ -115,7 +115,6 @@ function toggleVehicle(recall=false) {
   if (p.task || p.hang) return;
   const target=vehicleNear(p);
   if (!target) return hub.teleportNotice('Tu coche está lejos');
-  if (hub.flat) return takeWheel(target);
   // Straight over the gunwale or onto the wing strut: no doors to look for.
   if (target.src==='craft' || target.src==='own' && hub.craft) return enterAt(p,target,-1);
   if (target.src==='traffic' && !target.car.loose && target.car.v>6)
@@ -135,7 +134,7 @@ function newWalker(spot,yaw) {
     vx:0,vz:0,act:'idle',actT:0,speed:0,stamina:1,breath:1,water:null}
 }
 function leaveVehicle() {
-  if (hub.craft && !hub.flat) return leaveCraft();
+  if (hub.craft) return leaveCraft();
   const v=hub.speed, ground=deckHeight(hub.x,hub.z,carPassage), height=(hub.cy ?? ground)-ground;
   if (height>6) return hub.teleportNotice('Demasiado alto para salir · Baja un poco más');
   if (abs(v)>3 || height>1.5) return bailOut(v,max(0,height));
@@ -149,7 +148,7 @@ function leaveVehicle() {
     p.pitch=-.07
   }
   place(p);
-  if (!hub.flat) {
+  {
     // Slide out of the seat, then step clear of the door.
     const seat={x:hub.x-.4*cos(hub.angle),z:hub.z-.4*sin(hub.angle),y:p.water===null ? ground : p.y};
     const end={x:p.x,z:p.z,y:p.y};
@@ -293,7 +292,7 @@ function enterAt(p,target,side) {
 // there, so stand one at the distance that takes the wanted points.
 function hurt(p,points) {
   const police=hub.police;
-  if (!police || hub.flat || !(points>=1)) return;
+  if (!police || !(points>=1)) return;
   if (police.hurt) return police.hurt(Math.round(points));
   for (let left=min(points,140);left>=1;left-=70)
     police.blastPlayer(p.x,p.y+1.2+100*(1-min(70,left)/70),p.z,100)
@@ -783,7 +782,7 @@ function walkerActive() {
   const p=walker;
   if (!p) { underwater(false); return false }
   return !!(p.task || p.boarding || p.air || p.roll || p.landing>0 || p.buffer || p.speed || p.vx || p.vz || p.aimK && !p.aiming ||
-    !hub.flat && p.camMoving || p.stamina<1 || p.breath<1 || p.drawY!==p.y || hub.speed || hub.airborne && !hub.hover ||
+    p.camMoving || p.stamina<1 || p.breath<1 || p.drawY!==p.y || hub.speed || hub.airborne && !hub.hover ||
     p.water!==null && p.y!==p.water-FLOAT || p.hang && p.y!==p.hang.top-HANG)
 }
 
