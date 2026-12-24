@@ -498,14 +498,17 @@ function think(c) {
     }
   }
   if (c.wait > 0) { acc = min(acc, v > .05 ? -3 : 0); c.stop = 1 }
-  // Closed level crossings: hub.levelCrossings, a list of {x, z, r, closed}.
+  // Level crossings: hub.levelCrossings, a list of {x, z, r, closed}. Nobody
+  // goes onto the rails either while the way out is taken.
+  const queue = lead && lead.v < 1.5 && who !== hub;
   if (hub.levelCrossings) for (const q of hub.levelCrossings) {
-    if (!q.closed || abs(q.x - c.x) > 90 || abs(q.z - c.z) > 90 || hypot(q.x - c.x - sin(c.a) * c.long, q.z - c.z + cos(c.a) * c.long) < q.r) continue;
+    if (!q.closed && !queue || abs(q.x - c.x) > 90 || abs(q.z - c.z) > 90 || hypot(q.x - c.x - sin(c.a) * c.long, q.z - c.z + cos(c.a) * c.long) < q.r) continue;
     for (let i = seek(c); i < P.R.length - 1 && P.R[i] < front + need * 1.4 + 20; i++) {
       const ox = P.X[i] - q.x, oz = P.Z[i] - q.z, m = ox * P.U[i] + oz * P.V[i], k = m * m - ox * ox - oz * oz + q.r * q.r;
       if (k < 0) continue;
       const r = P.R[i] - m - Math.sqrt(k);
       if (r < P.R[i] - .5 || r > P.R[i + 1] || r < front - 1) continue;
+      if (!q.closed && (lead.r < r - 1 || lead.r > r + 2 * Math.sqrt(k) + 2 * c.long + 1)) break;
       halt(r - 1); c.red = clock; held = true; break
     }
   }
