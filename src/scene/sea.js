@@ -134,8 +134,10 @@ Object.assign(seaUniforms, swellUniforms, {
 const ringGrid = (() => {
   const p = [0, 0, 0], index = [], N = 96;
   let r = .7, rings = 0;
+  const band = [];
   while (r < 118000) {
     for (let i = 0; i < N; i++) { const a = (i + (rings & 1) * .5) * 2 * PI / N; p.push(r * sin(a), 0, -r * cos(a)) }
+    band.push(r < 240 ? 0 : r < 900 ? 1 : 2);
     r *= r < 240 ? 1.088 : 1.33; rings++
   }
   for (let i = 0; i < N; i++) index.push(0, 1 + (i + 1) % N, 1 + i);
@@ -146,38 +148,51 @@ const ringGrid = (() => {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
   g.setIndex(index);
+  // Near, middle and far, each with a shader that holds only what it needs.
+  const to = [0, 1, 2].map(n => (N + band.filter((b, k) => k && b <= n).length * N * 2) * 3);
+  to.forEach((end, n) => g.addGroup(n && to[n - 1], end - (n && to[n - 1]), n));
   return g
 })();
-const waveSea = new T.ShaderMaterial({
+// Bends the ripples a little, so that the sheet does not show as tiles from a hill.
+const bentGLSL = `
+    #define BENT(p,k) (11.*sin((p).yx*.0131+(k)*2.)+34.*sin((p).yx*vec2(.0039,.0031)+1.))`;
+const waveSea = [0, 1, 2].map(band => new T.ShaderMaterial({
+  defines: {BAND: band},
   uniforms: seaUniforms,
   // Seen through at the edge of a beach, yet drawn with the solid things, so
   // that glass and smoke still come after it.
-  blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
+  blending: band < 2 ? T.CustomBlending : T.NoBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
   vertexShader: `
     varying vec3 w;
-    varying vec4 reflected,sw;
-    varying vec3 day,wide;
+    varying vec4 reflected,sw,shore;
+    varying vec3 day,wide,warp;
     uniform mat4 mirrorVP;
     uniform vec3 eyeAt;
+    ${bentGLSL}
     ${atmGLSL}${chartGLSL}${swellGLSL}
     void main(){
       w=(modelMatrix*vec4(position,1.)).xyz;
       reflected=mirrorVP*vec4(w,1.);
       vec3 rel=position+eyeAt;
       sw=vec4(0.);
-      if(dot(position.xz,position.xz)<68000.) sw=swellAt(w.xz,position.xz,chartAt(w.xz));
+      shore=chartAt(w.xz);
+      if(dot(position.xz,position.xz)<68000.) sw=swellAt(w.xz,position.xz,shore);
       // What changes slowly is worked out here, once a corner: light of the
       // day, exposure of the place and the broad patches of the open sea.
       day=dayRel();
       wide=vec3(bay(w.xz),sin(w.x*.0031+1.7*sin(w.z*.0023))*sin(w.z*.0041-w.x*.0012),.5+.5*smoothstep(-.02,.3,sunTrue.y));
+      // How far the ripples are bent, and how thick the haze is and its tone.
+      warp=vec3(BENT(w.xz,wide.y),smoothstep(6000.,33000.,length(rel)));
+      reflected.z=1.-exp(-length(rel)*.000112);
       w.y+=sw.x;
       rel.y+=sw.x-dot(rel.xz,rel.xz)/14300000.;
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
     }`,
   fragmentShader: `
     varying vec3 w;
-    varying vec4 reflected,sw;
-    varying vec3 day,wide;
+    varying vec4 reflected,sw,shore;
+    varying vec3 day,wide,warp;
+    ${bentGLSL}
     uniform sampler2D ripple,mirror;
     uniform bool useMirror;
     uniform vec4 seaK,hullAt,wakeA[${WAKES}],wakeB[${WAKES}];
@@ -192,20 +207,31 @@ const waveSea = new T.ShaderMaterial({
       vec2 uv=w.xz;
       // The two inland bores at La Menacha dip below the bay plane.
       if(all(lessThan(abs(uv-vec2(-1768.,-3466.)),vec2(58.,48.)))) discard;
+      #if BAND==0
       // No water inside the player's boat.
       vec2 e=uv-hullAt.xy;
       e=vec2(e.x*hullAt.w+e.y*hullAt.z,e.y*hullAt.w-e.x*hullAt.z)/hullSize;
       if(dot(e,e)<1.) discard;
+      // Here the corners of the mesh stand closer than the nodes of the chart,
+      // so what they read will do and the pixel saves a reading.
+      vec4 c=shore;
+      vec2 bent=uv+warp.xy;
+      #else
       vec4 c=chartAt(uv);
+      vec2 bent=uv+BENT(uv,wide.y);
+      #endif
       float open=c.z*wide.x,tall=seaK.x*open;
-      // Bent a little, so that the sheet does not show as tiles from a hill.
-      vec2 bent=uv+11.*sin(uv.yx*.0131+wide.y*2.)+34.*sin(uv.yx*vec2(.0039,.0031)+1.);
       // Close by, ripples two metres long; past them, the same sheet laid wide.
       // The middle sheet repeats every 58 m, so it hands over early.
-      bool away=d>250.,broad=d>130.;
+      bool broad=d>130.;
       vec4 r1=texture2D(ripple,broad ? mat2(.8,.6,-.6,.8)*bent*.0019+t*vec2(.0006,.0004) : uv*.071+t*vec2(.021,.013));
+      // By the far band it has faded out and is not read at all.
+      #if BAND==2
+      vec4 r2=vec4(.5,.5,r1.b,.5);
+      #else
       vec4 r2=texture2D(ripple,mat2(.6,-.8,.8,.6)*bent*.0173+t*vec2(-.0052,.0061));
-      float near=1.-smoothstep(50.,130.,d),k1=broad ? smoothstep(130.,420.,d)*.34 : near*.42,k2=.44-.3*smoothstep(90.,520.,d);
+      #endif
+      float fine=1.-smoothstep(50.,130.,d),k1=broad ? smoothstep(130.,420.,d)*.34 : fine*.42,k2=.44-.3*smoothstep(90.,480.,d)-.14*smoothstep(400.,700.,d);
       float chop=.25+.75*smoothstep(.02,.75,tall);
       vec2 slope=sw.yz+((r1.xy-.5)*k1+(r2.xy-.5)*k2)*chop;
       vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
@@ -213,7 +239,7 @@ const waveSea = new T.ShaderMaterial({
       R.y=abs(R.y);
       vec3 rel=day;
       float beach=clamp(c.w*2.-1.,0.,1.);
-      float patches=wide.y+(r2.a-.5)*1.4;
+      float patches=wide.y+(r2.a-.5)*1.4*(1.-smoothstep(300.,700.,d));
       vec3 body=mix(vec3(.2,.5,.485),vec3(.07,.285,.345),smoothstep(1.,8.,c.y));
       body=mix(body,vec3(.052,.2,.305),smoothstep(8.,45.,c.y))*(1.+.13*patches);
       // Light comes through the thin top of a wave.
@@ -237,8 +263,8 @@ const waveSea = new T.ShaderMaterial({
       if(sunTrue.y>0.) water+=skyGlow*pow(max(0.,dot(R,sunTrue)),mix(300.,120.,rough))*(1.-nightK);
       if(nightK>0.&&moonTrue.y>0.) water+=vec3(.55,.68,1.)*pow(max(0.,dot(R,moonTrue)),140.)*.7*nightK;
       // ---- foam ----
-      float lace=mix(r2.b,r1.b,.62*near),foam=0.;
-      if(!away){
+      float lace=mix(r2.b,r1.b,.62*fine),foam=0.;
+      #if BAND==0
         if(tall>.35){
         float cap=smoothstep(.42,.95,sw.w+(r2.a-.5)*.7)*smoothstep(.35,.8,tall);
         foam=cap*smoothstep(.72-.5*cap,1.05-.5*cap,lace+.25*cap);
@@ -254,8 +280,11 @@ const waveSea = new T.ShaderMaterial({
           float wash=(1.-beach)*(1.-smoothstep(.5,3.5+2.*sin(t*1.1+uv.x*.2+uv.y*.13),c.x))*smoothstep(.12,.6,tall);
           foam=max(foam,wash*smoothstep(.35,.8,lace+.3*wash));
         }
-        foam*=1.-smoothstep(170.,250.,d);
-      } else foam=smoothstep(.82,1.,r1.b*.45+r2.b*.62)*smoothstep(.45,.9,tall)*.55*(1.-smoothstep(900.,2600.,d));
+        foam*=1.-smoothstep(160.,235.,d);
+      #else
+      foam=smoothstep(235.,330.,d)*smoothstep(.82,1.,r1.b*.45+r2.b*.62)*smoothstep(.45,.9,tall)*.55*(1.-smoothstep(900.,2600.,d));
+      #endif
+      #if BAND<2
       for(int i=0;i<${WAKES};i++){
         if(i>=wakeN) break;
         vec4 A=wakeA[i],B=wakeB[i];
@@ -267,15 +296,19 @@ const waveSea = new T.ShaderMaterial({
         float a=(crest*.75+core)*(1.-y)*(1.-y)*smoothstep(0.,.03,y)*B.x;
         foam=max(foam,min(.92,a*1.3*smoothstep(.55*y,.55*y+.4,lace+.2*B.x)));
       }
+      #endif
       foam=clamp(foam,0.,1.);
       water=mix(water,vec3(.9,.945,.95)*(.84+.16*r1.b)*rel*wide.z,foam*.9);
       // A trough does not lay the bed bare.
-      float alpha=mix(1.,1.-exp(-max(.077*c.x,thin)*12.),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
+      float alpha=1.;
+      #if BAND<2
+      if(c.x<55.) alpha=mix(1.,1.-exp(-max(.077*c.x,thin)*12.),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
       alpha=max(alpha,max(foam,shine*step(0.,thin)));
-      vec3 haze=mix(hazeTint*vec3(.62,.74,.82),hazeTint*vec3(1.05,1.04,1.03),smoothstep(6000.,33000.,d));
-      gl_FragColor=vec4(mix(water,haze,1.-exp(-d*.000112)),alpha);
+      #endif
+      vec3 haze=mix(hazeTint*vec3(.62,.74,.82),hazeTint*vec3(1.05,1.04,1.03),warp.z);
+      gl_FragColor=vec4(mix(water,haze,reflected.z),alpha);
     }`
-});
+}));
 const ocean = new T.Mesh(waterGrid, plainSea);
 ocean.frustumCulled = false;
 ocean.renderOrder=3;

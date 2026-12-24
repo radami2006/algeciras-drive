@@ -53,9 +53,10 @@ export const atmGLSL = `
     float y=clamp(R.y,0.,1.);
     vec3 c=mix(hazeTint,skyZenith,pow(y,.42));
     float sd=max(dot(R,sunTrue),0.);
-    c+=skyGlow*(pow(sd,6.)*.26+pow(sd,48.)*.5)*(1.-nightK)*smoothstep(0.,.07,y+.02);
+    float s2=sd*sd,s6=s2*s2*s2,s24=s6*s6*s6*s6;      // to the 6th and the 48th
+    c+=skyGlow*(s6*.26+s24*s24*.5)*(1.-nightK)*smoothstep(0.,.07,y+.02);
     // The town and the port light the haze from below after dark.
-    c+=vec3(.15,.085,.04)*nightK*pow(1.-y,7.);
+    if(nightK>0.) c+=vec3(.15,.085,.04)*nightK*pow(1.-y,7.);
     return c;
   }
   // Warm sodium pools under the street lamps near the player (night only).
