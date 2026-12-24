@@ -134,7 +134,7 @@ const SITES = [
   { kind: 'amphorae', x: -112, z: 3560, a: .3, loot: [[1, 0, .3, 8, 350, 'Ánfora de salazón entera'], [-1.6, 3, .2, 8, 260, 'Ánfora de garum']] },
   { kind: 'narco', x: 2900, z: 16398, a: 2.1, roll: .15, loot: [[2, 3.6, .1, 9, 800, 'Un fardo que nadie va a reclamar'], [-3, 0, 0, 10, 0, 'Aire de una botella olvidada']] },
   { kind: 'plane', x: 7545, z: -2415, a: -1.2, pitch: .12, loot: [[0, .3, .5, 9, 400, 'Cartera del piloto']] },
-  { kind: 'car', x: -72, z: 1400, a: .5, loot: [[0, .9, .6, 9, 250, 'Guantera con duros de plata']] },
+  { kind: 'car', x: -53, z: 1299, a: .5, loot: [[0, .9, .6, 9, 250, 'Guantera con duros de plata']] },
   { kind: 'plane', x: -90, z: -3300, a: 2.4, roll: .3, loot: [[1.4, 1, .2, 9, 300, 'Reloj de bolsillo']] },
   { x: -176, z: 3556, a: 0, loot: [[0, 0, 0, 8, 90, 'Cuello de ánfora']] },
   { x: -200, z: 3700, a: 0, loot: [[0, 0, 0, 9, 120, 'Monedas romanas de Traducta']] },

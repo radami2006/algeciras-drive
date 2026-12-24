@@ -244,7 +244,7 @@ const waveSea = new T.ShaderMaterial({
         }
         if(c.x<60.){
           // Breakers roll in along the beach and leave their lace behind.
-          float turn=fract((c.x*.419+t*1.3-1.57)/6.2832),run=1.-smoothstep(0.,.5,turn);
+          float turn=fract((c.x*.419+t*1.3-1.57+(lace-.45)*1.3)/6.2832),run=smoothstep(0.,.05,turn)*(1.-smoothstep(.05,.5,turn));
           float roll=run*smoothstep(1.,8.,c.x)*(1.-smoothstep(20.,42.,c.x))*beach*smoothstep(.05,.42,tall)*smoothstep(.2,.55,r2.a+.12);
           foam=max(foam,smoothstep(1.12-roll,1.42-roll,lace+.42*run*run));
           // The very edge, wherever the water happens to end.
@@ -268,7 +268,7 @@ const waveSea = new T.ShaderMaterial({
       }
       foam=clamp(foam,0.,1.);
       water=mix(water,vec3(.9,.945,.95)*(.84+.16*r1.b)*rel*wide.z,foam*.9);
-      float alpha=mix(1.,1.-exp(-max(0.,thin)*4.6),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
+      float alpha=mix(1.,1.-exp(-max(0.,thin)*9.),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
       alpha=max(alpha,max(foam,shine*step(0.,thin)));
       vec3 haze=mix(hazeTint*vec3(.62,.74,.82),hazeTint*vec3(1.05,1.04,1.03),smoothstep(6000.,33000.,d));
       gl_FragColor=vec4(mix(water,haze,1.-exp(-d*.000112)),alpha);

@@ -181,9 +181,11 @@ function seaLift(x, z) {
   const u = x - swell.eyeX, v = z - swell.eyeZ, r = hypot(u, v);
   let h = 0;
   const a = tall * max(0, min(1, d / 34 + .3 * (1 - k))) * inside;
+  // Waves come in sets, and no front is quite straight.
+  const e1 = .7 + .3 * Math.sin(x * .043 + z * .021 + 1.3 * Math.sin(z * .017)), e2 = .7 + .3 * Math.sin(z * .038 - x * .027 + 1.3 * Math.sin(x * .019)), bend = 1.2 * Math.sin(x * .013 - z * .019);
   if (a > .001) for (let n = 0; n < 6; n++) {
     const w = TRAINS[n], fade = 1 - smooth(w.length * 4, w.length * 7.5, r);
-    if (fade) h += a * swell.amp[n] * fade * (2 * Math.exp(Math.sin(w.kx * u + w.kz * v + swell.phase[n]) - 1) - .93)
+    if (fade) h += a * swell.amp[n] * (n % 2 ? e2 : e1) * fade * (2 * Math.exp(Math.sin(w.kx * u + w.kz * v + swell.phase[n] + (n % 2 ? -bend : bend)) - 1) - .93)
   }
   const close = 1 - smooth(150, 260, r), beach = max(0, k * 2 - 1) * close;
   if (beach) {
@@ -208,7 +210,8 @@ const swellGLSL = `
     float d=chart.x,r=length(q),tall=seaK.x*chart.z*bay(p),inside=clamp(1.+d/6.,0.,1.);
     float a=tall*clamp(d/34.+.3*(1.-chart.w),0.,1.)*inside;
     vec4 o=vec4(0.);
-    ${TRAINS.map((w, n) => `train(q,vec2(${w.kx.toFixed(7)},${w.kz.toFixed(7)}),${w.length.toFixed(1)},trains[${n}],r,o);`).join('\n    ')}
+    float e1=.7+.3*sin(p.x*.043+p.y*.021+1.3*sin(p.y*.017)),e2=.7+.3*sin(p.y*.038-p.x*.027+1.3*sin(p.x*.019)),bend=1.2*sin(p.x*.013-p.y*.019);
+    ${TRAINS.map((w, n) => `train(q,vec2(${w.kx.toFixed(7)},${w.kz.toFixed(7)}),${w.length.toFixed(1)},vec2(trains[${n}].x*${n % 2 ? 'e2' : 'e1'},trains[${n}].y${n % 2 ? '-' : '+'}bend),r,o);`).join('\n    ')}
     o*=a;
     o.w=o.x/max(.02,seaK.x);
     float beach=max(0.,chart.w*2.-1.)*(1.-smoothstep(150.,260.,r));

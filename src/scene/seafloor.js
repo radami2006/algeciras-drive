@@ -448,5 +448,6 @@ function sink(dt, seaUniforms, ring) {
   }
   return true
 }
+hub.sea3.loot = loot;
 hub.underSea = () => mask !== null;
 export { LAYER, loot, sink };
