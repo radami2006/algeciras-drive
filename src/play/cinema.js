@@ -37,7 +37,7 @@ body.film > :not(#game,#overlay,#cine,#intro,#curtain,#sheet,script,style){visib
 #cine .skip{position:absolute;right:3vw;bottom:3.4vh;font:650 17px Texto;color:var(--cal);opacity:0;transition:opacity .25s}
 #cine .skip u{display:block;height:3px;margin-top:5px;background:var(--mint);transform:scaleX(0);transform-origin:left;text-decoration:none}
 #cine .skip.on{opacity:.85}
-body:has(#overlay:not([hidden])) #cine :is(p,.card,.skip){visibility:hidden}`;
+body:has(#overlay:not([hidden])) #cine{visibility:hidden}`;
 document.head.append(css);
 const cine = document.createElement('div');
 cine.id = 'cine'; cine.setAttribute('aria-live', 'polite');
