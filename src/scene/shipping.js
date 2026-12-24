@@ -1,9 +1,10 @@
 import { hub } from '../core/hub.js';
 import { cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { lite, low } from '../core/graphics.js';
-import { obstacleCell, solids } from '../core/roam.js';
+import { insideRing, obstacleCell, solids } from '../core/roam.js';
 import { berthed } from './harbour.js';
 import { MODELS, SHIPS } from './shipyard.js';
+import { DECKS } from './shipdecks.js';
 import { LIVERIES, TRAFFIC, whereabouts } from './searoutes.js';
 import { Squad, away, lamp, rowOf, seen, wakes } from './fleetkit.js';
 
@@ -39,26 +40,85 @@ function timetable() {
 }
 
 // ---- hulls the player can meet ----
-// Only near the player: the outline is moved from cell to cell of the solids.
-const cellsOf = o => { const l = []; for (let i = floor(o.left / obstacleCell); i <= floor(o.right / obstacleCell); i++) for (let j = floor(o.top / obstacleCell); j <= floor(o.bottom / obstacleCell); j++) l.push(i * 10000 + j); return l };
+// Only near the player: the deck and the blocks on it (shipdecks.js), moved
+// from cell to cell of the solids. They can be bumped into, landed on and
+// walked over.
+const partsOf = s => s.parts ??= DECKS[s.own ? 'own' : s.type].map(({ ring, top }) => {
+  const q = s.scale || 1;
+  return { ring: ring.map(([u, v]) => [u * q, v * q]), high: top * q, cells: null, o: { p: [], type: 'building', height: Infinity, rise: 1, roof: 0, disabled: false } }
+});
 function lift(s) {
-  for (const id of s.cells || []) { const l = solids.get(id), k = l ? l.indexOf(s.solid) : -1; if (k >= 0) l.splice(k, 1) }
+  for (const { cells, o } of s.parts || []) for (const id of cells || []) { const l = solids.get(id), k = l ? l.indexOf(o) : -1; if (k >= 0) l.splice(k, 1) }
+  for (const q of s.parts || []) q.cells = null;
   s.cells = null
 }
 function stand(s) {
-  const o = s.solid ||= { type: 'building', height: Infinity, rise: 1, roof: s.hull.top, disabled: false }, { length: L, beam: B } = s.hull, c = cos(s.a), d = sin(s.a);
-  // The after deck of the ferry that carries people stays free.
-  const stern = s.own ? 48.5 : L * .5;
-  o.p = [[0, -L * .5], [B * .3, -L * .42], [B * .5, -L * .24], [B * .5, stern], [-B * .5, stern], [-B * .5, -L * .24], [-B * .3, -L * .42]].flatMap(([u, v]) => [s.x + u * c - v * d, s.z + u * d + v * c]);
-  o.left = o.top = Infinity; o.right = o.bottom = -Infinity;
-  for (let i = 0; i < o.p.length; i += 2) { o.left = min(o.left, o.p[i]); o.right = max(o.right, o.p[i]); o.top = min(o.top, o.p[i + 1]); o.bottom = max(o.bottom, o.p[i + 1]) }
-  o.left -= 3; o.right += 3; o.top -= 3; o.bottom += 3;
-  const next = cellsOf(o);
-  if (s.cells && next.join() === s.cells.join()) return;
-  lift(s);
-  for (const id of next) { if (!solids.has(id)) solids.set(id, []); solids.get(id).push(o) }
-  s.cells = next
+  const was = s.cells;
+  if (was && Math.abs(was.x - s.x) + Math.abs(was.z - s.z) + Math.abs(was.a - s.a) * s.hull.length / 2 < .02 && Math.abs(was.y - s.y) < .01) return;
+  const c = cos(s.a), d = sin(s.a);
+  for (const q of partsOf(s)) {
+    const o = q.o; let n = 0;
+    o.left = o.top = Infinity; o.right = o.bottom = -Infinity; o.roof = q.high + s.y;
+    for (const [u, v] of q.ring) {
+      const x = o.p[n++] = s.x + u * c - v * d, z = o.p[n++] = s.z + u * d + v * c;
+      o.left = min(o.left, x); o.right = max(o.right, x); o.top = min(o.top, z); o.bottom = max(o.bottom, z)
+    }
+    o.left -= 3; o.right += 3; o.top -= 3; o.bottom += 3;
+    const i0 = floor(o.left / obstacleCell), i1 = floor(o.right / obstacleCell), j0 = floor(o.top / obstacleCell), j1 = floor(o.bottom / obstacleCell), key = i0 + ',' + i1 + ',' + j0 + ',' + j1;
+    if (q.cells && q.key === key) continue;
+    for (const id of q.cells || []) { const l = solids.get(id), k = l ? l.indexOf(o) : -1; if (k >= 0) l.splice(k, 1) }
+    q.key = key; q.cells = [];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const id = i * 10000 + j; q.cells.push(id); if (!solids.has(id)) solids.set(id, []); solids.get(id).push(o) }
+  }
+  s.cells = { x: s.x, z: s.z, a: s.a, y: s.y }
 }
+// The ship under a point and the height of what there is to stand on there, at
+// most a step above y.
+function deckAt(x, z, y = Infinity) {
+  let best = null;
+  for (const s of ships) {
+    if (!s.cells || hypot(s.x - x, s.z - z) > s.hull.length / 2 + 2) continue;
+    for (const { o } of s.parts) if (o.roof <= y + .6 && (!best || o.roof > best.top) && x > o.left && x < o.right && z > o.top && z < o.bottom && insideRing(x, z, o.p)) best = { ship: s, top: o.roof }
+  }
+  return best
+}
+hub.deckAt = deckAt;
+// Where a point of a ship is now, and the reverse.
+const aboard = (s, x, z) => { const X = x - s.x, Z = z - s.z, c = cos(s.a), d = sin(s.a); return [X * c + Z * d, Z * c - X * d] };
+const ashore = (s, u, v) => { const c = cos(s.a), d = sin(s.a); return [s.x + u * c - v * d, s.z + u * d + v * c] };
+// Whoever is on deck goes with the ship: found before the ships move, taken
+// along afterwards. The ferry sees to its own passengers.
+const party = [];
+function muster() {
+  party.length = 0;
+  const w = hub.walker, c = hub.craft;
+  const add = (who, x, z, y) => {
+    const on = deckAt(x, z, y);
+    if (!on || y - on.top > 3.5 || on.ship.own && who === w && hub.ferry.contains(x, z) && Math.abs(y - hub.ferry.y) < 2.6) return;
+    const s = on.ship, [u, v] = aboard(s, x, z);
+    party.push({ who, s, u, v, x: s.x, z: s.z, a: s.a, y: s.y })
+  };
+  if (w && w.y !== undefined && w.water == null) add(w, w.x, w.z, w.y);
+  if (c && !w && !c.kind.boat && c.grounded) add(hub, hub.x, hub.z, c.y)
+}
+function takeAlong() {
+  for (const { who, s, u, v, x, z, a, y } of party) {
+    // Not when the clock jumps and the ship with it.
+    if (hypot(s.x - x, s.z - z) > 40) continue;
+    const [X, Z] = ashore(s, u, v), turn = Math.atan2(sin(s.a - a), cos(s.a - a)), rise = s.y - y;
+    who.x = X; who.z = Z;
+    if (who === hub) { hub.angle += turn; hub.camAngle += turn; hub.craft.y += rise; hub.cy = hub.craft.y }
+    else { who.yaw += turn; who.heading += turn; who.y += rise }
+  }
+}
+// An aircraft left on a deck: c.aboard says where on which ship.
+function moor(c, x, z, a, y) {
+  const on = deckAt(x, z, y);
+  if (!on || y - on.top > 1.5) return null;
+  const [u, v] = aboard(on.ship, x, z);
+  return c.aboard = { s: on.ship, u, v, a: a - on.ship.a, y: on.top - on.ship.y }
+}
+function berthOf({ s, u, v, a, y }) { const [x, z] = ashore(s, u, v); return { x, z, a: s.a + a, y: s.y + y } }
 // A ship under way shoulders small craft and swimmers aside instead of
 // sailing through them.
 function shoulder(s, who, dt) {
@@ -103,6 +163,7 @@ function updateShipping(dt) {
   clock += dt;
   const t = timetable(), p = hub.walker || hub, night = hub.sunUniforms.lampK.value > .02, boat = hub.craft?.kind.boat && !hub.walker ? hub : hub.walker?.water != null ? hub.walker : null, pace = (hub.clock?.rate ?? 1 / 60) * 60;
   let alive = false;
+  muster();
   for (const s of ships) {
     if (s.own) { const f = hub.ferry; s.x = f.x; s.z = f.z; s.a = f.heading; s.v = 0 }
     else if (!s.still) whereabouts(s, t, s);
@@ -116,9 +177,10 @@ function updateShipping(dt) {
     if (s.v > .5 && !s.own && r < 1700) { const f = min(1, s.v * pace / 9), L = k.length; if (f > .05) wakes.add(s.x - sin(s.a) * L * .42, .14 + heave(s.x, s.z), s.z + cos(s.a) * L * .42, s.a, k.beam * .95, k.beam * 2.4, L * (small ? 2 : 1.5) * (.4 + .6 * f), min(1, .35 + f * .6)) }
     if (night && r < (small ? 2400 : 7000)) lights(s)
   }
+  takeAlong();
   for (const [squad, list] of groups) squad.draw(list);
   return alive
 }
 hub.ships = ships;
 
-export { heave, lift, ships, stand, updateShipping };
+export { berthOf, deckAt, heave, moor, ships, updateShipping };

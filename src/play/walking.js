@@ -166,7 +166,7 @@ function leaveCraft() {
   const spot=hub.craftExit();
   if (!spot) return hub.teleportNotice('No hay sitio para salir aquí');
   const p=walker=newWalker(spot,hub.camAngle);
-  place(p);
+  place(p,spot.y!==undefined);
   c.v=c.power=0;
   arrive(p);
   settleControls()

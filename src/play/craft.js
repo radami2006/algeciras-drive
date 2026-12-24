@@ -9,7 +9,7 @@ import { wake as shipWake } from '../districts/puertovivo.js';
 import { lightGLSL } from '../scene/daylight.js';
 import { hero, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
 import { thud } from '../scene/sfx.js';
-import { heave, updateShipping } from '../scene/shipping.js';
+import { berthOf, deckAt, heave, moor, updateShipping } from '../scene/shipping.js';
 import { seaUniforms } from '../scene/sea.js';
 import { drop, fields, liveries, lone, release, standing, updateAirfields } from '../scene/airfield.js';
 import { PLANES } from '../scene/airliners.js';
@@ -239,7 +239,7 @@ hub.boardCraft = c => {
   hub.carPassage = null;
   c.y = c.kind.boat ? 0 : c.floor ?? elevation(c.x, c.z);
   c.v = c.slide = c.spin = c.vy = c.power = c.pitch = c.roll = c.back = c.trim = 0;
-  c.turnback = 0; c.lost = false;
+  c.turnback = 0; c.lost = false; c.aboard = null;
   c.grounded = true;
   hub.cy = c.y;
   notice(c.kind.name + ' · ' + c.place);
@@ -287,15 +287,17 @@ hub.dropCraft = (at = null) => {
 };
 // Leave it at a place where it can be used again, or send it home.
 function moveTo(c, at) {
-  const ok = at && (c.kind.boat ? room(at.x, at.z, 2) : !overWater(at.x, at.z) && c.grounded);
-  const p = ok ? at : c.home;
-  c.floor = ok && c.kind.heli && c.y > elevation(at.x, at.z) + 1 ? c.y : null;
+  // On the deck of a ship it stays, and goes where the ship goes.
+  const deck = !c.kind.boat && (at && c.grounded && moor(c, at.x, at.z, at.a, c.y) || c.aboard);
+  const ok = deck || at && (c.kind.boat ? room(at.x, at.z, 2) : !overWater(at.x, at.z) && c.grounded);
+  const p = deck ? berthOf(deck) : ok ? at : c.home;
+  c.floor = deck ? p.y : ok && c.kind.heli && c.y > elevation(at.x, at.z) + 1 ? c.y : null;
   c.x = p.x; c.z = p.z; c.a = p.a;
   c.pitch = c.roll = 0;
   pose(c);
   if (c.kind.boat) return;
   shut(c);
-  if (c.kind.solid && !c.body) c.body = solidBox(c.x, c.z, c.kind.wide, c.kind.length * .94, c.a, 'wall')
+  if (c.kind.solid && !c.body && !deck) c.body = solidBox(c.x, c.z, c.kind.wide, c.kind.length * .94, c.a, 'wall')
 }
 hub.leaveCraft = moveTo;
 // Standing still: wheels down, no flame.
@@ -303,7 +305,7 @@ function shut(c) { const P = c.model?.userData.parts; if (!P) return; if (P.gear
 // R: back to the berth, with the player still on board.
 hub.resetCraft = () => {
   const c = hub.craft;
-  c.x = c.home.x; c.z = c.home.z; c.a = c.home.a; c.floor = null;
+  c.x = c.home.x; c.z = c.home.z; c.a = c.home.a; c.floor = c.aboard = null;
   hub.speed = hub.steer = hub.orbit = 0;
   hub.boardCraft(c);
   hub.camAngle = hub.angle;
@@ -312,8 +314,13 @@ hub.resetCraft = () => {
 // Where to step off: the shore if it is close, otherwise over the side.
 hub.craftExit = () => {
   const c = hub.craft, side = c.kind.wide / 2 + .8;
-  // On a roof there is only the roof to step on to.
-  if (c.kind.heli && c.y > elevation(hub.x, hub.z) + 1) return { x: hub.x - side * cos(hub.angle), z: hub.z - side * sin(hub.angle), y: c.y, track: null };
+  // On a roof or a deck there is only that to step on to.
+  const deck = !c.kind.boat && deckAt(hub.x, hub.z, c.y);
+  if (deck || c.kind.heli && c.y > elevation(hub.x, hub.z) + 1) {
+    const at = (r, b) => ({ x: hub.x + r * cos(b), z: hub.z + r * sin(b), y: c.y, track: null });
+    if (deck) for (const r of [side, side + 1.5, 1]) for (const b of [PI, 0, PI / 2, -PI / 2]) { const q = at(r, hub.angle + b), on = deckAt(q.x, q.z, c.y); if (on && abs(on.top - c.y) < .7 && !insideBuilding(q.x, q.z, c.y)) return { ...q, y: on.top } }
+    return at(side, hub.angle + PI)
+  }
   const spots = [ashore(hub.x, hub.z, side, c.kind.boat ? 6 + c.kind.wide : 5)];
   for (const s of [-1, 1]) spots.push({ x: hub.x + s * side * cos(hub.angle), z: hub.z + s * side * sin(hub.angle) });
   const p = c.kind.boat ? spots.find(q => q && (q === spots[0] || wet(q.x, q.z))) : spots[0];
@@ -437,7 +444,14 @@ function fly(c, dt) {
     if (c.v > 22 || !c.grounded) return crash(c, true);
     X = hub.x; Z = hub.z; c.v = 0; c.back = 0
   }
-  if (c.grounded) {
+  const under = deckAt(X, Z, c.y);
+  if (c.grounded && (under || deckAt(hub.x, hub.z, c.y))) {
+    // Rolling on a deck, up to what stands on it or off its edge.
+    const nose = k.length * .4 * (going < 0 ? -1 : 1);
+    if (insideBuilding(X + sin(hub.angle) * nose, Z - cos(hub.angle) * nose, c.y)) { if (c.v > 22) return crash(c, true); c.v = 0; c.back = 0 }
+    else { hub.x = X; hub.z = Z; if (under) c.y = under.top; else { c.grounded = false; c.vy = 0 } }
+    if (c.grounded && (c.pitch > .05 && lift > .85 || c.v > k.stall * 1.5)) { c.grounded = false; c.vy = 1.5; c.y += .05 }
+  } else if (c.grounded) {
     const hit = resolveMove(X, Z, hub.angle, false, false, null, 0);
     if (!hit) {
       if (overWater(X, Z)) { if (c.v > 6) { hub.x = X; hub.z = Z } return c.v > 6 ? crash(c, false) : void (c.v = hub.speed = 0) }
@@ -454,12 +468,12 @@ function fly(c, dt) {
   } else {
     hub.x = X; hub.z = Z;
     c.y = min(k.ceiling ?? CEILING, c.y + c.vy * dt);
-    const floor = max(0, groundAt(X, Z));
+    const floor = under ? under.top : max(0, groundAt(X, Z));
     if (insideBuilding(X, Z, c.y) || insideBuilding(X, Z, c.y + 1.6)) return crash(c, true);
     if (c.y <= floor) {
       c.y = floor;
-      if (overWater(X, Z)) return crash(c, c.vy < -14);
-      const rise = (groundAt(X + sin(hub.angle) * 6, Z - cos(hub.angle) * 6) - floor) / 6 * c.v;
+      if (!under && overWater(X, Z)) return crash(c, c.vy < -14);
+      const rise = under ? 0 : (groundAt(X + sin(hub.angle) * 6, Z - cos(hub.angle) * 6) - floor) / 6 * c.v;
       if (c.vy - max(0, rise) < -9 || abs(c.roll) > .6) return crash(c, true);
       if (c.vy < -3.5) { thud(); hub.police?.hurt?.(Math.round(-c.vy * 2)) }
       c.grounded = true; c.vy = 0; c.used = 0
@@ -512,7 +526,7 @@ function hover(c, dt) {
     c.slide += c.spin * c.v * dt * .75; c.slide *= Math.exp(-dt * 1.1)
   } else { c.v = toward(c.v, 0, dt * 8); c.slide = 0 }
   c.roll += (-hub.steer * min(1, abs(c.v) / 30) * .5 + c.slide * .006 - c.roll) * min(1, dt * 2.4);
-  const lift = c.power > .75 ? up * k.rise * (up < 0 && c.y - max(0, groundAt(hub.x, hub.z)) < 9 ? .4 : 1) : min(0, up) * k.rise;
+  const lift = c.power > .75 ? up * k.rise * (up < 0 && c.y - (deckAt(hub.x, hub.z, c.y)?.top ?? max(0, groundAt(hub.x, hub.z))) < 9 ? .4 : 1) : min(0, up) * k.rise;
   c.vy += (lift - c.vy) * min(1, dt * 1.9);
   const a = hub.angle, X = hub.x + (sin(a) * c.v - cos(a) * c.slide) * dt, Z = hub.z - (cos(a) * c.v + sin(a) * c.slide) * dt;
   const blocked = (x, z, y) => !insideWorld(x, z) || [0, 1, 2, 3].some(i => insideBuilding(x + 2 * cos(a + i * PI / 2), z + 2 * sin(a + i * PI / 2), y));
@@ -521,7 +535,7 @@ function hover(c, dt) {
     if (abs(c.v) > 4) thud();
     c.v *= -.3; c.slide *= -.3
   } else { hub.x = X; hub.z = Z }
-  const sea = overWater(hub.x, hub.z), floor = sea ? 1.6 : groundAt(hub.x, hub.z);
+  const deck = deckAt(hub.x, hub.z, c.y), sea = !deck && overWater(hub.x, hub.z), floor = deck ? deck.top : sea ? 1.6 : groundAt(hub.x, hub.z);
   let y = min(k.ceiling, c.y + c.vy * dt);
   // Down on a roof as on the ground.
   const roof = c.vy <= 0 && y > floor && blocked(hub.x, hub.z, y - .05);
@@ -620,6 +634,14 @@ function neighbours(dt) {
 prepare(new Set(Object.keys(KINDS).filter(t => !KINDS[t].liner)));
 hub.updateCraft = dt => {
   const others = neighbours(dt);
+  // What was left on a ship sails with it.
+  if (hub.craft && hub.walker && !hub.craft.kind.boat && !hub.craft.aboard) moor(hub.craft, hub.x, hub.z, hub.angle, hub.craft.y);
+  for (const c of fleet) if (c.aboard) {
+    if (c === hub.craft && !hub.walker) { c.aboard = null; continue }
+    const p = berthOf(c.aboard);
+    c.x = p.x; c.z = p.z; c.a = p.a; c.y = c.floor = p.y;
+    if (c === hub.craft) { hub.x = p.x; hub.z = p.z; hub.angle = p.a; hub.cy = p.y }
+  }
   showRibbons();
   terminals();
   const p = hub.flight ? hub.camera.position : hub.walker || hub;

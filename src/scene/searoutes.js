@@ -56,7 +56,8 @@ const V = {
 // sails: closed route, period in seconds and share of it already run.
 const sails = (type, livery, points, period, phase = 0, extra = {}) => ({ type, livery, lane: lane(points), period, phase, ...extra });
 // lies: at anchor, head to the wind and swinging a little.
-const lies = (type, livery, x, z, a, extra = {}) => ({ type, livery, x, z, a, anchored: true, ...extra });
+// lie is the heading it swings about; a is overwritten by whereabouts().
+const lies = (type, livery, x, z, a, extra = {}) => ({ type, livery, x, z, a, lie: a, anchored: true, ...extra });
 const TRAFFIC = [
   sails('container', V.korde, LANES.liner, 2880, .1),
   sails('container', V.luna, LANES.liner, 2880, .56),
@@ -78,7 +79,7 @@ TRAFFIC.forEach((s, i) => { s.id = 'm' + i; s.hull = SHIPS[s.type] });
 
 // Position, heading and speed of a ship (m a second of the timetable).
 function whereabouts(s, t, out = {}) {
-  if (s.anchored) { out.x = s.x; out.z = s.z; out.a = s.a + .22 * sin(t * 2 * PI / CYCLE * 3 + s.x); out.v = 0; return out }
+  if (s.anchored) { out.x = s.x; out.z = s.z; out.a = s.lie + .22 * sin(t * 2 * PI / CYCLE * 3 + s.x); out.v = 0; return out }
   const { at, size, length } = s.lane, k = (((t / s.period + s.phase) % 1 + 1) % 1) * size, i = floor(k), f = k - i;
   const p = j => [at[2 * ((i + j) % size)], at[2 * ((i + j) % size) + 1]], [a, b, c] = [p(0), p(1), p(2)], z = p(size - 1);
   out.x = a[0] + (b[0] - a[0]) * f; out.z = a[1] + (b[1] - a[1]) * f;
