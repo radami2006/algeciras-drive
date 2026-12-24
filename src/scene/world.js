@@ -14,6 +14,8 @@ const renderer = new T.WebGLRenderer({
   context: gl,
   stencil: false
 });
+// Asking for the logs of a shader waits until it is compiled.
+renderer.debug.checkShaderErrors = import.meta.env.DEV;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(63, 1, .13, 78500);
 scene.background = new T.Color(0xc9ebf5);

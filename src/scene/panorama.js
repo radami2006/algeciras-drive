@@ -2,7 +2,7 @@ import { hub, register } from '../core/hub.js';
 import { atlasGLSL, elevation, orthophoto, southHills } from '../core/terrain.js';
 import { buildings, hypot, key, max, min, sin } from '../core/network.js';
 import { low } from '../core/graphics.js';
-import { T, grain, scene } from './world.js';
+import { T, camera, grain, renderer, scene } from './world.js';
 import { atm, atmGLSL } from './skystate.js';
 register({ get skyRegion() { return skyRegion }, get panoramaLevels() { return panoramaLevels }, get unpackSkyline() { return unpackSkyline }, set unpackSkyline(v) { unpackSkyline = v }, get landscape() { return landscape }, set landscape(v) { landscape = v }, get hillMaterial() { return hillMaterial }, get horizon() { return horizon }, get setPanorama() { return setPanorama }, set setPanorama(v) { setPanorama = v }, get makeOutline() { return makeOutline }, set makeOutline(v) { makeOutline = v }, get cityOutline() { return cityOutline }, get partitionScenery() { return partitionScenery }, set partitionScenery(v) { partitionScenery = v }, get selectScenery() { return selectScenery }, set selectScenery(v) { selectScenery = v } });
 
@@ -142,17 +142,58 @@ function makeSouth() {
   g.setAttribute('position',new T.Float32BufferAttribute(position,3));
   g.setIndex(indices);
   g.computeVertexNormals();
-  const hills=new T.Mesh(g,horizon.material);
-  hills.renderOrder=4;
-  hills.layers.enable(1);
-  scene.add(hills)
+  // From the bay, every other sample: the coast is nine kilometres away. The
+  // normals of the full grid still shade it.
+  const far=new T.BufferGeometry(), wide=[];
+  far.setAttribute('position',g.attributes.position);
+  far.setAttribute('normal',g.attributes.normal);
+  for (let j=0;j<H;j+=2) for (let i=0;i<W;i+=2) {
+    const right=min(2,W-i), down=min(2,H-j)*(W+1), k=i+j*(W+1);
+    let dry=false;
+    for (let v=0;v<=down;v+=W+1) for (let u=0;u<=right;u++) dry||=position[3*(k+u+v)+1]>=0;
+    if (dry) wide.push(k,k+down,k+right,k+right,k+down,k+down+right)
+  }
+  far.setIndex(wide);
+  southRange=new T.Mesh(g,horizon.material);
+  southRange.userData={near:g,far};
+  southRange.renderOrder=4;
+  southRange.layers.enable(1);
+  scene.add(southRange)
 }
+let southRange=null;
 if (southHills) makeSouth();
 
 function setPanorama(x,z,outer) {
   skyRegion.set(x,z,outer);
   horizon.geometry = panoramaLevels[low ? 0 : 1];
-  cityOutline.geometry.setDrawRange(0,low ? cityOutline.userData.reduced : Infinity)
+  cityOutline.geometry.setDrawRange(0,low ? cityOutline.userData.reduced : Infinity);
+  if (southRange) southRange.geometry=southRange.userData[z<2000 ? 'far' : 'near'];
+  thinMaquis(x,z)
+}
+
+// The bushes of the Rock (districts/rock.js) are one mesh of eleven thousand
+// domes. Leave it out behind the camera, and from afar draw the big ones
+// only: past four kilometres the scrub under them does the work.
+let maquis;
+function thinMaquis(x,z) {
+  if (maquis===undefined) {
+    if (!hub.ready3D) return;
+    maquis=scene.children.find(m=>m.geometry?.isInstancedBufferGeometry && m.geometry.attributes.site?.itemSize===4) || null;
+    if (!maquis) return;
+    const g=maquis.geometry, a=g.attributes.site.array, n=a.length/4, box=new T.Box3(), v=new T.Vector3();
+    const order=[...Array(n).keys()].sort((i,j)=>a[4*j+3]-a[4*i+3]), sorted=new Float32Array(a.length);
+    order.forEach((i,k)=>{ sorted.set(a.subarray(4*i,4*i+4),4*k); box.expandByPoint(v.fromArray(a,4*i)) });
+    a.set(sorted);
+    g.attributes.site.needsUpdate=true;
+    // As much as the shader moves them, and the curvature of the bay.
+    g.boundingSphere=box.expandByScalar(60).getBoundingSphere(new T.Sphere());
+    maquis.frustumCulled=true;
+    maquis.userData={box,count:n}
+  }
+  if (!maquis) return;
+  const {box,count}=maquis.userData, dx=max(0,box.min.x-x,x-box.max.x), dz=max(0,box.min.z-z,z-box.max.z), d=hypot(dx,dz);
+  maquis.visible=d<4200;
+  maquis.geometry.instanceCount=Math.round(count*(d<1500 ? 1 : d<2800 ? .6 : .35))
 }
 
 // Keep the taller cadastral volumes visible as the detailed city streams.
@@ -262,9 +303,19 @@ scene.add(cityOutline);
 // The skyline wraps around the whole city. Sort its indices just once,
 // keeping the reduced-detail prefix intact. A view can then skip invisible
 // sectors without copying or uploading any vertex/index data each frame.
+// Inside a sector the largest triangles come first, so that from far away the
+// rails, ribs and rungs too thin to be seen can be left out (`fine`).
 function partitionScenery(mesh,geometry,size,split=0) {
   const points=geometry.attributes.position.array, indices=geometry.index.array;
-  const sectors=new Map(), vertex=new T.Vector3();
+  const ground=mesh===horizon || mesh===southRange, fine=!ground && mesh!==cityOutline;
+  const sectors=new Map(), vertex=new T.Vector3(), a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3();
+  const worth=i=>{
+    a.fromArray(points,3*indices[i]); b.fromArray(points,3*indices[i+1]); c.fromArray(points,3*indices[i+2]);
+    const long=Math.sqrt(max(a.distanceToSquared(b),b.distanceToSquared(c),c.distanceToSquared(a)));
+    const area=b.sub(a).cross(c.sub(a)).length();
+    // Pixels per metre at which it stops counting: 1.2 long or .12 wide.
+    return min(long/1.2,area/(long || 1)/.12)
+  };
   for (let i=0;i<indices.length;i+=3) {
     const first=3*indices[i];
     const id=key(points[first],points[first+2],size)+(i<split ? -10000000 : 0);
@@ -273,23 +324,24 @@ function partitionScenery(mesh,geometry,size,split=0) {
       sector={id,box:new T.Box3(),order:[]};
       sectors.set(id,sector)
     }
-    for (let j=i;j<i+3;j++) {
-      sector.box.expandByPoint(vertex.fromArray(points,3*indices[j]));
-      sector.order.push(indices[j])
-    }
+    sector.order.push([fine ? worth(i) : 0,indices[i],indices[i+1],indices[i+2]]);
+    for (let j=i;j<i+3;j++) sector.box.expandByPoint(vertex.fromArray(points,3*indices[j]))
   }
   let start=0;
   const sorted=[...sectors.values()].sort((a,b)=>a.id-b.id);
   for (const sector of sorted) {
     const {box,order}=sector;
-    indices.set(order,start);
+    if (fine) {
+      order.sort((a,b)=>b[0]-a[0]);
+      sector.worth=Float32Array.from(order,t=>t[0])
+    }
     sector.start=start;
-    sector.count=order.length;
-    start+=order.length;
+    sector.count=order.length*3;
+    for (const [,i,j,k] of order) { indices[start++]=i; indices[start++]=j; indices[start++]=k }
     sector.order=null;
     // Include both the near terrain skirt and the shader's apparent
     // curvature displacement out to the 78.5 km far plane.
-    box.min.y-=mesh===horizon ? 940 : 50;
+    box.min.y-=ground ? 940 : 50;
     sector.range={start:sector.start,count:sector.count,materialIndex:0}
   }
   geometry.userData.sectors=sorted;
@@ -298,20 +350,35 @@ function partitionScenery(mesh,geometry,size,split=0) {
 }
 function selectScenery(geometry,frustum) {
   const groups=geometry.groups;
+  // What is seen of a metre at one metre, in pixels.
+  const lens=renderer.domElement.height*.5*camera.projectionMatrix.elements[5];
   let last=null;
   groups.length=0;
   for (const sector of geometry.userData.sectors) {
     if (sector.start>=geometry.drawRange.count) break;
     if (!frustum.intersectsBox(sector.box)) continue;
-    if (last && last.start+last.count===sector.start) last.count+=sector.count;
+    let count=sector.count;
+    if (sector.worth) {
+      const least=sector.box.distanceToPoint(camera.position)/lens;
+      let from=0,to=sector.worth.length;
+      while (from<to) { const mid=from+to>>1; if (sector.worth[mid]>=least) from=mid+1; else to=mid }
+      count=from*3;
+      if (!count) continue
+    }
+    // Six hundred triangles more cost less than another draw call.
+    if (last && sector.start-last.start-last.count<1800) last.count=sector.start+count-last.start;
     else {
       last=sector.range;
-      last.count=sector.count;
+      last.count=count;
       groups.push(last)
     }
   }
+  // The hills of Africa go with the horizon.
+  if (geometry===horizon.geometry && southRange) selectScenery(southRange.geometry,frustum)
 }
 for (const geometry of panoramaLevels) partitionScenery(horizon,geometry,4200);
 partitionScenery(cityOutline,cityOutline.geometry,650,cityOutline.userData.reduced);
+if (southRange) for (const geometry of [southRange.userData.near,southRange.userData.far]) partitionScenery(southRange,geometry,4200);
+if (southRange) southRange.frustumCulled=true; // for the shadow map, which selects nothing
 
 export { skyRegion, panoramaLevels, unpackSkyline, landscape, hillMaterial, horizon, setPanorama, makeOutline, cityOutline, partitionScenery, selectScenery };
