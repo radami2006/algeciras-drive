@@ -3,6 +3,7 @@ import { elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js'
 import { insideBuilding } from '../core/roam.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
+import { addDeck, shapeGround } from './accesosur.js';
 
 // Corrections applied to the loaded map before any road is built. src/data
 // stays as extracted: everything here is worked out from it at load time, so
@@ -119,6 +120,7 @@ function repairGround() {
   const ground = (x, z) => at(weights(x, z));
   for (const a of FIXED) set(...a, true);
   sagradoCorazon(set);
+  shapeGround(set, ground);
   // A ramp too short for its drop, or a street that joins it below ground:
   // the terrain model filled the cutting in. Lower the street to the ramp.
   for (const entry of transport.spans) {
@@ -452,6 +454,7 @@ function trimQuayRoad() {
 }
 
 bridgeSagradoCorazon();
+addDeck(routes, transport.spans);
 const groundRepairs = repairGround();
 trimQuayRoad();
 globalThis.roadRepairs = { ground: groundRepairs };
