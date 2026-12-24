@@ -121,13 +121,27 @@ wake.frustumCulled = wake.visible = false;
 wake.renderOrder = 4;
 scene.add(wake);
 
+// Where the sea has waves these ribbons stay hidden: scene/sea.js draws the
+// same foam on the water itself.
 hub.cutterWake = () => {
   const m = new T.Mesh(wake.geometry, wake.material.clone());
   m.material.vertexShader = wake.material.vertexShader.replace('mix(3.4,11.,q.y)', 'mix(4.6,15.,q.y)');
   Object.assign(m.material.uniforms, { ...wake.material.uniforms, power: { value: 0 }, time: { value: 0 } });
   m.renderOrder = 4; m.frustumCulled = false;
+  ribbons.push(m);
+  hub.wakes?.push(() => {
+    const g = m.parent;
+    if (!m.visible || !g?.visible || !g.parent) return null;
+    const p = m.material.uniforms.power.value, a = -g.rotation.y;
+    return [g.position.x + sin(a) * m.position.z * -1, g.position.z + cos(a) * m.position.z, a, p, 44 * p, 4.6, 15]
+  });
   return m
 };
+const ribbons = [wake, shipWake];
+hub.wakes?.push(
+  () => wake.visible ? [wake.position.x, wake.position.z, hub.angle, wake.material.uniforms.power.value, 44 * wake.material.uniforms.power.value, 3.4, 11] : null,
+  () => { const p = shipWake.material.uniforms.power.value; return shipWake.visible ? [shipWake.position.x, shipWake.position.z, -shipWake.rotation.y, p, 250 * p, 20, 58] : null });
+const showRibbons = () => { const on = !hub.waveHeight || hub.lite; for (const m of ribbons) m.material.visible = on };
 function dress(c) {
   if (!c.model) {
     c.model = craftModel(c.type, { paint: PAINTS[c.type]?.[fleet.indexOf(c) % PAINTS[c.type].length] });
@@ -136,11 +150,23 @@ function dress(c) {
   }
   return c.model
 }
+// How the swell holds a hull: its height, and part of the slope from bow to
+// stern and from side to side. Only part, so that nobody gets seasick.
+const ride = { y: 0, pitch: 0, roll: 0 };
+function float(x, z, a, k) {
+  const u = sin(a), v = -cos(a), l = k.length * .36, w = k.wide * .45;
+  const bow = heave(x + u * l, z + v * l), stern = heave(x - u * l, z - v * l), left = heave(x + v * w, z - u * w), right = heave(x - v * w, z + u * w);
+  ride.y = (bow + stern + left + right) / 4;
+  ride.pitch = max(-.12, min(.12, (bow - stern) / (2 * l) * .6));
+  ride.roll = max(-.1, min(.1, (right - left) / (2 * w) * .45));
+  return ride
+}
 function pose(c, t = 0) {
   if (!c.model) return;
   const bob = c.kind.boat ? sin(t * 1.4 + c.phase) : 0;
-  c.model.position.set(c.x, (c.kind.boat ? heave(c.x, c.z) + .04 * bob : elevation(c.x, c.z)), c.z);
-  c.model.rotation.set(.012 * bob, -c.a, c.kind.boat ? .03 * sin(t * 1.1 + c.phase) : 0)
+  const sea = c.kind.boat ? float(c.x, c.z, c.a, c.kind) : null;
+  c.model.position.set(c.x, sea ? sea.y + .03 * bob : elevation(c.x, c.z), c.z);
+  c.model.rotation.set(.01 * bob + (sea ? sea.pitch : 0), -c.a, sea ? sea.roll + .02 * sin(t * 1.1 + c.phase) : 0)
 }
 
 // ---------------------------------------------------------------- taking --
@@ -255,9 +281,10 @@ function sail(c, dt) {
   }
   hub.speed = c.v;
   const plane = min(1, max(0, c.v / k.top)), chop = min(1, abs(c.v) / 14);
-  c.y = heave(hub.x, hub.z) + .16 * plane + sin(clock * 1.5) * .05 + chop * sin(clock * 7.3) * .05 + chop * sin(clock * 4.1 + 1) * .06;
-  c.pitch += ((.13 * plane * (1.35 - plane) * (gas > 0 ? 1.6 : 1) + chop * .018 * sin(clock * 6.2)) - c.pitch) * min(1, dt * 4);
-  c.roll += (-c.spin * plane * .38 + .02 * sin(clock * 1.2) - c.roll) * min(1, dt * 4);
+  const sea = float(hub.x, hub.z, hub.angle, k);
+  c.y = sea.y + .16 * plane + sin(clock * 1.5) * .03 + chop * sin(clock * 7.3) * .05 + chop * sin(clock * 4.1 + 1) * .06;
+  c.pitch += ((.13 * plane * (1.35 - plane) * (gas > 0 ? 1.6 : 1) + chop * .018 * sin(clock * 6.2)) + sea.pitch - c.pitch) * min(1, dt * 4);
+  c.roll += (-c.spin * plane * .38 + .02 * sin(clock * 1.2) + sea.roll - c.roll) * min(1, dt * 4);
   c.rpm = 900 + 4700 * min(1, abs(c.v) / k.top * .75 + (gas ? .25 : 0));
   hub.near = null
 }
@@ -412,6 +439,7 @@ function neighbours(dt) {
 prepare(new Set([...fleet.map(c => c.type), 'patrullera', 'heli', 'gunship']));
 hub.updateCraft = dt => {
   const others = neighbours(dt);
+  showRibbons();
   terminals();
   const p = hub.flight ? hub.camera.position : hub.walker || hub;
   let near = false, fresh = true;
@@ -430,10 +458,10 @@ hub.updateCraft = dt => {
     c.model.userData.lights.w = hub.walker ? 0 : hub.sunUniforms.lampK.value
   }
   if (c && c.kind.boat) {
-    if (hub.walker) { c.v = 0; c.rpm = 900; c.y = heave(c.x, c.z) + .04 * sin(clock * 1.4); c.pitch *= .95; c.roll = .03 * sin(clock * 1.1); hub.cy = c.y }
+    if (hub.walker) { c.v = 0; c.rpm = 900; const sea = float(c.x, c.z, c.a, c.kind); c.y = sea.y + .03 * sin(clock * 1.4); c.pitch = sea.pitch; c.roll = sea.roll + .02 * sin(clock * 1.1); hub.cy = c.y }
     trail(c)
   }
-  return others || near && !!hub.walker || !!c && c.kind.boat || trip
+  return others || hub.seaAwake?.() || near && !!hub.walker || !!c && c.kind.boat || trip
 };
 hub.fleet = fleet;
 hub.ferryPorts = ports;

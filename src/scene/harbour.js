@@ -3,14 +3,13 @@ import { PI, abs, cos, floor, hypot, junctions, max, min, roads, sea, sin } from
 import { gridWidth } from '../core/terrain.js';
 import { insideRing } from '../core/roam.js';
 import { low } from '../core/graphics.js';
-import { surfaces } from './photography.js';
-import { T, box, camera, cylinder, grain, mesh, pick, quad, rand, renderer, scene, sky } from './world.js';
-import { horizon, partitionScenery } from './panorama.js';
+import { T, box, cylinder, mesh, pick, quad, rand, scene } from './world.js';
+import { partitionScenery } from './panorama.js';
 import { localFrame } from './landmarks.js';
 import { parked, parkingColors } from './streets.js';
 import { onYard } from '../roads/raildata.js';
 import { atm, atmGLSL } from './skystate.js';
-register({ get portFinish() { return portFinish }, get harbour() { return harbour }, get settleBerth() { return settleBerth }, set settleBerth(v) { settleBerth = v }, get girder() { return girder }, set girder(v) { girder = v }, get shipCrane() { return shipCrane }, set shipCrane(v) { shipCrane = v }, get freightColours() { return freightColours }, get cargoRow() { return cargoRow }, set cargoRow(v) { cargoRow = v }, get freightTerminal() { return freightTerminal }, set freightTerminal(v) { freightTerminal = v }, get hull() { return hull }, set hull(v) { hull = v }, get containership() { return containership }, set containership(v) { containership = v }, get oldSeed() { return oldSeed }, get mirrorCamera() { return mirrorCamera }, get reflectionVP() { return reflectionVP }, get reflectedDir() { return reflectedDir }, get lastBayEye() { return lastBayEye }, get bayTarget() { return bayTarget }, set bayTarget(v) { bayTarget = v }, get lastBayYaw() { return lastBayYaw }, set lastBayYaw(v) { lastBayYaw = v }, get lastBayAspect() { return lastBayAspect }, set lastBayAspect(v) { lastBayAspect = v }, get lastBayFov() { return lastBayFov }, set lastBayFov(v) { lastBayFov = v }, get seaUniforms() { return seaUniforms }, get waterGrid() { return waterGrid }, get ocean() { return ocean }, get lastBayPitch() { return lastBayPitch }, set lastBayPitch(v) { lastBayPitch = v }, get updateBay() { return updateBay }, set updateBay(v) { updateBay = v } });
+register({ get portFinish() { return portFinish }, get harbour() { return harbour }, get settleBerth() { return settleBerth }, set settleBerth(v) { settleBerth = v }, get girder() { return girder }, set girder(v) { girder = v }, get shipCrane() { return shipCrane }, set shipCrane(v) { shipCrane = v }, get freightColours() { return freightColours }, get cargoRow() { return cargoRow }, set cargoRow(v) { cargoRow = v }, get freightTerminal() { return freightTerminal }, set freightTerminal(v) { freightTerminal = v }, get hull() { return hull }, set hull(v) { hull = v }, get containership() { return containership }, set containership(v) { containership = v }, get oldSeed() { return oldSeed } });
 
 // Quays are visible from most of the waterfront, well beyond the building
 // streaming radius. Batch whole berths into a small number of static meshes.
@@ -321,132 +320,5 @@ settleBerth();
 hub.seed=oldSeed;
 scene.add(harbour);
 
-// Draw a small reflected view of just the skyline, watercraft and port.
-// The low setting uses the sky map and never allocates a reflection target.
-const mirrorCamera = new T.PerspectiveCamera();
-mirrorCamera.layers.set(1);
-sky.layers.enable(1);
-horizon.layers.enable(1);
-const reflectionVP = new T.Matrix4(), reflectedDir = new T.Vector3();
-const lastBayEye = new T.Vector3(Infinity,Infinity,Infinity);
-let bayTarget, lastBayYaw=Infinity, lastBayAspect=0, lastBayFov=0;
-const seaUniforms = {
-  clouds: {value:surfaces.skyMap},grain: {value:grain},
-  mirror: {value:null},mirrorVP:{value:reflectionVP},
-  useMirror:{value:false},swell:{value:0},...atm
-};
-// Concentrate geometry near the viewer. Distant sea level needs the same
-// curvature as the terrain so the water does not cover the port from a hill.
-const waterGrid = new T.PlaneGeometry(2,2,56,56);
-for(let i=0;i<waterGrid.attributes.position.count;i++) {
-  const p=waterGrid.attributes.position;
-  p.setXY(i,80000*p.getX(i)**3,80000*p.getY(i)**3)
-}
-const ocean = new T.Mesh(waterGrid,new T.ShaderMaterial({
-  uniforms:seaUniforms,
-  vertexShader:`
-    varying vec3 w;
-    varying vec4 reflected;
-    uniform mat4 mirrorVP;
-    void main(){
-      w=(modelMatrix*vec4(position,1.)).xyz;
-      reflected=mirrorVP*vec4(w,1.);
-      vec3 rel=w-cameraPosition;
-      rel.y-=dot(rel.xz,rel.xz)/14300000.;
-      gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
-    }`,
-  fragmentShader:`
-    varying vec3 w;
-    varying vec4 reflected;
-    uniform sampler2D clouds,grain,mirror;
-    uniform bool useMirror;
-    uniform float swell;
-    ${atmGLSL}
-    void main(){
-      vec3 ray=w-cameraPosition;
-      float d=length(ray);
-      vec3 V=ray/d;
-      vec2 uv=w.xz;
-      // The two inland bores at La Menacha dip below the bay plane.
-      if(all(lessThan(abs(uv-vec2(-1768.,-3466.)),vec2(58.,48.)))) discard;
-      float a=texture2D(grain,uv*vec2(.022,.003)+swell*vec2(.0003,.0012)).r-.5;
-      float b=texture2D(grain,mat2(.041,.032,-.032,.041)*uv+vec2(.003,.002)*swell).r-.5;
-      float c=texture2D(grain,uv*vec2(.0053,.0013)+vec2(.0001,.00052)*swell).r-.5;
-      float wash=texture2D(grain,uv*.000139+vec2(.0001)*swell).r;
-      vec2 wave=vec2(.62*a+.27*c+.18*b,.38*b+.17*a+.23*c);
-      vec3 n=normalize(vec3(wave.x*.195,1.,wave.y*.25));
-      vec3 R=reflect(V,n);
-      float fresnel=pow(1.-clamp(-dot(V,n),0.,1.),4.);
-      vec2 skyUV=vec2(atan(R.z,R.x)*.15915494+.5,acos(max(R.y,0.))*.63661977);
-      vec3 env=skyEnv(R)*(1.-.12*wetK);
-      vec3 rel=dayRel();
-      vec3 blue=mix(vec3(.073,.283,.339),vec3(.195,.37,.474),smoothstep(.15,.83,wash))*rel;
-      float offshore=smoothstep(200.,5900.,d);
-      blue=mix(blue,vec3(.159,.321,.442)*rel,offshore);
-      vec3 water=mix(blue,env*vec3(.88,.96,1.),.088+.395*fresnel);
-      if (useMirror && reflected.w>0.){
-        vec2 face=.5+.5*reflected.xy/reflected.w;
-        float mask=min(min(face.x,1.-face.x),min(face.y,1.-face.y));
-        vec2 shift=vec2(wave.y*.034,wave.x*.065);
-        vec3 port=texture2D(mirror,face+shift).rgb;
-        float blend=smoothstep(.01,.08,mask)*(.08+.36*fresnel)*(1.-.7*offshore);
-        water=mix(water,port*vec3(.73,.82,.92)*rel,blend);
-      }
-      float glitter=pow(max(0.,dot(R,sunTrue)),310.)*step(0.,sunTrue.y);
-      float moonGlint=pow(max(0.,dot(R,moonTrue)),140.)*step(0.,moonTrue.y);
-      water+=skyGlow*glitter*(1.-nightK)+vec3(.55,.68,1.)*moonGlint*.7*nightK+(a*.11+b*.096+c*.072)*rel;
-      vec3 haze=mix(hazeTint*vec3(.62,.74,.82),hazeTint*vec3(1.05,1.04,1.03),smoothstep(6000.,33000.,d));
-      gl_FragColor=vec4(mix(water,haze,1.-exp(-d*.000112)),1.);
-    }`
-}));
-ocean.rotation.x=-PI/2;
-ocean.renderOrder=3;
-scene.add(ocean);
-
-let lastBayPitch = Infinity;
-function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
-  ocean.position.set(eyeX,0,eyeZ);
-  seaUniforms.swell.value=performance.now()*.001;
-  const active=!low && eyeX>-1950 && (sin(yaw)>-.65 || eyeX>-450 || eyeZ>4850);
-  seaUniforms.useMirror.value=active;
-  if (!active) {
-    if (low && bayTarget) {
-      bayTarget.dispose();
-      bayTarget=null;
-      seaUniforms.mirror.value=null;
-      lastBayYaw=Infinity
-    }
-    return
-  }
-  if (camera.position.distanceToSquared(lastBayEye)<1.17 && abs(yaw-lastBayYaw)<.022 &&
-      abs(camera.rotation.x-lastBayPitch)<.022 &&
-      camera.aspect===lastBayAspect && camera.fov===lastBayFov) return;
-  if (!bayTarget) {
-    bayTarget=new T.WebGLRenderTarget(456,248,{depthBuffer:true});
-    seaUniforms.mirror.value=bayTarget.texture
-  }
-  lastBayEye.copy(camera.position);
-  lastBayYaw=yaw;
-  lastBayPitch=camera.rotation.x;
-  lastBayAspect=camera.aspect;
-  lastBayFov=camera.fov;
-  const m=mirrorCamera;
-  m.fov=camera.fov+8;
-  m.aspect=camera.aspect;
-  m.near=.85;
-  m.far=camera.far;
-  m.updateProjectionMatrix();
-  m.position.copy(camera.position);
-  m.position.y*=-1;
-  camera.getWorldDirection(reflectedDir);
-  reflectedDir.y*=-1;
-  m.lookAt(reflectedDir.add(m.position));
-  m.updateMatrixWorld();
-  reflectionVP.multiplyMatrices(m.projectionMatrix,m.matrixWorldInverse);
-  const target=renderer.getRenderTarget();
-  renderer.setRenderTarget(bayTarget);
-  renderer.render(scene,m);
-  renderer.setRenderTarget(target)
-}
-
-export { QUAY, quayRuns, quayEnds, rocky, promenadeBays, CRANE, cranes, shipDecks, FERRY, berthed, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, oldSeed, mirrorCamera, reflectionVP, reflectedDir, lastBayEye, bayTarget, lastBayYaw, lastBayAspect, lastBayFov, seaUniforms, waterGrid, ocean, lastBayPitch, updateBay };
+export { QUAY, quayRuns, quayEnds, rocky, promenadeBays, CRANE, cranes, shipDecks, FERRY, berthed, workboat, portFinish, harbour, settleBerth, girder, shipCrane, freightColours, cargoRow, freightTerminal, hull, containership, ferry, oldSeed };
+export { mirrorCamera, ocean, seaUniforms, updateBay } from './sea.js';
