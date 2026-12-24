@@ -163,3 +163,10 @@ Comprobado: 29 km de calles alrededor sin puntos bloqueados; las seis misiones d
 - **`src/districts/puentesur.js`:** vigas, dos pilas, estribos, acera, carril bici y barandilla azul.
 - **`src/scene/railway.js` y `trainbodies.js`:** vía desde el túnel de El Chorruelo hasta la explanada de contenedores, pasos a nivel con barreras (`hub.levelCrossings`) y un tren de contenedores que entra y sale (`hub.train`).
 - Trazados de OpenStreetMap y ortofoto. Alturas, pilas, tren y su decoración son aproximados; el ramal real sigue más allá del tope.
+
+## Pulido: agua, coches lejanos y coste del mar (24-12-2026)
+
+- **El Rinconcillo:** la franja plana de agua (`shallows`) solo se dibuja con el mar liso; con olas asomaba en los valles. La arena sigue 14 m bajo el agua, sin dientes a la vista.
+- **Trama de olas:** la hoja de rizos que se repite cada 58 m cede el paso a la ancha desde los 130 m.
+- **Coches:** `buildCar(kind, true)` da un modelo de unos 680 triángulos en vez de 2.200. `kind.far` es su lote y `batchFor` (`parking.js`) elige: 45 m en Alto, 32 en Medio, más lejos con zoom.
+- **Mar:** la malla va en tres anillos (`BAND` 0, 1 y 2), cada uno con el sombreador justo. Frente al mar liso, con WebGL por software en Medio: de 1,52 a 1,42 veces desde una barca, de 1,42 a 1,35 desde la playa y de 1,20 a 1,13 desde 60 m. Sin medir en una gráfica real.
