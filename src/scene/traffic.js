@@ -384,7 +384,7 @@ function ask(g, chained = false) {
     if (o.c.v < 1 && (o.c.stood > .8 || o.asked && clock - o.asked > .8)) continue;
     const d = o.in - of;
     // The longer the wait, the smaller the space that will do.
-    if (d < 70 && d / max(3, o.c.v) < (T + 1) * max(.6, 1.1 - (clock - g.asked) * .025)) return false
+    if (d < 70 && d / max(3, o.c.v) < (T + 1) * max(.45, 1.1 - (clock - g.asked) * .03)) return false
   }
   // The player and the police respect no signs: keep clear of where they head.
   for (const b of around) {
@@ -450,6 +450,13 @@ function changeLane(c, top) {
 function think(c) {
   const P = c.path, v = c.v, need = v * v / 4;
   extend(c, c.nose + max(42, need * 1.25 + 45));
+  // A wide junction has to be seen to its far side before going in.
+  for (let i = 0, n = 0; i < P.gates.length && n < 2; i++) {
+    const g = P.gates[i];
+    if (g.granted) continue;
+    n++;
+    if (P.last < g.out + 2) extend(c, g.out + 3 - c.r)
+  }
   const front = c.r + c.nose, tail = front - 2 * c.long, leg = legAt(P, c.r);
   while (P.gates.length && tail > P.gates[0].out) remove(P.gates.shift());
   while (P.stops.length && P.stops[0].r < front - 1.4) P.stops.shift();
