@@ -37,6 +37,8 @@ let here = null, pos = null, armed = true, last = null, going = null;
 const veil = document.createElement('div');
 veil.style.cssText = 'position:fixed;inset:0;z-index:4;background:#0a1416;opacity:0;pointer-events:none';
 document.body.append(veil);
+// Street names belong outside.
+document.head.append(Object.assign(document.createElement('style'), { textContent: 'body.indoors #location{visibility:hidden}' }));
 // The change of place happens behind a short black that clears by itself.
 function blink() {
   veil.getAnimations().forEach(a => a.cancel());

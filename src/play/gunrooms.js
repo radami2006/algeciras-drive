@@ -17,17 +17,17 @@ const H = 3, INK = 0x2b2622, STEEL = 0x70777d, BRASS = 0xb98a3c;
 const KINDS = {
   // A bright modern shop: green and brass, a double-sided stand in the middle.
   armeria: {
-    w: 8, d: 9, back: [2.05, 3.15, 1.9], wall: '#d9d2bd', dado: '#24453a', style: 'panel', floor: 'tiles', trim: 0x24453a, wood: 0x8b5a34, top: 0xc99a62, felt: 0x2e5a4c, warm: [1, .86, .66],
+    w: 8, d: 9, back: [2.05, 3.15, 2.2], store: [1.3, 3.9], wall: '#d9d2bd', dado: '#24453a', style: 'panel', floor: 'tiles', trim: 0x24453a, wood: 0x8b5a34, top: 0xc99a62, felt: 0x2e5a4c, warm: [1, .86, .66],
     lamps: [[-1.7, 1.9], [1.7, 1.9], [-1.9, -.5], [1.9, -.5], [0, -3.2]],
-    long: [[-4, .55, PI / 2, 2, 4], [4, 1.75, -PI / 2, 2, 3]], short: [[-.13, .95, -PI / 2, 4, 2], [.13, .95, PI / 2, 4, 2]],
-    counter: [-3.98, -2.05, 1.75, 'x', 6], keeper: { x: -.6, z: -2.95, yaw: 0, shape: 'nerea', skin: 0xd49a72, top: 0x2d5a49, bottom: 0x2b2f38, hair: 0x7a3520, face: 0, tall: 1, wide: 1 },
+    long: [[-4, .55, PI / 2, 2, 4], [4, 1.75, -PI / 2, 2, 3]], short: [[-.13, .55, -PI / 2, 4, 2], [.13, .55, PI / 2, 4, 2]],
+    counter: [-3.98, -2.05, 1.75, 'x', 6], keeper: { x: -.6, z: -2.95, yaw: PI, shape: 'nerea', skin: 0xd49a72, top: 0x2d5a49, bottom: 0x2b2f38, hair: 0x7a3520, face: 0, tall: 1, wide: 1 },
     sign: 'EL LEVANTAZO', sub: 'ARMERÍA · DESDE 1974', ink: '#e6c27a', ground: '#1d2a22',
     says: ['Buenas. Toca lo que quieras, pero sin apuntar.', '¿Qué, ha saltado el levante? Pasa, pasa.', 'Lo que cuelga de la pared está a la venta.'],
     posters: [['LEVANTE FUERTE', 'Hoy se tira|con el viento a favor', '#d8703c'], ['¿DESCARGADA?', 'Compruébalo tú.|Y luego otra vez.', '#24453a'], ['CHALECOS', 'Talla única:|la que te salve', '#2f5a86'], ['LUNES CERRADO', 'Los demás días|también cansa', '#8a2f28']]
   },
   // An old, narrow one: a long counter on the right and the workshop behind.
   armas: {
-    w: 5.8, d: 11, back: [-2.35, -1.15, 3.1], wall: '#cdb48a', dado: '#5a2f1c', style: 'plaster', floor: 'clay', trim: 0x4a2817, wood: 0x6b3d20, top: 0x8a5228, felt: 0x6e2a22, warm: [1, .78, .52],
+    w: 5.8, d: 11, back: [-2.35, -1.15, 3.1], store: [-2.8, 1.9], wall: '#cdb48a', dado: '#5a2f1c', style: 'plaster', floor: 'clay', trim: 0x4a2817, wood: 0x6b3d20, top: 0x8a5228, felt: 0x6e2a22, warm: [1, .78, .52],
     lamps: [[-.9, 4], [-.9, 1.6], [-.9, -.8], [2.1, 1.4], [0, -4]],
     long: [[-2.9, 2.35, PI / 2, 3, 4], [-2.9, -.55, PI / 2, 1, 3]], short: [[.55, -2.4, PI, 4, 3]],
     counter: [1.05, 3.4, -1.2, 'z', 6], keeper: { x: 2.05, z: 1.2, yaw: -PI / 2, shape: 'flatcap', skin: 0xbf8259, top: 0x7a3f38, bottom: 0x4b4a48, hair: 0xb8b4ad, face: 2, tall: .95, wide: 1.06 },
@@ -37,10 +37,10 @@ const KINDS = {
   },
   // A hunting lodge: timber, stone, a hearth and trophies.
   tiro: {
-    w: 11, d: 7.6, back: [-1.35, -.2, 2.1], wall: '#9a6a3e', dado: '#7a4e2a', style: 'logs', floor: 'planks', trim: 0x3f2a18, wood: 0x7a4e2a, top: 0xa8743f, felt: 0x3f5a34, warm: [1, .82, .58],
+    w: 11, d: 7.6, back: [-1.35, -.2, 2.3], store: [-2.7, 1], wall: '#9a6a3e', dado: '#7a4e2a', style: 'logs', floor: 'planks', trim: 0x3f2a18, wood: 0x7a4e2a, top: 0xa8743f, felt: 0x3f5a34, warm: [1, .82, .58],
     lamps: [[-3.4, 1.6], [0, 1.2], [3.2, 1.2], [-3.6, -2.2], [2.4, -2.1]],
     long: [[2.55, -3.8, PI, 4, 4]], short: [[-5.5, 1.75, PI / 2, 4, 3]],
-    counter: [-5.48, -1.35, -1.75, 'x', 6], keeper: { x: -3.6, z: -2.35, yaw: 0, shape: 'jacket', skin: 0xe3b18c, top: 0x5b6340, bottom: 0x6a5f4c, hair: 0x5b3522, face: 5, tall: 1.03, wide: 1.05 },
+    counter: [-5.48, -1.35, -1.75, 'x', 6], keeper: { x: -3.6, z: -2.35, yaw: PI, shape: 'jacket', skin: 0xe3b18c, top: 0x5b6340, bottom: 0x6a5f4c, hair: 0x5b3522, face: 5, tall: 1.03, wide: 1.05 },
     sign: 'LA PERDIZ', sub: 'CAZA Y TIRO', ink: '#efe6cf', ground: '#23351f',
     says: ['¡Buenas! Límpiate las botas y como en casa.', 'La perdiz de la entrada no se vende. Ni se mira mal.', 'Si buscas alcance, al fondo a la derecha.'],
     posters: [['XII TIRADA', 'Pago del Humo|Domingo a las nueve', '#23351f'], ['COTO DE ARRIBA', 'Al jabalí,|de usted', '#7a4e2a'], ['NO DISPARAR', 'dentro del local.|Va por ti, Paco.', '#8a2f28'], ['SE BUSCA PERRO', 'Atiende por Plomo.|Muerde a Paco.', '#c08a2e']]
@@ -70,10 +70,10 @@ class Quads {
   add(x, y, z, w, h, yaw, [a, b, c, d]) {
     const o = this.p.length / 3, X = cos(yaw) * -w / 2, Z = sin(yaw) * -w / 2, { W, D } = this;
     this.p.push(x - X, y - h / 2, z - Z, x + X, y - h / 2, z + Z, x + X, y + h / 2, z + Z, x - X, y + h / 2, z - Z);
-    this.u.push((a + c) / W, 1 - (b + d) / D, a / W, 1 - (b + d) / D, a / W, 1 - b / D, (a + c) / W, 1 - b / D); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3)
+    this.u.push(a / W, 1 - (b + d) / D, (a + c) / W, 1 - (b + d) / D, (a + c) / W, 1 - b / D, a / W, 1 - b / D); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3)
   }
   mesh(material) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i); g.computeVertexNormals();
     return new T.Mesh(g, material)
   }
 }
@@ -179,8 +179,8 @@ function keeperMesh(K) {
       void main(){`)
   });
   const m = new T.InstancedMesh(g, material, 1); m.frustumCulled = false;
-  // The figure looks to +z at rest.
-  m.setMatrixAt(0, new T.Matrix4().compose(new T.Vector3(k.x, 0, k.z), new T.Quaternion().setFromEuler(new T.Euler(0, PI - (k.yaw + PI), 0)), new T.Vector3(k.wide, k.tall, k.wide)));
+  // The figure looks to -z at rest.
+  m.setMatrixAt(0, new T.Matrix4().compose(new T.Vector3(k.x, 0, k.z), new T.Quaternion().setFromEuler(new T.Euler(0, -k.yaw, 0)), new T.Vector3(k.wide, k.tall, k.wide)));
   return m
 }
 
@@ -210,10 +210,10 @@ const hook = made(G => { G.box(0, 0, .014, .014, .07, 0x9aa0a4); G.box(0, .012, 
 function furnish(kit, k, K, state) {
   const { w: W, d: D } = K, X = W / 2, Z = D / 2, { box, wall } = kit, soft = (...a) => box(...a, false);
   const G = new Gun(), L = new Gun(), signs = new Quads(1024, 1024), street = new Quads(256, 256), panes = new Quads(1, 1);
-  const [b0, b1, deep] = K.back, slots = [];
+  const [b0, b1, deep] = K.back, [r0, r1] = K.store, slots = [];
   // Light at a point of a surface: lamps with their fall-off, darker towards
   // the corners and under what stands on the floor.
-  const lamps = [...K.lamps.map(([x, z]) => [x, H - .35, z, 1.15]), [(b0 + b1) / 2, H - .4, -Z - deep / 2, .8]], feet = [];
+  const lamps = [...K.lamps.map(([x, z]) => [x, H - .35, z, k === 'tiro' ? 1.45 : 1.15]), [(r0 + r1) / 2, H - .4, -Z - deep / 2, 1]], feet = [];
   const light = (x, y, z, nx, ny, nz) => {
     let r = .13, g = .14, b = .16;
     for (const [a, h, c, power] of lamps) {
@@ -239,7 +239,7 @@ function furnish(kit, k, K, state) {
   const side = (x0, z0, x1, z1, y0 = 0, y1 = H) => {
     const l = hypot(x1 - x0, z1 - z0), n = [(z0 - z1) / l, 0, (x1 - x0) / l], a = x0 + z0;
     // Facing whichever way the middle of its own room lies.
-    const cz = (z0 + z1) / 2 < -Z - .02 ? -Z - deep / 2 : 0, cx = cz ? (b0 + b1) / 2 : 0, f = n[0] * (cx - (x0 + x1) / 2) + n[2] * (cz - (z0 + z1) / 2) < 0 ? -1 : 1;
+    const cz = (z0 + z1) / 2 < -Z - .02 ? -Z - deep / 2 : 0, cx = cz ? (r0 + r1) / 2 : 0, f = n[0] * (cx - (x0 + x1) / 2) + n[2] * (cz - (z0 + z1) / 2) < 0 ? -1 : 1;
     grid(walls, [x0, y0, z0], [x1 - x0, 0, z1 - z0], [0, y1 - y0, 0], l, y1 - y0, [n[0] * f, 0, n[2] * f], (s, t) => [(a + s) / 2, (y0 + t) / H])
   };
 
@@ -307,8 +307,8 @@ function furnish(kit, k, K, state) {
     poster(0, -4, 1.75, 3.35, PI / 2); poster(1, 4, 1.8, 3.6, -PI / 2, .7); poster(2, 4, 2.55, -.35, -PI / 2, .6); poster(3, -4, 1.8, -2.9, PI / 2);
     crate(3.55, -3.2, .6, .45, .5, 0x6a7a4a); crate(3.55, -3.2, .5, .3, .42, 0x7a6a44, .45); crate(-3.45, 3.95, .5, .42, .5, 0x5b6a3a); put(G, stool(0x8a2f28), -2.2, 0, -.95); wall(-2.2, -.95, .3, .3, 0, .8); feet.push([-2.2, -.95, .3, .3]);
     // Brass wind vane: the house's levante.
-    put(G, made(B => { B.lathe([[0, .10], [.02, .10], [.03, .015], [.5, .012]], 0, BRASS, { axis: 'y', n: 14 }); B.bar([[-.26, .44], [.22, .44]], .02, .014, BRASS); B.prof([[-.34, .36], [-.18, .42], [-.18, .46], [-.34, .52]], .01, BRASS); B.prof([[.2, .39], [.32, .44], [.2, .49]], .01, BRASS) }), 0, 1.31, .95, .9);
-    lockers(2.6, bz, PI, 2); crate(2.35, -Z - .75, .42, .5, .6, 0x7a6a44)
+    put(G, made(B => { B.lathe([[0, .10], [.02, .10], [.03, .015], [.5, .012]], 0, BRASS, { axis: 'y', n: 14 }); B.bar([[-.26, .44], [.22, .44]], .02, .014, BRASS); B.prof([[-.34, .36], [-.18, .42], [-.18, .46], [-.34, .52]], .01, BRASS); B.prof([[.2, .39], [.32, .44], [.2, .49]], .01, BRASS) }), 0, 1.31, .55, .9);
+    lockers(2.6, bz, PI, 3); ammo(1.3, bz + 1.1, PI / 2, 1.5, 4, .5); put(G, vest(0x3d4a3a), 3.83, 1.25, bz + 1.1, PI); crate(2.35, -Z - .75, .42, .5, .6, 0x7a6a44)
   } else if (k === 'armas') {
     ammo(2.9, 1.1, -PI / 2, 4.4, 5, .55); poster(0, -2.9, 1.75, 4.75, PI / 2, .7); poster(1, 2.9, 1.8, 4.6, -PI / 2, .75); poster(3, 2.9, 1.75, -1.75, -PI / 2, .75);
     // Bench by the door, rug, an old wall clock and the workshop behind.
@@ -320,19 +320,19 @@ function furnish(kit, k, K, state) {
       B.box(0, .06, .14, .12, .16, 0x3f5a66); B.box(.12, .09, .05, .12, .18, 0x3f5a66); B.bar([[.14, .07], [.30, .07]], .02, .02, STEEL); B.lathe([[-.38, .013], [.42, .013]], .16, 0x4a4f55, { x: 0 });
       for (let i = 0; i < 9; i++) { const x = .55 - i * .24; B.box(-.33, .42 + .06 * (i % 3), .02, .2 + .05 * (i % 2), .025, i % 2 ? 0x8a2f28 : 0xc08a2e, { x: -x }); B.box(-.33, .60 + .06 * (i % 3), .02, .16, i % 3 ? .02 : .07, STEEL, { x: -x }) }
     }), .1, .89, bz + .36);
-    lockers(1.5, -Z - 1.2, -PI / 2, 2); crate(-2.0, bz + 1.1, .6, .5, .5, 0x6a5a34); crate(-2.0, bz + 1.1, .5, .32, .4, 0x5b6a3a, .5)
+    lockers(1.9, -Z - 1.2, -PI / 2, 2); crate(-2.0, bz + 1.1, .6, .5, .5, 0x6a5a34); crate(-2.0, bz + 1.1, .5, .32, .4, 0x5b6a3a, .5)
   } else {
-    ammo(-3.45, -Z, PI, 3.7, 5, .5); vests(5.5, 2.4, -PI / 2, [0x55613f, 0x6a4a2c]); poster(0, -1.6 + .05, 1.85, Z, 0, .8); poster(1, 1.75, 1.85, Z, 0, .8); poster(2, .32, 1.85, -Z, PI, .62); poster(3, 5.5, 1.8, 3.42, -PI / 2, .6);
+    ammo(-3.45, -Z, PI, 3.7, 5, .5); vests(5.5, 2.4, -PI / 2, [0x55613f, 0x6a4a2c]); poster(0, -1.6 + .05, 1.85, Z, 0, .8); poster(1, 1.75, 1.85, Z, 0, .8); poster(2, -5.5, 1.85, -.35, PI / 2, .7); poster(3, 5.5, 1.8, 3.42, -PI / 2, .6);
     // The hearth: stone breast, mantel, logs and embers.
     const hz = -.45; for (let j = 0; j < 9; j++) for (let i = 0; i < 5; i++) { const t = j * .335, a = hz - .9 + (i + .5) * .36 + (j % 2 ? .05 : -.05), mouth = j < 3 && i > 0 && i < 4; if (mouth) continue; const v = noise(i * 3 + j * 7); soft(5.5 - .2 - v * .03, t, a, .44 + v * .06, .33, .35, [0x8a8274, 0x9a8f7c, 0x746c60, 0xa3947a][floor(v * 4)]) }
     wall(5.25, hz, .5, 1.9); feet.push([5.2, hz, .9, 2]); soft(5.42, 0, hz, .12, 1, 1.1, 0x15100d); soft(5.12, 1.0, hz, .62, .1, 2.1, K.trim); box(4.85, 0, hz, .5, .06, 1.5, 0x6a6258, false);
     for (const [y, a, r] of [[.1, .15, 0], [.1, -.15, 0], [.2, 0, .3]]) put(G, made(B => B.lathe([[-.34, .05], [.34, .055]], 0, 0x4a2f1c, { n: 9, gloss: .02 })), 5.2, y, hz + a * .3, r);
     state.fire = made(B => { for (let i = 0; i < 7; i++) B.prof([[-.07, 0], [.07, 0], [.03, .16], [0, .3 + noise(i) * .16], [-.035, .15]], .012, i % 2 ? 0xffb84a : 0xff7a22, { x: (i % 3 - 1) * .07 }); });
-    state.fireAt = [5.18, .16, hz]; put(G, partridge, 5.1, 1.1, hz - .45, PI * .5 + PI); put(G, antlers, 5.0, 2.15, hz, PI); put(G, antlers, 0.32, 2.62, -Z + .03, -PI / 2, { s: .8 }); put(G, antlers, -5.47, 2.55, 1.75, 0, { s: .9 });
+    state.fireAt = [5.18, .16, hz]; put(G, partridge, 5.1, 1.1, hz - .45, PI * .5 + PI); put(G, antlers, 5.0, 2.15, hz, PI); put(G, antlers, 2.55, 2.68, -Z + .03, -PI / 2, { s: .6 }); put(G, antlers, -5.47, 2.55, 1.75, 0, { s: .9 });
     // Two leather chairs on a hide, before the fire.
     soft(3.55, .004, hz + .1, 1.9, .012, 2.0, 0x8a6a48); soft(3.55, .01, hz + .1, 1.6, .012, 1.7, 0xb89468);
     for (const [x, z] of [[3.1, .75], [3.1, -1.45]]) { const s = z > 0 ? 1 : -1; box(x, .1, z, .78, .32, .74, 0x5a2c1a); soft(x, .42, z, .6, .1, .62, 0x74402a); soft(x, .42, z + s * .33, .78, .55, .16, 0x5a2c1a); for (const e of [-1, 1]) soft(x + e * .34, .42, z, .13, .22, .74, 0x5a2c1a); feet.push([x, z, .78, .74]) }
-    crate(5.05, 3.2, .55, .5, .5, 0x6a5a34); lockers(-1.02, bz, PI, 1); crate(-.45, bz + .3, .42, .5, .5, 0x5b6a3a); crate(-.45, bz + .3, .36, .3, .4, 0x7a6a44, .5);
+    crate(5.05, 3.2, .55, .5, .5, 0x6a5a34); lockers(-1.9, bz, PI, 3); ammo(1, bz + 1.2, -PI / 2, 1.5, 4, .5); crate(-.45, bz + .3, .42, .5, .5, 0x5b6a3a); crate(-.45, bz + .3, .36, .3, .4, 0x7a6a44, .5);
     for (let i = 0; i < 6; i++) soft(-X + 1.1 + i * 1.76, H - .22, 0, .2, .22, D, 0x5a3a20) // beams
   }
 
@@ -341,12 +341,13 @@ function furnish(kit, k, K, state) {
   side(-X, Z, -X, -Z); side(X, -Z, X, Z); side(-X, -Z, b0, -Z); side(b1, -Z, X, -Z); side(b0, -Z, b1, -Z, 2.2, H);
   side(-X, Z, -2.9 < -X + .4 ? -X + .4 : -2.9, Z); side(-1.05, Z, -gap, Z); side(-gap, Z, gap, Z, door, H); side(gap, Z, 1.05, Z); side(X - .4 < 2.9 ? X - .4 : 2.9, Z, X, Z);
   const e = min(2.9, X - .4), span = e - 1.05; for (const s of [-1, 1]) { side(s * 1.05, Z, s * e, Z, 0, .85); side(s * 1.05, Z, s * e, Z, 2.35, H) }
-  side(b0, -Z, b0, bz); side(b1, bz, b1, -Z); side(b0, bz, b1, bz);
+  // The storeroom, wider than its doorway.
+  const zz = -Z - .1; side(r0, zz, r0, bz); side(r1, bz, r1, zz); side(r0, bz, r1, bz); side(r0, zz, b0, zz); side(b1, zz, r1, zz); side(b0, zz, b1, zz, 2.2, H); for (const x of [b0, b1]) soft(x, 0, -Z - .05, .1, 2.2, .1, K.trim);
   raise(walls, wallMap(k, K));
   const flat = sheet(), roof = sheet();
-  grid(flat, [-X, 0, Z], [W, 0, 0], [0, 0, -D], W, D, [0, 1, 0], (s, t) => [s / 2, t / 2]); grid(flat, [b0, 0, -Z], [b1 - b0, 0, 0], [0, 0, -deep], b1 - b0, deep, [0, 1, 0], (s, t) => [s / 2, t / 2]); raise(flat, floorMap(k, K));
-  grid(roof, [-X, H, Z], [W, 0, 0], [0, 0, -D], W, D, [0, -1, 0], (s, t) => [s / 2, .5 + t / 40]); grid(roof, [b0, H, -Z], [b1 - b0, 0, 0], [0, 0, -deep], b1 - b0, deep, [0, -1, 0], (s, t) => [s / 2, .5 + t / 40]); raise(roof, wallMap(k, K));
-  wall(-X - .1, 0, .2, D); wall(X + .1, 0, .2, D); wall(0, Z + .1, W, .2); wall((-X + b0) / 2, -Z - .06, b0 + X, .12); wall((X + b1) / 2, -Z - .06, X - b1, .12); wall(b0 - .1, bz / 2 - Z / 2, .2, deep); wall(b1 + .1, bz / 2 - Z / 2, .2, deep); wall(0, bz - .1, W, .2);
+  grid(flat, [-X, 0, Z], [W, 0, 0], [0, 0, -D], W, D, [0, 1, 0], (s, t) => [s / 2, t / 2]); grid(flat, [r0, 0, -Z], [r1 - r0, 0, 0], [0, 0, -deep], r1 - r0, deep, [0, 1, 0], (s, t) => [s / 2, t / 2]); raise(flat, floorMap(k, K));
+  grid(roof, [-X, H, Z], [W, 0, 0], [0, 0, -D], W, D, [0, -1, 0], (s, t) => [s / 2, .5 + t / 40]); grid(roof, [r0, H, -Z], [r1 - r0, 0, 0], [0, 0, -deep], r1 - r0, deep, [0, -1, 0], (s, t) => [s / 2, .5 + t / 40]); raise(roof, wallMap(k, K));
+  wall(-X - .1, 0, .2, D); wall(X + .1, 0, .2, D); wall(0, Z + .1, W, .2); wall((-X + b0) / 2, -Z - .06, b0 + X, .12); wall((X + b1) / 2, -Z - .06, X - b1, .12); wall(r0 - .1, bz / 2 - Z / 2, .2, deep); wall(r1 + .1, bz / 2 - Z / 2, .2, deep); wall(0, bz - .1, W, .2);
   // Skirting, cornice, the frames of the door and the windows, bars outside.
   for (const s of [-1, 1]) { soft(s * (X - .015), 0, 0, .03, .12, D, K.trim); soft(s * (X - .03), H - .1, 0, .06, .1, D, K.trim) } soft(0, H - .1, Z - .03, W, .1, .06, K.trim); soft(0, H - .1, -Z + .03, W, .1, .06, K.trim);
   for (const x of [b0, b1]) soft(x, 0, -Z + .01, .1, 2.2, .1, K.trim); soft((b0 + b1) / 2, 2.2, -Z + .01, b1 - b0 + .2, .1, .1, K.trim);
@@ -361,7 +362,7 @@ function furnish(kit, k, K, state) {
   // The house sign: over the counter or, in the narrow shop, on the end wall.
   const [sx, sz, sy] = k === 'armeria' ? [-.85, -Z, 2.62] : k === 'armas' ? [.9, -Z, 2.62] : [-3.45, -Z, 2.6]; signs.add(sx, sy, sz + .075, 2.7, .5, PI, [0, 0, 1024, 192]); soft(sx, sy - .27, sz + .035, 2.76, .54, .06, K.trim);
   // Lamps: shades on a cord, or long tubes in the modern shop.
-  K.lamps.forEach(([x, z]) => {
+  [...K.lamps, [(r0 + r1) / 2, -Z - deep / 2]].forEach(([x, z]) => {
     if (k === 'armeria') { soft(x, H - .28, z, .14, .05, 1.3, 0x2a2f2c); for (const s of [-1, 1]) soft(x, H - .23, z + s * .5, .015, .23, .015, INK); put(L, made(B => B.box(0, 0, 1.24, .02, .09, 0xfff2d6)), x, H - .29, z) }
     else { soft(x, H - .42, z, .015, .42, .015, INK); put(G, made(B => B.lathe([[0, .2], [.1, .13], [.16, .04], [.2, .02]], 0, k === 'armas' ? 0x2f4a3a : 0x8a5a2a, { axis: 'y', n: 16, gloss: .4 })), x, H - .6, z); put(L, made(B => B.lathe([[-.03, .01], [0, .05], [.04, .055], [.08, .02]], 0, 0xffe2a8, { axis: 'y', n: 10 })), x, H - .6, z) }
   });
@@ -371,6 +372,8 @@ function furnish(kit, k, K, state) {
   // More models than places: the rest go wherever there is room.
   const places = { long: slots.filter(s => s.kind === 'long'), short: slots.filter(s => s.kind === 'short'), case: slots.filter(s => s.kind === 'case') };
   for (const [a, b] of [['case', 'short'], ['short', 'long'], ['long', 'short']]) by[b].push(...by[a].splice(places[a].length));
+  // A board of one pistol repeated says little: what is thrown hangs there too.
+  if (by.short.length < 4) by.short.push(...by.case);
   if (!by.case.length) by.case.push(...by.short);
   const stock = new Map();
   for (const n in places) if (by[n].length) places[n].forEach((s, j) => { s.i = by[n][j % by[n].length]; if (!stock.has(s.i)) stock.set(s.i, []); stock.get(s.i).push(s) });
@@ -392,7 +395,7 @@ function furnish(kit, k, K, state) {
   kit.scene.add(new T.Mesh(G.geometry(), lit), new T.Mesh(L.geometry(), glow));
   kit.scene.add(signs.mesh(once('signsmat' + k, () => new T.MeshStandardMaterial({ map: signMap(k, K), roughness: .7, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))));
   state.street = new T.MeshBasicMaterial({ map: streetMap(), side: T.DoubleSide }); kit.scene.add(street.mesh(state.street));
-  const pane = panes.mesh(glass); pane.geometry.computeVertexNormals(); pane.renderOrder = 2; kit.scene.add(pane);
+  const pane = panes.mesh(glass); pane.renderOrder = 2; kit.scene.add(pane);
   // Two lamps and the sky of the ceiling light what moves and what is boxed.
   const warm = new T.Color(...K.warm); kit.scene.background = new T.Color(0x0c0d0c);
   kit.scene.add(new T.HemisphereLight(new T.Color(1, .95, .86), new T.Color(...K.warm).multiplyScalar(.45), 1.7));
@@ -425,7 +428,7 @@ export function addGunshop(shop) {
   };
   return addRoom({
     id: 'gunshop' + hub.gunshops.length, name: shop.name, door: { x: shop.x, z: shop.z, yaw: shop.yaw, r: 3.2, walk: 1.3 },
-    start: { x: 0, z: K.d / 2 - 1.15, yaw: 0 }, exit: { x: 0, z: K.d / 2 - .25, r: 1.25, walk: .75 },
+    start: { x: 0, z: K.d / 2 - 1.15, yaw: 0 }, exit: { x: 0, z: K.d / 2 - .25, r: .85, walk: .75 },
     build(kit) { furnish(kit, k, K, S) },
     enter() {
       const h = hub.clock?.hour ?? 12, day = max(0, min(1, (6.8 - abs(h - 13.6)) / 1.6)); S.street.color.setRGB(.05 + day * 1.05, .06 + day * 1.02, .11 + day * .95);
@@ -456,7 +459,7 @@ export function addGunshop(shop) {
       }
       if (S.keeper) {
         // Breathes, follows the customer with the head, waves on seeing them.
-        const a = S.keeper.geometry.attributes, q = K.keeper, turn = ((atan2(pos.x - q.x, -(pos.z - q.z)) - q.yaw - PI) % (2 * PI) + 3 * PI) % (2 * PI) - PI;
+        const a = S.keeper.geometry.attributes, q = K.keeper, turn = ((atan2(pos.x - q.x, -(pos.z - q.z)) - q.yaw) % (2 * PI) + 3 * PI) % (2 * PI) - PI;
         S.hello = max(0, S.hello - dt); const up = min(1, S.hello * 3, (2.6 - S.hello) * 3), look = max(-1.1, min(1.1, -turn)), h = a.iHead.array, R = a.iArmR.array, breathe = sin(now * 1.6) * .012;
         h[0] = ease(h[0], look * .8, min(1, dt * 5)); h[3] = ease(h[3], look * .35, min(1, dt * 3)); h[1] = breathe; h[2] = breathe * .6;
         R[0] = .06 + up * 1.15 + breathe; R[1] = .08 + up * .35; R[2] = .28 + up * (1.55 + sin(now * 9) * .28); a.iArmL.array[0] = .32 - breathe; a.iArmL.array[2] = .75;
