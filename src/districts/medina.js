@@ -6,6 +6,7 @@ import { palm } from '../scene/vegetation.js';
 import { add, blob, box, cylinder, quad, tri } from '../scene/world.js';
 import { beam, block, free, raiseField, tube } from '../scene/monument.js';
 import { pave } from './tangersuelo.js';
+import { BLIND, LINKS, footNetwork, openLanes } from './tangerlanes.js';
 import { board, chair, clear, cone, frame, lettering, near, painted, panel, site, slab, table, wallAt } from './tangerkit.js';
 
 // The old city of Tangier: its walls and gates, the lanes with their arches,
@@ -171,6 +172,13 @@ const LANES = [
   [0,1604,15870,1609,15815,1621,15815,1633,15796,1674,15777],
   [0,1606,16122,1602,16127,1596,16125,1588,16114,1580,16102,1573,16088]
 ];
+// Rue Riad Sultan and others had houses of the map data on top; the arcade of
+// the market is the only one of these lanes under a building.
+const AMRAH = [1393, 15729, 1396, 15754, 1405, 15754, 1407, 15741, 1395, 15731];
+clear((x, z, p) => p.length < 14 && insideRing(x, z, AMRAH));
+const MOUTHS = openLanes(LANES, new Set(['1315,16118']));
+footNetwork(LANES);
+for (const [kind, ...p] of LINKS) LANES.push([0, ...p]);
 
 // ---- painted panels ----
 const fill = (c, x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h) };
@@ -376,6 +384,44 @@ for (const [kind, ...p] of LANES) {
     }
   }
 }
+// Arches at the mouths of the covered passages.
+const drawn = [];
+for (const m of MOUTHS) {
+  if (drawn.some(d => hypot(d.x - m.x, d.z - m.z) < 4.5)) continue;
+  drawn.push(m);
+  const y = elevation(m.x, m.z), a = atan2(m.u, -m.v);
+  const [R, L] = [1, -1].map(q => wallAt(m.x + m.u * .8, m.z + m.v * .8, -m.v * q, m.u * q, m.half + 1) || wallAt(m.x - m.u * .8, m.z - m.v * .8, -m.v * q, m.u * q, m.half + 1));
+  if (R && L && m.h > 4.2) site(m.x, m.z, () => arch(m.x, m.z, a, m.half, m.half, y, .5, false, OCHRE))
+}
+// What there is at the end of the lanes that stay blind.
+for (const [x, z, what] of BLIND) {
+  let w = null;
+  for (let i = 0; i < 16; i++) { const t = i * PI / 8, q = wallAt(x, z, cos(t), sin(t), 6); if (q && q.left > 1.1 && q.right > 1.1 && (!w || q.d < w.d)) w = q }
+  if (!w) continue;
+  const y = elevation(w.x + w.nx * .5, w.z + w.nz * .5), f = frame(w, y), HORSE = Array.from({ length: 13 }, (_, i) => { const t = -.35 + (PI + .7) * i / 12; return [.78 * cos(t), 1.75 + .78 * sin(t)] });
+  if (what === 'fountain') {
+    // Wall fountain: tiled niche, spout and basin.
+    board(ZELLIGE, w, y, 2, .55, 0, .06, 260, 0, 1.9);
+    site(w.x, w.z, () => {
+      slab(f, -1.1, 1.1, 2.45, 2.65, 0, .3, OCHRE); slab(f, -1.15, -1, 0, 2.45, 0, .16, OCHRE); slab(f, 1, 1.15, 0, 2.45, 0, .16, OCHRE);
+      slab(f, -.95, .95, -.2, .5, 0, .6, 0xe9e4d5); quad(f(-.82, .46, .52), f(.82, .46, .52), f(.82, .51, .05), f(-.82, .51, .05), 0x6fa9b5);
+      slab(f, -.05, .05, 1, 1.08, .05, .28, 0xb9862f)
+    });
+    const c = f(0, 0, .3); solidBox(c[0], c[2], 1.9, .6, atan2(w.tz, w.tx), 'guardrail')
+  } else {
+    // Studded door under a horseshoe arch; a workshop has it open.
+    const open = what === 'workshop';
+    site(w.x, w.z, () => {
+      slab(f, -1.15, 1.15, -.1, 3, 0, .1, open ? LIME : OCHRE);
+      for (let i = 1; i < 13; i++) quad(f(0, 1.6, .13), f(HORSE[i - 1][0], HORSE[i - 1][1], .13), f(HORSE[i][0], HORSE[i][1], .13), f(0, 1.6, .13), open ? 0x2b2119 : 0x2f6a66);
+      quad(f(-.72, 0, .13), f(.72, 0, .13), f(.72, 1.75, .13), f(-.72, 1.75, .13), open ? 0x2b2119 : 0x2f6a66);
+      if (!open) for (let h = .3; h < 2.2; h += .3) for (const u of [-.55, -.3, .3, .55]) slab(f, u - .03, u + .03, h, h + .06, .13, .16, 0xd6a93a);
+      if (open) { slab(f, 1.3, 2.3, .7, .78, .1, .7, WOOD); slab(f, 1.35, 1.45, 0, .7, .15, .65, WOOD); slab(f, 2.15, 2.25, 0, .7, .15, .65, WOOD) }
+    });
+    if (!open) board(ZELLIGE, w, y, 2.2, 3.05, 0, .05, 260, 0, .6);
+    else board(BRASS, w, y, .9, .9, -1.75, .06, 200, 0, 1.3)
+  }
+}
 // The lanes are stone.
 for (const [kind, ...p] of LANES) for (let i = 2; i < p.length; i += 2) {
   const x = p[i - 2], z = p[i - 1], X = p[i], Z = p[i + 1], l = hypot(X - x, Z - z), u = (X - x) / l, v = (Z - z) / l, w = kind > 1 ? 3 : 1.9;
@@ -504,7 +550,8 @@ pave([1330, 15738, 1331, 15681, 1364, 15681, 1366, 15712, 1360, 15738], '#bdb29c
 }
 
 // ---- the Zoco Chico ----
-function cafeRow(x, z, dx, dz, u0, u1, uv, tone) {
+// thin: a single row of tables, where a lane passes in front.
+function cafeRow(x, z, dx, dz, u0, u1, uv, tone, thin = false) {
   const w = wallAt(x, z, dx, dz, 24);
   if (!w) return;
   const y = elevation(w.x + w.nx, w.z + w.nz), f = frame(w, y), a = max(u0, -w.left + .3), b = min(u1, w.right - .3);
@@ -513,20 +560,20 @@ function cafeRow(x, z, dx, dz, u0, u1, uv, tone) {
     quad(f(a, 3.25, .05), f(b, 3.25, .05), f(b, 2.6, 2.9), f(a, 2.6, 2.9), tone, 1.06);
     quad(f(a, 2.6, 2.9), f(b, 2.6, 2.9), f(b, 2.35, 2.91), f(a, 2.35, 2.91), tone, .86);
     if (!detail) return;
-    for (let u = a + .8; u < b - .5; u += 1.75) for (const o of low ? [1.3] : [1.1, 2.5]) {
+    for (let u = a + .8; u < b - .5; u += 1.75) for (const o of thin ? [.6] : low ? [1.3] : [1.1, 2.5]) {
       const p = f(u, 0, o), g = elevation(p[0], p[2]);
       table(p[0], g, p[2], 0xe4e0d2);
       for (const s of [-.6, .6]) { const q = f(u + s, 0, o - .12); chair(q[0], elevation(q[0], q[2]), q[2], w.nx, w.nz, s < 0 ? 0xb98d52 : 0xa3773f) }
     }
   });
   board(uv, w, y, 3, 3.35, (a + b) / 2, .1, 320, .25);
-  const c = f((a + b) / 2, 0, 1.7);
-  solidBox(c[0], c[2], b - a, 1.8, atan2(w.tz, w.tx), 'guardrail')
+  const c = f((a + b) / 2, 0, thin ? .5 : 1.7);
+  solidBox(c[0], c[2], b - a, thin ? .9 : 1.8, atan2(w.tz, w.tx), 'guardrail')
 }
 pave([1457, 16049, 1457, 16031, 1491, 16033, 1496, 16029, 1514, 16033, 1514, 16048, 1494, 16047], '#c3b8a2');
 cafeRow(1474, 16040, 0, -1, -8, 8, lettering('Café Nassim', 'مقهى النسيم', '#7a3b22', '#f7efd8'), 0xa83a2a);
 cafeRow(1480, 16040, 0, 1, -6, 6, lettering('Café El Bahja', 'مقهى البهجة', '#1f5f4e', '#f7efd8'), 0x2f6a66);
-cafeRow(1503, 16040, .3, 1, -5, 5, lettering('Pension Zaytoun', 'نزل الزيتون', '#f1e6cc', '#5b3418', '#5b3418'), 0xe7dcc0);
+cafeRow(1503, 16040, .3, 1, -5, 5, lettering('Pension Zaytoun', 'نزل الزيتون', '#f1e6cc', '#5b3418', '#5b3418'), 0xe7dcc0, true);
 {
   const w = wallAt(1466, 16042, -1, -.3, 20);
   if (w) board(lettering('Place Souk Dakhel', 'ساحة السوق الداخل', '#1f4f8a', '#ffffff'), w, elevation(w.x + w.nx, w.z + w.nz), 1.1, 2.7)

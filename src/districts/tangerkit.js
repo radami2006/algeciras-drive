@@ -3,7 +3,7 @@ import { elevation } from '../core/terrain.js';
 import { buildings, floor, hypot, key } from '../core/network.js';
 import { insideRing, localObstacle, solids } from '../core/roam.js';
 import { lite } from '../core/graphics.js';
-import { T, cells, mesh, pavement, quad, scene, tri } from '../scene/world.js';
+import { T, add, cells, mesh, pavement, quad, scene, tri } from '../scene/world.js';
 import { cityOutline } from '../scene/panorama.js';
 import { atm, atmGLSL } from '../scene/skystate.js';
 import { yardFinish } from './puertovivo.js';
@@ -15,7 +15,7 @@ const near = buildings.filter(([, p]) => p[1] > 10200);
 
 // ---- walls ----
 const edges = new Map(), SIDE = 12;
-for (const [h, p, style] of near) for (let i = 0; i < p.length; i += 2) {
+const trace = ([h, p, style]) => { for (let i = 0; i < p.length; i += 2) {
   const j = (i + 2) % p.length, e = { x: p[i], z: p[i + 1], u: p[j] - p[i], v: p[j + 1] - p[i + 1], p, h, style }, d = hypot(e.u, e.v);
   if (d < .3) continue;
   const n = Math.ceil(d / SIDE * 2);
@@ -27,11 +27,12 @@ for (const [h, p, style] of near) for (let i = 0; i < p.length; i += 2) {
     if (!edges.has(id)) edges.set(id, []);
     edges.get(id).push(e)
   }
-}
+} };
+near.forEach(trace);
 // Footprints that a landmark or a square takes the place of. The houses that
 // fill the medina in the map data also stood on its squares.
 const cleared = hub.cleared = new Set();
-function clear(test, keepSolid = false) {
+function clear(test, keepSolid = false, sink = true) {
   const out = near.filter(([h, p, style]) => {
     let x = 0, z = 0;
     for (let i = 0; i < p.length; i += 2) { x += p[i] * 2 / p.length; z += p[i + 1] * 2 / p.length }
@@ -52,7 +53,7 @@ function clear(test, keepSolid = false) {
       for (const [k, list] of edges) if (list.some(e => e.p === p)) edges.set(k, list.filter(e => e.p !== p));
       for (const tile of pavement.values()) { const k = tile.shadows.indexOf(p); if (k >= 0) tile.shadows.splice(k, 1) }
     }
-    for (let i = 0; i < anchors.length; i += 4) if (Math.abs(anchors[i] - p[0]) < .06 && Math.abs(anchors[i + 1] - p[1]) < .06) tops[i / 4 * 3 + 1] = -60
+    if (sink) for (let i = 0; i < anchors.length; i += 4) if (Math.abs(anchors[i] - p[0]) < .06 && Math.abs(anchors[i + 1] - p[1]) < .06) tops[i / 4 * 3 + 1] = -60
   }
   cityOutline.geometry.attributes.position.needsUpdate = true;
   return out
@@ -61,6 +62,109 @@ const build = hub.building;
 hub.building = (h, p, detail, style) => { if (!cleared.has(p)) build(h, p, detail, style) };
 // Far volumes of the city are white here, not of Spanish brick.
 for (let i = 0, a = cityOutline.geometry.attributes.anchor.array; i < a.length; i += 4) if (a[i + 1] > 10200) a[i + 2] *= .66;
+
+// ---- ways cut through houses ----
+// Part of a ring on one side of the line through (x, z) with normal (a, b).
+function cut(ring, x, z, a, b) {
+  const out = [];
+  for (let i = 0; i < ring.length; i += 2) {
+    const j = (i + 2) % ring.length, X = ring[i], Z = ring[i + 1], d = (X - x) * a + (Z - z) * b, e = (ring[j] - x) * a + (ring[j + 1] - z) * b;
+    if (d >= 0) out.push(X, Z);
+    if (d * e < 0) { const t = d / (d - e); out.push(X + (ring[j] - X) * t, Z + (ring[j + 1] - Z) * t) }
+  }
+  return out
+}
+const areaOf = p => { let s = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; s += p[i] * p[j + 1] - p[j] * p[i + 1] } return s / 2 };
+// Each way: p its line, half its half width, cover whether the upper floors go
+// on over it. The houses it crosses give place to what is left of them. Returns
+// the mouths of the covered stretches: middle, direction and half width.
+function carve(ways) {
+  const hits = new Map(), mouths = [], CEIL = 3.5;
+  let X0 = Infinity, Z0 = Infinity, X1 = -Infinity, Z1 = -Infinity;
+  for (const { p } of ways) for (let i = 0; i < p.length; i += 2) { X0 = Math.min(X0, p[i]); X1 = Math.max(X1, p[i]); Z0 = Math.min(Z0, p[i + 1]); Z1 = Math.max(Z1, p[i + 1]) }
+  const local = near.filter(([, p]) => p[0] > X0 - 90 && p[0] < X1 + 90 && p[1] > Z0 - 90 && p[1] < Z1 + 90);
+  for (const { p, half, cover } of ways) for (let i = 2; i < p.length; i += 2) {
+    const l = hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]), u = (p[i] - p[i - 2]) / l, v = (p[i + 1] - p[i - 1]) / l, q = half * .5;
+    const way = { x: p[i - 2] - u * q, z: p[i - 1] - v * q, l: l + 2 * q, u, v, half, cover }, x0 = Math.min(p[i], p[i - 2]) - 40, x1 = Math.max(p[i], p[i - 2]) + 40, z0 = Math.min(p[i + 1], p[i - 1]) - 40, z1 = Math.max(p[i + 1], p[i - 1]) + 40;
+    for (const b of local) {
+      const r = b[1];
+      if (r[0] < x0 - 60 || r[0] > x1 + 60 || r[1] < z0 - 60 || r[1] > z1 + 60) continue;
+      if (!hits.has(b)) hits.set(b, []);
+      hits.get(b).push(way)
+    }
+  }
+  const done = [];
+  for (const [b, list] of hits) {
+    const [, p] = b, h = b[0], tops = [];
+    let left = [p], cutAny = false;
+    // Open ways first: they leave nothing above.
+    for (const w of list.sort((a, c) => a.cover - c.cover)) {
+      const next = [], sides = [[w.x - w.v * w.half, w.z + w.u * w.half, -w.v, w.u], [w.x + w.v * w.half, w.z - w.u * w.half, w.v, -w.u], [w.x, w.z, -w.u, -w.v], [w.x + w.u * w.l, w.z + w.v * w.l, w.u, w.v]];
+      for (const ring of left) {
+        let rest = ring;
+        const parts = [];
+        for (const [x, z, a, c] of sides) {
+          const o = cut(rest, x, z, a, c);
+          rest = cut(rest, x, z, -a, -c);
+          if (o.length > 5 && Math.abs(areaOf(o)) > .02) parts.push(o);
+          if (rest.length < 6) break
+        }
+        if (rest.length < 6 || Math.abs(areaOf(rest)) < .25) { next.push(ring); continue }
+        cutAny = true;
+        next.push(...parts);
+        if (w.cover && h > 5) tops.push([rest, w])
+      }
+      left = next
+    }
+    if (cutAny) done.push([b, left, tops])
+  }
+  const gone = new Set(done.map(d => d[0][1]));
+  clear((x, z, q) => gone.has(q), false, false);
+  for (const [[h, , style], left] of done) {
+    for (const q of left) {
+      // Slivers that no house would have are left out.
+      let round = 0;
+      for (let i = 0; i < q.length; i += 2) round += hypot(q[(i + 2) % q.length] - q[i], q[(i + 3) % q.length] - q[i + 1]);
+      const area = Math.abs(areaOf(q));
+      if (area < 5 || area / round < .45) continue;
+      const item = [h, q, style];
+      buildings.push(item); near.push(item); trace(item);
+      localObstacle(q, 'building', h);
+      add(q[0], q[1], detail => hub.building(h, q, detail, style))
+    }
+  }
+  for (const [[h, p], , tops] of done) {
+    const base = elevation(p[0], p[1]), sign = Math.sign(areaOf(p));
+    for (const [q, w] of tops) {
+      const y1 = base + h;
+      let x = 0, z = 0;
+      for (let i = 0; i < q.length; i += 2) { x += q[i] * 2 / q.length; z += q[i + 1] * 2 / q.length }
+      const y0 = Math.min(y1 - .8, elevation(x, z) + CEIL), faces = [], s = sign || 1;
+      for (let i = 0; i < q.length; i += 2) {
+        const j = (i + 2) % q.length, U = q[j] - q[i], V = q[j + 1] - q[i + 1], l = hypot(U, V);
+        if (l < .3 || Math.abs((U * w.u + V * w.v) / l) > .93) continue;
+        const mx = (q[i] + q[j]) / 2, mz = (q[i + 1] + q[j + 1]) / 2, nx = V / l * s, nz = -U / l * s;
+        faces.push([q[i], q[i + 1], q[j], q[j + 1], nx, nz]);
+        if (l > w.half * 1.6 && !builtAt(mx + nx * .8, mz + nz * .8)) mouths.push({ x: mx, z: mz, u: w.u, v: w.v, half: w.half, h: y1 - elevation(mx, mz) })
+      }
+      const tone = [0xf4f3ec, 0xf3e6c8, 0xe9eef0, 0xf1dccb][Math.abs(Math.round(x * 3 + z)) % 4];
+      site(x, z, detail => {
+        for (const [a, b, A, B] of faces) quad([a, y0, b], [A, y0, B], [A, y1, B], [a, y1, b], tone, .95);
+        for (let i = 2; i + 3 < q.length; i += 2) {
+          tri([q[0], y1, q[1]], [q[i], y1, q[i + 1]], [q[i + 2], y1, q[i + 3]], 0xcfc7b8, 1.05);
+          tri([q[0], y0, q[1]], [q[i], y0, q[i + 1]], [q[i + 2], y0, q[i + 3]], 0x8a6a4a, .6)
+        }
+        // Beams of the ceiling.
+        if (detail) for (let t = -4; t <= 4; t += .9) {
+          const X = x + w.u * t, Z = z + w.v * t;
+          if (insideRing(X, Z, q)) quad([X - w.v * w.half, y0 - .1, Z + w.u * w.half], [X + w.v * w.half, y0 - .1, Z - w.u * w.half], [X + w.v * w.half + w.u * .16, y0 - .1, Z - w.u * w.half + w.v * .16], [X - w.v * w.half + w.u * .16, y0 - .1, Z + w.u * w.half + w.v * .16], 0x4d3625, .7)
+        }
+      })
+    }
+  }
+  return mouths
+}
+const builtAt = (x, z) => near.some(([, p]) => Math.abs(p[0] - x) < 140 && Math.abs(p[1] - z) < 140 && insideRing(x, z, p));
 
 // First wall on the way from (x, z) towards (dx, dz), with its normal turned
 // to the starting point and the direction along it.
@@ -276,4 +380,4 @@ function table(x, y, z, k = 0xd9d5c8) {
   for (const [u, v] of [[.03, 0], [0, .03]]) quad([x - u, y, z - v], [x + u, y, z + v], [x + u, y + .73, z + v], [x - u, y + .73, z - v], 0x2a2f31)
 }
 
-export { near, clear, wallAt, site, frame, slab, publish, painted, panel, lettering, board, hang, hall, glazing, lattice, cone, chair, table };
+export { carve, near, clear, wallAt, site, frame, slab, publish, painted, panel, lettering, board, hang, hall, glazing, lattice, cone, chair, table };

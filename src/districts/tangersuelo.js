@@ -158,8 +158,29 @@ function paved() {
     c.fillRect(floor((x + 10563) / 12), gridDepth + floor((z - southZ + 3) / 12), step, step)
   }
 }
+// The aerial photograph is from the end of summer. Around Tangier, one of the
+// wettest corners of the country, the open ground is green from autumn to
+// spring: pasture and small fields, with scrub in the hollows. Approximate.
+function winter() {
+  const step = lite ? 2 : 1, W = floor(atlasWidth / step), cells = landMask.image.data, c = orthophoto.image.getContext('2d');
+  const n = gridWidth >> 1, rows = atlasRows - gridDepth, photo = c.getImageData(0, gridDepth, n, rows), d = photo.data;
+  const hash = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - floor(s) };
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
+    const x = i * 12 - 10560, z = j * 12 + southZ;
+    if (elevation(x, z) < 3.5) continue;
+    const k = 4 * (floor(i / step) + W * floor((gridDepth + j) / step)), at = 4 * (i + n * j);
+    // Fields of about ninety metres by sixty, turned a little to the north-east.
+    const field = hash(floor((x * .94 + z * .34) / 92), floor((z * .94 - x * .34) / 61)), open = 1 - min(1, (cells[k] + cells[k + 1]) / 170);
+    if (open <= 0) continue;
+    // Pasture takes the green of the gardens, the rest scrub; some lie fallow.
+    if (field > .42) { if (cells[k] < 60) cells[k + 1] = max(cells[k + 1], 128 + 60 * hash(i, j)) }
+    else if (field > .1) cells[k + 2] = min(cells[k + 2], 40 + 40 * hash(i, j));
+    const q = open * (field > .42 ? .5 : field > .1 ? .3 : .06);
+    d[at] += (92 - d[at]) * q; d[at + 1] += (112 - d[at + 1]) * q; d[at + 2] += (58 - d[at + 2]) * q
+  }
+  c.putImageData(photo, 0, gridDepth)
+}
 function distant() {
-  paved();
   const c = orthophoto.image.getContext('2d'), step = lite ? 2 : 1, W = floor(atlasWidth / step), cells = landMask.image.data;
   const [x0, z0, x1, z1] = tangerRunway, l = hypot(x1 - x0, z1 - z0), u = (x1 - x0) / l * 24, v = (z1 - z0) / l * 24;
   const fields = [[PORT, [118, 117, 112]], [[x0 - v, z0 + u, x1 - v, z1 + u, x1 + v, z1 - u, x0 + v, z0 - u], [96, 98, 97]],
@@ -211,7 +232,7 @@ function townStreets() {
   }
 }
 
-if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); distant(); townStreets() }
+if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); paved(); townStreets(); winter(); distant() }
 
 // ---- quays ----
 // Vertices of the coast whose edge is a slope of rock, not a wall.
