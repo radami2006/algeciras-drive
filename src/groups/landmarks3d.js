@@ -11,6 +11,7 @@ import '../districts/caridad.js';
 import '../districts/centrovivo.js';
 import '../districts/frontierpark.js';
 import '../districts/campo.js';
+import '../roads/rails.js';
 import '../scene/parking.js';
 import '../districts/camara.js';
 import '../districts/getares.js';

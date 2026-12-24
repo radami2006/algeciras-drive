@@ -43,7 +43,7 @@ const material = new T.ShaderMaterial({
       } else if(q.z<1.5) c=abs(q.x)<.5 ? vec3(.4,.27,.2) : vec3(.68,.7,.7);
       else if(q.z<2.5){
         float g=cloud(w.xz*.09)*.6+cloud(w.xz*.7)*.4;
-        c=mix(vec3(.52,.47,.34),vec3(.42,.46,.27),smoothstep(.35,.7,g))*(.9+.2*near1*hash(floor(w.xz*6.)));
+        c=mix(vec3(.52,.47,.34),vec3(.47,.465,.31),smoothstep(.35,.7,g))*(.9+.2*near1*hash(floor(w.xz*6.)));
       } else if(q.z<3.5){
         c=vec3(.66,.65,.61)*(.93+.12*cloud(vec2(q.y*.3,w.y*.4)));
         c*=1.-.22*near2*step(.97,fract(q.y/4.));
@@ -116,11 +116,6 @@ function pave(line) {
         const [l, yl] = foot(p, -1), [r, yr] = foot(p, 1), base = min(yl, yr) - .3;
         face(at(p, -2.75, p.y - .3), at(p, 2.75, p.y - .3), at(p, r, base), at(p, -l, base), WALL, [base, base, base, base], [0, 5.5, 5.5 + r, -l])
       }
-    }
-    // Nothing grows on the track: this stops no one, but plants look at it.
-    if (i % 4 === 0 && !sunk && !flush && !bare) {
-      const e = pts[min(n - 1, i + 4)];
-      localObstacle([...at(a, -3.4, 0), ...at(e, -3.4, 0), ...at(e, 3.4, 0), ...at(a, 3.4, 0)].filter((v, j) => j % 3 !== 1), 'wall').disabled = true
     }
     // Nobody walks or drives through a high bank.
     if (i % 4 === 0 && !still && !sunk && !deck && !flush) {

@@ -78,7 +78,7 @@ const STANDS = [
   ['semirrigida', 'Llano Amarillo', -330, -300], ['lancha', 'El Saladillo', -330, 1230], ['lancha', 'Getares', -330, 3560],
   ['lancha', 'El Rinconcillo', -120, -3500], ['semirrigida', 'La Atunara', 9330, -4650], ['lancha', 'Gibraltar', 7560, -1500],
   ['semirrigida', 'Tánger', 1850, 15850], ['lancha', 'Playa de Tánger', 2700, 16750], ['lancha', 'Malabata', 6050, 16100],
-  ['avioneta', 'Aeropuerto de Gibraltar', onRunway(bayRunway, 45, 38)],
+  ['avioneta', 'Aeropuerto de Gibraltar', onRunway(bayRunway, 45, -38)],
   ['avioneta', 'Aeropuerto de Tánger', onRunway(back(tangerRunway), 60, 38)]
 ];
 const fleet = [];

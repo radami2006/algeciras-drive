@@ -8,6 +8,7 @@ import { T, box, camera, cylinder, grain, mesh, pick, quad, rand, renderer, scen
 import { horizon, partitionScenery } from './panorama.js';
 import { localFrame } from './landmarks.js';
 import { parked, parkingColors } from './streets.js';
+import { onYard } from '../roads/raildata.js';
 import { atm, atmGLSL } from './skystate.js';
 register({ get portFinish() { return portFinish }, get harbour() { return harbour }, get settleBerth() { return settleBerth }, set settleBerth(v) { settleBerth = v }, get girder() { return girder }, set girder(v) { girder = v }, get shipCrane() { return shipCrane }, set shipCrane(v) { shipCrane = v }, get freightColours() { return freightColours }, get cargoRow() { return cargoRow }, set cargoRow(v) { cargoRow = v }, get freightTerminal() { return freightTerminal }, set freightTerminal(v) { freightTerminal = v }, get hull() { return hull }, set hull(v) { hull = v }, get containership() { return containership }, set containership(v) { containership = v }, get oldSeed() { return oldSeed }, get mirrorCamera() { return mirrorCamera }, get reflectionVP() { return reflectionVP }, get reflectedDir() { return reflectedDir }, get lastBayEye() { return lastBayEye }, get bayTarget() { return bayTarget }, set bayTarget(v) { bayTarget = v }, get lastBayYaw() { return lastBayYaw }, set lastBayYaw(v) { lastBayYaw = v }, get lastBayAspect() { return lastBayAspect }, set lastBayAspect(v) { lastBayAspect = v }, get lastBayFov() { return lastBayFov }, set lastBayFov(v) { lastBayFov = v }, get seaUniforms() { return seaUniforms }, get waterGrid() { return waterGrid }, get ocean() { return ocean }, get lastBayPitch() { return lastBayPitch }, set lastBayPitch(v) { lastBayPitch = v }, get updateBay() { return updateBay }, set updateBay(v) { updateBay = v } });
 
@@ -295,7 +296,7 @@ for (const [k,j] of [...junctions]) {
 const promenadeBays=[[-126,1294.6,.3917,45],[-13.6,1341.1,.4037,32]];
 for (const [x,z,a,n] of promenadeBays) for (let k=0;k<n;k++) {
   const r=abs(sin(k*12.9898+x)*43758.5453)%1, t=(k+.5)*2.6;
-  if (r<.36) parked(x+cos(a)*t-sin(a)*5.2,z+sin(a)*t+cos(a)*5.2,a+(r<.1 ? PI : 0),parkingColors[floor(r*50)%parkingColors.length])
+  if (r<.36 && !onYard(x-sin(a)*5.2,z+cos(a)*5.2,3.5)) parked(x+cos(a)*t-sin(a)*5.2,z+sin(a)*t+cos(a)*5.2,a+(r<.1 ? PI : 0),parkingColors[floor(r*50)%parkingColors.length])
 }
 
 const oldSeed=hub.seed;
