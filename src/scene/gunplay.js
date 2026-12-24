@@ -8,7 +8,7 @@ import * as sound from './sfx.js';
 import { MODS, WEAPONS } from '../core/weapons.js';
 import { armoury } from '../play/armoury.js';
 import { gunPicture } from './gunmodels.js';
-import { setView, viewMuzzle, viewShown } from './viewmodel.js';
+import { holdView, setView, viewMuzzle, viewShown } from './viewmodel.js';
 import { cry, everyone, flee, knock, topple } from './pedestrians.js';
 import { carsNear, carAt, ownCar, rayCar, shootCar, damageCar, blastCars, updateWrecks } from './wrecks.js';
 
@@ -325,10 +325,16 @@ function setupFx() {
     g.strokeStyle = 'rgba(20,18,16,.7)'; for (let i = 0; i < 6; i++) { const a = i * 1.1 + .3; g.beginPath(); g.moveTo(cos(a) * 7, sin(a) * 7); g.lineTo(cos(a + .2) * (13 + i % 3 * 4), sin(a + .2) * (13 + i % 3 * 4)); g.stroke() }
   }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3}), 70); holes.frustumCulled = false; holes.count = 0; scene.add(holes)
 }
+// After the walking camera has moved: the weapon goes with it, and so does the
+// flash at its muzzle.
+hub.holdView = () => {
+  holdView();
+  if (flashes && viewShown()) for (const f of flashes) if (f.userData.t > 0 && f.userData.mine) viewMuzzle(f.position)
+};
 function flashAt(at, size, first = false) {
   if (!flashes) setupFx();
   const f = flashes.reduce((a, o) => o.userData.t < a.userData.t ? o : a);
-  f.position.copy(at); f.scale.setScalar(size * (.8 + Math.random() * .5)); f.material.rotation = Math.random() * 7; f.material.depthTest = !first; f.userData.t = .045; f.visible = true
+  f.position.copy(at); f.scale.setScalar(size * (.8 + Math.random() * .5)); f.material.rotation = Math.random() * 7; f.material.depthTest = !first; f.userData.t = .045; f.userData.mine = first; f.visible = true
 }
 function streakAt(from, to) {
   if (!streaks) setupFx();

@@ -130,7 +130,7 @@ function cancelBoarding(p) {
 }
 
 function newWalker(spot,yaw) {
-  return {...spot,yaw,pitch:-.1,heading:yaw,thirdPerson:true,stride:0,moving:false,jump:0,vj:0,air:false,
+  return {...spot,yaw,pitch:-.1,heading:yaw,thirdPerson:true,moving:false,jump:0,vj:0,air:false,
     vx:0,vz:0,act:'idle',actT:0,speed:0,stamina:1,breath:1,water:null}
 }
 function leaveVehicle() {
@@ -329,8 +329,14 @@ function walkKey(k) {
 }
 
 // ---- one step on foot ----
+let owed=0, walked=0;
 function walkStep(dt) {
   const p=walker;
+  // What is left of a frame after its whole steps can be next to nothing.
+  // Moving by that much reads as being blocked, so it waits for the next one.
+  owed+=dt;
+  if (owed<.0001) return;
+  dt=owed; owed=0; walked+=dt;
   if (!p.placed || p.y===undefined) place(p);
   else if (hypot(p.x-p.lastX,p.z-p.lastZ)>2.5) place(p,p.y!==p.lastY);
   coast(dt);
@@ -357,7 +363,6 @@ function walkStep(dt) {
   if (!p.task) guard(p);
   const d=hypot(p.x-x0,p.z-z0);
   p.speed=d<1e-5 ? 0 : d/dt;
-  p.stride+=d*(p.speed>3.4 ? 2.5 : 3.4);
   hub.moved+=d;
   p.moving=p.speed>.25 && !p.task && !p.hang;
   p.jump=p.y-deckHeight(p.x,p.z,p.track);
@@ -676,21 +681,33 @@ function swimStep(p,dt) {
 }
 
 // ---- camera ----
-let shownAt=0, tint=null;
+let tint=null;
 function walkCamera() {
-  const p=walker, now=performance.now(), dt=min(.1,(now-shownAt)/1000);
-  shownAt=now;
+  // The time the walker has moved for, not the clock: a late frame would
+  // otherwise shift the eye against the street.
+  const p=walker, dt=min(.1,walked);
+  walked=0;
   const h=p.drawY ?? p.y ?? deckHeight(p.x,p.z,p.track);
-  const c=p.cam ??= {x:p.x,z:p.z,y:h,dist:4.2,fov:0,low:0};
-  if (hypot(c.x-p.x,c.z-p.z)>6 || abs(c.y-h)>9) { c.x=p.x; c.z=p.z; c.y=h }
+  const c=p.cam ??= {x:p.x,z:p.z,y:h,dist:4.2,fov:0,low:0,at:null};
+  if (hypot(c.x-p.x,c.z-p.z)>6 || abs(c.y-h)>9) { c.x=p.x; c.z=p.z; c.y=h; c.at=null }
   let still=true;
   const follow=(name,goal,rate,near=.002)=>{
     const gap=goal-c[name];
     if (abs(gap)<near) c[name]=goal;
     else { c[name]+=gap*(1-Math.exp(-dt*rate)); still=false }
   };
-  follow('x',p.x,17); follow('z',p.z,17);
-  follow('y',h,p.air ? 15 : 10);
+  // Behind a goal that moved evenly since the last frame, so the distance
+  // kept does not depend on how long the frame took.
+  const from=c.at ??= {x:p.x,z:p.z,y:h};
+  const pursue=(name,goal,rate)=>{
+    const was=from[name];
+    if (goal===was || !dt) return follow(name,goal,rate);
+    const lag=(goal-was)/dt/rate;
+    c[name]=goal-lag+(c[name]-was+lag)*Math.exp(-dt*rate);
+    from[name]=goal; still=false
+  };
+  pursue('x',p.x,17); pursue('z',p.z,17);
+  pursue('y',h,p.air ? 15 : 10);
   follow('fov',p.act==='sprint' ? 1 : p.act==='run' ? .3 : 0,4,.004);
   follow('low',p.crouch || p.act==='roll' ? 1 : 0,8,.004);
   const under=submerged(p);
@@ -734,7 +751,8 @@ function walkCamera() {
   if (hub.camera.zoom!==zoom) { hub.camera.zoom=zoom; hub.camera.updateProjectionMatrix() }
   p.camMoving=!still;
   underwater(under && eye<p.water);
-  hub.poseDriver(p,h,outside)
+  hub.poseDriver(p,h,outside);
+  hub.holdView?.()
 }
 // Green-blue light while the camera is under the surface.
 function underwater(on) {

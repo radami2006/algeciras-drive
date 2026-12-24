@@ -256,7 +256,7 @@ function handGeometry(side, skin) { const G = new Gun(); hand(G, side, skin, 0);
 function gunMaterial(first = false) {
   return new THREE.ShaderMaterial({
     uniforms: {...sunUniforms, lens: {value: 1}}, side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 color; attribute float gloss; uniform float lens; varying vec3 vN,vWorld,vCol; varying float vGloss;
+    vertexShader: `attribute vec3 color; attribute float gloss; uniform float lens; varying vec3 vN,vWorld,vCol; varying float vGloss; ${first ? 'varying vec3 vEye;' : ''}
       void main(){
         vec4 at=vec4(position,1.); vec3 m=normal;
         #ifdef USE_INSTANCING
@@ -264,11 +264,13 @@ function gunMaterial(first = false) {
         #endif
         vec4 world=modelMatrix*at; vN=mat3(modelMatrix)*m; vWorld=world.xyz; vCol=color; vGloss=gloss;
         gl_Position=projectionMatrix*viewMatrix*world;
-        ${first ? 'gl_Position.xy*=lens; gl_Position.z=gl_Position.z*.08-gl_Position.w*.92;' : ''}
+        // Far from the origin the world's numbers are too coarse for something
+        // this close to the eye: place it from the camera instead.
+        ${first ? 'vec4 eye=modelViewMatrix*at; vEye=-(eye.xyz*mat3(viewMatrix)); gl_Position=projectionMatrix*eye; gl_Position.xy*=lens; gl_Position.z=gl_Position.z*.08-gl_Position.w*.92;' : ''}
       }`,
-    fragmentShader: lightGLSL + SHADE + `varying vec3 vN,vWorld,vCol; varying float vGloss;
+    fragmentShader: lightGLSL + SHADE + `varying vec3 vN,vWorld,vCol; varying float vGloss; ${first ? 'varying vec3 vEye;' : ''}
       void main(){
-        vec3 N=normalize(vN), V=normalize(cameraPosition-vWorld); if(dot(N,V)<0.)N=-N;
+        vec3 N=normalize(vN), V=normalize(${first ? 'vEye' : 'cameraPosition-vWorld'}); if(dot(N,V)<0.)N=-N;
         vec3 c=litPerson(vCol*1.25,N,vWorld,1.), H=normalize(V+sunVector), R=reflect(-V,N);
         float open=1.-shelter(vWorld,N), f=pow(1.-max(0.,dot(N,V)),4.);
         c+=vGloss*(sunTint*pow(max(0.,dot(N,H)),mix(14.,60.,vGloss))*.55*open+skyFill(R)*(.07+.35*f));
