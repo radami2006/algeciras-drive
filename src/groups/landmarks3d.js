@@ -22,6 +22,7 @@ import '../districts/playa.js';
 import '../play/action.js';
 import '../districts/reinacristina.js';
 import '../districts/centenario.js';
+import '../districts/ballenera.js';
 import '../districts/estacionhospital.js';
 import '../districts/estacionmaritima.js';
 import '../districts/puertovivo.js';

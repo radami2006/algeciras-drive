@@ -9,6 +9,7 @@ import { frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { seat } from '../scene/waterfront.js';
 import { foliageTint } from './paseo.js';
+import { ruin } from './ruinas.js';
 register({ get centenario() { return centenario } });
 
 // Parque del Centenario (Punta de San García, 36.107 N 5.433 W, the headland
@@ -88,11 +89,11 @@ const centenario = (() => {
   hub.groundDetails = (c, x, z, detail) => {
     baseGround(c, x, z, detail);
     const here = paint.filter(o => o.b[0] < x + 120 && o.b[2] > x && o.b[1] < z + 120 && o.b[3] > z);
-    if (!here.length && !(x + 120 > 410 && x < 802 && z + 120 > 2288 && z < 2768)) return;
+    if (!here.length && !(x + 120 > 410 && x < 812 && z + 120 > 2288 && z < 2792)) return;
     c.save();
     c.lineCap = c.lineJoin = 'round';
     // Dry grass and scrub over the headland, mottled so it does not read flat.
-    if (x + 120 > 410 && x < 802 && z + 120 > 2288 && z < 2768) {
+    if (x + 120 > 410 && x < 812 && z + 120 > 2288 && z < 2792) {
       c.save();
       c.beginPath();
       HEAD.forEach(([X, Z], i) => i ? c.lineTo(X, Z) : c.moveTo(X, Z));
@@ -101,7 +102,7 @@ const centenario = (() => {
       for (let i = 0; i < (detail ? 420 : 150); i++) {
         const X = x + 120 * hash(i, x * 3 + z), Z = z + 120 * hash(z * 5 + x, i);
         c.fillStyle = ['#87704f', '#a48e68', '#7d7650', '#8f7a58'][i & 3];
-        c.beginPath(); c.ellipse(X, Z, 1.6 + 2.6 * hash(i, 7), .9 + 1.6 * hash(i, 9), hash(i, 3) * 3, 0, 2 * PI); c.fill()
+        c.beginPath(); c.ellipse(X, Z, .7 + 1.3 * hash(i, 7), .4 + .8 * hash(i, 9), hash(i, 3) * 3, 0, 2 * PI); c.fill()
       }
       c.restore()
     }
@@ -214,7 +215,7 @@ const centenario = (() => {
     [1.8, [728, 2650, 735, 2663, 756, 2663, 768, 2672, 762, 2684, 753, 2697, 759, 2728]],
     [1.6, [645, 2327, 652, 2370, 656, 2425, 660, 2480, 680, 2520, 690, 2532]]
   ].map(([w, p]) => [w, Array.from({ length: p.length / 2 }, (_, i) => [p[2 * i], p[2 * i + 1]])]);
-  const HEAD = [[440, 2500], [458, 2432], [520, 2380], [545, 2310], [640, 2290], [700, 2290], [745, 2400], [742, 2520], [800, 2640], [800, 2740], [740, 2765], [650, 2720], [570, 2640], [440, 2630], [412, 2560]];
+  const HEAD = [[440, 2500], [458, 2432], [520, 2380], [545, 2310], [640, 2290], [700, 2290], [745, 2400], [742, 2520], [810, 2640], [810, 2770], [740, 2790], [620, 2740], [540, 2670], [430, 2665], [412, 2560]];
   for (const [w, p] of TRACKS) paintPath(p, w, '#b09a72', '#d9c9a0');
   const onTrack = (x, z, r) => TRACKS.some(([w, p]) => segDist(x, z, p) < w / 2 + r);
 
@@ -224,15 +225,7 @@ const centenario = (() => {
   for (const [k, list] of solids) if (list.some(o => ruins.includes(o.p))) solids.set(k, list.filter(o => !ruins.includes(o.p)));
   const drawn = hub.building;
   hub.building = (h, p, detail, style) => ruins.includes(p) ? undefined : drawn(h, p, detail, style);
-  for (const p of ruins) for (let i = 0; i < p.length; i += 2) {
-    const j = (i + 2) % p.length, u = p[j] - p[i], v = p[j + 1] - p[i + 1], len = hypot(u, v), a = atan2(v, u), n = Math.ceil(len / 3.4);
-    for (let k = 0; k < n; k++) {
-      const t = (k + .5) / n, x = p[i] + u * t, z = p[i + 1] + v * t, r = hash(x, z), h = .5 + 1.9 * r * r, tone = [0xa89a7c, 0x9b8d70, 0xb6a98a][floor(hash(z, x) * 3)];
-      if (hash(x + 3, z) < .14) continue;
-      add(x, z, detail => { box(x, 0, z, len / n + .1, h, 1.1, tone, a); if (detail) box(x + .3, h, z, len / n * .5, .3, .9, 0x8b7e63, a) });
-      solidBox(x, z, len / n, 1.1, a, 'wall')
-    }
-  }
+  for (const p of ruins) for (let i = 0; i < p.length; i += 2) ruin(p[i], p[i + 1], p[(i + 2) % p.length], p[(i + 3) % p.length], { low: .5, high: 2.4, thick: 1 });
   // Rubble inside it.
   for (let i = 0; i < 26; i++) {
     const x = 712 + 62 * hash(i, 5), z = 2630 + 50 * hash(7, i);
@@ -295,7 +288,7 @@ const centenario = (() => {
     [450, 2530, 30, .55], [480, 2560, 28, .5], [545, 2628, 30, .75], [640, 2668, 14, .8], [505, 2440, 16, .5], [675, 2470, 14, .5], [500, 2600, 22, .45]];
   const flatHead = HEAD.flat(), step = low ? 13 : 9;
   for (let x = 412; x < 800; x += step) for (let z = 2290; z < 2760; z += step) {
-    const X = x + step * .8 * hash(x, z), Z = z + step * .8 * hash(z, x), r = hash(X + 1, Z), full = max(.07, ...THICK.map(([a, b, R, k]) => hypot(X - a, Z - b) < R ? k : 0));
+    const X = x + step * .8 * hash(x, z), Z = z + step * .8 * hash(z, x), r = hash(X + 1, Z), full = max(.17, ...THICK.map(([a, b, R, k]) => hypot(X - a, Z - b) < R ? k : 0));
     if (hash(X, Z) > full || !insideRing(X, Z, flatHead) || G(X, Z) < 5 || onTrack(X, Z, 2.2) || !offRoad(X, Z, 7) || solidAt(X, Z, 2) || hypot(X - 745, Z - 2660) < 34) continue;
     if (r < .42) add(X, Z, detail => { const first = frontTint.length; grove(X, Z, false, 0, detail); foliageTint(first, .74, .84, .68) });
     else add(X, Z, detail => shrub(X, 0, Z, 1.2 + 1.3 * r, .9 + r, detail))

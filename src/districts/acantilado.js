@@ -25,10 +25,11 @@ if (elevations) for (const [x0, z0, x1, z1] of COAST) {
     m /= total;
     if (m < .05 || m > .985) continue;
     const at = (j + j0) * gridWidth + i + i0, now = h[at], road = nearest((i + i0) * 6 - 10560, (j + j0) * 6 - 9240);
-    if (road && road.dist < road.s.w / 2 + 8) continue;
+    const free = road ? max(0, min(1, (road.dist - road.s.w / 2 - 2.5) / 7)) : 1;
+    if (!free) continue;
     // Metres from the softened edge, nearly, and the height that goes with them.
     const away = 6.95 * log(m / (1 - m)), level = UNIT * (away < 7 ? max(-1, away * .16) : 1.12 + (away - 7) * 1.25);
-    put.push(at, round(now < 2 ? min(level, 30) : min(now, level)))
+    put.push(at, round(now + ((now < 2 ? min(level, 30) : min(now, level)) - now) * free))
   }
   for (let k = 0; k < put.length; k += 2) h[put[k]] = put[k + 1]
 }
