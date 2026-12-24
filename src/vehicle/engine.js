@@ -146,7 +146,7 @@ function updateSound() {
   // coasting leaves just wind and road.
   const k=hub.keys, driving=craft?.kind.sail ? +!!craft.motor : k.w || k.s || k.arrowup || k.arrowdown || craft?.power>.05 || hub.hover ? 1 : 0;
   // A jet is mostly a roar that grows with the throttle, over a thin whine.
-  const jet=craft?.kind.voice==='jet' ? .25+.75*craft.power : 0;
+  const jet=craft?.kind.voice==='jet' ? .25+.75*craft.power+.45*(craft.burn || 0) : 0;
   ramp(exhaust.gain,(.19+rev*.1+load*.18)*driving*(jet ? .3 : 1),driving ? .045 : .12);
   ramp(intake.gain,(.035+load*.21)*(.45+rev)*driving,driving ? .045 : .12);
   ramp(wind.frequency,450+v*1160+(jet ? 500*jet : 0));

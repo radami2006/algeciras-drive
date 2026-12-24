@@ -40,7 +40,7 @@ const KINDS = {
   avioneta: { name: 'Avioneta', boat: false, length: 8, wide: 2.4, top: 98, stall: 27, cam: [13.5, 4.8], seat: [-.28, 1.12, -.35] },
   jet: { name: 'Avión de línea', boat: false, liner: true, length: PLANES.jet.length, wide: 4, span: PLANES.jet.span, high: 3.6, top: 145, stall: 60, pull: 3.3, bank: [.6, .75], climb: .24, ceiling: 900, taxi: .3, brake: 3.8, g: 19.6, cam: [46, 15], seat: [-.45, 3.2, -15.6], voice: 'jet', solid: true },
   prop: { name: 'Turbohélice de línea', boat: false, liner: true, length: PLANES.prop.length, wide: 3, span: PLANES.prop.span, high: 2.6, top: 112, stall: 45, pull: 3.6, bank: [.68, 1], climb: .26, ceiling: 800, taxi: .36, brake: 4.2, g: 19.6, cam: [35, 11.5], seat: [-.4, 2.1, -11], solid: true },
-  caza: { name: 'Caza', boat: false, military: true, length: 16, wide: 2.4, span: 10.9, high: 2, top: 165, stall: 58, pull: 9, bank: [1.2, 2.4], climb: .8, ceiling: 1200, taxi: .55, brake: 5.6, g: 21, cam: [20, 6], seat: [0, 1.98, -3.62], voice: 'jet', guard: 4, nose: true, reheat: true },
+  caza: { name: 'Caza', boat: false, military: true, length: 16, wide: 2.4, span: 10.9, high: 2, top: 165, stall: 58, pull: 9, bank: [1.2, 2.4], climb: .8, ceiling: 1200, taxi: .55, brake: 5.6, g: 21, cam: [20, 6], seat: [0, 1.98, -3.62], voice: 'jet', guard: 4, nose: true, reheat: true, boost: 250 },
   transporte: { name: 'Transporte militar', boat: false, military: true, length: 24.4, wide: 3, span: 25.9, high: 3, top: 116, stall: 41, pull: 3.7, bank: [.7, .95], climb: .27, ceiling: 800, taxi: .36, brake: 4.4, g: 19.6, cam: [33, 11.5], seat: [-.45, 2.0, -10.6], guard: 3, solid: true },
   // Helicopters. top and rise in m/s.
   helicoptero: { name: 'Helicóptero de rescate', boat: false, heli: true, length: 10, wide: 2.4, top: 62, rise: 11, ceiling: 700, cam: [14, 6.2], seat: [-.36, .92, -1.06] },
@@ -299,7 +299,7 @@ function moveTo(c, at) {
 }
 hub.leaveCraft = moveTo;
 // Standing still: wheels down, no flame.
-function shut(c) { const P = c.model?.userData.parts; if (!P) return; if (P.gear) P.gear.visible = true; if (P.flame) P.flame.visible = false; c.skin?.userData.wheels(true) }
+function shut(c) { const P = c.model?.userData.parts; if (!P) return; if (P.gear) P.gear.visible = true; if (P.flame) P.flame.visible = false; if (P.burn) P.burn.visible = false; c.burn = 0; c.skin?.userData.wheels(true) }
 // R: back to the berth, with the player still on board.
 hub.resetCraft = () => {
   const c = hub.craft;
@@ -405,11 +405,15 @@ function fly(c, dt) {
   const pull = k.pull ?? 7.6, [bank, snap] = k.bank ?? [.85, 2], heavy = !!k.span;
   let turn = held('d', 'arrowright') - held('a', 'arrowleft');
   if (!c.grounded) turn = homeward(c, turn, dt);
-  c.power = max(0, min(1, c.power + gas * dt * .7));
+  // Afterburner while shift is held; it cuts out at the edge of the map.
+  const lit = k.boost && hub.keys.shift && !c.turnback && c.power > .3 && !hub.keys[' '];
+  c.burn = toward(c.burn || 0, lit ? 1 : 0, dt * (lit ? 2.5 : 1.8));
+  c.power = max(0, min(1, c.power + (lit ? 1 : gas) * dt * .7));
   hub.steer += (turn - hub.steer) * min(1, dt * 3);
   const lift = min(1, (c.v / k.stall) ** 2);
   // In the air the space bar is the air brake.
-  c.v += (pull * c.power - pull * (c.v / k.top) ** 2 - .15 - G * (k.reheat ? .3 : .55) * sin(c.pitch) * (c.grounded ? 0 : 1) - (heavy && !c.grounded && hub.keys[' '] ? 5 : 0)) * dt;
+  const top = k.top + ((k.boost || k.top) - k.top) * c.burn, push = pull * (1 + 1.2 * c.burn);
+  c.v += (push * c.power - push * (c.v / top) ** 2 - .15 - G * (k.reheat ? .3 : .55) * sin(c.pitch) * (c.grounded ? 0 : 1) - (heavy && !c.grounded && hub.keys[' '] ? 5 : 0)) * dt;
   if (c.grounded) c.v = toward(c.v, 0, dt * (hub.keys[' '] || gas < 0 && !c.power ? k.brake ?? 9 : heavy ? .2 : .5));
   c.v = max(0, c.v);
   // Pushed back off the stand, at a walk.
@@ -467,7 +471,8 @@ function fly(c, dt) {
   for (const name of ['prop', 'prop2']) if (P[name]) P[name].rotation.z += dt * (9 + 60 * c.power);
   if (P.gear) P.gear.visible = high < 28;
   c.skin?.userData.wheels(high < 45);
-  if (P.flame) { P.flame.visible = c.power > .82; P.flame.scale.set(1, 1, (c.power - .6) * 2.6 * (.86 + .14 * sin(clock * 70))) }
+  if (P.burn) { P.burn.visible = c.burn > .02; P.burn.scale.set(1, 1, c.burn * (.93 + .07 * sin(clock * 83))) }
+  if (P.flame) { P.flame.visible = c.power > .82 && !(c.burn > .5); P.flame.scale.set(1, 1, (c.power - .6) * 2.6 * (.86 + .14 * sin(clock * 70))) }
   hub.near = null
 }
 // The map ends in the open: an aircraft that is about to leave it is brought

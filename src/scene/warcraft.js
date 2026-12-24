@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { BLACK, BUILD, CREAM, DARK, DECK, FULL, GEL, GLASS, GREY, LAMP, PANE, RED, RUBBER, SEAT, STEEL, TEAK, WHITE, boatHull, bucket, cleat, cushion, flag, hex, lerp, smooth, topside, workshop } from './craftbodies.js';
 import { PAINT, TRIM } from './carbodies.js';
 import { FIN, FOIL, H, between, girth, nav, over, ring, sideMark } from './aircraft.js';
@@ -17,6 +18,27 @@ const upright = (W, x, list, col = FULL, what = PAINT) => W.loft(list.map(([y, z
 const decal = (W, s, x, z0, z1, y0, y1, uv, lean = 0) => W.mark([[y0, 0], [y1, 1]].map(([y, k]) => [0, .5, 1].map(t => [s * (x + k * lean), y, s < 0 ? lerp(z0, z1, t) : lerp(z1, z0, t)])), uv, [s, 0, 0]);
 const ROUNDEL = [.005, .02, .245, .98], CROSS = [.256, .02, .494, .98], NUMBER = [.51, .5, .99, 1], FORCE = [.51, 0, .99, .5];
 
+// Afterburner: a violet sheath around a blue-white core that swells and pinches
+// into shock diamonds. Colours fade to black, which adds nothing to the picture.
+function plume(xs) {
+  const at = [], tint = [], index = [], N = 12, R = 26, LONG = 5.2;
+  const shell = (x, radius, colour) => {
+    const base = at.length / 3;
+    for (let i = 0; i <= R; i++) {
+      const u = i / R, r = radius(u), [cr, cg, cb] = colour(u);
+      for (let j = 0; j < N; j++) { const q = j * 2 * Math.PI / N; at.push(x + r * Math.cos(q), r * Math.sin(q), u * LONG); tint.push(cr, cg, cb) }
+      if (i) for (let j = 0; j < N; j++) { const a = base + (i - 1) * N + j, b = base + (i - 1) * N + (j + 1) % N; index.push(a, a + N, b, b, a + N, b + N) }
+    }
+  };
+  const beat = u => .5 + .5 * Math.cos(u * 5 * 2 * Math.PI);
+  for (const x of xs) {
+    shell(x, u => .33 * (1 - u * .72), u => { const f = (1 - u) ** 1.3; return [.34 * f, .13 * f, .95 * f] });
+    shell(x, u => (.07 + .15 * beat(u)) * (1 - u * .8), u => { const f = (1 - u) ** .8, d = .35 + .65 * beat(u); return [.45 * f * d, .8 * f * d, 1.3 * f * d] });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); g.setIndex(index);
+  return g
+}
 BUILD.caza = () => {
   const W = workshop();
   const S = [[-7.95, 1.94, 1.97, 2.0, .05], [-7.3, 1.8, 1.98, 2.14, .32], [-6.3, 1.63, 2.0, 2.32, .64], [-5.2, 1.5, 2.04, 2.48, .9], [-4.3, 1.42, 2.08, 2.56, 1.04], [-3.2, 1.36, 2.1, 2.62, 1.16], [-2.3, 1.3, 2.1, 2.92, 1.32], [-.9, 1.24, 2.06, 2.98, 1.86],
@@ -70,7 +92,7 @@ BUILD.caza = () => {
   // Reheat: two cones, shown and stretched by the throttle.
   const F = workshop();
   for (const s of [-1, 1]) F.tube([[s * .47, 0, 0], [s * .47, 0, .5], [s * .47, 0, 1.6]], [.3, .24, .02], (i) => i ? hex(0xff8a3a) : hex(0xcfe0ff), HEAD, 10, 0);
-  return { body: W.finish(), marks: 'aire', paint: 0x7b858d, parts: { gear: { at: [0, 0, 0], geometry: L.finish() }, flame: { at: [0, 1.95, 7.1], geometry: F.finish() } } }
+  return { body: W.finish(), marks: 'aire', paint: 0x7b858d, parts: { gear: { at: [0, 0, 0], geometry: L.finish() }, flame: { at: [0, 1.95, 7.1], geometry: F.finish() }, burn: { at: [0, 1.95, 7.05], geometry: plume([-.47, .47]), glow: true } } }
 };
 
 BUILD.transporte = () => {

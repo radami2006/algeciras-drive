@@ -677,7 +677,7 @@ function chaseCamera(altitude) {
   const rush=min(1,max(0,abs(speed)-8)/48)*(hub.hover ? 0 : 1);
   shownRush+=(rush-shownRush)*min(1,shownStep*2.2);
   if (shownRush>.001 || hub.camera.zoom!==1) {
-    const zoom=1-.17*shownRush;
+    const zoom=1-.17*shownRush-.13*(hub.craft?.burn || 0);
     if (abs(hub.camera.zoom-zoom)>.0005) { hub.camera.zoom=zoom; hub.camera.updateProjectionMatrix() }
   }
   dist*=1+.05*shownRush;

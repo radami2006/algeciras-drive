@@ -12,7 +12,7 @@ const GROUPS = [
   ['Lanchas y moto de agua', [['W S', 'Gas y marcha atrás'], ['A D', 'Timón'], ['Espacio', 'Parar'], ['F', 'Bajar o echarse al agua'], ['R', 'Volver al amarre']]],
   ['Velero', [['W S', 'Izar y arriar velas'], ['A D', 'Timón'], ['W', 'Motor, sin viento'], ['Espacio', 'Parar'], ['F', 'Bajar o echarse al agua']]],
   ['Aviones', [['W S', 'Más y menos potencia'], ['E Q', 'Subir y bajar el morro'], ['A D', 'Virar'], ['Espacio', 'Frenar en tierra, aerofreno en vuelo'], ['S', 'Marcha atrás, parado y sin potencia'], ['F', 'Bajar, ya parado'], ['R', 'Volver a su sitio']]],
-  ['Caza', [['Clic', 'Cañón'], ['Clic der.', 'Misil guiado']]],
+  ['Caza', [['Mayús', 'Poscombustión'], ['Clic', 'Cañón'], ['Clic der.', 'Misil guiado']]],
   ['Helicópteros', [['E Q', 'Subir y bajar'], ['W S', 'Avanzar y retroceder'], ['A D', 'Girar'], ['Clic', 'Disparar, si va armado'], ['F', 'Bajar, ya posado'], ['R', 'Volver a su sitio']]],
   ['Armas', [['Tab', 'Elegir arma'], ['Rueda', 'Cambiar de arma'], ['1 – 9', 'Arma directa'], ['X', 'Detonar bombas lapa'], ['C', 'Primera o tercera persona'], ['K', 'Entrar en la armería']]],
   ['Cámara libre', [['G', 'Entrar y salir'], ['W A S D', 'Moverse'], ['E Q', 'Subir y bajar'], ['Mayús', 'Ir más rápido'], ['H', 'Ocultar todo']]],
