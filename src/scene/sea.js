@@ -104,7 +104,7 @@ function rippleSheet() {
       rows.push([slot, u, v, f, a])
     }
   };
-  add(0, 34, 3, 21, .35); add(2, 22, 5, 26, .3); add(3, 9, 1, 4, 0);
+  add(0, 34, 3, 21, .35); add(2, 26, 9, 52, .25); add(3, 9, 1, 4, 0);
   for (const [slot, u, v, f, a] of rows) {
     const cx = new Float32Array(n), sx = new Float32Array(n), cy = new Float32Array(n), sy = new Float32Array(n), l = hypot(u, v) || 1;
     for (let i = 0; i < n; i++) { cx[i] = cos(2 * PI * u * i / n + f); sx[i] = sin(2 * PI * u * i / n + f); cy[i] = cos(2 * PI * v * i / n); sy[i] = sin(2 * PI * v * i / n) }
@@ -156,15 +156,20 @@ const waveSea = new T.ShaderMaterial({
   vertexShader: `
     varying vec3 w;
     varying vec4 reflected,sw;
+    varying vec3 day,wide;
     uniform mat4 mirrorVP;
     uniform vec3 eyeAt;
-    ${chartGLSL}${swellGLSL}
+    ${atmGLSL}${chartGLSL}${swellGLSL}
     void main(){
       w=(modelMatrix*vec4(position,1.)).xyz;
       reflected=mirrorVP*vec4(w,1.);
       vec3 rel=position+eyeAt;
       sw=vec4(0.);
       if(dot(position.xz,position.xz)<68000.) sw=swellAt(w.xz,position.xz,chartAt(w.xz));
+      // What changes slowly is worked out here, once a corner: light of the
+      // day, exposure of the place and the broad patches of the open sea.
+      day=dayRel();
+      wide=vec3(bay(w.xz),sin(w.x*.0031+1.7*sin(w.z*.0023))*sin(w.z*.0041-w.x*.0012),.5+.5*smoothstep(-.02,.3,sunTrue.y));
       w.y+=sw.x;
       rel.y+=sw.x-dot(rel.xz,rel.xz)/14300000.;
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
@@ -172,6 +177,7 @@ const waveSea = new T.ShaderMaterial({
   fragmentShader: `
     varying vec3 w;
     varying vec4 reflected,sw;
+    varying vec3 day,wide;
     uniform sampler2D ripple,mirror;
     uniform bool useMirror;
     uniform vec4 seaK,hullAt,wakeA[${WAKES}],wakeB[${WAKES}];
@@ -179,7 +185,6 @@ const waveSea = new T.ShaderMaterial({
     uniform int wakeN;
     ${chartGLSL}
     ${atmGLSL}
-    ${swellGLSL.match(/float bay[^}]*}/)[0]}
     void main(){
       vec3 ray=w-cameraPosition;
       float d=length(ray),t=seaK.y,rough=seaK.w;
@@ -192,27 +197,33 @@ const waveSea = new T.ShaderMaterial({
       e=vec2(e.x*hullAt.w+e.y*hullAt.z,e.y*hullAt.w-e.x*hullAt.z)/hullSize;
       if(dot(e,e)<1.) discard;
       vec4 c=chartAt(uv);
-      float open=c.z*bay(uv),tall=seaK.x*open;
+      float open=c.z*wide.x,tall=seaK.x*open;
+      // Bent a little, so that the sheet does not show as tiles from a hill.
+      vec2 bent=uv+7.*sin(uv.yx*.0131+wide.y*2.);
       // Close by, ripples two metres long; past them, the same sheet laid wide.
       bool away=d>250.;
-      vec4 r1=texture2D(ripple,away ? mat2(.8,.6,-.6,.8)*uv*.0019+t*vec2(.0006,.0004) : uv*.071+t*vec2(.021,.013));
-      vec4 r2=texture2D(ripple,mat2(.6,-.8,.8,.6)*uv*.0173+t*vec2(-.0052,.0061));
+      vec4 r1=texture2D(ripple,away ? mat2(.8,.6,-.6,.8)*bent*.0019+t*vec2(.0006,.0004) : uv*.071+t*vec2(.021,.013));
+      vec4 r2=texture2D(ripple,mat2(.6,-.8,.8,.6)*bent*.0173+t*vec2(-.0052,.0061));
       float k1=away ? smoothstep(250.,800.,d)*.2 : (1.-smoothstep(60.,250.,d))*.42;
       float chop=.25+.75*smoothstep(.02,.75,tall);
       vec2 slope=sw.yz+((r1.xy-.5)*k1+(r2.xy-.5)*.44)*chop;
       vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
       vec3 R=reflect(V,n);
       R.y=abs(R.y);
-      vec3 rel=dayRel();
+      vec3 rel=day;
       float beach=clamp(c.w*2.-1.,0.,1.);
-      float patches=sin(uv.x*.0031+1.7*sin(uv.y*.0023))*sin(uv.y*.0041-uv.x*.0012)+(r2.a-.5)*1.4;
+      float patches=wide.y+(r2.a-.5)*1.4;
       vec3 body=mix(vec3(.2,.5,.485),vec3(.07,.285,.345),smoothstep(1.,8.,c.y));
       body=mix(body,vec3(.052,.2,.305),smoothstep(8.,45.,c.y))*(1.+.13*patches);
       // Light comes through the thin top of a wave.
       float through=max(0.,sw.x)*(.35+.65*max(0.,dot(V,sunTrue)));
       body+=vec3(.05,.2,.17)*min(1.,through*1.7);
+      // Over a hand of water the sand still shows its colour.
+      float thin=sw.x+.077*c.x;
+      body=mix(body,vec3(.47,.6,.47),beach*(1.-smoothstep(.1,.9,thin))*.8);
       body*=rel;
-      float fresnel=pow(1.-clamp(-dot(V,n),0.,1.),4.);
+      float fresnel=1.-clamp(-dot(V,n),0.,1.);
+      fresnel*=fresnel;fresnel*=fresnel;
       float shine=.05+(.62-.2*rough*smoothstep(60.,600.,d))*fresnel;
       vec3 water=mix(body,skyEnv(R)*(1.-.12*wetK)*vec3(.9,.97,1.),shine);
       if (useMirror && reflected.w>0.){
@@ -222,22 +233,22 @@ const waveSea = new T.ShaderMaterial({
         float blend=smoothstep(.01,.08,mask)*(.08+.42*fresnel)*(1.-.7*smoothstep(200.,5900.,d))*(1.-.55*smoothstep(.1,.7,tall));
         water=mix(water,port*vec3(.73,.82,.92)*rel,blend);
       }
-      float glitter=pow(max(0.,dot(R,sunTrue)),mix(300.,120.,rough))*step(0.,sunTrue.y);
-      float moonGlint=pow(max(0.,dot(R,moonTrue)),140.)*step(0.,moonTrue.y);
-      water+=skyGlow*glitter*(1.-nightK)+vec3(.55,.68,1.)*moonGlint*.7*nightK;
+      if(sunTrue.y>0.) water+=skyGlow*pow(max(0.,dot(R,sunTrue)),mix(300.,120.,rough))*(1.-nightK);
+      if(nightK>0.&&moonTrue.y>0.) water+=vec3(.55,.68,1.)*pow(max(0.,dot(R,moonTrue)),140.)*.7*nightK;
       // ---- foam ----
       float lace=r1.b*.62+r2.b*.38,foam=0.;
       if(!away){
+        if(tall>.35){
         float cap=smoothstep(.42,.95,sw.w+(r2.a-.5)*.7)*smoothstep(.35,.8,tall);
         foam=cap*smoothstep(.72-.5*cap,1.05-.5*cap,lace+.25*cap);
+        }
         if(c.x<60.){
           // Breakers roll in along the beach and leave their lace behind.
-          float turn=fract((c.x*.419+t*1.3-1.57)/6.2832),run=1.-smoothstep(0.,.62,turn);
+          float turn=fract((c.x*.419+t*1.3-1.57)/6.2832),run=1.-smoothstep(0.,.5,turn);
           float roll=run*smoothstep(1.,8.,c.x)*(1.-smoothstep(20.,42.,c.x))*beach*smoothstep(.05,.42,tall)*smoothstep(.2,.55,r2.a+.12);
-          foam=max(foam,smoothstep(1.02-roll,1.25-roll,lace+.3*run));
+          foam=max(foam,smoothstep(1.12-roll,1.42-roll,lace+.42*run*run));
           // The very edge, wherever the water happens to end.
-          float thin=sw.x+.077*c.x;
-          foam=max(foam,beach*(1.-smoothstep(.015,.17,thin))*smoothstep(.3,.62,lace+.12));
+          foam=max(foam,beach*(1.-smoothstep(.01,.12,thin))*smoothstep(.36,.75,lace+.12));
           // Rocks and moles that face the swell.
           float wash=(1.-beach)*(1.-smoothstep(.5,3.5+2.*sin(t*1.1+uv.x*.2+uv.y*.13),c.x))*smoothstep(.12,.6,tall);
           foam=max(foam,wash*smoothstep(.35,.8,lace+.3*wash));
@@ -256,9 +267,9 @@ const waveSea = new T.ShaderMaterial({
         foam=max(foam,min(.92,a*1.3*smoothstep(.55*y,.55*y+.4,lace+.2*B.x)));
       }
       foam=clamp(foam,0.,1.);
-      water=mix(water,vec3(.9,.945,.95)*rel,foam*.92);
-      float alpha=mix(1.,1.-exp(-max(0.,sw.x+.077*c.x)*2.3),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
-      alpha=max(alpha,max(foam,shine*step(0.,sw.x+.077*c.x)));
+      water=mix(water,vec3(.9,.945,.95)*(.84+.16*r1.b)*rel*wide.z,foam*.9);
+      float alpha=mix(1.,1.-exp(-max(0.,thin)*4.6),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
+      alpha=max(alpha,max(foam,shine*step(0.,thin)));
       vec3 haze=mix(hazeTint*vec3(.62,.74,.82),hazeTint*vec3(1.05,1.04,1.03),smoothstep(6000.,33000.,d));
       gl_FragColor=vec4(mix(water,haze,1.-exp(-d*.000112)),alpha);
     }`
