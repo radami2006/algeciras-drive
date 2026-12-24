@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
-import { insideRing, solidBox } from '../core/roam.js';
+import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
+import { insideRing, solidBox, solids } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { box, cells, polygon, quad } from '../scene/world.js';
 import { front } from '../scene/facades.js';
@@ -337,7 +337,11 @@ const estacionhospital = (() => {
   // ================================================================ HOSPITAL ==
   const HOSP = [[-438.9, 2124.6], [-397.2, 2114.2], [-419.7, 2147.1], [-377.2, 2077.5], [-312.1, 2094],
     [-400, 2109.1], [-348.8, 2104.5], [-359, 2106.9], [-361.5, 2115.2], [-373.1, 2119], [-384.7, 2140.9],
-    [-371.2, 2126.3], [-374.2, 2114.5], [-436.7, 2124.1], [-426.3, 2136.9]];
+    [-371.2, 2126.3], [-374.2, 2114.5], [-436.7, 2124.1], [-426.3, 2136.9],
+    // Outpatients and service wings: flat grey roofs in the orthophoto.
+    [-253.5, 2092.3], [-286.5, 2160.2], [-378, 2183.5], [-352.5, 2191.9]];
+  // Two long footprints west of the ring road are the solar roofs of the car park.
+  const SHEDS = buildings.filter(([, p]) => abs(p[0] + 487.6) < .1 && abs(p[1] - 2071.2) < .1 || abs(p[0] + 462) < .1 && abs(p[1] - 2201.2) < .1).map(b => b[1]);
   const isHospital = p => HOSP.some(q => abs(p[0] - q[0]) < .05 && abs(p[1] - q[1]) < .05);
   const SAS = 0x2c66ad;
   const arrays = [];
@@ -416,8 +420,31 @@ const estacionhospital = (() => {
     }
   }
 
+  for (const p of SHEDS) {
+    for (const [k, list] of solids) if (list.some(o => o.p === p)) solids.set(k, list.filter(o => o.p !== p));
+    const i = 0;             // the long side comes first in both
+    const j = (i + 2) % p.length, L = hypot(p[j] - p[i], p[j + 1] - p[i + 1]), u = (p[j] - p[i]) / L, v = (p[j + 1] - p[i + 1]) / L;
+    const m = (i + 4) % p.length, wide = hypot(p[m] - p[j], p[m + 1] - p[j + 1]), n = Math.sign((p[m] - p[j]) * -v + (p[m + 1] - p[j + 1]) * u);
+    const at = (t, w) => [p[i] + u * t - v * n * w, p[i + 1] + v * t + u * n * w], a = atan2(v, u), bays = floor(L / 15);
+    for (let b = 0; b < bays; b++) {
+      const t0 = b * L / bays, t1 = t0 + L / bays, c = at((t0 + t1) / 2, wide / 2);
+      site(...c, detail => {
+        const g = G(...c), q = (t, w, y) => { const e = at(t, w); return [e[0], g + y, e[1]] };
+        const top = [q(t0 + .15, 0, 2.9), q(t1 - .15, 0, 2.9), q(t1 - .15, wide, 3.7), q(t0 + .15, wide, 3.7)];
+        quad(...top, 0x1b2e52, 1.05);
+        quad(...top.map(e => [e[0], e[1] - .14, e[2]]), 0x8b9194, .8);
+        for (const t of [t0 + 2, t1 - 2]) { const e = at(t, wide / 2); box(e[0], G(...e), e[1], .28, 3.2, .28, 0xd5d8d6, a) }
+        if (detail) for (let t = t0 + 2.5; t < t1; t += 2.5) quad(q(t, 0, 2.93), q(t + .08, 0, 2.93), q(t + .08, wide, 3.73), q(t, wide, 3.73), 0x8fa0b0, 1)
+      });
+      for (const t of [t0 + 2, t1 - 2]) { const e = at(t, wide / 2); solidBox(e[0], e[1], .4, .4, a, 'post') }
+      for (let t = t0 + 1.25; t < t1 - 1; t += 2.5) for (const w of wide > 9 ? [2.6, wide - 2.6] : [wide / 2]) {
+        const e = at(t, w), r = abs(sin(e[0] * 12.9898 + e[1] * 78.233) * 43758.5453) % 1;
+        if (abs(t - t0 - 2) > 1.3 && abs(t - t1 + 2) > 1.3 && r < .72) parked(e[0], e[1], a + PI / 2 * (r < .36 ? 1 : -1), parkingColors[floor(r * 1000) % parkingColors.length])
+      }
+    }
+  }
   const original = hub.building;
-  hub.building = (h, p, detail, style) => isHospital(p) ? hospital(h, p, detail) : original(h, p, detail, style);
+  hub.building = (h, p, detail, style) => SHEDS.includes(p) ? undefined : isHospital(p) ? hospital(h, p, detail) : original(h, p, detail, style);
 
   // ---- Hospital grounds: entrance, emergency bay, helipad, car parks, signs.
   const hsign = (x, z, ang) => site(x, z, () => {
@@ -469,8 +496,8 @@ const estacionhospital = (() => {
   });
   hsign(-429.5, 2146, 1.9);
 
-  // Helipad on the open ground at the north of the plot.
-  const HP = { x: -372, z: 2011, r: 10.5 };
+  // Helipad on the open ground by the Carretera de Getares, as in the orthophoto.
+  const HP = { x: -147, z: 2146, r: 21 };
   site(HP.x, HP.z, () => {
     const g = G(HP.x, HP.z);
     for (let i = 0; i < 10; i++) {
@@ -484,7 +511,7 @@ const estacionhospital = (() => {
       box(wx + .45 + i * .25 - .25, y - .26, wz, .5, .26, w, i % 2 ? 0xf4f4f0 : 0xe2601f)
     }
   });
-  hsign(-386, 2020, 3.14);
+  hsign(-178, 2103, 2.9);
 
   // ---- Car parks with solar shelters.
   const lots = [];
@@ -547,16 +574,24 @@ const estacionhospital = (() => {
     for (const L of lots) paintLot(c, L, detail);
     // Helipad: grey apron, white ring, yellow H.
     c.save();
+    c.lineWidth = 6; c.strokeStyle = '#a9a69d';
+    c.beginPath(); c.moveTo(-173, 2101); c.lineTo(-158, 2128); c.stroke();
     c.translate(HP.x, HP.z);
-    c.fillStyle = '#585c5f';
+    c.fillStyle = '#b3b0a7';
+    c.beginPath(); c.arc(0, 0, HP.r + 4, 0, 2 * PI); c.fill();
+    c.fillStyle = '#7d8182';
     c.beginPath(); c.arc(0, 0, HP.r + 1.2, 0, 2 * PI); c.fill();
     c.strokeStyle = '#f3f1ea';
     c.lineWidth = .8;
     c.beginPath(); c.arc(0, 0, HP.r - .6, 0, 2 * PI); c.stroke();
     c.fillStyle = '#f0d34a';
-    c.fillRect(-2.6, -3.4, .9, 6.8);
-    c.fillRect(1.7, -3.4, .9, 6.8);
-    c.fillRect(-2.2, -.45, 4.4, .9);
+    c.fillStyle = '#f3f1ea'; c.fillRect(-1.6, -4.6, 3.2, 9.2); c.fillRect(-4.6, -1.6, 9.2, 3.2);
+    c.fillStyle = '#c4332a';
+    c.fillRect(-1.2, -1.4, .5, 2.8); c.fillRect(.7, -1.4, .5, 2.8); c.fillRect(-1, -.25, 2, .5);
+    // Asphalt under the solar roofs.
+    c.restore(); c.save();
+    c.fillStyle = '#606366';
+    for (const p of SHEDS) { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill() }
     c.restore();
     // Drop-off aprons under the entrance and emergency canopies.
     c.save();
@@ -582,7 +617,7 @@ const estacionhospital = (() => {
   hub.groundDetails = (c, x, z, detail) => {
     baseGround(c, x, z, detail);
     if (x < -790 && x + 120 > -1270 && z < 480 && z + 120 > 330) paintYard(c, detail);
-    if (x < -240 && x + 120 > -520 && z < 2230 && z + 120 > 1990) paintHospital(c, detail)
+    if (x < -110 && x + 120 > -520 && z < 2230 && z + 120 > 1990) paintHospital(c, detail)
   };
 
   return { P, O, TRACKS, lots, mine, hospital, original, HOSP }

@@ -3,6 +3,7 @@ import { elevation, orthophoto } from '../core/terrain.js';
 import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, sea, sin } from '../core/network.js';
 import { floorObstacle, insideBuilding, insideRing, localObstacle, obstacleCell, rampObstacle, solids } from '../core/roam.js';
 import { inLot } from '../roads/carpark.js';
+import { ROWS } from './camiones.js';
 import { lite, low } from '../core/graphics.js';
 import { T, box, camera, col, cover, cylinder, mesh, pavement, quad, scene, tri } from '../scene/world.js';
 import { partitionScenery, skyRegion } from '../scene/panorama.js';
@@ -834,6 +835,38 @@ function trailer(x, z, a) {
   else if (kind < .85) { part(0, 0, 1.23, 2.5, 2.75, 13.2, paint()); part(0, 6.62, 1.4, 2.2, 2.4, .05, 0xc4c6c1) }
   solidTo(ring4(x, z, a, -1.25, 1.25, -6.6, 6.6), y + (kind < .5 ? 1.23 + TALL : kind < .85 ? 3.98 : 1.23))
 }
+// The rows of the lorry parks, bay by bay: a plain box on wheels, most of them
+// white, and a tractor in front of some.
+const VANS = [0xe9e7df, 0xdcdad2, 0xf0eee8, 0xd3d5d3, 0xe9e7df, 0xc9b98f, 0x2f5f8f, 0x23586f, 0x9a2f2a, 0xe4dfcd];
+function parkLorries() {
+  const bays = [];
+  for (const [line, lean, share, bend] of ROWS) for (let i = 2; i < line.length; i += 2) {
+    const [x, z, X, Z] = line.slice(i - 2, i + 2), L = hypot(X - x, Z - z), way = atan2(Z - z, X - x), a = bend ? way + lean : lean;
+    const pitch = 3.4 / max(.5, abs(cos(way - a)));
+    for (let t = pitch / 2; t < L; t += pitch) {
+      const qx = x + (X - x) * t / L, qz = z + (Z - z) * t / L;
+      if (![-6.8, -2, 2, 6.8].every(v => { const q = world(qx, qz, a, 0, v), road = nearest(...q); return elevation(...q) > 1 && !insideBuilding(...q, 1) && openAt(...q) && (!road || road.dist > road.s.w / 2 + .6) })) continue;
+      for (const u of [-1.65, 1.65]) bays.push([...world(qx, qz, a, u, -6.8), ...world(qx, qz, a, u, 6.8)]);
+      if (rnd() < (lite ? share * .55 : share)) lorry(qx, qz, a)
+    }
+  }
+  lines(bays, .14, '#cfcec8')
+}
+const openAt = (x, z) => !solids.get(key(x, z, obstacleCell))?.some(o => o.type !== 'kerb' && insideRing(x, z, o.p));
+function lorry(x, z, a) {
+  const y = elevation(x, z), k = VANS[floor(rnd() * VANS.length)], none = [0, 0, 0, 0], cab = rnd() < .22;
+  const part = (v, w, d, h, tall, c, under) => {
+    const q = [[-w, v - d], [w, v - d], [w, v + d], [-w, v + d]].map(([m, n]) => world(x, z, a, m, n));
+    const lo = q.map(([X, Z]) => [X, y + h, Z]), hi = q.map(([X, Z]) => [X, y + h + tall, Z]);
+    for (let e = 0; e < 4; e++) face(lo[(e + 1) % 4], lo[e], hi[e], hi[(e + 1) % 4], c, [1, .82, .9, .78][e], none);
+    if (!under) face(hi[3], hi[2], hi[1], hi[0], c, 1.05, none)
+  };
+  part(0, 1.25, 6.6, 1.15, 2.75, k);
+  part(4.4, 1.15, 1.9, 0, 1.15, 0x24282a, true);
+  if (cab) { part(-7.1, 1.2, 1.1, .5, 2.9, k === 0xe9e7df ? 0x2f5f8f : 0xe9e7df); part(-6, 1.1, 2.1, 0, 1, 0x24282a) }
+  else part(-3.6, .9, .12, 0, 1.15, 0x74797a, true);
+  solidTo(ring4(x, z, a, -1.25, 1.25, cab ? -8.2 : -6.6, 6.6), y + 3.9)
+}
 function waiting(ring, step) {
   const bays = [], xs = ring.map(q => q[0]), zs = ring.map(q => q[1]), flat = ring.flat();
   const byFence = (x, z) => fences.some(([a, b, A, B]) => {
@@ -878,6 +911,7 @@ function lorries(spots, share = .62) {
   for (const [x, z, a] of spots) if (rnd() < (lite ? share * .7 : share)) trailer(x, z, a);
   publish(420)
 }
+parkLorries();
 waiting(GALERA, 46);
 waiting(ISLA, 58);
 publish(420);

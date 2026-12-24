@@ -1,7 +1,8 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, areas, atan2, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
+import { PI, areas, atan2, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
 import { insideRing, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
+import { low } from '../core/graphics.js';
 import { add, blob, box, cylinder, quad, tri } from '../scene/world.js';
 import { grove, palm, shrub } from '../scene/vegetation.js';
 import { frontTint } from '../scene/facades.js';
@@ -14,19 +15,14 @@ register({ get centenario() { return centenario } });
 // at the south-west end of the bay) and the green spaces and roundabouts of
 // La Bajadilla around the N-350 / Paseo de la Conferencia.
 //
-// The Centenario was laid out by M. Caffarena, V. Cobos, B. Gómez and A.
-// García for the centenary of the 1906 Conference of Algeciras: roughly
-// 10 ha of woodland and lawn over the ruins of Fuerte de San García (blown up
-// by the British in 1811), with concrete lookouts, a lookout tower, a rest
-// area and a children's area at the entrance (Wikipedia "Parque del
-// Centenario", ArchDaily "Algeciras Centennial Park"). OSM has no polygon for
-// the headland, so the paths, fort outline, tower, lookouts and bunkers are
-// interpreted from those descriptions and the terrain, and the furniture
-// follows the usual municipal kit. The Bajadilla park, islands and medians use
-// the OSM land-cover polygons and roundabout rings of city.js. The Río de la
-// Miel appears in the extract only far to the north-west, so it is not
-// redrawn here. Everything is merged into the ordinary streaming cells and
-// the ground canvas; nothing runs per frame.
+// The Centenario stands on the old military ground of Punta de San Garcia: dry
+// scrub with earth tracks, the remains of Fuerte de San Garcia (blown up in
+// 1811), pillboxes and concrete lookouts that frame the Rock. Tracks, thickets,
+// ruins and lookouts follow the PNOA orthophoto; heights and the shape of the
+// frames are approximate (https://en.wikipedia.org/wiki/Parque_del_Centenario,
+// https://www.waymarking.com/waymarks/WM18ZC8). The park of La Bajadilla uses
+// the land cover of city.js. Merged into the streaming cells and the ground
+// canvas; nothing runs per frame.
 const centenario = (() => {
   const G = elevation;
   const hash = (a, b = 0) => {
@@ -92,19 +88,19 @@ const centenario = (() => {
   hub.groundDetails = (c, x, z, detail) => {
     baseGround(c, x, z, detail);
     const here = paint.filter(o => o.b[0] < x + 120 && o.b[2] > x && o.b[1] < z + 120 && o.b[3] > z);
-    if (!here.length && !(x + 120 > 420 && x < 800 && z + 120 > 2370 && z < 2715)) return;
+    if (!here.length && !(x + 120 > 410 && x < 802 && z + 120 > 2288 && z < 2768)) return;
     c.save();
     c.lineCap = c.lineJoin = 'round';
     // Dry grass and scrub over the headland, mottled so it does not read flat.
-    if (x + 120 > 420 && x < 800 && z + 120 > 2370 && z < 2715) {
+    if (x + 120 > 410 && x < 802 && z + 120 > 2288 && z < 2768) {
       c.save();
       c.beginPath();
       HEAD.forEach(([X, Z], i) => i ? c.lineTo(X, Z) : c.moveTo(X, Z));
       c.closePath(); c.clip();
-      c.fillStyle = '#8f9a63'; c.fillRect(x, z, 120, 120);
+      c.fillStyle = '#97825f'; c.fillRect(x, z, 120, 120);
       for (let i = 0; i < (detail ? 420 : 150); i++) {
         const X = x + 120 * hash(i, x * 3 + z), Z = z + 120 * hash(z * 5 + x, i);
-        c.fillStyle = ['#7f9358', '#86995b', '#738a52', '#9a9d66'][i & 3];
+        c.fillStyle = ['#87704f', '#a48e68', '#7d7650', '#8f7a58'][i & 3];
         c.beginPath(); c.ellipse(X, Z, 1.6 + 2.6 * hash(i, 7), .9 + 1.6 * hash(i, 9), hash(i, 3) * 3, 0, 2 * PI); c.fill()
       }
       c.restore()
@@ -208,122 +204,103 @@ const centenario = (() => {
   }
 
   // ------------------------------------------------------ Parque Centenario --
-  const MAIN = [[512, 2392], [545, 2420], [575, 2470], [590, 2520], [600, 2560], [640, 2600], [690, 2635], [745, 2660]];
-  const LOOP = [[590, 2520], [640, 2500], [685, 2530], [705, 2580], [690, 2635]];
-  const FORTP = [[580, 2500], [545, 2525], [525, 2565], [560, 2590], [600, 2560]];
-  const SOUTH = [[600, 2560], [600, 2640], [635, 2672]];
-  const PLAZA = [528, 2398];
-  const PATHS = [MAIN, LOOP, FORTP, SOUTH];
-  const SPOTS = [[550, 2540, 16], [610, 2552, 6], [500, 2445, 14], [552, 2394, 8], [PLAZA[0], PLAZA[1], 12]];
-  const HEAD = [[430, 2380], [700, 2380], [760, 2540], [790, 2690], [650, 2705], [420, 2620]];
-  for (const p of PATHS) paintPath(p, p === MAIN ? 4.2 : 3);
-  paintDisc(PLAZA[0], PLAZA[1], 13, '#d9d0bd', '#a99c78');
-  paintDisc(PLAZA[0], PLAZA[1], 6.6, '#c9c0aa', '#e6dfcf');
-  paintPoly([[516, 2362], [560, 2372], [568, 2410], [520, 2412]], '#8da566');
-  paintDisc(550, 2542, 20, '#8da566');
-  paintDisc(610, 2552, 8, '#cfc9b9', '#a99c78');
-  for (const [x, z] of [[715, 2560], [690, 2470], [635, 2672]]) paintDisc(x, z, 5.5, '#cfc9b9', '#a99c78');
+  // Tracks, thickets and ruins read off the PNOA orthophoto.
+  const TRACKS = [
+    [4, [413, 2495, 440, 2498, 470, 2504, 505, 2511, 530, 2519, 545, 2530, 558, 2543, 575, 2559, 590, 2573, 604, 2583, 638, 2588, 655, 2601, 680, 2618, 700, 2631, 715, 2637, 728, 2648]],
+    [4, [470, 2504, 487, 2525, 510, 2556, 527, 2589, 548, 2602, 575, 2605, 605, 2615, 625, 2632, 645, 2656, 672, 2672, 690, 2678, 703, 2675, 717, 2662, 728, 2650, 729, 2628, 716, 2606, 696, 2588, 691, 2560, 690, 2540, 696, 2520, 689, 2492, 697, 2475, 702, 2455, 697, 2435, 684, 2408, 672, 2380, 664, 2345, 655, 2322, 640, 2327, 618, 2342, 590, 2350, 560, 2358, 536, 2364]],
+    [4, [597, 2350, 596, 2372, 586, 2405, 574, 2435, 553, 2465, 540, 2486, 533, 2503, 536, 2520]],
+    [2.4, [586, 2407, 612, 2408, 630, 2416, 645, 2425, 690, 2425]],
+    [2.4, [702, 2678, 700, 2700, 688, 2715, 676, 2700, 674, 2675]],
+    [1.8, [728, 2650, 735, 2663, 756, 2663, 768, 2672, 762, 2684, 753, 2697, 759, 2728]],
+    [1.6, [645, 2327, 652, 2370, 656, 2425, 660, 2480, 680, 2520, 690, 2532]]
+  ].map(([w, p]) => [w, Array.from({ length: p.length / 2 }, (_, i) => [p[2 * i], p[2 * i + 1]])]);
+  const HEAD = [[440, 2500], [458, 2432], [520, 2380], [545, 2310], [640, 2290], [700, 2290], [745, 2400], [742, 2520], [800, 2640], [800, 2740], [740, 2765], [650, 2720], [570, 2640], [440, 2630], [412, 2560]];
+  for (const [w, p] of TRACKS) paintPath(p, w, '#b09a72', '#d9c9a0');
+  const onTrack = (x, z, r) => TRACKS.some(([w, p]) => segDist(x, z, p) < w / 2 + r);
 
-  // Fort of San García: low coursed rubble round an irregular bastion.
-  const FORT = [[-14, -9], [-3, -15], [8, -13], [18, 0], [10, 13], [-3, 15], [-13, 10], [-17, 1]]
-    .map(([u, v]) => [550 + u, 2542 + v]);
-  FORT.forEach((q, i) => {
-    const n = FORT[(i + 1) % FORT.length], len = dist(q, n), a = atan2(n[1] - q[1], n[0] - q[0]);
-    if (i === 6) return;           // breach on the west side
-    const pieces = Math.ceil(len / 4.5);
-    for (let k = 0; k < pieces; k++) {
-      const t0 = k / pieces, t1 = (k + 1) / pieces, cx = q[0] + (n[0] - q[0]) * (t0 + t1) / 2,
-        cz = q[1] + (n[1] - q[1]) * (t0 + t1) / 2, l = len / pieces;
-      const h = .7 + 1.2 * hash(cx, cz), tone = [0xb4a784, 0xa99c7c, 0xbdb292][floor(hash(cz, cx) * 3)];
-      if (hash(cx + 3, cz) < .12) continue;
-      add(cx, cz, () => {
-        box(cx, 0, cz, l + .15, h, 1.5, tone, a);
-        box(cx, h, cz, l * .6, .35, 1.2, 0x9b8f72, a)
-      });
-      solidBox(cx, cz, l + .15, 1.5, a, 'wall')
+  // Fort of San Garcia, blown up in 1811: the outline in the map is that of its
+  // remains, so it is walls to the knee and not a building.
+  const RUIN = [[734.5, 2644.4], [769.1, 2676.3]], ruins = buildings.filter(([, p]) => RUIN.some(([x, z]) => hypot(p[0] - x, p[1] - z) < .3)).map(b => b[1]);
+  for (const [k, list] of solids) if (list.some(o => ruins.includes(o.p))) solids.set(k, list.filter(o => !ruins.includes(o.p)));
+  const drawn = hub.building;
+  hub.building = (h, p, detail, style) => ruins.includes(p) ? undefined : drawn(h, p, detail, style);
+  for (const p of ruins) for (let i = 0; i < p.length; i += 2) {
+    const j = (i + 2) % p.length, u = p[j] - p[i], v = p[j + 1] - p[i + 1], len = hypot(u, v), a = atan2(v, u), n = Math.ceil(len / 3.4);
+    for (let k = 0; k < n; k++) {
+      const t = (k + .5) / n, x = p[i] + u * t, z = p[i + 1] + v * t, r = hash(x, z), h = .5 + 1.9 * r * r, tone = [0xa89a7c, 0x9b8d70, 0xb6a98a][floor(hash(z, x) * 3)];
+      if (hash(x + 3, z) < .14) continue;
+      add(x, z, detail => { box(x, 0, z, len / n + .1, h, 1.1, tone, a); if (detail) box(x + .3, h, z, len / n * .5, .3, .9, 0x8b7e63, a) });
+      solidBox(x, z, len / n, 1.1, a, 'wall')
     }
-  });
-  // Bunkers of the coastal battery.
-  for (const [x, z, a] of [[522, 2580, .4], [628, 2512, -.6]]) {
-    add(x, z, () => {
-      box(x, 0, z, 6.4, 2.4, 3.8, 0x9d9b92, a);
-      box(x, 2.4, z, 6.8, .25, 4.2, 0x85847d, a);
-      localFrame(x, z, a, () => box(0, .9, 1.92, 4.2, .45, .1, 0x2a2d2e))
+  }
+  // Rubble inside it.
+  for (let i = 0; i < 26; i++) {
+    const x = 712 + 62 * hash(i, 5), z = 2630 + 50 * hash(7, i);
+    if (ruins.some(p => insideRing(x, z, p))) add(x, z, () => box(x, -.1, z, .7 + hash(i, 2), .5 * hash(i, 3) + .2, .6 + hash(i, 4), 0xa3967a, i))
+  }
+
+  // Two oval lookouts of white concrete over the bay and a third at the south
+  // end: a floor, a low wall round the seaward half and a bench along it.
+  for (const [x, z, a, l, w] of [[773, 2661.5, -.95, 4.6, 2.9], [774.5, 2677, .45, 4.6, 2.9], [767, 2737, .8, 4.4, 4]]) {
+    const at = (t, k = 1) => { const u = l * k * cos(t), v = w * k * sin(t); return [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)] };
+    // The half that looks at the sea.
+    const sea = t => { const [X, Z] = at(t); return (X - x) * .85 + (Z - z) * .3 > -.8 };
+    add(x, z, detail => {
+      const g = G(x, z), n = detail ? 20 : 12;
+      let top = 0;
+      for (let i = 0; i < 8; i++) top = max(top, G(...at(i * PI / 4)) - g);
+      const y = top + .12;
+      for (let i = 0; i < n; i++) {
+        const s = i * 2 * PI / n, e = s + 2 * PI / n, p = at(s), q = at(e), P = at(s, .9), Q = at(e, .9);
+        tri([x, y, z], [p[0], y, p[1]], [q[0], y, q[1]], 0xd9d5c9, 1.05);
+        quad([p[0], -2, p[1]], [q[0], -2, q[1]], [q[0], y, q[1]], [p[0], y, p[1]], 0xc2beb2, .9);
+        if (!sea((s + e) / 2)) continue;
+        quad([p[0], y, p[1]], [q[0], y, q[1]], [q[0], y + .95, q[1]], [p[0], y + .95, p[1]], 0xe6e2d7, .95);
+        quad([P[0], y, P[1]], [Q[0], y, Q[1]], [Q[0], y + .95, Q[1]], [P[0], y + .95, P[1]], 0xe6e2d7, .85);
+        quad([p[0], y + .95, p[1]], [q[0], y + .95, q[1]], [Q[0], y + .95, Q[1]], [P[0], y + .95, P[1]], 0xf0ece1, 1.05)
+      }
     });
-    solidBox(x, z, 6.6, 4, a, 'wall')
+    for (let i = 0; i < 12; i++) { const t = i * PI / 6 + PI / 12; if (sea(t)) solidBox(...at(t, .95), 1.9, .4, a + atan2(w * cos(t), -l * sin(t)), 'wall') }
   }
-  // Lookout tower, a concrete shaft with a deep viewing deck.
-  add(610, 2552, () => {
-    box(610, 0, 2552, 5, 1.2, 5, conc);
-    box(610, 1.2, 2552, 2.8, 12, 2.8, 0xaaa8a0);
-    box(610, 13, 2552, 7, .4, 7, darkc);
-    for (const [s, t, w, d] of [[0, -3.3, 7, .16], [0, 3.3, 7, .16], [-3.3, 0, .16, 7], [3.3, 0, .16, 7]])
-      box(610 + s, 13.4, 2552 + t, w, 1.1, d, 0xd0cec6);
-    box(610, 1.2, 2552 + 1.43, 1.2, 2.2, .06, 0x2a2d2e)
-  });
-  solidBox(610, 2552, 5, 5, 0, 'wall');
-  // Concrete lookouts on the headland edge, the rail on the seaward side.
-  for (const [x, z, a] of [[715, 2560, 0], [690, 2470, -.6], [635, 2672, 1.57]]) {
-    add(x, z, () => localFrame(x, z, a, () => {
-      box(0, 0, 0, 7, .35, 5, conc);
-      for (const [s, t, w, d] of [[3.4, 0, .1, 5], [0, -2.4, 7, .1], [0, 2.4, 7, .1]]) box(s, .35, t, w, 1.0, d, 0x6a7478);
-      box(3.4, 1.3, 0, .16, .08, 5, 0x6a7478)
+  // Frames of concrete through which the Rock is seen, on the way to them.
+  for (const [x, z] of [[760, 2669], [752, 2690]]) {
+    add(x, z, () => localFrame(x, z, 1.2, () => {
+      for (const s of [-1, 1]) box(s * 2, -.3, 0, .5, 3.3, 1.2, 0xd2cec2);
+      box(0, 2.6, 0, 4.5, .5, 1.2, 0xd2cec2); box(0, -.3, 0, 4.5, .8, 1.2, 0xc4c0b4)
     }));
-    for (const [s, t, w, d] of [[3.4, 0, .2, 5], [0, -2.4, 7, .2], [0, 2.4, 7, .2]]) {
-      const c = cos(a), n = sin(a);
-      solidBox(x + s * c - t * n, z + s * n + t * c, w, d, a, 'wall')
-    }
+    solidBox(x, z, 4.5, 1.2, 1.2, 'wall')
   }
-  // Entrance: fountain, kiosk and children's area.
-  fountain(PLAZA[0], PLAZA[1], 3.4);
-  kiosk(550, 2392, -.1);
-  playground(500, 2445, .5);
-  drinking(540, 2412); drinking(612, 2574); drinking(612, 2584);
-  // Lamps and benches along the main walk.
-  for (let t = 14, L = lenOf(MAIN); t < L; t += 26) {
-    const [x, z, a] = along(MAIN, t);
-    lamp(x + 2.9 * -sin(a), z + 2.9 * cos(a));
-    if (t % 52 < 26) bench(x - 2.9 * -sin(a), z - 2.9 * cos(a), a + PI / 2)
+  // Pillboxes of the 1940s: by the tracks and over the southern shore.
+  for (const [x, z, a] of [[737, 2668, .2], [662, 2722, .75], [698, 2421, 1.3]]) {
+    add(x, z, () => localFrame(x, z, a, () => {
+      box(0, -1, 0, 6.4, 3.1, 4.2, 0x9d9b92); box(0, 2.1, 0, 6.9, .3, 4.7, 0x85847d);
+      for (const s of [-1, 1]) box(0, .95, s * 2.12, 4, .4, .08, 0x25282a)
+    }));
+    solidBox(x, z, 6.6, 4.4, a, 'wall')
   }
-  for (let t = 8, L = lenOf(LOOP); t < L; t += 34) {
-    const [x, z, a] = along(LOOP, t);
-    bench(x + 2.2 * -sin(a), z + 2.2 * cos(a), a + PI / 2)
+  // Entrances: the gate at the end of Calle Delfin and that of the west, with a
+  // board each; benches where the tracks look at the water.
+  for (const [x, z, a] of [[532, 2360, -1.35], [420, 2491, 1.45]]) {
+    add(x, z, () => localFrame(x, z, a, () => {
+      for (const s of [-1.1, 1.1]) box(s, 0, 0, .14, 2.3, .14, 0x6e5236);
+      box(0, 1, 0, 2.2, 1.15, .1, 0x3f6b4a); box(0, 1.1, .06, 1.9, .9, .02, 0xe9e2cc); box(0, 2.25, 0, 2.8, .12, .8, 0x7d5c3c)
+    }));
+    solidBox(x, z, 2.4, .5, a, 'wall')
   }
-  // Woodland and lawn trees.
-  {
-    const placed = [];
-    for (let x = 436; x < 780; x += 13)
-      for (let z = 2384; z < 2704; z += 13) {
-        const X = x + 9 * hash(x, z), Z = z + 9 * hash(z, x);
-        if (!insideRing(X, Z, HEAD.flat()) || G(X, Z) < 7 || segDist(X, Z, MAIN) < 3.4 ||
-          PATHS.some(p => segDist(X, Z, p) < 2.6) || SPOTS.some(([sx, sz, r]) => hypot(X - sx, Z - sz) < r) ||
-          [[715, 2560], [690, 2470], [635, 2672]].some(([sx, sz]) => hypot(X - sx, Z - sz) < 7) ||
-          !offRoad(X, Z, 7) || solidAt(X, Z, 3) || hash(X, Z) < .22) continue;
-        placed.push([X, Z])
-      }
-    for (const [X, Z] of placed) {
-      const r = hash(X + 1, Z);
-      if (r < .26) add(X, Z, () => palm(X, Z, 6.5 + 2.4 * hash(Z, X)));
-      else add(X, Z, detail => {
-        const first = frontTint.length;
-        grove(X, Z, r > .8, 0, detail);
-        foliageTint(first, .82, .98, .84)
-      })
-    }
-    // Avenue palms either side of the main walk.
-    for (let t = 20, L = lenOf(MAIN); t < L - 10; t += 15) {
-      const [x, z, a] = along(MAIN, t);
-      for (const s of [-1, 1]) {
-        const X = x + s * 6.3 * -sin(a), Z = z + s * 6.3 * cos(a);
-        if (G(X, Z) > 7 && !solidAt(X, Z, 2) && offRoad(X, Z, 7)) add(X, Z, () => palm(X, Z, 7 + 1.8 * hash(X, Z)))
-      }
-    }
-    // Low planting round the fort and the plaza.
-    for (let i = 0; i < 14; i++) {
-      const a = i * .449, X = 550 + 23 * cos(a), Z = 2542 + 23 * sin(a);
-      if (G(X, Z) > 7 && PATHS.every(p => segDist(X, Z, p) > 3)) add(X, Z, detail => { if (detail) shrub(X, 0, Z, 1.1, .9) })
-    }
+  for (const [x, z, a] of [[661, 2338, 2.1], [703, 2466, -1.5], [698, 2515, -1.5], [733, 2620, -1.2], [650, 2667, .7], [600, 2620, .4], [520, 2585, .9], [556, 2468, .9]]) bench(x, z, a);
+
+  // Dry scrub: olives and mastic in the thickets of the orthophoto (x, z,
+  // radius, how full), single bushes elsewhere, a few palms by the fort.
+  const THICK = [[455, 2455, 26, .8], [470, 2425, 24, .7], [545, 2375, 26, .7], [570, 2320, 26, .8], [625, 2512, 30, .95], [655, 2520, 26, .95], [682, 2600, 13, .9], [560, 2560, 22, .5],
+    [450, 2530, 30, .55], [480, 2560, 28, .5], [545, 2628, 30, .75], [640, 2668, 14, .8], [505, 2440, 16, .5], [675, 2470, 14, .5], [500, 2600, 22, .45]];
+  const flatHead = HEAD.flat(), step = low ? 13 : 9;
+  for (let x = 412; x < 800; x += step) for (let z = 2290; z < 2760; z += step) {
+    const X = x + step * .8 * hash(x, z), Z = z + step * .8 * hash(z, x), r = hash(X + 1, Z), full = max(.07, ...THICK.map(([a, b, R, k]) => hypot(X - a, Z - b) < R ? k : 0));
+    if (hash(X, Z) > full || !insideRing(X, Z, flatHead) || G(X, Z) < 5 || onTrack(X, Z, 2.2) || !offRoad(X, Z, 7) || solidAt(X, Z, 2) || hypot(X - 745, Z - 2660) < 34) continue;
+    if (r < .42) add(X, Z, detail => { const first = frontTint.length; grove(X, Z, false, 0, detail); foliageTint(first, .74, .84, .68) });
+    else add(X, Z, detail => shrub(X, 0, Z, 1.2 + 1.3 * r, .9 + r, detail))
   }
+  for (const [x, z] of [[744, 2657], [741, 2670], [745, 2672]]) add(x, z, () => palm(x, z, 6 + 2 * hash(x, z)));
 
   // --------------------------------------------------------- La Bajadilla --
   // Park bounded by Calle Ortega y Gasset, Doctor Fleming and Paseo de la
@@ -393,10 +370,9 @@ const centenario = (() => {
     }
     solidCircle(x, z, r)
   }
-  // Roundabout and junction loop of the N-350 / Calle Segismundo Moret, as in
-  // city.js. The island is the ring minus the carriageway.
+  // Roundabout by the dock of the Rio de la Miel, as in city.js. The loop east of
+  // it is a car park (roads/carparks.js), not another island.
   island(-307, 320, 3.6, 1);
-  island(-271, 325, 12, 3);
 
   return { park: !!park }
 })();

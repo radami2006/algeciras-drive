@@ -1,5 +1,7 @@
 // Load group: these modules evaluate in this order when boot.js imports it.
 import { register } from '../core/hub.js';
+import '../districts/acantilado.js';
+import '../districts/camiones.js';
 import '../scene/world.js';
 import '../scene/panorama.js';
 import '../scene/vegetation.js';
