@@ -61,7 +61,9 @@ const material = new THREE.ShaderMaterial({
     void main(){
       vec3 p=position;
       // Arms for the other seat, and long hair on short, fold away.
-      if(who>.5 && abs(who-(mode.x>.5?1.:2.))>.5 || zone>3.5 && zone<4.5 && mode.y<.5) p=vec3(0.,.2,0.);
+      if(who>.5 && abs(who-(mode.x>.5?1.:2.))>.5 || zone>3.5 && zone<4.5 && (mode.y<.5||mode.y>1.5)) p=vec3(0.,.2,0.);
+      // A helmet: the hair swells into a shell.
+      if(mode.y>1.5 && zone>.5 && zone<1.5) p=vec3(0.,.69,.0)+(p-vec3(0.,.69,.0))*vec3(1.42,1.3,1.32);
       // The head turns a little.
       if(p.y>.53){float a=mode.z,c=cos(a),s=sin(a);p.xz=vec2(p.x*c+p.z*s,p.z*c-p.x*s);}
       vTint=zone<.5?skinTone:zone<1.5?hairTone:zone<2.5?shirtTone:zone<3.5?vec3(.035,.045,.07):zone<4.5?hairTone:vec3(.012);
@@ -105,7 +107,7 @@ function seatCrew(mesh, i, car, seat, who) {
   a.skinTone.setXYZ(i, who.skin.r, who.skin.g, who.skin.b);
   a.hairTone.setXYZ(i, who.hair.r, who.hair.g, who.hair.b);
   a.shirtTone.setXYZ(i, who.shirt.r, who.shirt.g, who.shirt.b);
-  a.mode.setXYZ(i, who.seat === 0 ? 1 : 0, who.long ? 1 : 0, who.turn)
+  a.mode.setXYZ(i, who.seat === 0 ? 1 : 0, who.helmet ? 2 : who.long ? 1 : 0, who.turn)
 }
 function uploadCrew(mesh) {
   const a = mesh.geometry.attributes;
@@ -115,11 +117,19 @@ function uploadCrew(mesh) {
     attr.needsUpdate = true
   }
 }
+const HELMETS = [0x15171a, 0xe9e9e4, 0xb3191f, 0x2b4f8f, 0x8d939a, 0xd8a01c];
 const pick = list => new THREE.Color(list[Math.floor(Math.random() * list.length)]);
 const person = seat => ({seat, skin: pick(SKINS), hair: pick(HAIRS), shirt: pick(SHIRTS), long: Math.random() < .48, size: .95 + Math.random() * .08, turn: seat ? (Math.random() - .5) * .9 : (Math.random() - .5) * .16});
 // Who rides in a car: always a driver, at times one or two more.
 function randomCrew(kind) {
   const out = [person(0)], seats = kind.body.seats.length;
+  if (kind.helmet) {
+    if (Math.random() < .2) out.push(person(1));
+    for (const p of out) { p.helmet = true; p.hair = pick(HELMETS); p.turn *= .3 }
+    return out
+  }
+  // A bus fills up and empties; the driver sits alone in front.
+  if (kind.name === 'bus') { for (let i = 1; i < seats; i++) if (Math.random() < .55) out.push(person(i)); return out }
   if (kind.uniform) { out.push(person(1)); for (const p of out) p.shirt.set(kind.uniform); return out }
   if (Math.random() < .42) out.push(person(1));
   if (kind.band === 'taxi' && seats > 3 && Math.random() < .6) out.push(person(3));
