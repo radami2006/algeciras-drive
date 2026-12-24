@@ -21,7 +21,7 @@ function pay(price, act) {
 // weapon itself, then its ammunition. No act when there is nothing to sell.
 function offer(i) {
   const w = WEAPONS[i], sell = (text, price, act) => ({ text, price, act: () => pay(price, act) });
-  if (!armoury.has(i) && !w.thrown) return sell('Comprar ' + w.name.toLowerCase(), w.price, () => { own(i); reloadSnd(.8) });
+  if (!armoury.has(i) && !w.thrown) return { ...sell('Comprar ' + w.name.toLowerCase(), w.price, () => { own(i); reloadSnd(.8) }), fresh: true };
   if (!w.keep) return { text: 'Ya la tienes' };
   if (armoury.spare[i] >= w.keep) return { text: w.thrown ? 'No caben más' : 'Munición llena' };
   return w.thrown ? sell('Comprar una', w.price, () => armoury.supply(i, 1)) : sell(w.lot === 1 ? 'Un cohete' : w.lot + ' balas', w.box, () => armoury.supply(i, w.lot))

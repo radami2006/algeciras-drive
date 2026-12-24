@@ -318,7 +318,7 @@ function furnish(kit, k, K, state) {
     soft(.35, 1.12, bz + .03, 2.3, .9, .04, 0x8a6a44);
     put(G, made(B => { // Vice, tools on the wall, a barrel being worked on.
       B.box(0, .06, .14, .12, .16, 0x3f5a66); B.box(.12, .09, .05, .12, .18, 0x3f5a66); B.bar([[.14, .07], [.30, .07]], .02, .02, STEEL); B.lathe([[-.38, .013], [.42, .013]], .16, 0x4a4f55, { x: 0 });
-      for (let i = 0; i < 9; i++) { const x = .55 - i * .24; B.box(-.33, .42 + .06 * (i % 3), .02, .2 + .05 * (i % 2), .025, i % 2 ? 0x8a2f28 : 0xc08a2e, { x: -x }); B.box(-.33, .60 + .06 * (i % 3), .02, .16, i % 3 ? .02 : .07, STEEL, { x: -x }) }
+      for (let i = 0; i < 9; i++) { const x = .55 - i * .24; B.box(-.29, .30 + .06 * (i % 3), .02, .2 + .05 * (i % 2), .025, i % 2 ? 0x8a2f28 : 0xc08a2e, { x: -x }); B.box(-.29, .48 + .06 * (i % 3), .02, .16, i % 3 ? .02 : .07, STEEL, { x: -x }) }
     }), .1, .89, bz + .36);
     lockers(1.9, -Z - 1.2, -PI / 2, 2); crate(-2.0, bz + 1.1, .6, .5, .5, 0x6a5a34); crate(-2.0, bz + 1.1, .5, .32, .4, 0x5b6a3a, .5)
   } else {
@@ -440,7 +440,7 @@ export function addGunshop(shop) {
       if (S.held) {
         if (s === S.held) return ['Dejar en su sitio', back];
         if (s && s.i !== S.held.i) return [WEAPONS[s.i].name + ' · ' + euros(WEAPONS[s.i].price) + ' · Coger', () => take(s)];
-        const o = offer(S.held.i); return [WEAPONS[S.held.i].name + ' · ' + o.text + (o.act ? ' · ' + euros(o.price) : ''), o.act || back]
+        const o = offer(S.held.i), name = WEAPONS[S.held.i].name; return [(o.fresh ? '' : name + ' · ') + o.text + ' · ' + (o.act ? euros(o.price) : 'Dejar'), o.act || back]
       }
       if (s) return [WEAPONS[s.i].name + ' · ' + (armoury.has(s.i) && !WEAPONS[s.i].thrown ? 'Ya es tuya' : euros(WEAPONS[s.i].price)) + ' · Coger', () => take(s)];
       return S.counter(pos) ? ['Mostrador · Munición, mejoras y chaleco', () => openShop(shop)] : null
