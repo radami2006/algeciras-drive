@@ -235,7 +235,7 @@ let live = [], acting = '';
 const spotOf = v => typeof v === 'string' ? v === 'player' ? [(hub.walker || hub).x, ((hub.walker || hub).y ?? 0) + 1.5, (hub.walker || hub).z] : (n => n && [n.x, n.y + 1.55, n.z])(actors.find(n => n.who === v)) : at(v);
 function playerOf(n) {
   let p = players.get(n);
-  if (!p) { p = new Player(n.who); p.n = n; p.R = [...n.armR]; p.L = [...n.armL]; players.set(n, p) }
+  if (!p) { p = new Player(n.who); p.n = n; p.R = [...n.armR, 0]; p.L = [...n.armL, 0]; players.set(n, p) }
   return p
 }
 function direct(orders) {
@@ -833,5 +833,6 @@ hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
 hub.story = {ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), fail, saved, open, say,
   get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S },
+  dim() { for (const l of lights) l.g.visible = false; for (const m of eyes.fans) m.visible = false },
   reroute() { wayFor = ''; aim(true) },
   get goals() { return goals }, get way() { return way }, get panel() { return panelOpen }, get check() { return check }};

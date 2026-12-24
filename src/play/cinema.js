@@ -70,21 +70,23 @@ for (const t of ['mousedown', 'wheel', 'click', 'mousemove', 'contextmenu', 'poi
 }, {capture: true, passive: false});
 
 // ---- people ----
-// Arms are [forward, outward, elbow, swing] as in scene/people.js, right first.
+// Arms are [forward, outward, elbow, swing, twist] as in scene/people.js, right
+// first; only the heroes have the twist. Then the lean, the nod and how far down.
 const REST = [.04, .1, .22, .9];
 export const POSES = {
-  rest: [REST, REST], phone: [[.6, -.02, 1.62, .03], REST], crossed: [[.62, -.3, 1.62, 0], [.62, -.3, 1.62, 0]],
+  rest: [REST, REST], phone: [[.78, .42, 2.66, 0, .25], REST], crossed: [[.5, .06, 1.55, 0, 1.05], [.62, .06, 1.6, 0, 1.05]],
   hips: [[-.28, .62, 1.25, 0], [-.28, .62, 1.25, 0]], pockets: [[-.12, .2, .55, .1], [-.12, .2, .55, .1]],
   point: [[1.35, .12, .12, 0], REST], hold: [[.55, -.1, 1.05, 0], [.55, -.1, 1.05, 0]], give: [[.95, .02, .5, 0], REST], carry: [[.03, .14, .1, .2], REST],
   rail: [[.78, .06, .55, 0], [.78, .06, .55, 0], -.2], reach: [[1.0, .05, .3, 0], [.5, .12, .5, 0], -.62, .1], stoop: [[.8, .1, .3, 0], [.8, .1, .3, 0], -.75, .1],
   up: [[.04, .1, .22, 0], REST, .08, .28], brow: [[1.5, .22, 2.05, 0], REST, .03, .1], cuffed: [[-.5, -.12, .55, 0], [-.5, -.12, .55, 0], -.12, -.18], down: [REST, REST, -.05, -.32],
+  crouch: [[.72, .1, .75, 0], [.95, .05, .95, 0], -.42, .34, .34], kneel: [[1.15, .02, .35, 0], [.9, .05, .5, 0], -.55, .05, .3],
   behind: [[-.42, -.1, .7, 0], [-.42, -.1, .7, 0]], notes: [[.7, -.12, 1.35, 0], [.5, -.12, 1.5, 0], -.04, -.2], wave: [[2.5, .35, .5, 0], REST]
 };
 const ik = {hip: 0, knee: 0}, figures = {};
 class Player {
   constructor(who, hero) {
-    this.n = person(who); this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = 0;
-    this.R = [...REST]; this.L = [...REST];
+    this.n = person(who); this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = this.drop_ = 0;
+    this.R = [...REST, 0]; this.L = [...REST, 0];
     if (hero) {
       // Whoever the player can be is drawn with the player's own figure.
       if (!figures[hero]) {
@@ -131,7 +133,7 @@ class Player {
     n.phase = (n.phase + n.v * dt / (cycleLength(max(.5, n.v / n.tall)) * n.tall)) % 1;
     // Arms, spine and head.
     const P = POSES[this.pose] || POSES.rest, s = this.t, free = this.pose !== 'cuffed';
-    let [R, L, lean = 0, nod = 0] = P, turn = 0, twist = .03 * sin(s * .7);
+    let [R, L, lean = 0, nod = 0, drop = 0] = P, turn = 0, twist = .03 * sin(s * .7);
     lean += .014 * sin(s * 1.6);
     if (this.talk > 0) {
       nod += .05 * sin(s * 5.1) + .035 * sin(s * 8.3); twist += .05 * sin(s * 1.7); lean -= .02;
@@ -144,18 +146,19 @@ class Player {
       const d = hypot(e[0] - n.x, e[2] - n.z);
       turn = clamp(wrap(atan2(e[0] - n.x, e[2] - n.z) - n.h), -1.1, 1.1); nod += clamp(atan2(e[1] - n.y - 1.56 * n.tall, max(.3, d)), -.5, .5); twist += turn * .22
     } else turn = .12 * sin(s * .5);
-    for (let i = 0; i < 4; i++) { this.R[i] += (R[i] - this.R[i]) * k; this.L[i] += (L[i] - this.L[i]) * k }
+    for (let i = 0; i < 5; i++) { this.R[i] += ((R[i] || 0) - this.R[i]) * k; this.L[i] += ((L[i] || 0) - this.L[i]) * k }
     this.nod += (nod - this.nod) * k; this.turn += (turn - this.turn) * min(1, dt * 5); this.lean += (lean - this.lean) * k; this.twist += (twist - this.twist) * k;
+    this.drop_ += (drop - this.drop_) * min(1, dt * 5);
     n.head[0] = this.turn; n.head[1] = this.nod; n.head[2] = this.lean - (archetypes[n.kind].stoop || 0); n.head[3] = this.twist;
     for (let i = 0; i < 4; i++) { n.armR[i] = this.R[i]; n.armL[i] = this.L[i] }
-    n.gait[0] = n.phase; n.gait[1] = n.v < .03 ? 0 : n.v / n.tall; n.gait[2] = 0; n.gait[3] = n.look.face + (this.pose === 'phone' ? 16 : 0);
+    n.gait[0] = n.phase; n.gait[1] = n.v < .03 ? 0 : n.v / n.tall; n.gait[2] = this.drop_; n.gait[3] = n.look.face + (this.pose === 'phone' ? 16 : 0);
     if (this.fig) this.rig()
   }
   // The same pose on the bones of a hero.
   rig() {
     const n = this.n, B = this.bones, go = min(1, n.v / .6), v = n.v, w = 2 * PI, c = cos(w * n.phase) * go, C = cycleLength(max(.5, v)), D = dutyOf(v), amp = min(1, v / 3.2);
     this.fig.position.set(n.x, n.y, n.z); this.fig.rotation.y = n.h + PI; this.fig.visible = !this.hidden; this.phone.visible = this.pose === 'phone';
-    const drop = -.005 - go * (.03 + .014 * cos(2 * w * n.phase));
+    const drop = -.005 - this.drop_ - go * (.03 + .014 * cos(2 * w * n.phase));
     B[BONE.pelvis].position.set(0, HIP + drop, 0); B[BONE.pelvis].rotation.set(0, c * .1, sin(w * n.phase) * go * .045);
     B[BONE.chest].rotation.set(this.lean, this.twist - c * mix(.13, .26, amp), 0);
     B[BONE.head].rotation.set(this.nod, this.turn - this.twist * .6 + c * .1, .02 * sin(this.t * .9), 'YXZ');
@@ -165,17 +168,17 @@ class Player {
       legIK(s * span * go + (go < 1 ? side * .03 * (1 - go) : 0), HIP + drop - ANKLE - lift * go, ik);
       B[t].rotation.set(ik.hip, -c * .07, side * .035); B[t + 1].rotation.x = ik.knee; B[t + 2].rotation.set(sole * go - ik.hip - ik.knee, 0, -side * .035);
       const sw = -side * c * mix(.34, .72, amp) * A[3];
-      B[u].rotation.set(A[0] + sw, 0, side * A[1]); B[u + 1].rotation.x = A[2] + max(0, sw) * .35
+      B[u].rotation.set(A[0] + sw, side * A[4], side * A[1]); B[u + 1].rotation.x = A[2] + max(0, sw) * .35
     }
     this.mesh.material.uniforms.blink.value = (this.t * .31) % 1 < .035 || (this.t * .17 + .4) % 1 < .02 ? 1 : 0
   }
-  head() { const n = this.n; return [n.x, n.y + 1.56 * n.tall, n.z] }
+  head() { const n = this.n; return [n.x, n.y + (1.56 - this.drop_) * n.tall, n.z] }
   // Where the right hand is, for what it carries.
   hand(out) {
     const n = this.n, A = this.R, q = new THREE.Quaternion(), e = new THREE.Euler(), arm = new THREE.Vector3(0, -(ELBOW - .8), 0);
     arm.applyQuaternion(q.setFromEuler(e.set(A[2], 0, 0))).add(new THREE.Vector3(0, ELBOW - SHOULDER, 0));
-    arm.applyQuaternion(q.setFromEuler(e.set(A[0], 0, A[1]))).add(new THREE.Vector3(SHX, SHOULDER - WAIST, 0));
-    arm.applyQuaternion(q.setFromEuler(e.set(n.head[2], n.head[3], 0))); arm.y += WAIST; arm.multiplyScalar(n.tall);
+    arm.applyQuaternion(q.setFromEuler(e.set(A[0], A[4], A[1]))).add(new THREE.Vector3(SHX, SHOULDER - WAIST, 0));
+    arm.applyQuaternion(q.setFromEuler(e.set(n.head[2], n.head[3], 0))); arm.y += WAIST - this.drop_; arm.multiplyScalar(n.tall);
     arm.applyQuaternion(q.setFromEuler(e.set(0, n.h + PI, 0)));
     return out.set(n.x + arm.x, n.y + arm.y, n.z + arm.z)
   }
@@ -266,6 +269,7 @@ function cut(i) {
   for (const [id, o] of Object.entries(s.cars || {})) drive(film.cars.get(id), o);
   for (const [id, o] of Object.entries(s.things || {})) Object.assign(film.things.get(id).o, {held: undefined}, o);
   for (const p of film.cast.values()) p.step(.001, at);
+  focus(s);
   film.rig = frameOf(s);
   const q = film.rig.s, c = film.rig.cam, to = q.to ? at(q.to) : q.move ? shift(film.rig, q.move) : c;
   // A move that would end inside something stops before it.
@@ -274,6 +278,12 @@ function cut(i) {
   if (s.hour !== undefined) hub.setHour(s.hour, true);
   prepare(film.queue);
   clearView()
+}
+// The double goes with whoever is in the picture, for the detail near them.
+const placeOf = s => film.cast.get(s.on)?.n || (s.focus ? {x: s.focus[0], z: s.focus[1]} : null);
+function focus(s) {
+  const n = placeOf(s), w = hub.walker;
+  if (n && hypot(n.x - w.x, n.z - w.z) > 40) { w.x = w.lastX = n.x; w.z = w.lastZ = n.z; w.y = w.drawY = w.lastY = n.y ?? ground(n.x, n.z) }
 }
 // [right, up, forward] of the camera, in metres.
 function shift({cam, look}, [r, u, f]) {
@@ -289,7 +299,7 @@ function drive(c, o) {
 function clearView() {
   const c = film.rig.cam, l = film.rig.look, dx = l[0] - c[0], dz = l[2] - c[2], d = min(40, hypot(dx, dz)) || 1, u = hypot(dx, dz) || 1;
   const near = (x, z, r) => { const t = clamp(((x - c[0]) * dx + (z - c[2]) * dz) / u, 0, d); return hypot(c[0] + dx / u * t - x, c[2] + dz / u * t - z) < r };
-  hub.car.visible = film.carSeen && !near(hub.x, hub.z, 3.4) && ![...film.cast.values()].some(p => hypot(p.n.x - hub.x, p.n.z - hub.z) < 3.2);
+  hub.car.visible = film.carSeen && !film.sc.noCar && !near(hub.x, hub.z, 3.4) && ![...film.cast.values()].some(p => hypot(p.n.x - hub.x, p.n.z - hub.z) < 3.2);
   for (let i = trafficCars.length - 1; i >= 0; i--) { const q = trafficCars[i]; if (!film.own.has(q) && !q.loose && near(q.x, q.z, 5)) trafficCars.splice(i, 1) }
 }
 
@@ -297,7 +307,7 @@ function start(sc, ctx) {
   const real = hub.walker, p = real || hub, spot = sc.at || {x: p.x, z: p.z};
   film = {sc, ctx, phase: 'in', dark: 0, wait: 0, shots: shotsOf(sc, ctx.lines), cast: new Map(), cars: new Map(), things: new Map(), own: new Set(trafficCars.filter(c => c.loose || c.guide)),
     real, hour: hub.clock.hour, rate: hub.clock.rate, god: hub.police.god, weather: hub.weather.kind, carSeen: hub.car.visible, titled: false, spot, far: hypot(spot.x - p.x, spot.z - p.z) > 70};
-  hub.keys = {}; held = hintT = 0;
+  hub.keys = {}; held = hintT = 0; hub.story.dim();
   hub.police.god = true; hub.clock.rate = 0;
   prepare(film.shots.flatMap(s => s.say || []));
   document.body.classList.add('film'); cine.classList.remove('out'); cine.classList.add('on');
@@ -363,6 +373,12 @@ function pace(dt) {
   for (const p of film.cast.values()) p.step(dt, at);
   for (const {o, g} of film.things.values()) {
     g.visible = !o.hide;
+    if (o.fly) {
+      // Thrown: from where it was, with a push [x, y, z] in metres a second.
+      o.fly[1] -= 9.8 * dt; g.position.x += o.fly[0] * dt; g.position.y += o.fly[1] * dt; g.position.z += o.fly[2] * dt; g.rotation.x += dt * 3.1; g.rotation.z += dt * 1.7;
+      if (g.position.y < -.4) o.fly = null, o.hide = true;
+      continue
+    }
     const p = o.held && film.cast.get(o.held);
     if (p) { p.hand(g.position); g.position.y -= o.drop ?? 0; g.rotation.y = p.n.h + PI } else g.position.set(o.x, (o.y ?? 0) + (o.abs ? 0 : ground(o.x, o.z)), o.z)
   }

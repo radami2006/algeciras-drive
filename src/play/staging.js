@@ -206,7 +206,7 @@ const COLOURS = {Nerea: '#e6a92f', Saúl: '#8fd0b4', Encarna: '#e9a08a', Curro: 
 const LOOKS = {
   // Saúl: green windbreaker, dark curls and a backpack. Curro: cap and stoop.
   'Saúl': {kind: 'student', skin: 0xd49a72, top: 0x3f7a52, bottom: 0x23262d, hair: 0x1d1512, face: 1, tall: 1.02, wide: .97, idle: true},
-  Curro: {kind: 'fisher', skin: 0xbf8259, top: 0x3e4f5c, bottom: 0x3d5a3e, hair: 0xb8b4ad, face: 2, tall: .97, wide: 1.05},
+  Curro: {kind: 'flatcap', skin: 0xbf8259, top: 0x3e4f5c, bottom: 0x3d5a3e, hair: 0xb8b4ad, face: 2, tall: .97, wide: 1.05},
   Nerea: {kind: 'nerea', skin: 0xcf9470, top: 0xdba32c, bottom: 0x1d5968, hair: 0x2b1a15, face: 0, tall: .97, wide: .95, idle: true},
   Encarna: {kind: 'trolley', skin: 0xd3a07c, top: 0x7a5c86, bottom: 0x39435a, hair: 0x9b958d, face: 3, tall: .93, wide: 1.06},
   Toñi: {kind: 'dockworker', skin: 0xc88d68, top: 0x3c5a78, bottom: 0x27384e, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
@@ -218,7 +218,11 @@ const LOOKS = {
   Vigía: {kind: 'jacket', skin: 0xb97f58, top: 0x33475c, bottom: 0x23262d, hair: 0x15110f, face: 1, tall: 1, wide: 1.02},
   Vigía2: {kind: 'jacket', skin: 0xcb9068, top: 0x54604a, bottom: 0x2f4a70, hair: 0x241813, face: 7, tall: .98, wide: 1.05},
   Bea: {kind: 'policia', skin: 0xcf9470, top: 0x24314f, bottom: 0x182036, hair: 0x241813, face: 0, tall: .97, wide: .95, idle: true},
-  Chano: {kind: 'flatcap', skin: 0xc88d68, top: 0x2b2f38, bottom: 0x23262d, hair: 0x9b958d, face: 7, tall: .98, wide: 1.02}
+  // Men and women of the docks who wait for a name on a list.
+  Peón: {kind: 'dockworker', skin: 0xb97f58, top: 0xa8552f, bottom: 0x3a3d42, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.05},
+  Peón2: {kind: 'dockworker', skin: 0xd3a07c, top: 0x4b5a4a, bottom: 0x27384e, hair: 0x8a857c, face: 7, tall: .98, wide: 1.06},
+  Peón3: {kind: 'jacket', skin: 0xc88d68, top: 0x4a4238, bottom: 0x2f4a70, hair: 0x241813, face: 1, tall: 1, wide: 1},
+  Chano: {kind: 'jacket', skin: 0xc88d68, top: 0x2b2f38, bottom: 0x23262d, hair: 0x9b958d, face: 7, tall: .98, wide: 1.02}
 };
 // Someone of the story, dressed: a figure of the crowd (scene/people.js).
 function person(who) {
