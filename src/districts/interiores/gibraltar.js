@@ -5,7 +5,7 @@ import { portal } from './portales.js';
 
 // Gibraltar International Airport: check-in hall under a waved ceiling, with
 // the runway and the north face of the Rock behind the glass.
-//   https://en.wikipedia.org/wiki/Gibraltar_International_Airport
+// No published source was consulted for the inside.
 // Approximate: plan, finishes and the porch outside. Airlines, flights and shops are invented.
 const { PI, sin, cos, floor, abs } = Math;
 const W = 15, D = -22, H = 7;

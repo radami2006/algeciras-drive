@@ -6,7 +6,7 @@ import { portal } from './portales.js';
 // Estación Marítima of the port of Algeciras: ticket hall at double height
 // behind a blue curtain wall, gallery to the boarding bridges and a glazed side
 // over the quay. Two floors as in estacionmaritima.js.
-//   https://www.apba.es (general descriptions of the passenger terminal)
+// No published source was consulted for the inside.
 // Approximate: plan, finishes and furniture. Every ferry company is invented;
 // Ceuta and Tánger Med are the real destinations, the hours are not.
 const { PI, sin, cos, floor, abs } = Math;
