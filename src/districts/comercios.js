@@ -1,3 +1,4 @@
+import { addGunshop } from '../play/gunrooms.js';
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, atan2, buildings, cos, floor, hypot, max, min, sin } from '../core/network.js';
@@ -165,8 +166,7 @@ for (const [x, z, k, w] of [
   [-2727, -1150, 'capazo'], [-1455, -331, 'capazo'], [-2038, -2003, 'capazo'], [-37, 1983, 'capazo'], [-2635, 1585, 'gavia'], [-880, -678, 'gavia'], [-999, -2028, 'gavia'], [-852, -1802, 'cesta', 11], [-1066, -73, 'cesta'],
   [-1995, 74, 'noche', 7], [-1234, 1737, 'noche', 7], [-818, -335, 'burger'], [-1442, -1187, 'pollo'], [-329, 1277, 'pollo']]) premises(x, z, k, w);
 
-// The gun shops (play/gunshops.js furnishes them; one walks in at the door).
-hub.gunshops ||= [];
+// The gun shops (play/gunrooms.js furnishes them; one walks in at the door).
 for (const [x, z, k] of [[-700, -120, 'armeria'], [-1385, -1010, 'armas'], [-330, 1200, 'tiro'], [-1240, 1650, 'armeria'], [-1290, -2820, 'armas'], [8190, -3900, 'tiro'], [5040, -8850, 'armeria'], [-4680, -6050, 'armas']]) {
   const d = premises(x, z, k, 9); if (!d) continue;
   const c = BRANDS[k][3], u = cos(d.a), v = sin(d.a), on = (s, r) => { const [X, Z] = d.at(r); return [X + u * s, Z + v * s] };
@@ -181,7 +181,7 @@ for (const [x, z, k] of [[-700, -120, 'armeria'], [-1385, -1010, 'armas'], [-330
   const top = on(0, .52), mat = on(0, 1.15), sill = on(0, .62);
   block(top[0], d.y + 2.46, top[1], 2.1, .16, .3, 0xffe2a6, d.a); block(sill[0], d.y - .3, sill[1], 1.84, .32, .5, 0xb9a88a, d.a); block(mat[0], d.y - .3, mat[1], 1.5, .325, .7, 0x5b3a28, d.a);
   const p = d.at(1.25);
-  hub.gunshops.push({ name: { armeria: 'Armería El Levantazo', armas: 'Armería Tío Curro', tiro: 'Caza y Tiro La Perdiz' }[k], kind: k, x: p[0], z: p[1], yaw: atan2(d.nx, -d.nz) })
+  addGunshop({ name: { armeria: 'Armería El Levantazo', armas: 'Armería Tío Curro', tiro: 'Caza y Tiro La Perdiz' }[k], kind: k, x: p[0], z: p[1], yaw: atan2(d.nx, -d.nz) })
 }
 
 raiseSheet(points, uvs, panel(atlas, low ? '' : 'c+=t.rgb*t.rgb*lampK*.55;'));
