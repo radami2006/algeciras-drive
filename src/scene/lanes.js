@@ -26,7 +26,7 @@ const MOTORWAY = /^(A-?\d|AP-|N-3|Autov|Autop|Rocade)/;
 function arc(s, dir) {
   const k = dir > 0 ? 'ahead' : 'back';
   if (s[k]) return s[k];
-  const u = (s.X - s.x) / s.d * dir, v = (s.Z - s.z) / s.d * dir, W = roadWidth(s), one = flow(s) !== 0, ring = s.route.ring;
+  const u = (s.X - s.x) / s.d * dir, v = (s.Z - s.z) / s.d * dir, W = roadWidth(s), one = flow(s) !== 0, ring = s.route.ring || !!s.round;
   const n = one ? max(1, min(s.route.lanes, Math.floor(W / LANE + .15))) : max(1, min(s.route.lanes >> 1, Math.floor(W / 2 / LANE + .15)));
   const off = [];
   // From the left lane to the right one, as metres right of the middle line.
@@ -111,7 +111,7 @@ function cluster(key) {
   while (open.length && seen.size < 9) {
     const k = open.pop();
     for (const l of junctions.get(k).links) {
-      if (l.d > (l.route.ring ? 7 : 13)) continue;
+      if (l.d > (l.route.ring || l.round ? 7 : 13)) continue;
       const o = leaving(l, k) > 0 ? nodeOf(l, 1) : nodeOf(l, -1);
       if (!seen.has(o) && !clusters.has(o) && busy(o)) { seen.add(o); open.push(o) }
     }
