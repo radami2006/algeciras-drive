@@ -3,6 +3,8 @@ import { elevation } from '../core/terrain.js';
 import { atan2, floor, hypot, key, max, min, routes } from '../core/network.js';
 import { passages, portBranch } from '../core/roadworks.js';
 import { surfaces } from '../scene/photography.js';
+import { lite } from '../core/graphics.js';
+import { deckGrain } from './asphalt.js';
 import { T, box, mesh, pavement, pos, quad } from '../scene/world.js';
 import { solidBox } from '../core/roam.js';
 import { deck } from './accesosur.js';
@@ -14,14 +16,13 @@ register({ get roadCells() { return roadCells }, get rampCuts() { return rampCut
 // The cut on each approach is confined to that tile's existing ground map.
 const roadCells=new Map(), rampCuts=new Map();
 const structureMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
-structureMaterial.onBeforeCompile=shader=>{
+// The far and the light versions keep the flat colour, the mean of the grain.
+if (!lite) structureMaterial.onBeforeCompile=shader=>{
   shader.uniforms.deckAsphalt={value:surfaces.asphalt};
   shader.fragmentShader='uniform sampler2D deckAsphalt;\n'+shader.fragmentShader.replace(
     '#include <color_fragment>',`
     #include <color_fragment>
-    if(abs(diffuseColor.r-diffuseColor.b)<.002 && diffuseColor.r<.4){
-      vec3 grain=texture2D(deckAsphalt,vStreetPos.xz*.16).rgb;
-      diffuseColor.rgb*=clamp(vec3(1.)+1.85*(grain-vec3(.35,.34,.33)),.45,1.52);
+    if(abs(diffuseColor.r-diffuseColor.b)<.002 && diffuseColor.r<.4){${deckGrain}
     }
     `);
 };
