@@ -4,3 +4,4 @@ import './mercado.js';
 import './maritima.js';
 import './ayuntamiento.js';
 import './comisaria.js';
+import './hospital.js';
