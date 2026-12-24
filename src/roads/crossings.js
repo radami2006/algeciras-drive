@@ -1,5 +1,5 @@
 import { abs, floor, hypot, index, junctions, key, max, min, routes, sin } from '../core/network.js';
-import { STRAIT, elevation, elevations, gridDepth, gridWidth, south, southDepth, southZ } from '../core/terrain.js';
+import { STRAIT, gridWidth, south, southZ } from '../core/terrain.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
 import { BRIDGES, FOOTBRIDGES, UNDERPASSES } from './bridgelist.js';
@@ -99,6 +99,7 @@ const refs = new Map();
 for (const [ref, ids] of Object.entries(transport.refs)) for (const k of ids) refs.set(k, ref);
 
 function layCrossings(reroute, addWay) {
+  layUnderpasses(addWay);
   for (const row of BRIDGES) {
     const [hint, a, b, c, d] = row, base = routes[hint];
     if (!base?.parts.length || base.span || transport.spans.some(e => e[0].includes(hint))) { row.why = 'way'; continue }
@@ -178,6 +179,33 @@ function layCrossings(reroute, addWay) {
     const D = line(keep), m0 = near(D, ...mids[0]).s, m1 = near(D, ...mids[1]).s;
     decks.push({ row, ids, route: routes[ids[0]], ...size, line: D, R: L, from: E0, s0: m0, s1: m1, under, name: route.name || route.highwayRef || 'Puente' })
   }
+}
+
+// Each underpass is a tunnel of roadworks.js on a new way between the two
+// junctions where the map left its ramps.
+function layUnderpasses(addWay) {
+  const lines = UNDERPASSES.map(([, , , , xy]) => {
+    const pts = [];
+    for (let i = 0; i < xy.length; i += 2) pts.push([xy[i], xy[i + 1]]);
+    return line(pts)
+  });
+  UNDERPASSES.forEach((row, k) => {
+    const [name, oneWay, start, end, xy] = row, L = lines[k], pts = L.pts;
+    // Side by side with the other carriageway, a wall between the two.
+    let half = oneWay ? 4.45 : 4.1;
+    lines.forEach((o, i) => { if (i !== k) for (let t = L.s[start] - 40; t < L.s[end] + 40; t += 6) half = min(half, near(o, ...at(L, t)).d / 2 - .06) });
+    if (half < 2.4) { row.why = 'narrow ' + half.toFixed(2); return }
+    const u = pts[1][0] - pts[0][0], v = pts[1][1] - pts[0][1];
+    const turn = l => { const f = (l.X - l.x) * u + (l.Z - l.z) * v; return abs(f) / l.d };
+    const from = junctions.get(id(...pts[0]))?.links, to = junctions.get(id(...pts.at(-1)))?.links;
+    if (!from?.length || !to?.length) { row.why = 'ends'; return }
+    const like = from.toSorted((a, b) => turn(b) - turn(a))[0].route, r = addWay(like, pts);
+    r.name = name;
+    r.w = oneWay ? 9 : 7;
+    for (const s of r.parts) { s.w = r.w; s.name = name }
+    urbanData.ways[r.id] = (like.id in urbanData.ways ? urbanData.ways[like.id] & 32 : 0) | (oneWay ? 18 : 2);
+    transport.spans.push([[r.id], name, 0, half, 2, start, end, xy])
+  })
 }
 
 // ---- levels ---------------------------------------------------------------
@@ -337,7 +365,7 @@ function gradeCrossings(ground, put, hot) {
         if (e.d > half + 7) return;
         const wet = [18, 26, 36].some(r => { const [a, b, u, v] = at(R, e.s); return [r, -r].some(o => ground(a - v * o, b + u * o) < .1) });
         const slope = min(e.s - o0, o1 - e.s) * .75 + 1.2;
-        const top = wet && slope > 3 ? -1 : y - max(1.5, min(slope, CLEAR));
+        const top = wet && slope > 3 ? -1 : y - max(1.5, min(slope, 2.6));
         if (g > top || nodes.get(k)?.rank === 1) claim(k, x, z, min(g, top), 2, e.d);
         return
       }
@@ -373,4 +401,22 @@ function gradeCrossings(ground, put, hot) {
   }
 }
 
-export { decks, layCrossings, gradeCrossings, line, at, near, follow }
+// Tangier's grid is separate. Nothing else has settled it at this point.
+function gradeSouth() {
+  if (!south) return;
+  const H = Float64Array.from(south, y => y * .05), node = (i, j) => i + j * gridWidth;
+  const ground = (x, z) => {
+    const u = (x + 10560) / 6, v = (z - southZ) / 6, i = floor(u), j = floor(v), a = u - i, b = v - j, k = node(i, j);
+    return a + b <= 1 ? H[k] * (1 - a - b) + H[k + 1] * a + H[k + gridWidth] * b :
+      H[k + 1] * (1 - b) + H[k + gridWidth] * (1 - a) + H[k + gridWidth + 1] * (a + b - 1)
+  };
+  const hot = () => {};
+  hot.south = true;
+  gradeCrossings(ground, (x, z, y) => {
+    const k = node((x + 10560) / 6, (z - southZ) / 6);
+    H[k] = y;
+    south[k] = Math.round(y * 20)
+  }, hot)
+}
+
+export { decks, gradeSouth, layCrossings, gradeCrossings, line, at, near, follow }

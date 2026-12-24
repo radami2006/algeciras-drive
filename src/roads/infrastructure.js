@@ -5,6 +5,7 @@ import { passages, portBranch } from '../core/roadworks.js';
 import { surfaces } from '../scene/photography.js';
 import { T, box, mesh, pavement, pos, quad } from '../scene/world.js';
 import { solidBox } from '../core/roam.js';
+import { deck } from './accesosur.js';
 import { roadWidth } from '../scene/markings.js';
 import { lightMaterial } from '../scene/daylight.js';
 register({ get roadCells() { return roadCells }, get rampCuts() { return rampCuts }, get structureMaterial() { return structureMaterial }, get roadPoint() { return roadPoint }, set roadPoint(v) { roadPoint = v }, get roadBand() { return roadBand }, set roadBand(v) { roadBand = v }, get wallTop() { return wallTop }, set wallTop(v) { wallTop = v }, get tunnelPortals() { return tunnelPortals }, set tunnelPortals(v) { tunnelPortals = v }, get roadPortal() { return roadPortal }, set roadPortal(v) { roadPortal = v }, get tunnelWalls() { return tunnelWalls }, set tunnelWalls(v) { tunnelWalls = v }, get bridgeDeck() { return bridgeDeck }, set bridgeDeck(v) { bridgeDeck = v }, get buildStructures() { return buildStructures }, set buildStructures(v) { buildStructures = v } });
@@ -164,7 +165,8 @@ function rampJoint({a,b,dx,dz,track}) {
 function piersOf(track) {
   if (track.piers) return track.piers;
   const out=track.piers=new Set(), long=track.end-track.start, n=Math.round(long/25)-1;
-  if (track.viaduct || n<1) return out;
+  // The bridge of the southern access brings its own (puentesur.js).
+  if (track.viaduct || track===passages.get(deck.id) || n<1) return out;
   const clear=section=>{
     const {a,dx,dz}=section;
     for (const s of pavement.get(key(a.x,a.z))?.streets || []) {
@@ -230,7 +232,7 @@ function bridgeDeck(section,detail,j) {
   }
   if (!span) return;
   // The abutment closes the embankment under each end of the span.
-  for (const [p,ends] of [[a,a.s===track.start],[b,b.s===track.end]]) if (ends) {
+  if (track!==passages.get(deck.id)) for (const [p,ends] of [[a,a.s===track.start],[b,b.s===track.end]]) if (ends) {
     const foot=r=>{ const q=roadPoint(p,r); q[1]=min(elevation(q[0],q[2]),q[1]-1)-.8; return q };
     quad(roadPoint(p,-w-.25,-.3),roadPoint(p,w+.25,-.3),foot(w+.25),foot(-w-.25),0x9b978d)
   }

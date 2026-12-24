@@ -1,9 +1,9 @@
 import { abs, floor, hypot, index, junctions, key, max, min, roads, routes, segments } from '../core/network.js';
-import { elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js';
+import { STRAIT, elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
-import { gradeCrossings, layCrossings } from './crossings.js';
+import { gradeCrossings, gradeSouth, layCrossings } from './crossings.js';
 import { addDeck, shapeGround } from './accesosur.js';
 
 // Corrections applied to the loaded map before any road is built. src/data
@@ -97,7 +97,7 @@ function repairGround() {
   // Nodes roofing a tunnel keep the mapped height: the bore hangs from them.
   for (const entry of transport.spans) {
     const T = spanInfo(entry);
-    if (T.bridge) continue;
+    if (T.bridge || T.pts[0][1] > STRAIT) continue;
     for (let i = T.start + 1; i <= T.end; i++) {
       const [a, b] = T.pts[i - 1], [c, d] = T.pts[i], n = Math.ceil((T.s[i] - T.s[i - 1]) / 3);
       for (let k = 0; k <= n; k++) for (const r of [-T.half, 0, T.half]) {
@@ -128,7 +128,7 @@ function repairGround() {
   // the terrain model filled the cutting in. Lower the street to the ramp.
   for (const entry of transport.spans) {
     const T = spanInfo(entry);
-    if (T.bridge) continue;
+    if (T.bridge || T.pts[0][1] > STRAIT) continue;
     // The N-357 may drop faster than a street before it is lowered.
     const most = T.ids[0] === 1 ? .21 : .17;
     for (const [inner, outer] of [[T.start, 0], [T.end, T.pts.length - 1]]) {
@@ -147,7 +147,7 @@ function repairGround() {
     }
   }
   // ---- short steps along every street ----
-  const ramps = transport.spans.filter(e => !e[2]).map(spanInfo);
+  const ramps = transport.spans.filter(e => !e[2] && e[7][1] < STRAIT).map(spanInfo);
   const onRamp = (x, z) => ramps.some(T => {
     for (let i = 1; i < T.pts.length; i++) {
       if (i > T.start && i <= T.end) continue;
@@ -485,6 +485,7 @@ bridgeSagradoCorazon();
 addDeck(routes, transport.spans);
 layCrossings(reroute, addWay);
 const groundRepairs = repairGround();
+gradeSouth();
 trimQuayRoad();
 globalThis.roadRepairs = { ground: groundRepairs };
 
