@@ -1818,6 +1818,9 @@ const rinconcillo = (() => {
       diffuseColor=vec4(tone,alpha);
     `)
   };
+  // Only for the plain sheet: the sea with waves has its own shallows, and
+  // this flat strip would show through every trough.
+  hub.on('sea', flat => { water.visible = flat });
   // How far up the sand the water has been. La Concha is a flat that drains
   // slowly, so it stays damp a long way in.
   const reachAt = z => z > -2720 && z < -2300 ? 17 : z > -2850 && z <= -2720 ? 7 + 10 * (z + 2850) / 130 : 7;
@@ -1859,7 +1862,8 @@ const rinconcillo = (() => {
         // Seaward of the waterline the sand carries on wherever the relief is
         // still dry: the low-tide flat of La Concha.
         if (X <= min(a.bank, b.bank) || x >= max(a.line, b.line) + 95) continue;
-        if (max(elevation(x, z), elevation(X, z), elevation(x, Z), elevation(X, Z)) < -.12) continue;
+        // It also runs on under the water as far as that can be seen through.
+        if (x > max(a.line, b.line) + 14 && max(elevation(x, z), elevation(X, z), elevation(x, Z), elevation(X, Z)) < -.12) continue;
         const mx = x + step / 2, mz = z + step / 2;
         if (houseAt(mx, mz) || roadGap(mx, mz) < .1) continue;
         const p = vertex(x, z), q = vertex(X, z), s = vertex(x, Z), t = vertex(X, Z);
@@ -1946,6 +1950,7 @@ const rinconcillo = (() => {
       const sea = shallows(x0, z0);
       if (sea) parent.add(sea)
     }
+    water.visible = hub.sea3.swell.flat;
     pending.length = 0
   }
   const baseFlush = hub.flushFronts;

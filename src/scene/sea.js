@@ -199,14 +199,15 @@ const waveSea = new T.ShaderMaterial({
       vec4 c=chartAt(uv);
       float open=c.z*wide.x,tall=seaK.x*open;
       // Bent a little, so that the sheet does not show as tiles from a hill.
-      vec2 bent=uv+7.*sin(uv.yx*.0131+wide.y*2.);
+      vec2 bent=uv+11.*sin(uv.yx*.0131+wide.y*2.)+34.*sin(uv.yx*vec2(.0039,.0031)+1.);
       // Close by, ripples two metres long; past them, the same sheet laid wide.
-      bool away=d>250.;
-      vec4 r1=texture2D(ripple,away ? mat2(.8,.6,-.6,.8)*bent*.0019+t*vec2(.0006,.0004) : uv*.071+t*vec2(.021,.013));
+      // The middle sheet repeats every 58 m, so it hands over early.
+      bool away=d>250.,broad=d>130.;
+      vec4 r1=texture2D(ripple,broad ? mat2(.8,.6,-.6,.8)*bent*.0019+t*vec2(.0006,.0004) : uv*.071+t*vec2(.021,.013));
       vec4 r2=texture2D(ripple,mat2(.6,-.8,.8,.6)*bent*.0173+t*vec2(-.0052,.0061));
-      float k1=away ? smoothstep(250.,800.,d)*.2 : (1.-smoothstep(60.,250.,d))*.42;
+      float near=1.-smoothstep(50.,130.,d),k1=broad ? smoothstep(130.,420.,d)*.34 : near*.42,k2=.44-.3*smoothstep(90.,520.,d);
       float chop=.25+.75*smoothstep(.02,.75,tall);
-      vec2 slope=sw.yz+((r1.xy-.5)*k1+(r2.xy-.5)*.44)*chop;
+      vec2 slope=sw.yz+((r1.xy-.5)*k1+(r2.xy-.5)*k2)*chop;
       vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
       vec3 R=reflect(V,n);
       R.y=abs(R.y);
@@ -236,7 +237,7 @@ const waveSea = new T.ShaderMaterial({
       if(sunTrue.y>0.) water+=skyGlow*pow(max(0.,dot(R,sunTrue)),mix(300.,120.,rough))*(1.-nightK);
       if(nightK>0.&&moonTrue.y>0.) water+=vec3(.55,.68,1.)*pow(max(0.,dot(R,moonTrue)),140.)*.7*nightK;
       // ---- foam ----
-      float lace=r1.b*.62+r2.b*.38,foam=0.;
+      float lace=mix(r2.b,r1.b,.62*near),foam=0.;
       if(!away){
         if(tall>.35){
         float cap=smoothstep(.42,.95,sw.w+(r2.a-.5)*.7)*smoothstep(.35,.8,tall);
@@ -268,7 +269,8 @@ const waveSea = new T.ShaderMaterial({
       }
       foam=clamp(foam,0.,1.);
       water=mix(water,vec3(.9,.945,.95)*(.84+.16*r1.b)*rel*wide.z,foam*.9);
-      float alpha=mix(1.,1.-exp(-max(0.,thin)*9.),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
+      // A trough does not lay the bed bare.
+      float alpha=mix(1.,1.-exp(-max(.077*c.x,thin)*12.),smoothstep(.55,.9,c.w)*(1.-smoothstep(30.,55.,c.x)));
       alpha=max(alpha,max(foam,shine*step(0.,thin)));
       vec3 haze=mix(hazeTint*vec3(.62,.74,.82),hazeTint*vec3(1.05,1.04,1.03),smoothstep(6000.,33000.,d));
       gl_FragColor=vec4(mix(water,haze,1.-exp(-d*.000112)),alpha);
@@ -286,7 +288,8 @@ function dressSea() {
   swell.flat = plain;
   if (ocean.material === (plain ? plainSea : waveSea)) return;
   ocean.material = plain ? plainSea : waveSea;
-  ocean.geometry = plain ? waterGrid : ringGrid
+  ocean.geometry = plain ? waterGrid : ringGrid;
+  hub.emit('sea', plain)
 }
 function survey() {
   const bytes = chartBytes();
