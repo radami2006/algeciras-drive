@@ -157,12 +157,12 @@ for (const f of fields) {
 // ------------------------------------------------------------ the crossing --
 const armModel = () => { const k = modelKit(); for (let i = 0; i < 7; i++) k.box(.36 + i * .72, -.06, 0, .72, .13, .1, i % 2 ? 0xf4f3ee : 0xc02a20); k.box(-.7, -.2, 0, 1, .4, .3, 0x3a4144); return k };
 const sockModel = () => { const k = modelKit(); k.loft(Array.from({ length: 6 }, (_, i) => Array.from({ length: 8 }, (_, j) => { const r = .5 - i * .055, a = j * PI / 4; return [r * cos(a), r * sin(a) - i * i * .035, -.2 - i * .62] })), i => i % 2 ? 0xf4f3ee : 0xe0561f, 0, true); return k };
-const arms = new Squad(armModel, 4, { radius: 6, near: 9e9, far: 700 }), socks = new Squad(sockModel, 2, { radius: 4, near: 9e9, far: 900 });
+const arms = new Squad(armModel, 8, { radius: 6, near: 9e9, far: 700 }), socks = new Squad(sockModel, 2, { radius: 4, near: 9e9, far: 900 });
 const sockets = fields.map((f, i) => ({ id: 'w' + i, x: f.sock[0], z: f.sock[1], y: ground(...f.sock) + 6, a: 0, coat: [0xffffff, 0xffffff, 0] }));
-// Stop lines on the avenue: where, and which way the traffic it stops is going.
-const road = nearest(8219, -2354).s, heading = atan2(road.X - road.x, road.z - road.Z), south = cos(heading) < 0 ? heading : heading + PI;
-const gates = [[-2426, south], [-2284, south + PI]].map(([z, a], i) => {
-  const n = nearest(8219, z), w = n.s.w / 2, x = n.x, Z = n.z, right = [cos(a), sin(a)], post = [x + right[0] * (w + 1.1), Z + right[1] * (w + 1.1)], y = ground(...post);
+// Stop lines on the avenue and on the lane beside it: where, and which way the
+// traffic it stops is going.
+const gates = [[8224.5, -2426, PI], [8213.8, -2284, 0], [8236.6, -2426, PI], [8225.6, -2284, 0]].map(([at0, z, way], i) => {
+  const n = nearest(at0, z), w = n.s.w / 2, x = n.x, Z = n.z, heading = atan2(n.s.X - n.s.x, n.s.z - n.s.Z), a = cos(heading) * cos(way) < 0 ? heading + PI : heading, reach = w + .8, right = [cos(a), sin(a)], post = [x + right[0] * (w + 1.1), Z + right[1] * (w + 1.1)], y = ground(...post);
   // Cabinet, twin lamps on a black board, the cross and the bell.
   block(post[0], y, post[1], .7, 1.15, .7, 0xe0b52a, a); block(post[0], y + 1.1, post[1], .14, 2.3, .14, 0xd4d8d6, a);
   const far = [x - right[0] * (w + 1.1), Z - right[1] * (w + 1.1)], faces = [];
@@ -171,9 +171,9 @@ const gates = [[-2426, south], [-2284, south + PI]].map(([z, a], i) => {
   // White stop line across the lane it closes.
   const back = [x - sin(a) * 2.2, Z + cos(a) * 2.2];
   flatten([[0, 0], [w - .2, 0], [w - .2, .5], [0, .5]].map(([u, v]) => [back[0] + right[0] * u - sin(a) * v, back[1] + right[1] * u + cos(a) * v]), 0xf1efe8, .06);
-  const tip = [post[0] - right[0] * 5.3, post[1] - right[1] * 5.3], bar = localObstacle([post[0], post[1], tip[0], tip[1], tip[0] - sin(a) * .15, tip[1] + cos(a) * .15], 'wall');
+  const tip = [post[0] - right[0] * reach, post[1] - right[1] * reach], bar = localObstacle([post[0], post[1], tip[0], tip[1], tip[0] - sin(a) * .15, tip[1] + cos(a) * .15], 'wall');
   bar.disabled = true;
-  return { id: 'g' + i, x: post[0], z: post[1], y: y + 1.05, a: a + PI, roll: 0, coat: [0xffffff, 0xffffff, 0], stop: back, way: a, faces, bar, half: w }
+  return { id: 'g' + i, x: post[0], z: post[1], y: y + 1.05, a: a + PI, roll: 0, scale: reach / 5.3, coat: [0xffffff, 0xffffff, 0], stop: back, way: a, faces, bar, half: w }
 });
 raiseField();
 let closed = false, warned = 0, open = 1;

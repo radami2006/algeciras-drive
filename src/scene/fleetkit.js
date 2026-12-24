@@ -70,7 +70,7 @@ const paintwork = new T.ShaderMaterial({
         float u=vuv.x/1.7, w=clamp(fwidth(u)*1.6,0.,1.), pane=mix(step(.16,fract(u)),.84,w);
         base=mix(base*.92,vec3(.016,.026,.034),pane);
         glow=pane*mix(step(.5,pick3(vec3(floor(u),floor(loc.y*.33),sign(loc.x)))),.5,w);
-        gloss=pane*.55
+        gloss=pane*.55;
       }
       if(m==4.) gloss=.6;
       if(m==5.){
@@ -83,7 +83,7 @@ const paintwork = new T.ShaderMaterial({
         base*=1.-.6*seam*(1.-smoothstep(300.,900.,d));
         base*=1.+.2*near*(1.-end)*sin((top>.5 ? loc.x : loc.z)*(top>.5 ? 0. : 22.));
         base*=.8+.35*pick3(cell+3.);
-        gloss=0.
+        gloss=0.;
       }
       if(m==6. || m==7.){
         if(texture2D(names,vec2(vuv.x,(row+clamp(vuv.y,.02,.98))/${NAMES.length}.)).r<.45) discard;

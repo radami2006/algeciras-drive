@@ -101,7 +101,7 @@ function float(s) {
 // Returns whether something that moves is in sight.
 function updateShipping(dt) {
   clock += dt;
-  const t = timetable(), p = hub.walker || hub, night = hub.sunUniforms.lampK.value > .02, boat = hub.craft?.kind.boat && !hub.walker ? hub : hub.walker?.water != null ? hub.walker : null, pace = hub.clock?.rate ?? 1;
+  const t = timetable(), p = hub.walker || hub, night = hub.sunUniforms.lampK.value > .02, boat = hub.craft?.kind.boat && !hub.walker ? hub : hub.walker?.water != null ? hub.walker : null, pace = (hub.clock?.rate ?? 1 / 60) * 60;
   let alive = false;
   for (const s of ships) {
     if (s.own) { const f = hub.ferry; s.x = f.x; s.z = f.z; s.a = f.heading; s.v = 0 }
