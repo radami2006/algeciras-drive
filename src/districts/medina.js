@@ -6,6 +6,7 @@ import { palm } from '../scene/vegetation.js';
 import { add, blob, box, cylinder, quad, tri } from '../scene/world.js';
 import { beam, block, free, raiseField, tube } from '../scene/monument.js';
 import { pave } from './tangersuelo.js';
+import { BLIND, LINKS, footNetwork, openLanes } from './tangerlanes.js';
 import { board, chair, clear, cone, frame, lettering, near, painted, panel, site, slab, table, wallAt } from './tangerkit.js';
 
 // The old city of Tangier: its walls and gates, the lanes with their arches,
@@ -171,6 +172,13 @@ const LANES = [
   [0,1604,15870,1609,15815,1621,15815,1633,15796,1674,15777],
   [0,1606,16122,1602,16127,1596,16125,1588,16114,1580,16102,1573,16088]
 ];
+// Rue Riad Sultan and others had houses of the map data on top; the arcade of
+// the market is the only one of these lanes under a building.
+const AMRAH = [1393, 15729, 1396, 15754, 1405, 15754, 1407, 15741, 1395, 15731];
+clear((x, z, p) => p.length < 14 && insideRing(x, z, AMRAH));
+const MOUTHS = openLanes(LANES, new Set(['1315,16118']));
+footNetwork(LANES);
+for (const [kind, ...p] of LINKS) LANES.push([0, ...p]);
 
 // ---- painted panels ----
 const fill = (c, x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h) };
@@ -374,6 +382,40 @@ for (const [kind, ...p] of LANES) {
         })
       }
     }
+  }
+}
+// Arches at the mouths of the covered passages.
+for (const m of MOUTHS) {
+  const y = elevation(m.x, m.z), a = atan2(m.u, -m.v);
+  if (m.h > 4.2) site(m.x, m.z, () => arch(m.x, m.z, a, m.half, m.half, y, .5, false, OCHRE))
+}
+// What there is at the end of the lanes that stay blind.
+for (const [x, z, what] of BLIND) {
+  let w = null;
+  for (let i = 0; i < 16; i++) { const t = i * PI / 8, q = wallAt(x, z, cos(t), sin(t), 6); if (q && q.left > 1.1 && q.right > 1.1 && (!w || q.d < w.d)) w = q }
+  if (!w) continue;
+  const y = elevation(w.x + w.nx * .5, w.z + w.nz * .5), f = frame(w, y), HORSE = Array.from({ length: 13 }, (_, i) => { const t = -.35 + (PI + .7) * i / 12; return [.78 * cos(t), 1.75 + .78 * sin(t)] });
+  if (what === 'fountain') {
+    // Wall fountain: tiled niche, spout and basin.
+    board(ZELLIGE, w, y, 2, .55, 0, .06, 260, 0, 1.9);
+    site(w.x, w.z, () => {
+      slab(f, -1.1, 1.1, 2.45, 2.65, 0, .3, OCHRE); slab(f, -1.15, -1, 0, 2.45, 0, .16, OCHRE); slab(f, 1, 1.15, 0, 2.45, 0, .16, OCHRE);
+      slab(f, -.95, .95, -.2, .5, 0, .6, 0xe9e4d5); quad(f(-.82, .46, .52), f(.82, .46, .52), f(.82, .51, .05), f(-.82, .51, .05), 0x6fa9b5);
+      slab(f, -.05, .05, 1, 1.08, .05, .28, 0xb9862f)
+    });
+    const c = f(0, 0, .3); solidBox(c[0], c[2], 1.9, .6, atan2(w.tz, w.tx), 'guardrail')
+  } else {
+    // Studded door under a horseshoe arch; a workshop has it open.
+    const open = what === 'workshop';
+    site(w.x, w.z, () => {
+      slab(f, -1.15, 1.15, -.1, 3, 0, .1, open ? LIME : OCHRE);
+      for (let i = 1; i < 13; i++) quad(f(0, 1.6, .13), f(HORSE[i - 1][0], HORSE[i - 1][1], .13), f(HORSE[i][0], HORSE[i][1], .13), f(0, 1.6, .13), open ? 0x2b2119 : 0x2f6a66);
+      quad(f(-.72, 0, .13), f(.72, 0, .13), f(.72, 1.75, .13), f(-.72, 1.75, .13), open ? 0x2b2119 : 0x2f6a66);
+      if (!open) for (let h = .3; h < 2.2; h += .3) for (const u of [-.55, -.3, .3, .55]) slab(f, u - .03, u + .03, h, h + .06, .13, .16, 0xd6a93a);
+      if (open) { slab(f, 1.3, 2.3, .7, .78, .1, .7, WOOD); slab(f, 1.35, 1.45, 0, .7, .15, .65, WOOD); slab(f, 2.15, 2.25, 0, .7, .15, .65, WOOD) }
+    });
+    if (!open) board(ZELLIGE, w, y, 2.2, 3.05, 0, .05, 260, 0, .6);
+    else board(BRASS, w, y, .9, .9, -1.75, .06, 200, 0, 1.3)
   }
 }
 // The lanes are stone.
