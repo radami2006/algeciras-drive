@@ -199,7 +199,7 @@ const fires = [], clouds = [];
 function burnAt(x, y, z) { if (!quads) build(); if (fires.length > 3) fires.shift(); const f = {x, y, z, t: 0, life: 9, R: 2.6, due: 0, bite: 0}; fires.push(f); for (let i = 0; i < 16; i++) flame(f, 1.5); for (let i = 0; i < 12; i++) { const a = random() * 6.28; bit(x, y + .2, z, {life: .5 + random() * .4, vx: cos(a) * 3.5, vy: 2 + random() * 2, vz: sin(a) * 3.5, fall: 10, s0: .10, s1: .04, c: 0xffa040, glow: 1.4, add: 1, tile: 1}) } }
 function flame(f, k = 1) {
   const a = random() * 6.28, r = f.R * Math.sqrt(random()) * .92, edge = 1 - r / f.R * .55, fade = min(1, (f.life - f.t) / 2);
-  bit(f.x + r * cos(a), f.y + .2 * edge * k, f.z + r * sin(a), {life: .45 + random() * .4, vy: .9 + 1.5 * edge * k, vx: wild(.2), vz: wild(.2), s0: (.55 + .5 * edge) * k * fade, s1: .16, c: random() < .35 ? 0xffc04a : 0xff7a1c, glow: 1.25, a: .75, add: .9, tile: 3})
+  bit(f.x + r * cos(a), f.y + .2 * edge * k, f.z + r * sin(a), {life: .45 + random() * .4, vy: .9 + 1.5 * edge * k, vx: wild(.2), vz: wild(.2), s0: (.55 + .5 * edge) * k * fade, s1: .16, c: random() < .3 ? 0xffb43a : 0xff6a12, glow: 1.25, a: .85, add: .6, tile: 3})
 }
 function smokeAt(x, y, z) {
   if (!quads) build(); if (clouds.length > 2) clouds.shift(); clouds.push({x, y, z, t: 0, life: 16, R: 0});

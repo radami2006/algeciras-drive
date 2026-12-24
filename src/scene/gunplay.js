@@ -390,20 +390,20 @@ hub.shotFx = (from, to, snd = 'pistol', size = .5) => {
   U.divideScalar(len || 1); const p = shooter();
   if (p && len < 90) for (let t = len + .8; t < len + 16; t += .7) {
     V.copy(a).addScaledVector(U, t); const ground = V.y <= deckHeight(V.x, V.z, p.track);
-    if (ground || insideBuilding(V.x, V.z, V.y)) { if (!ground) V.addScaledVector(U, -.7); mark(V.clone(), p.track, .9, ground); break }
+    if (ground || insideBuilding(V.x, V.z, V.y)) { if (!ground) V.addScaledVector(U, -.7); mark(V.clone(), p.track, .9, ground, U.clone()); break }
   }
 };
 // Which way the surface that a round met faces: up on the ground, and on a
 // wall away from whatever is solid around the point.
-function facing(at, track) {
+function facing(at, track, dir) {
   if (at.y <= deckHeight(at.x, at.z, track) + .12) return new THREE.Vector3(0, 1, 0);
   let x = 0, z = 0; for (let i = 0; i < 16; i++) { const a = i * PI / 8, s = insideBuilding(at.x + cos(a) * .3, at.z + sin(a) * .3, at.y) ? -1 : 1; x += cos(a) * s; z += sin(a) * s }
-  const l = hypot(x, z); return l < .6 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(x / l, 0, z / l)
+  const l = hypot(x, z); return l < .6 ? dir && hypot(dir.x, dir.z) > .1 ? new THREE.Vector3(-dir.x, 0, -dir.z).normalize() : new THREE.Vector3(0, 1, 0) : new THREE.Vector3(x / l, 0, z / l)
 }
 // A round in the ground, a wall or the water. Returns what it was.
-function mark(at, track, k, dug = true) {
+function mark(at, track, k, dug = true, dir = null) {
   if (at.y <= .1 && overWater(at.x, at.z)) { strike('water', at, UP, k); return 'water' }
-  const n = facing(at, track), what = n.y > .5 && at.y <= deckHeight(at.x, at.z, track) + .15 ? fxs.soil(at.x, at.z) : 'wall';
+  const n = facing(at, track, dir), what = n.y > .5 && at.y <= deckHeight(at.x, at.z, track) + .15 ? fxs.soil(at.x, at.z) : 'wall';
   if (dug) fxs.hole(at, n);
   strike(what, at.addScaledVector(n, .05), n, k); return what
 }
@@ -544,7 +544,7 @@ function fire(follow = false, on = false) {
         if (some && !w.shock) fxs.dent(car, hit.into, glass)
       }
       else if (hit.bare) { strike('metal', at, back, force); sounded = 'metal' }
-      else if (some || !sounded) sounded = mark(at, p.track, force, !w.shock)
+      else if (some || !sounded) sounded = mark(at, p.track, force, !w.shock, dir)
     }
     if (victim) {
       const v = victims.get(victim) || {dmg: 0, x: dir.x, z: dir.z, head: false, push: w.push, shock: w.shock}, h = at.y - victim.y, crown = top(victim), head = h > crown - .27 * (victim.tall || 1);
