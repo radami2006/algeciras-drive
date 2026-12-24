@@ -138,8 +138,8 @@ function spawnCar(px, pz, rMin, fresh) {
   // An emergency now and then.
   c.siren = !!k.beacon && Math.random() < (k.name === 'ambulance' ? .55 : .16);
   if (c.siren) c.pace = 1.35;
-  c.deck = a.deck;
   settleOnPath(c);
+  c.deck = onDeck(c);
   c.v = min(speedAt(c), a.speed) * .9;
   return c
 }
@@ -446,7 +446,6 @@ function think(c) {
   const P = c.path, v = c.v, need = v * v / 4;
   extend(c, c.nose + max(42, need * 1.25 + 45));
   const front = c.r + c.nose, tail = front - 2 * c.long, leg = legAt(P, c.r);
-  c.deck = leg.a.deck;
   while (P.gates.length && tail > P.gates[0].out) remove(P.gates.shift());
   while (P.stops.length && P.stops[0].r < front - 1.4) P.stops.shift();
   c.lead = scan(c, max(18, need + v * 1.6 + 8));
@@ -563,6 +562,18 @@ function shoved(c) {
   const {X, Z, U, V} = c.path, i = seek(c), dx = c.x - c.px, dz = c.z - c.pz;
   c.lat += dz * U[i] - dx * V[i]; c.r = max(c.path.R[0], c.r + dx * U[i] + dz * V[i])
 }
+// The level it is on: a deck reaches a few metres past its street, onto the
+// bank at each end, and that is where the wheels change over.
+function onDeck(c) {
+  for (const l of c.path.legs) {
+    if (l.r0 > c.r + 8) break;
+    const {deck} = l.a;
+    if (!deck || l.r1 < c.r - 12) continue;
+    const n = deck.nodes, p = n[0], q = n.at(-1), P = n[1], Q = n.at(-2);
+    if ((c.x - p.x) * (P.x - p.x) + (c.z - p.z) * (P.z - p.z) >= 0 && (c.x - q.x) * (Q.x - q.x) + (c.z - q.z) * (Q.z - q.z) >= 0) return deck
+  }
+  return null
+}
 function roll(c, dt) {
   if (abs(c.x - c.px) > .004 || abs(c.z - c.pz) > .004) shoved(c);
   const v0 = c.v;
@@ -579,7 +590,7 @@ function roll(c, dt) {
     if (v > 0 && i < R.length - 1) c.r = min(R.at(-1), c.r + v * dt * (R[i + 1] - R[i]) / (hypot(X[i + 1] - X[i], Z[i + 1] - Z[i]) || 1));
     if (c.shift && c.r > c.shift.to) c.shift = null;
     c.lat = toward(c.lat, c.shift ? c.shift.by : 0, min(1.7, .3 * v) * dt);
-    if (v > .01 || c.lat) turn = settleOnPath(c);
+    if (v > .01 || c.lat) { turn = settleOnPath(c); c.deck = onDeck(c) }
     c.drive.x -= v * dt / streetKinds[c.kind].shape.r;
     c.slow = c.slow * Math.exp(-dt * 6) + (v0 - v);
     c.drive.z = v < .3 || c.slow > .1 ? 1 : 0

@@ -96,7 +96,7 @@ const BODY = kind => lightGLSL + SKY + `
         float burnt=step(vPaint.r,-.5), painted=is(1.)?1.:0.;
         vec3 t=mix(vTint,vPaint*vTint,painted*(1.-burnt));
         if(is(0.)) t=plate(t);
-        bool amber=same(vTint,vec3(.6445,.1878,.006))${kind.shape.modern ? `||(is(2.)||is(3.))&&abs(vBody.x)>${(kind.wide * .38).toFixed(3)}` : ''};
+        bool amber=same(vTint,vec3(.6445,.1878,.006))${kind.shape?.modern ? `||(is(2.)||is(3.))&&abs(vBody.x)>${(kind.wide * .38).toFixed(3)}` : ''};
         ${kind.band ? 'if(is(6.)){t=livery(vBody,normalize(vFace));painted=1.;}' : ''}
         t=mix(t,vec3(.05,.045,.04)+min(t,vec3(1.))*.05,burnt);
         float lit=1.-shelter(vWorld,N);
@@ -141,7 +141,7 @@ function glyphSheet() {
 }
 const uniforms = more => ({...sunUniforms, ...more});
 // Where the figures of the front and rear plates start (carbodies.js).
-const plateRow = S => { const at = (h, k) => S.y0 + (h - S.y0) * k + .03; return new THREE.Vector2(...S.plates || [at(S.nose, .36), at(S.tail, S.box || S.bed ? .24 : .58)]) };
+const plateRow = S => { if (!S) return new THREE.Vector2(-9, -9); const at = (h, k) => S.y0 + (h - S.y0) * k + .03; return new THREE.Vector2(...S.plates || [at(S.nose, .36), at(S.tail, S.box || S.bed ? .24 : .58)]) };
 function materials(kind, instanced) {
   if (kind.band) kind.liveryMap ??= paintLivery(kind);
   const u = uniforms({liveryMap: {value: kind.liveryMap || null}, track: {value: Math.abs(kind.body.wheels[0][0])},

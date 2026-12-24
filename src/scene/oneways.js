@@ -1,11 +1,12 @@
 import { roads, routes } from '../core/network.js';
 import { urbanData } from '../data/urban.js';
 
-// Which streets run one way outside Algeciras. The street data of the bay and
+// Which streets run one way, above all outside Algeciras. The street data of the bay and
 // of Tangier came without it, so both carriageways of every avenue and motorway
 // there counted as two-way. Matched part by part against the direction of travel
 // in Overture Maps (release of December 2026; (c) OpenStreetMap contributors,
-// ODbL). The ways of Algeciras were checked the same way and none is reversed.
+// ODbL). The ways of Algeciras were checked the same way: none is reversed, and the
+// few whose direction was missing are in HOME.
 //
 // Ids in base 36, each as the step from the one before. Alone: one way, in the
 // order of its points. With a colon: runs of parts, f forward, b backward and
@@ -82,11 +83,12 @@ const TABLE = '5 3 2 1 4:b2.t2 l b 6 1 7 4 1 2 k 9 1 1 2 5 4 1 3 2 4 5 4 1 2 3 2
   '1 1 7 1 2 1 1 2 1 1 1 4 2 1 5 1 1 2 2 2 1 1 1 6 1 1 1 1 1 2 1 2 2 4 2 2 1 3 2 1 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 4 1 1 1 7 2 1 2 1 2 1 1 4 1 2 1 ' +
   '3 6 2 j 2 2 1 1 2 d 2 6 1 6 1 5 2 1 d 2 4 4 1 1 1 1 3 1 a 5 23 1 3 b 1 7 1 1 3 2 1 3:t3.b1 2 1 f 2 1 5 1 1 5 4 1 1 3 1 2 3 3 2 1 7 1 2 1 13 1 4 1 1 1 ' +
   'p 9 2 7:f5.t10 5 3 1 1 1 2 3 2:f4.t1.f4 1 1 1 1 1 1 2 1 4 1 1 1 1 1 1 1 1 2 9 8 1 3 1 1 1 6 3 1 ';
+const HOME = '9 5b 1 3 1 1bv 1 21 1 zn 146- 1m 2 4 1 3 1 1 c 1 7 1 1 1 6 1 1 3 2 2 2 1 1 1 6 7 1 1 2 1 3 1 5 2:t5.b1 2 2 3 4 2 j:f6.t7 7 8 1 6 1 7 2 2 1 3 5 1 1 2 2';
 
 if (routes.length < COUNT || roads.length < COUNT) console.warn('oneways.js: the street data changed; build the table again');
-else {
-  let id = FIRST;
-  for (const item of TABLE.trim().split(' ')) {
+else for (const [first, table] of [[0, HOME], [FIRST, TABLE]]) {
+  let id = first;
+  for (const item of table.trim().split(' ')) {
     const [step, runs] = item.split(':');
     id += parseInt(step.replace('-', ''), 36);
     const {parts} = routes[id];
