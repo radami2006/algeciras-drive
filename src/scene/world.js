@@ -791,6 +791,9 @@ function enter(k,x,z,jumped) {
     label.visible=abs(di)<=r && abs(cell-k-di*10000)<=r
   }
   hub.collectCars(k,r);
+  // The big painted sheets go up behind the loading screen, not the first
+  // time a street of their district comes into sight.
+  if (hub.opening && !lite) for (const sheet of hub.sheets) renderer.initTexture(sheet);
   // After a jump there is nothing around the player yet.
   if (jumped) while (queue.length && queue[0].distance<=35*35) buildCell(queue[0])
 }

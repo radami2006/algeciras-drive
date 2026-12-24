@@ -7,7 +7,7 @@ import { foliage } from './vegetation.js';
 import { facadeMaterial } from './facades.js';
 import { ocean } from './harbour.js';
 import { atm, atmGLSL, sunDir } from './skystate.js';
-register({ get sunDir() { return sunDir }, get sunlight() { return sunlight }, get depthOnly() { return depthOnly }, get lightMatrix() { return lightMatrix }, get sunUniforms() { return sunUniforms }, get shadowTarget() { return shadowTarget }, set shadowTarget(v) { shadowTarget = v }, get lastSunX() { return lastSunX }, set lastSunX(v) { lastSunX = v }, get lastSunZ() { return lastSunZ }, set lastSunZ(v) { lastSunZ = v }, get updateLight() { return updateLight }, set updateLight(v) { updateLight = v }, get lightGLSL() { return lightGLSL }, get lightMaterial() { return lightMaterial }, set lightMaterial(v) { lightMaterial = v } });
+register({ get sunDir() { return sunDir }, get sunlight() { return sunlight }, get depthOnly() { return depthOnly }, get lightMatrix() { return lightMatrix }, get sunUniforms() { return sunUniforms }, get shadowTarget() { return shadowTarget }, set shadowTarget(v) { shadowTarget = v }, get lastSunX() { return lastSunX }, set lastSunX(v) { lastSunX = v }, get lastSunZ() { return lastSunZ }, set lastSunZ(v) { lastSunZ = v }, get updateLight() { return updateLight }, set updateLight(v) { updateLight = v }, get sheets() { return sheets }, get lightGLSL() { return lightGLSL }, get lightMaterial() { return lightMaterial }, set lightMaterial(v) { lightMaterial = v } });
 
 // An orthographic depth cache follows the car in steps. Only static scenery
 // contributes to the map. Movement within a block reuses the same shadows.
@@ -230,7 +230,10 @@ const sheetLights = `
         outgoingLight+=bulb*max(glass,drawn)*step(room.x,litK)*(.5+.4*room.z)*lampK;
       }`;
 
+// Everything painted on a sheet of its own, for the uploads in world.js.
+const sheets = new Set();
 function lightMaterial(mat, kind) {
+  if (mat.map && kind !== 'ground') sheets.add(mat.map);
   const modify = mat.onBeforeCompile;
   const id = mat.customProgramCacheKey();
   mat.customProgramCacheKey = () => id + '-sun-' + kind;
@@ -322,4 +325,4 @@ lightMaterial(material, 'objects');
 lightMaterial(facadeMaterial, 'architecture');
 lightMaterial(foliage, 'foliage');
 
-export { sunDir, sunlight, depthOnly, lightMatrix, sunUniforms, shadowTarget, lastSunX, lastSunZ, updateLight, lightGLSL, lightMaterial };
+export { sunDir, sunlight, depthOnly, lightMatrix, sunUniforms, shadowTarget, lastSunX, lastSunZ, updateLight, lightGLSL, lightMaterial, sheets };
