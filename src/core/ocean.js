@@ -152,7 +152,7 @@ const HEIGHT = [.27, 1.05, .66, .74], MOODS = ['despejado', 'levante', 'poniente
 // tall: metres of a crest in open water; eyeX, eyeZ: where the mesh is centred.
 // phase holds each train's angle at that point, worked out here in doubles:
 // sixteen kilometres from the origin the shader could not.
-const swell = { t: 0, tall: HEIGHT[0], rough: 0, eyeX: 0, eyeZ: 0, amp: new Float32Array(6), phase: new Float32Array(6), mood: '', flat: true, near: 0 };
+const swell = { t: 0, tall: HEIGHT[0], rough: 0, eyeX: 0, eyeZ: 0, amp: new Float32Array(6), phase: new Float32Array(6), mood: '', flat: true, plain: false };
 const mix = [1, 0, 0, 0];
 function moveSea(dt, x, z) {
   const kindOf = MOODS.indexOf(hub.weather?.kind ?? 'despejado'), first = !swell.mood || hub.weather?.k === 1 && swell.mood !== hub.weather.kind;

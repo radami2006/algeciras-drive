@@ -1,6 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { $, PI, abs, atan2, cos, hypot, max, min, nearest, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
+import { seaBed } from '../core/ocean.js';
 import { floorAt, freeSpot, insideSolid, overWater, resolveMove, walkTop } from '../core/roam.js';
 import { carPassage, deckHeight, roadName, trackClearance } from '../core/roadworks.js';
 import { GRAVITY, HANG, JUMP, STEP, buried, climbAhead, deepSea, faceAhead, fits, groundTop, movingCars, standOn, stride, waterAt } from './movement.js';
@@ -619,11 +620,14 @@ function leaveWater(p) {
   p.water=null; p.vj=0;
   hub.emit?.('swim',{state:'exit',x:p.x,z:p.z})
 }
+// The swell lifts whoever swims in the sea; ponds and pools lie still.
+const lift=(X,Z)=>deepSea(X,Z) ? hub.waveHeight?.(X,Z) || 0 : 0;
 function swimStep(p,dt) {
+  if (deepSea(p.x,p.z)) p.water=lift(p.x,p.z);
   const top=p.water-FLOAT, was=submerged(p);
   // The body floats about 1.3 m above the feet point: keep it over the bed.
   // Mapped ponds have no bed of their own, so theirs is about a metre down.
-  const bed=min(top,(deepSea(p.x,p.z) ? elevation(p.x,p.z) : p.water-1)-1.05);
+  const bed=min(top,(deepSea(p.x,p.z) ? seaBed(p.x,p.z) : p.water-1)-1.05);
   const cars=movingCars(p.x,p.z).filter(c=>c.crest>p.water+.3);
   const wish=p.boarding && approach(p,dt) || wishOf(p);
   if (p.task) return;
@@ -634,7 +638,7 @@ function swimStep(p,dt) {
   if (!wish && hypot(p.vx,p.vz)<.03) p.vx=p.vz=0;
   // Z goes down and Space comes up. Under water W follows the camera's
   // pitch, and letting go drifts slowly back to the surface.
-  const rise=axis('z') ? -1.9 : axis(' ','j') ? 2.3 : was ? wish && sin(p.pitch)*speed || .35 : 1.4;
+  const rise=axis('z') ? -2.6 : axis(' ','j') ? (was ? 3.2 : 2.3) : was ? wish && sin(p.pitch)*speed || .35 : 1.4;
   p.vj+=(rise-p.vj)*min(1,dt*4);
   p.y+=p.vj*dt;
   if (p.y>=top) { p.y=top; p.vj=min(0,p.vj) }
@@ -653,7 +657,7 @@ function swimStep(p,dt) {
     if (!hit || hypot(hit.x-p.x,hit.z-p.z)<1e-5 || buried(hit.x,hit.z,p.water)) continue;
     const water=waterAt(hit.x,hit.z,null,p.water);
     if (water!==null && !shallow(hit.x,hit.z)) {
-      p.x=hit.x; p.z=hit.z; p.water=water;
+      p.x=hit.x; p.z=hit.z; p.water=water+lift(hit.x,hit.z);
       return
     }
     // The shore: wade out of the shallows, or climb the edge of a quay.
@@ -723,7 +727,7 @@ function walkCamera() {
   const floor=walkTop(X,Z,deckHeight(X,Z,p.track),h,.05);
   let eye=outside ? max(under ? -Infinity : floor+.34,c.y+pivot+.14*k-back*Math.tan(pitch)) : c.y+1.64-.6*c.low;
   if (p.track && !p.track.bridge) eye=min(eye,floor+4.36);
-  if (p.water!=null) eye=under ? max(min(eye,p.water-.25),deckHeight(X,Z,null)+.3) : max(eye,p.water+.4);
+  if (p.water!=null) eye=under ? max(min(eye,p.water-.25),deepSea(X,Z) ? seaBed(X,Z)+.3 : deckHeight(X,Z,null)+.3) : max(eye,p.water+.4);
   hub.camera.position.set(X,eye,Z);
   const sway=hub.aimSway;
   hub.camera.rotation.set(max(-1.5,min(1.5,pitch+(sway?.y||0))),-p.yaw-(sway?.x||0),0,'YXZ');
@@ -741,7 +745,7 @@ function underwater(on) {
   if (!tint) {
     if (!on) return;
     tint=document.createElement('div');
-    tint.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;background:linear-gradient(#1f8a93a8,#0a3f52d8)';
+    tint.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;background:linear-gradient(#1f8a930c,#0a3f5238)';
     document.body.append(tint)
   }
   if (tint.hidden===on) tint.hidden=!on

@@ -121,13 +121,27 @@ wake.frustumCulled = wake.visible = false;
 wake.renderOrder = 4;
 scene.add(wake);
 
+// Where the sea has waves these ribbons stay hidden: scene/sea.js draws the
+// same foam on the water itself.
 hub.cutterWake = () => {
   const m = new T.Mesh(wake.geometry, wake.material.clone());
   m.material.vertexShader = wake.material.vertexShader.replace('mix(3.4,11.,q.y)', 'mix(4.6,15.,q.y)');
   Object.assign(m.material.uniforms, { ...wake.material.uniforms, power: { value: 0 }, time: { value: 0 } });
   m.renderOrder = 4; m.frustumCulled = false;
+  ribbons.push(m);
+  hub.wakes?.push(() => {
+    const g = m.parent;
+    if (!m.visible || !g?.visible || !g.parent) return null;
+    const p = m.material.uniforms.power.value, a = -g.rotation.y;
+    return [g.position.x + sin(a) * m.position.z * -1, g.position.z + cos(a) * m.position.z, a, p, 44 * p, 4.6, 15]
+  });
   return m
 };
+const ribbons = [wake, shipWake];
+hub.wakes?.push(
+  () => wake.visible ? [wake.position.x, wake.position.z, hub.angle, wake.material.uniforms.power.value, 44 * wake.material.uniforms.power.value, 3.4, 11] : null,
+  () => { const p = shipWake.material.uniforms.power.value; return shipWake.visible ? [shipWake.position.x, shipWake.position.z, -shipWake.rotation.y, p, 250 * p, 20, 58] : null });
+const showRibbons = () => { const on = !hub.waveHeight || hub.lite; for (const m of ribbons) m.material.visible = on };
 function dress(c) {
   if (!c.model) {
     c.model = craftModel(c.type, { paint: PAINTS[c.type]?.[fleet.indexOf(c) % PAINTS[c.type].length] });
@@ -411,6 +425,7 @@ function neighbours(dt) {
 }
 hub.updateCraft = dt => {
   const others = neighbours(dt);
+  showRibbons();
   terminals();
   const p = hub.flight ? hub.camera.position : hub.walker || hub;
   let near = false;
@@ -432,7 +447,7 @@ hub.updateCraft = dt => {
     if (hub.walker) { c.v = 0; c.rpm = 900; c.y = heave(c.x, c.z) + .04 * sin(clock * 1.4); c.pitch *= .95; c.roll = .03 * sin(clock * 1.1); hub.cy = c.y }
     trail(c)
   }
-  return others || near && !!hub.walker || !!c && c.kind.boat || trip
+  return others || hub.seaAwake?.() || near && !!hub.walker || !!c && c.kind.boat || trip
 };
 hub.fleet = fleet;
 hub.ferryPorts = ports;
