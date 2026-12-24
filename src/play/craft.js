@@ -4,7 +4,7 @@ import { elevation } from '../core/terrain.js';
 import { floorAt, freeSpot, insideBuilding, insideRing, insideWorld, noObstacles, obstacleCell, overWater, resolveMove, solids } from '../core/roam.js';
 import { deckHeight } from '../core/roadworks.js';
 import { T, scene } from '../scene/world.js';
-import { craftModel } from '../scene/craftmodels.js';
+import { craftModel, prepare } from '../scene/craftmodels.js';
 import { wake as shipWake } from '../districts/puertovivo.js';
 import { lightGLSL } from '../scene/daylight.js';
 import { hero, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
@@ -409,15 +409,16 @@ function neighbours(dt) {
   finish(since);
   return ships || planes
 }
+prepare(new Set([...fleet.map(c => c.type), 'patrullera', 'heli', 'gunship']));
 hub.updateCraft = dt => {
   const others = neighbours(dt);
   terminals();
   const p = hub.flight ? hub.camera.position : hub.walker || hub;
-  let near = false;
+  let near = false, fresh = true;
   if (!hub.craft || hub.walker) clock += dt;
   for (const c of fleet) {
     const own = c === hub.craft, d = hypot(c.x - p.x, c.z - p.z);
-    if (!own && d < 700) dress(c);
+    if (!own && d < 700 && !c.model && fresh) { dress(c); fresh = false }
     if (c.model) c.model.visible = own ? c.model.visible : d < 900;
     if (!own && d < 300) { pose(c, clock); near = true }
   }
