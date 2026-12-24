@@ -11,28 +11,28 @@ import { SITES, partsGeometry, siteGeometry } from './seafinds.js';
 // small steps, one a frame, and thrown away some time after they leave.
 // Below the surface the camera sees only this layer, so the town, its lamps
 // and its traffic are not drawn at all: a dive is lighter than the beach.
-const LAYER = 11, REACH = 60, VIEW = 22;
+const LAYER = 11, REACH = 60, VIEW = 30;
 const U = { ...atm, seaT: { value: 0 }, clear: { value: VIEW }, diver: { value: new T.Vector3() } };
 const murkGLSL = `
   uniform float seaT,clear;
   uniform vec3 diver;
   // Colour of the water itself at a depth, by the way one looks.
   vec3 murk(float down,float up){
-    vec3 c=vec3(.13,.47,.50)*exp(-max(0.,down)*vec3(.12,.05,.034));
+    vec3 c=vec3(.13,.47,.50)*exp(-max(0.,down)*vec3(.09,.036,.022));
     return c*(.72+.6*smoothstep(-.5,1.,up))*dayRel();
   }
   // What is left of the daylight: red goes first.
-  vec3 lightAt(float down){return exp(-max(0.,down)*vec3(.115,.04,.03))*dayRel();}
+  vec3 lightAt(float down){return exp(-max(0.,down)*vec3(.08,.026,.02))*dayRel();}
   float caustic(vec2 p,float down){
-    float a=sin(p.x*1.25+1.4*sin(p.y*.9+seaT*.9))+sin(p.y*1.4+1.4*sin(p.x*.8-seaT*1.1));
-    float b=sin(p.x*2.1+p.y*1.3+seaT*1.2+sin(p.y*1.7))+sin(p.y*2.3-p.x*1.1-seaT);
+    float a=sin(p.x*2.1+1.4*sin(p.y*1.5+seaT*.9))+sin(p.y*2.3+1.4*sin(p.x*1.4-seaT*1.1));
+    float b=sin(p.x*3.4+p.y*2.1+seaT*1.2+sin(p.y*2.7))+sin(p.y*3.7-p.x*1.9-seaT);
     return (pow(1.-min(1.,abs(a)*.6),3.)+.6*pow(1.-min(1.,abs(b)*.6),3.))*exp(-down*.17)*(1.-nightK);
   }
   // Anything lit by the water: pigment, normal, place seen from the camera.
   vec3 under(vec3 c,vec3 n,vec3 rel){
     float d=length(rel),down=-(rel.y+cameraPosition.y);
     vec3 lit=c*lightAt(down)*(.5+.5*n.y*.8+.18*n.x);
-    lit*=1.+1.5*caustic(rel.xz+mod(cameraPosition.xz,251.327),down)*max(0.,n.y);
+    lit*=.92+.75*caustic(rel.xz+mod(cameraPosition.xz,251.327),down)*max(0.,n.y);
     // Close to the bottom at night a diver's lamp still shows something.
     lit+=c*vec3(.75,.8,.7)*nightK*exp(-d*.26)*.6;
     return mix(lit,murk(-cameraPosition.y,rel.y/max(d,.01)),1.-exp(-pow(d/clear,1.5)));
@@ -102,7 +102,7 @@ function layBed(x, z) {
 
 // ---- life and litter, by plots around the diver ----
 const PLOT = 20, RING = 2, PLOTS = (RING * 2 + 1) ** 2;
-const quota = () => low ? { plants: 70, things: 9, fish: 9 } : { plants: 130, things: 14, fish: 14 };
+const quota = () => low ? { plants: 70, things: 6, fish: 9 } : { plants: 140, things: 10, fish: 14 };
 let q0 = null, plots = [];
 const instanced = (geometry, count, names) => {
   const g = new T.InstancedBufferGeometry();
@@ -115,10 +115,10 @@ const instanced = (geometry, count, names) => {
 // Blades that bend with the swell: posidonia, and brown weed on the rocks.
 function tuft() {
   const p = [], s = [];
-  for (let b = 0; b < 6; b++) {
-    const a = b * 1.05 + luck(b), r = .07 + .16 * luck(b, 3), X = r * cos(a * 2.3), Z = r * sin(a * 2.3), w = .035 + .012 * luck(b, 5), u = cos(a) * w, v = sin(a) * w, h = .75 + .35 * luck(b, 9), lean = .22 * luck(b, 7);
-    for (let k = 0; k < 3; k++) {
-      const y = k / 3, Y = (k + 1) / 3, t = 1 - y * y * .5, V = k === 2 ? .15 : 1 - Y * Y * .5, L = lean * y * y, M = lean * Y * Y;
+  for (let b = 0; b < 8; b++) {
+    const a = b * 1.05 + luck(b), r = .06 + .5 * luck(b, 3), X = r * cos(a * 2.3), Z = r * sin(a * 2.3), w = .035 + .012 * luck(b, 5), u = cos(a) * w, v = sin(a) * w, h = .75 + .35 * luck(b, 9), lean = .22 * luck(b, 7);
+    for (let k = 0; k < 2; k++) {
+      const y = k / 2, Y = (k + 1) / 2, t = 1 - y * y * .5, V = k === 1 ? .15 : 1 - Y * Y * .5, L = lean * y * y, M = lean * Y * Y;
       const c = [[X - u * t - v * 6 * L, y * h, Z - v * t + u * 6 * L], [X + u * t - v * 6 * L, y * h, Z + v * t + u * 6 * L], [X + u * V - v * 6 * M, Y * h, Z + v * V + u * 6 * M], [X - u * V - v * 6 * M, Y * h, Z - v * V + u * 6 * M]];
       for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...c[i]); s.push(luck(b, 1)) }
     }
@@ -158,7 +158,7 @@ const thingMaterial = () => new T.ShaderMaterial({ uniforms: U, side: T.DoubleSi
       q.yz=mat2(cos(iC.y),sin(iC.y),-sin(iC.y),cos(iC.y))*q.yz;
       q.xz=mat2(cos(iC.x),sin(iC.x),-sin(iC.x),cos(iC.x))*q.xz;
       rel=iP.xyz-cameraPosition+q;
-      c=color*(.82+.36*iC.w);
+      c=color*(1.15+.45*iC.w);
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
     }`, fragmentShader: solidFragment });
 // One fish, nose to +x, a metre long; the tail beats in the shader.
@@ -190,7 +190,7 @@ const fishMaterial = () => new T.ShaderMaterial({ uniforms: U, side: T.DoubleSid
       q.z+=beat*(.5-position.x)*(.5-position.x)*.16*iC.w;
       vec3 side=normalize(cross(way,vec3(0.,1.,0.)));
       rel=at0-cameraPosition+way*q.x+vec3(0.,q.y,0.)+side*q.z;
-      c=mix(color,vec3(1.),step(.9,color.r)*.0)*iC.rgb;
+      c=color*iC.rgb*1.35;
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
     }`, fragmentShader: solidFragment });
 const SCHOOLS = [[.75, .8, .86, .16, .5], [.95, .82, .3, .2, .4], [.55, .62, .7, .24, .7], [1, .56, .3, .14, .35], [.42, .5, .62, .34, .6]];
@@ -202,8 +202,8 @@ function plant(slot, i, j) {
     const k = slot * N + n, x = x0 + PLOT * luck(i * 7 + n, j), z = z0 + PLOT * luck(j * 5 + n, i + 3), e = luck(n, i + j * 3);
     if (hub.elevation(x, z) > -.9) { set(P.iP, k, x, 0, z, 0); continue }
     const y = seaBed(x, z), [rock, meadow, port] = ground(x, z, -y);
-    if (e < meadow) set(P.iP, k, x, y - .05, z, .75 + .5 * luck(n, 9)), set(P.iC, k, .3, .55 + .1 * e, .16, 1);
-    else if (e < rock * .8 && y > -30) { const red = luck(n, j) < .25 && y < -5; set(P.iP, k, x, y - .04, z, .5 + .6 * luck(n, 5)); set(P.iC, k, ...(red ? [.62, .2, .26] : [.5, .42, .15]), .6) }
+    if (e < meadow) set(P.iP, k, x, y - .05, z, .7 + .5 * luck(n, 9)), set(P.iC, k, .42, .72 + .14 * e, .26, 1);
+    else if (e < rock * .8 && y > -30) { const red = luck(n, j) < .25 && y < -5; set(P.iP, k, x, y - .04, z, .5 + .6 * luck(n, 5)); set(P.iC, k, ...(red ? [.62, .2, .26] : [.68, .55, .24]), .6) }
     else set(P.iP, k, x, y, z, port * luck(n, 2) > .7 ? .35 : 0), set(P.iC, k, .4, .45, .2, .5)
   }
   for (let n = 0; n < M; n++) {
@@ -228,7 +228,7 @@ function plant(slot, i, j) {
       continue
     }
     const kind = SCHOOLS[floor(e * 1.6 * SCHOOLS.length) % SCHOOLS.length], high = min(-y - .9, 1.2 + 5 * luck(i, j + 1));
-    set(S.iP, k, x, y + high, z, 4.5); set(S.iC, k, kind[0], kind[1], kind[2], kind[3] * (.85 + .3 * c)); set(S.iK, k, e * 40 + a * .9, kind[4] * .5 * (luck(j, i) < .5 ? -1 : 1), (b - .5) * 2.2, (c - .5) * min(1.5, high))
+    set(S.iP, k, x, y + high, z, 4.5); set(S.iC, k, kind[0], kind[1], kind[2], kind[3] * (1.15 + .3 * c)); set(S.iK, k, e * 40 + a * .9, kind[4] * .5 * (luck(j, i) < .5 ? -1 : 1), (b - .5) * 2.2, (c - .5) * min(1.5, high))
   }
   for (const a of [P.iP, P.iC, Q.iP, Q.iC, S.iP, S.iC, S.iK]) a.needsUpdate = true
 }
@@ -361,7 +361,7 @@ function gather(p) {
 }
 const wreckMaterial = () => new T.ShaderMaterial({ uniforms: U, side: T.DoubleSide, vertexShader: `
     attribute vec3 color;varying vec3 rel,c;
-    void main(){vec3 q=(modelMatrix*vec4(position,1.)).xyz;rel=mat3(modelMatrix)*position+(modelMatrix[3].xyz-cameraPosition);c=color;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);}`, fragmentShader: solidFragment });
+    void main(){vec3 q=(modelMatrix*vec4(position,1.)).xyz;rel=mat3(modelMatrix)*position+(modelMatrix[3].xyz-cameraPosition);c=color*1.35;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);}`, fragmentShader: solidFragment });
 let wreckSkin = null;
 function raise(x, z) {
   SITES.forEach((s, i) => {

@@ -6,7 +6,8 @@ import { surfaces } from './photography.js';
 import { T, camera, grain, renderer, scene, sky } from './world.js';
 import { horizon } from './panorama.js';
 import { atm, atmGLSL } from './skystate.js';
-import { sink } from './seafloor.js';
+import { LAYER, sink } from './seafloor.js';
+import { pod } from './dolphins.js';
 register({ get bayTarget() { return bayTarget }, set bayTarget(v) { bayTarget = v }, get lastBayYaw() { return lastBayYaw }, set lastBayYaw(v) { lastBayYaw = v }, get seaUniforms() { return seaUniforms }, get ocean() { return ocean }, get updateBay() { return updateBay }, set updateBay(v) { updateBay = v } });
 
 // Draw a small reflected view of just the skyline, watercraft and port.
@@ -313,6 +314,7 @@ function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
   for (let i = 0; i < 6; i++) swellUniforms.trains.value[i].set(swell.amp[i], swell.phase[i]);
   seaUniforms.eyeAt.value.set(eyeX - camera.position.x, -camera.position.y, eyeZ - camera.position.z);
   layWakes();
+  pod(dt, LAYER);
   // Below the surface: another scene, and no reflection to keep up.
   if (sink(dt, seaUniforms, ringGrid)) return;
   ocean.position.set(eyeX,0,eyeZ);

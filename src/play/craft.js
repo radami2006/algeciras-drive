@@ -150,11 +150,23 @@ function dress(c) {
   }
   return c.model
 }
+// How the swell holds a hull: its height, and part of the slope from bow to
+// stern and from side to side. Only part, so that nobody gets seasick.
+const ride = { y: 0, pitch: 0, roll: 0 };
+function float(x, z, a, k) {
+  const u = sin(a), v = -cos(a), l = k.length * .36, w = k.wide * .45;
+  const bow = heave(x + u * l, z + v * l), stern = heave(x - u * l, z - v * l), left = heave(x + v * w, z - u * w), right = heave(x - v * w, z + u * w);
+  ride.y = (bow + stern + left + right) / 4;
+  ride.pitch = max(-.12, min(.12, (bow - stern) / (2 * l) * .6));
+  ride.roll = max(-.1, min(.1, (right - left) / (2 * w) * .45));
+  return ride
+}
 function pose(c, t = 0) {
   if (!c.model) return;
   const bob = c.kind.boat ? sin(t * 1.4 + c.phase) : 0;
-  c.model.position.set(c.x, (c.kind.boat ? heave(c.x, c.z) + .04 * bob : elevation(c.x, c.z)), c.z);
-  c.model.rotation.set(.012 * bob, -c.a, c.kind.boat ? .03 * sin(t * 1.1 + c.phase) : 0)
+  const sea = c.kind.boat ? float(c.x, c.z, c.a, c.kind) : null;
+  c.model.position.set(c.x, sea ? sea.y + .03 * bob : elevation(c.x, c.z), c.z);
+  c.model.rotation.set(.01 * bob + (sea ? sea.pitch : 0), -c.a, sea ? sea.roll + .02 * sin(t * 1.1 + c.phase) : 0)
 }
 
 // ---------------------------------------------------------------- taking --
@@ -269,9 +281,10 @@ function sail(c, dt) {
   }
   hub.speed = c.v;
   const plane = min(1, max(0, c.v / k.top)), chop = min(1, abs(c.v) / 14);
-  c.y = heave(hub.x, hub.z) + .16 * plane + sin(clock * 1.5) * .05 + chop * sin(clock * 7.3) * .05 + chop * sin(clock * 4.1 + 1) * .06;
-  c.pitch += ((.13 * plane * (1.35 - plane) * (gas > 0 ? 1.6 : 1) + chop * .018 * sin(clock * 6.2)) - c.pitch) * min(1, dt * 4);
-  c.roll += (-c.spin * plane * .38 + .02 * sin(clock * 1.2) - c.roll) * min(1, dt * 4);
+  const sea = float(hub.x, hub.z, hub.angle, k);
+  c.y = sea.y + .16 * plane + sin(clock * 1.5) * .03 + chop * sin(clock * 7.3) * .05 + chop * sin(clock * 4.1 + 1) * .06;
+  c.pitch += ((.13 * plane * (1.35 - plane) * (gas > 0 ? 1.6 : 1) + chop * .018 * sin(clock * 6.2)) + sea.pitch - c.pitch) * min(1, dt * 4);
+  c.roll += (-c.spin * plane * .38 + .02 * sin(clock * 1.2) + sea.roll - c.roll) * min(1, dt * 4);
   c.rpm = 900 + 4700 * min(1, abs(c.v) / k.top * .75 + (gas ? .25 : 0));
   hub.near = null
 }
@@ -444,7 +457,7 @@ hub.updateCraft = dt => {
     c.model.userData.lights.w = hub.walker ? 0 : hub.sunUniforms.lampK.value
   }
   if (c && c.kind.boat) {
-    if (hub.walker) { c.v = 0; c.rpm = 900; c.y = heave(c.x, c.z) + .04 * sin(clock * 1.4); c.pitch *= .95; c.roll = .03 * sin(clock * 1.1); hub.cy = c.y }
+    if (hub.walker) { c.v = 0; c.rpm = 900; const sea = float(c.x, c.z, c.a, c.kind); c.y = sea.y + .03 * sin(clock * 1.4); c.pitch = sea.pitch; c.roll = sea.roll + .02 * sin(clock * 1.1); hub.cy = c.y }
     trail(c)
   }
   return others || hub.seaAwake?.() || near && !!hub.walker || !!c && c.kind.boat || trip

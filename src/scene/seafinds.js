@@ -27,7 +27,7 @@ function bar(a, b, r) {
 }
 const amphora = () => { paint(0xb8734a); lathe([[.02, 0], [.1, .12], [.17, .38], [.16, .58], [.06, .72], [.055, .88], [.08, .92]], 7); for (const s of [-1, 1]) bar([s * .06, .86, 0], [s * .17, .66, 0], .018) };
 const chest = () => { paint(0x5a3d24); box(0, 0, 0, .8, .4, .5); paint(0x6b4a2c); box(0, .4, .02, .82, .14, .5); paint(0xc9a24a); for (const x of [-.3, .3]) box(x, 0, 0, .07, .56, .53); box(0, .32, .26, .12, .14, .04) };
-const tyre = (x, y, z) => turned(x, y, z, 0, () => { paint(0x25292a); lathe([[.2, .02], [.36, .0], [.4, .1], [.36, .2], [.2, .18], [.2, .02]], 10) });
+const tyre = (x, y, z) => turned(x, y, z, 0, () => { paint(0x25292a); lathe([[.2, .02], [.38, .02], [.38, .18], [.2, .18], [.2, .02]], 8) });
 const anchor = () => {
   paint(0x6b4632);
   bar([0, .12, -.9], [0, .3, 1], .07); bar([-.65, .34, .8], [.65, .34, .8], .05);
@@ -41,7 +41,8 @@ const PARTS = [
   anchor,
   () => tyre(0, 0, 0),
   () => { paint(0x8d8c80); box(0, -.2, 0, 1.7, 1.15, 1.2); paint(0x6f7059); box(0, .95, 0, 1.5, .03, 1); paint(0x5b4632); bar([-.25, .9, 0], [-.25, 1.15, 0], .03); bar([.25, .9, 0], [.25, 1.15, 0], .03); bar([-.25, 1.15, 0], [.25, 1.15, 0], .03) },
-  () => { paint(0x3d6b5a); const y = (x, z) => .34 * Math.max(0, 1 - hypot(x, z) / 1.5) * (1.2 + sin(x * 5 + z * 3)); for (let i = -4; i < 4; i++) for (let j = -4; j < 4; j++) { const p = (u, v) => { const x = (i + u) * .36, z = (j + v) * .36; return [x, .03 + y(x, z), z] }; bar(p(0, 0), p(1, 0), .012); bar(p(0, 0), p(0, 1), .012) } paint(0xd98a2e); for (let k = 0; k < 6; k++) turned(1.2 * cos(k), .1, 1.2 * sin(k), 0, () => lathe([[.01, 0], [.08, .06], [.08, .12], [.01, .18]], 5)) },
+  () => { paint(0x3d6b5a); const y = (x, z) => .34 * Math.max(0, 1 - hypot(x, z) / 1.5) * (1.2 + sin(x * 5 + z * 3)); const rope = (a, b) => { const l = hypot(b[0] - a[0], b[2] - a[2]), u = (b[2] - a[2]) / l * .016, v = (a[0] - b[0]) / l * .016; quad([a[0] - u, a[1], a[2] - v], [a[0] + u, a[1], a[2] + v], [b[0] + u, b[1], b[2] + v], [b[0] - u, b[1], b[2] - v]) };
+    for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) { const p = (u, v) => { const x = (i + u) * .45, z = (j + v) * .45; return [x, .03 + y(x, z), z] }; rope(p(0, 0), p(1, 0)); rope(p(0, 0), p(0, 1)) } paint(0xd98a2e); for (let k = 0; k < 5; k++) turned(1.2 * cos(k), .1, 1.2 * sin(k), 0, () => lathe([[.01, 0], [.09, .09], [.01, .18]], 4)) },
   () => { paint(0xa8583f); lathe([[.12, .02], [.2, .2], [.17, .38], [.02, .46]], 7); for (let i = 0; i < 8; i++) { const a = i * PI / 4, q = (r, t, y) => [r * cos(a + t), y, r * sin(a + t)]; bar(q(.1, 0, .08), q(.36, .25, .05), .035); bar(q(.36, .25, .05), q(.58, -.05, .03), .022) } },
   amphora, chest,
   () => { paint(0xe0b21a); lathe([[.09, 0], [.1, .05], [.1, .5], [.04, .6], [.03, .68]], 8); paint(0x333a3c); box(0, .66, 0, .14, .05, .05) }

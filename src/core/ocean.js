@@ -238,4 +238,5 @@ const chartGLSL = `
   }`;
 hub.tide = seaLift;
 hub.seaBed = seaBed;
+hub.sea3 = { swell, look, move: moveSea };
 export { STEP, W, H, TRAINS, look, region, seaBed, seaLift, moveSea, swell, swellGLSL, chartBytes, chartGLSL, smooth };
