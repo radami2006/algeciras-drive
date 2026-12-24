@@ -656,6 +656,8 @@ hub.updateCraft = dt => {
   if (hub.craft && hub.walker && !hub.craft.kind.boat && !hub.craft.aboard) moor(hub.craft, hub.x, hub.z, hub.angle, hub.craft.y);
   for (const c of fleet) if (c.aboard) {
     if (c === hub.craft && !hub.walker) { c.aboard = null; continue }
+    // Gone down with the ship: the next one waits at home.
+    if (c.aboard.s.wreck && c.aboard.s.roll && abs(c.aboard.s.roll) > .16) { c.aboard = null; if (c === hub.craft) hub.shedCraft(); hub.leaveCraft(c, null); continue }
     const p = berthOf(c.aboard);
     c.x = p.x; c.z = p.z; c.a = p.a; c.y = c.floor = p.y;
     if (c === hub.craft) { hub.x = p.x; hub.z = p.z; hub.angle = p.a; hub.cy = p.y }

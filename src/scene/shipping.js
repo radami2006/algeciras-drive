@@ -5,6 +5,7 @@ import { insideRing, obstacleCell, solids } from '../core/roam.js';
 import { berthed } from './harbour.js';
 import { MODELS, SHIPS } from './shipyard.js';
 import { DECKS } from './shipdecks.js';
+import { founder } from './shipwreck.js';
 import { LIVERIES, TRAFFIC, whereabouts } from './searoutes.js';
 import { Squad, away, lamp, rowOf, seen, wakes } from './fleetkit.js';
 
@@ -166,16 +167,18 @@ function updateShipping(dt) {
   muster();
   for (const s of ships) {
     if (s.own) { const f = hub.ferry; s.x = f.x; s.z = f.z; s.a = f.heading; s.v = 0 }
-    else if (!s.still) whereabouts(s, t, s);
-    const k = s.hull, near = !hub.flight && hypot(s.x - p.x, s.z - p.z) < 170 + k.length;
+    else if (!s.still && !s.wreck) whereabouts(s, t, s);
+    const hurt = (s.life !== undefined || s.gone) && founder(s, dt, away(s.x, s.z));
+    if (hurt) alive = true;
+    const k = s.hull, near = !hub.flight && !(s.wreck && Math.abs(s.roll) > .16) && !s.gone && hypot(s.x - p.x, s.z - p.z) < 170 + k.length;
     if (near) { stand(s); if (boat && s.moves) shoulder(s, boat, dt) } else if (s.cells) lift(s);
-    s.hidden = !seen(s.x, 5, s.z, k.length * .55, k.length > 60 ? 9000 : 2600);
+    s.hidden = !!s.gone || !seen(s.x, 5, s.z, k.length * .55, k.length > 60 ? 9000 : 2600);
     if (s.hidden) continue;
     const small = k.length < 60, r = away(s.x, s.z);
-    if (r < 900) float(s);
+    if (r < 900 && !s.wreck) float(s);
     if (s.moves && r < (small ? 1200 : 6000)) alive = true;
     if (s.v > .5 && !s.own && r < 1700) { const f = min(1, s.v * pace / 9), L = k.length; if (f > .05) wakes.add(s.x - sin(s.a) * L * .42, .14 + heave(s.x, s.z), s.z + cos(s.a) * L * .42, s.a, k.beam * .95, k.beam * 2.4, L * (small ? 2 : 1.5) * (.4 + .6 * f), min(1, .35 + f * .6)) }
-    if (night && r < (small ? 2400 : 7000)) lights(s)
+    if (night && !s.wreck && r < (small ? 2400 : 7000)) lights(s)
   }
   takeAlong();
   for (const [squad, list] of groups) squad.draw(list);

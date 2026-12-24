@@ -26,7 +26,7 @@ function setup() {
   const ball = new THREE.IcosahedronGeometry(1, 1), at = ball.attributes.position, tint = [];
   for (let i = 0; i < at.count; i += 3) { const up = (at.getY(i) + at.getY(i + 1) + at.getY(i + 2)) / 3, side = (at.getX(i) + at.getX(i + 1) + at.getX(i + 2)) / 3, k = .78 + .26 * up + .12 * side; for (let j = 0; j < 9; j++) tint.push(k) }
   ball.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
-  cloud = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ vertexColors: true }), PUFFS);
+  cloud = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), PUFFS);
   cloud.setColorAt(0, C.setRGB(1, 1, 1)); cloud.count = 0;
   for (const o of [mesh, ring, cloud]) { o.frustumCulled = false; scene.add(o) }
   mesh.count = 0; ring.visible = false; ring.renderOrder = 9
@@ -57,7 +57,7 @@ function outrage(x, z) {
   hub.teleportNotice?.('Bombardeo sobre la población · Sale el Ejército')
 }
 function land(b) {
-  const wet = overWater(b.x, b.z);
+  const wet = overWater(b.x, b.z) && !hub.shipHit?.(b.x, b.y, b.z);
   hub.explode(b.x, Math.max(b.y, wet ? 0 : elevation(b.x, b.z)) + .5, b.z, b.R, null, b.R * 40);
   burst(b.x, Math.max(b.y, wet ? 0 : elevation(b.x, b.z)), b.z, b.R, wet);
   if (!wet) outrage(b.x, b.z)
@@ -66,14 +66,16 @@ function land(b) {
 // puffs, all in one draw call.
 const PUFFS = 420, puffs = [], C = new THREE.Color(), E = new THREE.Vector3();
 let cloud, nextPuff = 0;
-function burst(x, y, z, R, wet) {
-  for (let i = 0; i < 9; i++) {
+function burst(x, y, z, R, wet, n = 9) {
+  for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, core = i < 4, d = (core ? .25 : .75) * R * Math.random();
     puffs[nextPuff] = { x: x + cos(a) * d, y: y + (core ? 2 + i * R * .28 : 1.5), z: z + sin(a) * d, vx: cos(a) * (core ? 1 : 5), vz: sin(a) * (core ? 1 : 5), up: core ? 5 + i * 2.6 : 2,
       r: R * (core ? .62 : .42) * (.8 + Math.random() * .5), t: -i * .02, life: (wet ? 1.6 : core ? 5 : 3.2) * (.8 + Math.random() * .4), spin: a, dark: .09 + Math.random() * .09, wet };
     nextPuff = (nextPuff + 1) % PUFFS
   }
 }
+// Fire and smoke for others (shipwreck.js).
+function puff(x, y, z, R) { if (!mesh) { setup(); mesh.visible = true } burst(x, y, z, R, false, 2) }
 function smoulder(dt) {
   let n = 0;
   for (const p of puffs) {
@@ -123,7 +125,7 @@ function updateBombs(dt) {
     for (let left = dt; left > 0; left -= .02) {
       const s = Math.min(.02, left);
       b.vy -= FALL * s; b.x += b.vx * s; b.y += b.vy * s; b.z += b.vz * s;
-      if (b.y <= (overWater(b.x, b.z) ? 0 : deckHeight(b.x, b.z, null)) || insideBuilding(b.x, b.z, b.y) || inBridge(b.x, b.z, b.y - .6, .6)) { live.splice(i, 1); land(b); break }
+      if (b.y <= (overWater(b.x, b.z) ? 0 : deckHeight(b.x, b.z, null)) || insideBuilding(b.x, b.z, b.y) || inBridge(b.x, b.z, b.y - .6, .6) || hub.shipHit?.(b.x, b.y, b.z)) { live.splice(i, 1); land(b); break }
     }
   }
   // The blasts are under the belly, out of the pilot's sight: while a stick
@@ -141,4 +143,4 @@ function updateBombs(dt) {
   return live.length > 0 || watch > 0 || smoke
 }
 hub.bombs = live;
-export { updateBombs };
+export { puff, updateBombs };

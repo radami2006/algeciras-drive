@@ -793,7 +793,7 @@ function stepRocket(r, dt) {
     const s = Math.min(1, left); left -= s;
     pos.addScaledVector(r.dir, s); r.dist += s;
     const {x, y, z} = pos;
-    let bang = r.dist > r.reach || y <= deckHeight(x, z, p?.track ?? null) || insideBuilding(x, z, y) || (y < 1.5 && overWater(x, z));
+    let bang = r.dist > r.reach || y <= deckHeight(x, z, p?.track ?? null) || insideBuilding(x, z, y) || (y < 1.5 && overWater(x, z)) || !!hub.shipHit?.(x, y, z);
     if (!bang) for (const n of everyone()) if (n.live && n.st !== 1 && Math.abs(n.x - x) < .6 && Math.abs(n.z - z) < .6 && y > n.y - .2 && y < n.y + 1.9) { bang = true; break }
     // A rocket that hits a car blows it up outright.
     const car = !bang && cars.length ? carAt(cars, x, y, z, .15) : null;
@@ -829,6 +829,7 @@ function explode(x, y, z, R = 8, direct = null, power = R * 30) {
     } else if (dd < R * 3.75 && n.st === 0) { if (n.armed) hub.gunmen.wound(n, {dmg: 0}); else { n.st = 2; n.t = 0; n.sp = 3.6; n.th = atan2(dx, dz) } }
   }
   blastCars(x, y, z, R, direct, power);
+  hub.blastShips?.(x, y, z, R, power);
   hub.police?.blastPlayer(x, y, z, R * .9)
 }
 hub.explode = explode;
