@@ -417,7 +417,7 @@ function sail(u, dt, p, d) {
     if (dd < want && dd > 0) { const k = (want - dd) / dd * Math.min(1, dt * 2); u.x += (u.x - o.x) * k; u.z += (u.z - o.z) * k }
   }
   const plane = Math.min(1, u.v / T.speed);
-  u.y = .1 * Math.sin(clock * 1.3 + u.orbit) + .12 * plane;
+  u.y = (hub.tide?.(u.x, u.z) || 0) + .1 * Math.sin(clock * 1.3 + u.orbit) + .12 * plane;
   u.group.rotation.order = 'YXZ';
   u.group.rotation.x = .055 * plane + .02 * Math.sin(clock * 2.1 + u.orbit);
   u.group.rotation.z = -Math.max(-.16, Math.min(.16, turn * plane * .2)) + .025 * Math.sin(clock * 1.1 + u.orbit);

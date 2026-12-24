@@ -257,7 +257,7 @@ function act(dt) {
     n.h += near ? max(-dt * 2.4, min(dt * 2.4, d)) : 0;
     n.gait[0] = .25
   }
-  if (buoy.visible) { buoy.position.y = sin(time * 1.4) * .09; buoy.rotation.set(sin(time * 1.1) * .12, 0, cos(time * .9) * .12) }
+  if (buoy.visible) { buoy.position.y = (hub.tide?.(buoy.position.x, buoy.position.z) || 0) + sin(time * 1.4) * .09; buoy.rotation.set(sin(time * 1.1) * .12, 0, cos(time * .9) * .12) }
 }
 // Walks with the player, a step behind and to one side.
 function beside(n, p, dt) {
