@@ -478,6 +478,49 @@ function trimQuayRoad() {
   if (i > 0) reroute(route, [[-85.8, -1757], ...route.parts.slice(i).map(s => [s.X, s.Z])])
 }
 
+// Some 1,400 streets of the extract end on the side of another without a
+// shared vertex: to look at they meet, but no route, no give-way line and no
+// car could turn there. Split the other street at that point.
+function joinTees() {
+  const spans = new Set(transport.spans.flatMap(e => e[0]));
+  let joined = 0;
+  for (const j of [...junctions.values()]) {
+    if (j.count !== 1 || spans.has(j.links[0].route.id)) continue;
+    const own = j.links[0], { a: x, b: z } = j;
+    let best = .75, s, t;
+    for (const q of index.get(key(x, z, 48)) || []) {
+      if (q.route === own.route || spans.has(q.route.id)) continue;
+      const k = ((x - q.x) * (q.X - q.x) + (z - q.z) * (q.Z - q.z)) / q.d;
+      if (k < 1 || k > q.d - 1) continue;
+      const e = hypot(x - q.x - (q.X - q.x) * k / q.d, z - q.z - (q.Z - q.z) * k / q.d);
+      if (e < best) { best = e; s = q; t = k }
+    }
+    if (!s || abs((s.X - s.x) * (own.X - own.x) + (s.Z - s.z) * (own.Z - own.z)) > .97 * s.d * own.d) continue;
+    const { route } = s, end = junctions.get(s.X + ',' + s.Z);
+    const rest = { ...s, x, z, d: hypot(s.X - x, s.Z - z) };
+    s.X = x; s.Z = z; s.d = hypot(x - s.x, z - s.z);
+    rest.start = s.start + s.d;
+    end.links[end.links.indexOf(s)] = rest;
+    j.links.push(s, rest);
+    j.count += 2;
+    j.width = max(j.width, s.w);
+    route.parts.splice(route.parts.indexOf(s) + 1, 0, rest);
+    segments.push(rest);
+    // The first half stays filed under the cells of the whole.
+    let last;
+    for (let q = 0; q <= rest.d; q += 40) {
+      const k = key(x + (rest.X - x) * q / rest.d, z + (rest.Z - z) * q / rest.d, 48);
+      if (k === last) continue;
+      last = k;
+      if (!index.has(k)) index.set(k, []);
+      index.get(k).push(rest)
+    }
+    joined++
+  }
+  return joined
+}
+const tees = joinTees();
+
 // The northbound A-7 over the Palmones: the two extracts of the map stop on
 // either bank.
 addWay(routes[4612], [[-1737, -3594.5], [-1729.5, -3621], [-1717.9, -3655.4]]);
@@ -487,6 +530,6 @@ layCrossings(reroute, addWay);
 const groundRepairs = repairGround();
 gradeSouth();
 trimQuayRoad();
-globalThis.roadRepairs = { ground: groundRepairs };
+globalThis.roadRepairs = { ground: groundRepairs, tees };
 
 export { clearWalls, centredViaduct, sideStreets, spanInfo, SAME_RAMP, groundRepairs };

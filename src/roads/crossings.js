@@ -1,5 +1,5 @@
 import { abs, floor, hypot, index, junctions, key, max, min, routes, sin } from '../core/network.js';
-import { STRAIT, gridWidth, south, southZ } from '../core/terrain.js';
+import { STRAIT, elevation, gridWidth, south, southZ } from '../core/terrain.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
 import { BRIDGES, FOOTBRIDGES, UNDERPASSES } from './bridgelist.js';
