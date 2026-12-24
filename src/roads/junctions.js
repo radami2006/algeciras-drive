@@ -1,3 +1,4 @@
+import { oilStains } from './asphalt.js';
 import { PI, abs, atan2, floor, hypot, index, junctions, key, max, min, nearest, routes, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
@@ -263,11 +264,12 @@ function paintCorners(c, id, extra, color, shoulder) {
     c.fill()
   }
 }
-function paintLines(c, id) {
+function paintLines(c, id, worn) {
   for (const m of marks.get(id) || []) {
     c.save();
     c.translate(m.x, m.z);
     c.rotate(m.a);
+    if (worn) oilStains(c, m.from, m.to, m.x * 3.1 + m.z);
     c.fillStyle = '#e4e2d9';
     // The frame looks towards the junction: -y ahead, +x to the right.
     if (m.stop) c.fillRect(m.from, -.2, m.to - m.from, .4);
@@ -317,4 +319,4 @@ function exits(s) {
   return bits || 2
 }
 
-export { solveJunctions, placeLines, paintCorners, paintLines, exits };
+export { marks, solveJunctions, placeLines, paintCorners, paintLines, exits };

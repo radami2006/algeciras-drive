@@ -1,8 +1,10 @@
 import { abs, floor, hypot, index, junctions, key, max, min, roads, routes, segments } from '../core/network.js';
-import { elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js';
+import { STRAIT, elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
+import { gradeCrossings, gradeSouth, layCrossings } from './crossings.js';
+import { addDeck, shapeGround } from './accesosur.js';
 
 // Corrections applied to the loaded map before any road is built. src/data
 // stays as extracted: everything here is worked out from it at load time, so
@@ -95,7 +97,7 @@ function repairGround() {
   // Nodes roofing a tunnel keep the mapped height: the bore hangs from them.
   for (const entry of transport.spans) {
     const T = spanInfo(entry);
-    if (T.bridge) continue;
+    if (T.bridge || T.pts[0][1] > STRAIT) continue;
     for (let i = T.start + 1; i <= T.end; i++) {
       const [a, b] = T.pts[i - 1], [c, d] = T.pts[i], n = Math.ceil((T.s[i] - T.s[i - 1]) / 3);
       for (let k = 0; k <= n; k++) for (const r of [-T.half, 0, T.half]) {
@@ -105,7 +107,7 @@ function repairGround() {
       }
     }
   }
-  const fixed = new Set();
+  const fixed = new Set(), touched0 = [];
   const set = (x, z, y, r, strong) => {
     for (let i = floor((x - r + 10560) / 6); i <= (x + r + 10560) / 6; i++)
       for (let j = floor((z - r + 9240) / 6); j <= (z + r + 9240) / 6; j++) {
@@ -119,11 +121,14 @@ function repairGround() {
   const ground = (x, z) => at(weights(x, z));
   for (const a of FIXED) set(...a, true);
   sagradoCorazon(set);
+  shapeGround(set, ground);
+  const settled = (x, z, y, soft) => { const k = node((x + 10560) / 6, (z + 9240) / 6); if (!fixed.has(k) && !pinned.has(k)) { H[k] = y; if (soft) touched0.push(k); else fixed.add(k) } };
+  gradeCrossings(ground, settled, (x, z) => anchors.push([x, z]));
   // A ramp too short for its drop, or a street that joins it below ground:
   // the terrain model filled the cutting in. Lower the street to the ramp.
   for (const entry of transport.spans) {
     const T = spanInfo(entry);
-    if (T.bridge) continue;
+    if (T.bridge || T.pts[0][1] > STRAIT) continue;
     // The N-357 may drop faster than a street before it is lowered.
     const most = T.ids[0] === 1 ? .21 : .17;
     for (const [inner, outer] of [[T.start, 0], [T.end, T.pts.length - 1]]) {
@@ -142,7 +147,7 @@ function repairGround() {
     }
   }
   // ---- short steps along every street ----
-  const ramps = transport.spans.filter(e => !e[2]).map(spanInfo);
+  const ramps = transport.spans.filter(e => !e[2] && e[7][1] < STRAIT).map(spanInfo);
   const onRamp = (x, z) => ramps.some(T => {
     for (let i = 1; i < T.pts.length; i++) {
       if (i > T.start && i <= T.end) continue;
@@ -153,7 +158,13 @@ function repairGround() {
     }
     return false
   });
-  const pairs = [], nearAnchor = (x, z) => anchors.some(a => (x - a[0]) ** 2 + (z - a[1]) ** 2 < 5625);
+  const pairs = [], around = new Map();
+  for (const a of anchors) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const k = key(a[0], a[1], 75) + i * 10000 + j;
+    if (!around.has(k)) around.set(k, []);
+    around.get(k).push(a)
+  }
+  const nearAnchor = (x, z) => !!around.get(key(x, z, 75))?.some(a => (x - a[0]) ** 2 + (z - a[1]) ** 2 < 5625);
   for (const route of routes) {
     if (route.structure || !route.parts.length || route.length < 5) continue;
     if (transport.spans.some(e => e[0].includes(route.id))) continue;
@@ -182,21 +193,34 @@ function repairGround() {
       pairs.push([weights(a.x - a.v * r, a.z + a.u * r), weights(b.x - b.v * r, b.z + b.u * r), limit * (b.t - a.t)])
     }
   }
-  const touched = new Set(fixed);
+  const touched = new Set([...fixed, ...touched0]);
+  // Three nodes and weights for each end of a pair, side by side: this loop
+  // is most of the cost of the whole repair.
+  const N = pairs.length, K = new Int32Array(N * 6), W = new Float64Array(N * 6), free = new Float64Array(N), most = new Float64Array(N);
+  pairs.forEach(([A, B, limit], n) => {
+    let sum = 0;
+    for (let i = 0; i < 6; i++) {
+      const w = i < 3 ? A : B, k = w[i % 3 * 2], f = w[i % 3 * 2 + 1];
+      K[n * 6 + i] = k;
+      W[n * 6 + i] = f;
+      if (!pinned.has(k) && !fixed.has(k)) sum += f * f
+    }
+    free[n] = sum;
+    most[n] = limit
+  });
   for (let pass = 0; pass < 220; pass++) {
     let worst = 0;
-    for (const [A, B, most] of pairs) {
-      const d = at(A) - at(B), over = abs(d) - most;
-      if (over < .01) continue;
-      worst = max(worst, over);
-      let sum = 0;
-      for (const w of [A, B]) for (let i = 0; i < 6; i += 2) if (!pinned.has(w[i]) && !fixed.has(w[i])) sum += w[i + 1] ** 2;
-      if (sum < .02) continue;
-      const f = (d > 0 ? over : -over) * .9 / max(sum, .35);
-      for (const [w, sign] of [[A, -1], [B, 1]]) for (let i = 0; i < 6; i += 2) {
-        if (pinned.has(w[i]) || fixed.has(w[i])) continue;
-        H[w[i]] += sign * f * w[i + 1];
-        touched.add(w[i])
+    for (let n = 0, o = 0; n < N; n++, o += 6) {
+      const d = H[K[o]] * W[o] + H[K[o + 1]] * W[o + 1] + H[K[o + 2]] * W[o + 2] - H[K[o + 3]] * W[o + 3] - H[K[o + 4]] * W[o + 4] - H[K[o + 5]] * W[o + 5];
+      const over = (d < 0 ? -d : d) - most[n];
+      if (over < .01 || free[n] < .02) continue;
+      if (over > worst) worst = over;
+      const f = (d > 0 ? over : -over) * .9 / max(free[n], .35);
+      for (let i = 0; i < 6; i++) {
+        const k = K[o + i];
+        if (pinned.has(k) || fixed.has(k)) continue;
+        H[k] += (i < 3 ? -f : f) * W[o + i];
+        touched.add(k)
       }
     }
     if (worst < .02) break
@@ -217,20 +241,20 @@ function repairGround() {
     }
     for (const [k, v] of next) edge.set(k, v)
   }
-  let moved = 0, most = 0, where;
+  let moved = 0, peak = 0, where;
   const write = (k, y) => {
     const v = Math.round((elevations[k] < 6 ? min(y, elevations[k] * .05 + 3) : max(.3, y)) * 20);
     if (v === elevations[k]) return;
     moved++;
-    if (abs(v - elevations[k]) * .05 > most) {
-      most = abs(v - elevations[k]) * .05;
+    if (abs(v - elevations[k]) * .05 > peak) {
+      peak = abs(v - elevations[k]) * .05;
       where = [k % gridWidth * 6 - 10560, floor(k / gridWidth) * 6 - 9240]
     }
     elevations[k] = v
   };
   for (const [k, v] of edge) if (elevations[k] > 6) write(k, elevations[k] * .05 + v);
   for (const k of touched) write(k, h(k));
-  return { moved, most, where, anchors, pairs: pairs.length }
+  return { moved, most: peak, where, anchors, pairs: pairs.length }
 }
 
 // ---- alignments --------------------------------------------------------
@@ -246,7 +270,10 @@ function reroute(route, pts) {
       if (!j.count) junctions.delete(k)
     }
   }
-  for (const [k, list] of index) if (list.some(s => s.route === route)) index.set(k, list.filter(s => s.route !== route));
+  // The same cells that lay() files each part under.
+  const cells = new Set();
+  for (const s of route.parts) for (let t = 0; t <= s.d; t += 40) cells.add(key(s.x + (s.X - s.x) * t / s.d, s.z + (s.Z - s.z) * t / s.d, 48));
+  for (const k of cells) if (index.has(k)) index.set(k, index.get(k).filter(s => s.route !== route));
   lay(route, pts)
 }
 function lay(route, pts) {
@@ -451,9 +478,58 @@ function trimQuayRoad() {
   if (i > 0) reroute(route, [[-85.8, -1757], ...route.parts.slice(i).map(s => [s.X, s.Z])])
 }
 
+// Some 1,400 streets of the extract end on the side of another without a
+// shared vertex: to look at they meet, but no route, no give-way line and no
+// car could turn there. Split the other street at that point.
+function joinTees() {
+  const spans = new Set(transport.spans.flatMap(e => e[0]));
+  let joined = 0;
+  for (const j of [...junctions.values()]) {
+    if (j.count !== 1 || spans.has(j.links[0].route.id)) continue;
+    const own = j.links[0], { a: x, b: z } = j;
+    let best = .75, s, t;
+    for (const q of index.get(key(x, z, 48)) || []) {
+      if (q.route === own.route || spans.has(q.route.id)) continue;
+      const k = ((x - q.x) * (q.X - q.x) + (z - q.z) * (q.Z - q.z)) / q.d;
+      if (k < 1 || k > q.d - 1) continue;
+      const e = hypot(x - q.x - (q.X - q.x) * k / q.d, z - q.z - (q.Z - q.z) * k / q.d);
+      if (e < best) { best = e; s = q; t = k }
+    }
+    if (!s || abs((s.X - s.x) * (own.X - own.x) + (s.Z - s.z) * (own.Z - own.z)) > .97 * s.d * own.d) continue;
+    const { route } = s, end = junctions.get(s.X + ',' + s.Z);
+    const rest = { ...s, x, z, d: hypot(s.X - x, s.Z - z) };
+    s.X = x; s.Z = z; s.d = hypot(x - s.x, z - s.z);
+    rest.start = s.start + s.d;
+    end.links[end.links.indexOf(s)] = rest;
+    j.links.push(s, rest);
+    j.count += 2;
+    j.width = max(j.width, s.w);
+    route.parts.splice(route.parts.indexOf(s) + 1, 0, rest);
+    segments.push(rest);
+    // The first half stays filed under the cells of the whole.
+    let last;
+    for (let q = 0; q <= rest.d; q += 40) {
+      const k = key(x + (rest.X - x) * q / rest.d, z + (rest.Z - z) * q / rest.d, 48);
+      if (k === last) continue;
+      last = k;
+      if (!index.has(k)) index.set(k, []);
+      index.get(k).push(rest)
+    }
+    joined++
+  }
+  return joined
+}
+const tees = joinTees();
+
+// The northbound A-7 over the Palmones: the two extracts of the map stop on
+// either bank.
+addWay(routes[4612], [[-1737, -3594.5], [-1729.5, -3621], [-1717.9, -3655.4]]);
 bridgeSagradoCorazon();
+addDeck(routes, transport.spans);
+layCrossings(reroute, addWay);
 const groundRepairs = repairGround();
+gradeSouth();
 trimQuayRoad();
-globalThis.roadRepairs = { ground: groundRepairs };
+globalThis.roadRepairs = { ground: groundRepairs, tees };
 
 export { clearWalls, centredViaduct, sideStreets, spanInfo, SAME_RAMP, groundRepairs };

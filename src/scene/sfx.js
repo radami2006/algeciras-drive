@@ -233,4 +233,4 @@ function ring() {
   const ac = sfxContext(); if (!ac) return;
   for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) tone(ac, ac.currentTime, i % 2 ? 1175 : 988, i % 2 ? 1175 : 988, .07, .06, 'square', r * .95 + i * .075)
 }
-export { faint, hush, shellIn, crack, notch, till, clink, ring, reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };
+export { tone, faint, hush, shellIn, crack, notch, till, clink, ring, reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };

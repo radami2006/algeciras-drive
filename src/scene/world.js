@@ -4,6 +4,7 @@ import { atlasGLSL, elevation, orthophoto } from '../core/terrain.js';
 import { $, PI, abs, areas, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
 import { gl, lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
+import { groundAsphalt } from '../roads/asphalt.js';
 import { atm, atmGLSL, skyU } from './skystate.js';
 import { landAt, landBase, landGLSL, landMask, paintTracks } from './landcover.js';
 register({ get T() { return T }, get renderer() { return renderer }, get scene() { return scene }, get camera() { return camera }, get material() { return material }, get seed() { return seed }, set seed(v) { seed = v }, get rand() { return rand }, set rand(v) { rand = v }, get pick() { return pick }, set pick(v) { pick = v }, get rgb() { return rgb }, get col() { return col }, set col(v) { col = v }, get pos() { return pos }, set pos(v) { pos = v }, get colors() { return colors }, set colors(v) { colors = v }, get meshIndices() { return meshIndices }, set meshIndices(v) { meshIndices = v }, get tri() { return tri }, set tri(v) { tri = v }, get quad() { return quad }, set quad(v) { quad = v }, get mesh() { return mesh }, set mesh(v) { mesh = v }, get box() { return box }, set box(v) { box = v }, get strip() { return strip }, set strip(v) { strip = v }, get disc() { return disc }, set disc(v) { disc = v }, get polygon() { return polygon }, set polygon(v) { polygon = v }, get blob() { return blob }, set blob(v) { blob = v }, get cells() { return cells }, get add() { return add }, set add(v) { add = v }, get pavement() { return pavement }, get cover() { return cover }, set cover(v) { cover = v }, get shadeWalls() { return shadeWalls }, set shadeWalls(v) { shadeWalls = v }, get grainBytes() { return grainBytes }, get grain() { return grain }, get roadShader() { return roadShader }, set roadShader(v) { roadShader = v }, get distantGround() { return distantGround }, set distantGround(v) { distantGround = v }, get surfaceTexture() { return surfaceTexture }, set surfaceTexture(v) { surfaceTexture = v }, get patchGrid() { return patchGrid }, get patchGeometry() { return patchGeometry }, set patchGeometry(v) { patchGeometry = v }, get ground() { return ground }, set ground(v) { ground = v }, get hills() { return hills }, set hills(v) { hills = v }, get hillGrid() { return hillGrid }, set hillGrid(v) { hillGrid = v }, get refreshHills() { return refreshHills }, set refreshHills(v) { refreshHills = v }, get chunks() { return chunks }, get lastChunk() { return lastChunk }, set lastChunk(v) { lastChunk = v }, get queue() { return queue }, set queue(v) { queue = v }, get chunkBytes() { return chunkBytes }, set chunkBytes(v) { chunkBytes = v }, get activeCells() { return activeCells }, get chunkKey() { return chunkKey }, set chunkKey(v) { chunkKey = v }, get staticBounds() { return staticBounds }, set staticBounds(v) { staticBounds = v }, get buildCell() { return buildCell }, set buildCell(v) { buildCell = v }, get evictCells() { return evictCells }, set evictCells(v) { evictCells = v }, get clearQueue() { return clearQueue }, set clearQueue(v) { clearQueue = v }, get refresh() { return refresh }, set refresh(v) { refresh = v }, get sky() { return sky }, get cylinder() { return cylinder }, set cylinder(v) { cylinder = v } });
@@ -255,19 +256,16 @@ function roadShader(shader) {
     soil=max(soil,dirt);
     float dry=smoothstep(.22,.62,aerial.g);
     diffuseColor.rgb=mix(diffuseColor.rgb,land.rgb,vacant);
-    vec3 grit=texture2D(roadPhoto,uv*.14).rgb;
-    float macro=texture2D(roadPhoto,uv*.047).r-.35;
-    vec3 road=clamp(vec3(1.)+(grit-vec3(.355,.352,.332))*2.35+macro*.72,.38,1.96);
+${groundAsphalt}
     float tile=texture2D(stonePhoto,uv*.32).r;
     float pavement=smoothstep(.22,.37,paint.r)*(1.-smoothstep(.60,.78,paint.r));
     vec3 stone=vec3(1.)+(tile-.50)*4.7;
     vec3 grain=mix(mix(road*.85,stone,pavement),road,asphalt);
-    // Fine aggregate over a second, rotated layer of worn asphalt.
-    if(asphalt>.55 || paint.r>.72){
-      vec2 diagonal=mat2(.8,.6,-.6,.8)*uv;
-      float fine=texture2D(roadPhoto,diagonal*.47).g;
-      grain=grain*.9+vec3(.11+(fine-.36)*1.12);
-      if(paint.r>.72) grain*=.92+.08*smoothstep(.18,.48,fine);
+    // Traffic wears the paint off the high grains, more in some places.
+    if(paint.r>.72){
+      float bare=smoothstep(.5,.95,fine+macro*.9);
+      diffuseColor.rgb*=1.-.62*bare;
+      grain=vec3(.97+(grit.r-.5)*.3);
     }
     if(paint.g>paint.b+.075 && paint.r<paint.g+.032){
       float grass=texture2D(grassPhoto,uv*.27).g;
