@@ -5,6 +5,7 @@ import { insideBuilding } from '../core/roam.js';
 import { streetKinds } from '../vehicle/kinds.js';
 import { trafficCars } from '../scene/traffic.js';
 import { sunUniforms } from '../scene/daylight.js';
+import { archetypes, dress } from '../scene/people.js';
 import { clink } from '../scene/sfx.js';
 
 // Things the missions put on stage: what a lookout can see, a flock of
@@ -199,4 +200,33 @@ function sendOff(c, path, v, done) {
   };
   return c
 }
-export { Eyes, Flock, Cans, sendOff, painted };
+
+// ---- the people of the story ----
+const COLOURS = {Nerea: '#e6a92f', Saúl: '#8fd0b4', Encarna: '#e9a08a', Curro: '#9cc6e0', Toñi: '#d6b3e0', Bea: '#a9b8ff', Grillo: '#c9dd6b', Chano: '#e3c39a', Agente: '#b9c7a0'};
+const LOOKS = {
+  // Saúl: green windbreaker, dark curls and a backpack. Curro: cap and stoop.
+  'Saúl': {kind: 'student', skin: 0xd49a72, top: 0x3f7a52, bottom: 0x23262d, hair: 0x1d1512, face: 1, tall: 1.02, wide: .97, idle: true},
+  Curro: {kind: 'fisher', skin: 0xbf8259, top: 0x3e4f5c, bottom: 0x3d5a3e, hair: 0xb8b4ad, face: 2, tall: .97, wide: 1.05},
+  Nerea: {kind: 'nerea', skin: 0xcf9470, top: 0xdba32c, bottom: 0x1d5968, hair: 0x2b1a15, face: 0, tall: .97, wide: .95, idle: true},
+  Encarna: {kind: 'trolley', skin: 0xd3a07c, top: 0x7a5c86, bottom: 0x39435a, hair: 0x9b958d, face: 3, tall: .93, wide: 1.06},
+  Toñi: {kind: 'dockworker', skin: 0xc88d68, top: 0x3c5a78, bottom: 0x27384e, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
+  Grillo: {kind: 'jacket', skin: 0xcb9068, top: 0x6a2f2c, bottom: 0x23262d, hair: 0x241813, face: 6, tall: .95, wide: .93, idle: true},
+  Quini: {kind: 'jacket', skin: 0xb97f58, top: 0x2b3036, bottom: 0x4b4a48, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.06},
+  Comprador: {kind: 'flatcap', skin: 0xd3a07c, top: 0x6d5640, bottom: 0x33363c, hair: 0x8a857c, face: 7, tall: .97, wide: 1.1},
+  Agente: {kind: 'agente', skin: 0xc88d68, top: 0x55613f, bottom: 0x3f4a30, hair: 0x241813, face: 1, tall: 1.02, wide: 1.02},
+  Agente2: {kind: 'agente', skin: 0xb97f58, top: 0x55613f, bottom: 0x3f4a30, hair: 0x15110f, face: 5, tall: 1, wide: 1.04},
+  Vigía: {kind: 'jacket', skin: 0xb97f58, top: 0x33475c, bottom: 0x23262d, hair: 0x15110f, face: 1, tall: 1, wide: 1.02},
+  Vigía2: {kind: 'jacket', skin: 0xcb9068, top: 0x54604a, bottom: 0x2f4a70, hair: 0x241813, face: 7, tall: .98, wide: 1.05},
+  Bea: {kind: 'policia', skin: 0xcf9470, top: 0x24314f, bottom: 0x182036, hair: 0x241813, face: 0, tall: .97, wide: .95, idle: true},
+  Chano: {kind: 'flatcap', skin: 0xc88d68, top: 0x2b2f38, bottom: 0x23262d, hair: 0x9b958d, face: 7, tall: .98, wide: 1.02}
+};
+// Someone of the story, dressed: a figure of the crowd (scene/people.js).
+function person(who) {
+  const o = LOOKS[who], n = {who, x: 0, z: 0, y: 0, h: 0, v: 0, fall: 0, air: 0, phase: 0};
+  dress(n, archetypes.findIndex(a => a.name === o.kind));
+  Object.assign(n.look, {skin: o.skin, top: o.top, bottom: o.bottom, hair: o.hair, face: o.face});
+  n.gait[3] = o.face; n.tall = o.tall; n.wide = o.wide;
+  if (o.idle) n.armR = [.04, .07, .2, 1];
+  return n
+}
+export { Eyes, Flock, Cans, sendOff, painted, person, COLOURS };

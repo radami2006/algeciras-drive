@@ -17,7 +17,7 @@ const GROUPS = [
   ['Helicópteros', [['E Q', 'Subir y bajar'], ['W S', 'Avanzar y retroceder'], ['A D', 'Girar'], ['Clic', 'Disparar, si va armado'], ['F', 'Bajar, ya posado'], ['R', 'Volver a su sitio']]],
   ['Armas', [['Tab', 'Elegir arma'], ['Rueda', 'Cambiar de arma'], ['1 – 9', 'Arma directa'], ['X', 'Detonar bombas lapa'], ['C', 'Primera o tercera persona'], ['K', 'Entrar en la armería']]],
   ['Cámara libre', [['G', 'Entrar y salir'], ['W A S D', 'Moverse'], ['E Q', 'Subir y bajar'], ['Mayús', 'Ir más rápido'], ['H', 'Ocultar todo']]],
-  ['General', [['M', 'Mapa, ruta y viaje'], ['C', 'Cambiar cámara'], ['K', 'Puertas y mostradores'], ['V', 'Sonido'], ['Esc', 'Pausa'], ['F1', 'Controles']]]
+  ['General', [['M', 'Mapa, ruta y viaje'], ['C', 'Cambiar cámara'], ['K', 'Puertas y mostradores'], ['V', 'Sonido'], ['Esc', 'Pausa'], ['Espacio', 'Saltar una escena, mantenido'], ['F1', 'Controles']]]
 ];
 $('bindings').innerHTML = GROUPS.map(([title, rows]) => '<section><h2>' + title + '</h2>' + rows.map(([keys, what]) =>
   '<p><span>' + (keys.includes(' ') && !/[×.–]/.test(keys) ? keys.split(' ') : [keys]).map(k => '<kbd>' + k + '</kbd>').join('') + '</span>' + what + '</p>').join('') + '</section>').join('');

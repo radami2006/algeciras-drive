@@ -25,7 +25,7 @@ function restore() {
   }
 }
 function save() {
-  if (off || document.body.hasAttribute('data-loading')) return;
+  if (off || hub.cinema?.on || document.body.hasAttribute('data-loading')) return;
   if (!hub.action?.interior.position && !hub.flight) {
     const p = hub.walker || hub;
     run.x = Math.round(p.x); run.z = Math.round(p.z);

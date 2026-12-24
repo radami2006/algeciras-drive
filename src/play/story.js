@@ -7,14 +7,16 @@ import { nearest } from '../core/network.js';
 import { scene } from '../scene/world.js';
 import { streetKinds } from '../scene/streetcars.js';
 import { loosen, trafficCars } from '../scene/traffic.js';
-import { archetypes, cycleLength, dress } from '../scene/people.js';
+import { cycleLength } from '../scene/people.js';
 import { route } from './police.js';
 import { run, getOption } from '../core/save.js';
 import { sfxContext } from '../vehicle/engine.js';
 import { missions, byId, hint } from '../story/missions.js';
 import { utter, prepare, silence } from './voices.js';
 import { ring } from '../scene/sfx.js';
-import { Eyes, Flock, Cans, sendOff, painted } from './staging.js';
+import { Eyes, Flock, Cans, sendOff, painted, person, COLOURS } from './staging.js';
+import { play as film, stop as cutFilm, Player, at } from './cinema.js';
+import { scenes } from '../story/scenes.js';
 
 // Plays the missions of src/story/missions.js (the format is explained there):
 // where they start, the objective in hand, what people say, how a mission
@@ -23,7 +25,6 @@ const {hypot, sin, cos, PI, min, max, abs} = Math;
 const RATE = 1 / 60, WORDS = {casa: 'Casa', nombre: 'Nombre', rastro: 'Rastro'};
 const WHY = {dead: 'No has salido de esta', arrest: 'Te han detenido', time: 'Has llegado tarde', wreck: 'El coche ha quedado para el desguace', far: 'Has dejado el coche atrás', quit: 'Misión abandonada',
   seen: 'Te han visto', bad: 'Demasiados avisos falsos', cargo: 'La carga se ha derramado', lost: 'Has perdido la furgoneta', close: 'La furgoneta se ha dado cuenta', fell: 'Has dejado la azotea'};
-const COLOURS = {Nerea: '#e6a92f', Saúl: '#8fd0b4', Encarna: '#e9a08a', Curro: '#9cc6e0', Toñi: '#d6b3e0', Bea: '#a9b8ff', Grillo: '#c9dd6b', Chano: '#e3c39a', Agente: '#b9c7a0'};
 
 // ---- saved progress ----
 const saved = run.s ??= {};
@@ -111,6 +112,8 @@ function speak(dt) {
   said.lastChild.textContent = text;
   said.hidden = false;
   prepare(lines);
+  acting = who;
+  for (const [orders, list] of live) direct(orders[list.indexOf(next)]);
   const mine = spoken;
   utter(next, whence(who), long => { if (mine === spoken) mine.t = max(mine.t, long + .35) })
 }
@@ -195,33 +198,12 @@ function shine(targets) {
 }
 
 // ---- people and things placed by a mission ----
-const LOOKS = {
-  // Saúl: green windbreaker, dark curls and a backpack. Curro: cap and stoop.
-  'Saúl': {kind: 'student', skin: 0xd49a72, top: 0x3f7a52, bottom: 0x23262d, hair: 0x1d1512, face: 1, tall: 1.02, wide: .97, idle: true},
-  Curro: {kind: 'fisher', skin: 0xbf8259, top: 0x3e4f5c, bottom: 0x3d5a3e, hair: 0xb8b4ad, face: 2, tall: .97, wide: 1.05},
-  Nerea: {kind: 'nerea', skin: 0xcf9470, top: 0xdba32c, bottom: 0x1d5968, hair: 0x2b1a15, face: 0, tall: .97, wide: .95, idle: true},
-  Encarna: {kind: 'trolley', skin: 0xd3a07c, top: 0x7a5c86, bottom: 0x39435a, hair: 0x9b958d, face: 3, tall: .93, wide: 1.06},
-  Toñi: {kind: 'dockworker', skin: 0xc88d68, top: 0x3c5a78, bottom: 0x27384e, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
-  Grillo: {kind: 'jacket', skin: 0xcb9068, top: 0x6a2f2c, bottom: 0x23262d, hair: 0x241813, face: 6, tall: .95, wide: .93, idle: true},
-  Quini: {kind: 'jacket', skin: 0xb97f58, top: 0x2b3036, bottom: 0x4b4a48, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.06},
-  Comprador: {kind: 'flatcap', skin: 0xd3a07c, top: 0x6d5640, bottom: 0x33363c, hair: 0x8a857c, face: 7, tall: .97, wide: 1.1},
-  Agente: {kind: 'agente', skin: 0xc88d68, top: 0x55613f, bottom: 0x3f4a30, hair: 0x241813, face: 1, tall: 1.02, wide: 1.02},
-  Agente2: {kind: 'agente', skin: 0xb97f58, top: 0x55613f, bottom: 0x3f4a30, hair: 0x15110f, face: 5, tall: 1, wide: 1.04},
-  Vigía: {kind: 'jacket', skin: 0xb97f58, top: 0x33475c, bottom: 0x23262d, hair: 0x15110f, face: 1, tall: 1, wide: 1.02},
-  Vigía2: {kind: 'jacket', skin: 0xcb9068, top: 0x54604a, bottom: 0x2f4a70, hair: 0x241813, face: 7, tall: .98, wide: 1.05}
-};
 // Seated look, for scene/crew.js.
 const RIDER = {seat: 1, skin: new THREE.Color(0xd49a72), hair: new THREE.Color(0x1d1512), shirt: new THREE.Color(0x3f7a52), long: false, size: 1, turn: -.25};
 const cast = new Map();
 function actor(who) {
-  if (cast.has(who)) return cast.get(who);
-  const o = LOOKS[who], n = {who, x: 0, z: 0, y: 0, h: 0, v: 0, fall: 0, air: 0, phase: 0};
-  dress(n, archetypes.findIndex(a => a.name === o.kind));
-  Object.assign(n.look, {skin: o.skin, top: o.top, bottom: o.bottom, hair: o.hair, face: o.face});
-  n.gait[3] = o.face; n.tall = o.tall; n.wide = o.wide;
-  if (o.idle) n.armR = [.04, .07, .2, 1];
-  cast.set(who, n);
-  return n
+  if (!cast.has(who)) cast.set(who, person(who));
+  return cast.get(who)
 }
 const actors = [];
 let riding = '';
@@ -233,6 +215,7 @@ function stage() {
     if (a.follow && n.beside) { actors.push(n); continue }
     const p = hub.walker || hub;
     n.x = a.follow ? p.x - 1.4 : a.x; n.z = a.follow ? p.z + 1 : a.z; n.y = a.y ?? hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.h = PI - (a.a || 0); n.head[0] = 0;
+    if (!live.length) { n.acts = n.said = false; players.delete(n) }
     n.eye = a.eye && {...a.eye, h: n.h, k: Math.random() * 6}; n.beside = !!a.follow; n.gait[1] = 0;
     actors.push(n)
   }
@@ -245,9 +228,28 @@ function stage() {
   buoy.visible = !!mission?.buoy && step <= mission.buoy.to;
   if (buoy.visible) buoy.position.set(mission.buoy.x, 0, mission.buoy.z)
 }
+// People who act while the player keeps the control: orders given line by
+// line (`live` in story/scenes.js), and hands that move with the voice.
+const players = new Map();
+let live = [], acting = '';
+const spotOf = v => typeof v === 'string' ? v === 'player' ? [(hub.walker || hub).x, ((hub.walker || hub).y ?? 0) + 1.5, (hub.walker || hub).z] : (n => n && [n.x, n.y + 1.55, n.z])(actors.find(n => n.who === v)) : at(v);
+function playerOf(n) {
+  let p = players.get(n);
+  if (!p) { p = new Player(n.who); p.n = n; p.R = [...n.armR]; p.L = [...n.armL]; players.set(n, p) }
+  return p
+}
+function direct(orders) {
+  for (const [who, o] of Object.entries(orders || {})) { const n = actors.find(n => n.who === who); if (n) { n.acts = true; playerOf(n).order(o) } }
+}
 function act(dt) {
   const p = hub.walker || hub;
   for (const n of actors) {
+    if (!n.eye && !n.beside && (n.acts || spoken && acting === n.who || n.said)) {
+      const q = playerOf(n);
+      q.talk = spoken && acting === n.who ? 1 : 0; n.said = true;
+      if (!n.acts) { q.face = 'player'; q.eyes = 'player' }
+      q.step(dt, spotOf); continue
+    }
     n.head[2] = -.02 + .014 * sin(time * 1.6);
     if (n.eye) { n.h = n.eye.h + n.eye.sweep * sin(time * .55 + n.eye.k); n.gait[1] = 0; continue }
     if (n.beside) { beside(n, p, dt); continue }
@@ -336,8 +338,11 @@ function hit(v) {
 // ---- running a mission ----
 const blank = () => ({tags: {}, gains: [], seen: 0, shake: 0});
 const copy = d => ({...d, tags: {...d.tags}, gains: [...d.gains], seen: 0});
+let retry = false;
+const shown = new Set();                     // scenes of steps already seen
 function begin(m, from = null) {
   if (hub.hero !== m.player) { hub.hero = m.player; hub.rewear?.() }
+  live = [];
   mission = m; step = from ? from.step : 0; armed = false; outro = null;
   deed = from?.deed ? copy(from.deed) : blank();
   dropProps();
@@ -346,8 +351,16 @@ function begin(m, from = null) {
   hub.setHour(from ? from.hour : m.hour, true);
   hub.setWeather(m.weather, true);
   check = from;
-  if (!from) { check = {step: 0, x: m.start.x, z: m.start.z, hour: m.hour}; say(m.intro) }
-  title(m.giver === m.player || m.giver === 'Nerea' ? '' : 'Encargo de ' + m.giver, m.title, '', 4.2);
+  const small = m.giver === m.player || m.giver === 'Nerea' ? '' : 'Encargo de ' + m.giver, name = () => title(small, m.title, '', 4.2);
+  let opening = false;
+  if (!from) {
+    check = {step: 0, x: m.start.x, z: m.start.z, hour: m.hour};
+    // The scene speaks the intro; without it the lines are read while playing.
+    if (!retry) { shown.clear(); opening = film(scenes[m.id]?.open, {lines: m.intro, title: m.title, small, done(titled) { if (!titled) name() }}) }
+    if (!opening) say(m.intro)
+  }
+  if (!opening) name();
+  retry = false;
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
@@ -363,8 +376,12 @@ function enter() {
   if (s.police) hub.police.setStars(max(s.police, hub.police.stars));
   // The place where a retry resumes, once the drive there is done.
   if (s.save && step > check.step) check = {step, x: hub.x, z: hub.z, a: hub.angle, hour: hub.clock.hour, deed: copy(deed)};
-  say(s.say);
-  stage(); aim(true)
+  stage(); aim(true);
+  // A step may open with a scene of its own, which says its lines.
+  const sc = scenes[mission.id]?.at?.[step], id = mission.id + step;
+  if (scenes[mission.id]?.live?.[step]) live.push([scenes[mission.id].live[step], s.say]);
+  if (sc && !shown.has(id) && !lines.length && !spoken && film(sc, {lines: s.say || []})) { shown.add(id); return }
+  say(s.say)
 }
 function next(gain) {
   if (gain) { deed.gains.push(gain); if (gain.tag) deed.tags[gain.tag] = (deed.tags[gain.tag] || 0) + 1 }
@@ -379,17 +396,18 @@ function finish() {
   for (const f of [...m.sets, ...gains.flatMap(g => g.sets || [])]) if (!saved.f.includes(f)) saved.f.push(f);
   for (const k in WORDS) if (r[k]) saved[k[0]] = (saved[k[0]] || 0) + r[k];
   if (r.cash) hub.action.cash += r.cash;
+  const last = end?.outro || m.outro, close = scenes[m.id]?.close, tag = close && (typeof close === 'function' ? close(end?.sets?.[0], deed.tags) : close);
   leave();
-  say(end?.outro || m.outro);
   if (lead() !== hub.hero) handover = true;
   hub.saveRun?.();
   const bits = [r.cash && '+' + r.cash + ' €', ...Object.keys(WORDS).map(k => r[k] && WORDS[k] + ' ' + (r[k] > 0 ? '+' : '−') + abs(r[k]))].filter(Boolean);
-  outro = () => title(m.closing || 'Misión cumplida', m.title, bits.join('   '), 5.5)
+  outro = () => title(m.closing || 'Misión cumplida', m.title, bits.join('   '), 5.5);
+  if (!(!lines.length && !spoken && film(tag, {lines: last}))) say(last)
 }
 function leave() {
   // The people of the last step stay to say goodbye, then go.
   if (hub.passenger) { hub.passenger = null; hub.rewear?.() }
-  mission = S = check = deed = null; car = null;
+  mission = S = check = deed = null; car = null; live = [];
   dropProps(); eyes.set([]); flock.set(null); cans.on(false);
   hub.clock.rate = RATE;
   buoy.visible = false;
@@ -399,7 +417,7 @@ function leave() {
 function fail(why) {
   if (!mission || ending) return;
   const m = mission, from = check;
-  hush();
+  cutFilm(); hush();
   ending = {t: why === 'quit' ? 0 : 1.4, go() {
     dropCar(); leave(); actors.length = 0;
     if (why === 'quit') return title('', WHY.quit, '', 3);
@@ -414,6 +432,7 @@ function again(m, from) {
   hub.police.clear('');
   hub.spawn(from.x, from.z, from.a);
   hub.police.hp = 100;
+  retry = true;
   begin(m, from.step ? from : null);
   if (!from.step) hush(), say(m.steps[0].say)
 }
@@ -601,7 +620,13 @@ function play(dt) {
     case 'branch': {
       const w = hub.walker;
       S.stay = w && !(w.speed > .4) && !lines.length && !spoken ? S.stay + dt : 0;
-      for (const o of s.options) if (o.stay ? S.stay > o.stay : there({...o, type: 'goto'})) { say(o.say); return next(o) }
+      for (const o of s.options) if (o.stay ? S.stay > o.stay : there({...o, type: 'goto'})) {
+        // What was chosen: a scene, or lines acted out around the player.
+        const own = scenes[mission.id], orders = own?.live?.[o.id];
+        if (orders) live.push([orders, o.say]);
+        if (lines.length || spoken || !film(own?.option?.[o.id], {lines: o.say})) say(o.say);
+        return next(o)
+      }
       break
     }
     case 'choice':
@@ -806,7 +831,7 @@ new MutationObserver(() => {
 // How the police chase ended (play/police.js calls onEnd; action.js too).
 hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
-hub.story = {ask, tick, chart, hit, actors, begin: (id, from) => begin(byId[id], from), fail, saved, open, say,
-  get active() { return !!(mission || ending) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S },
+hub.story = {ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), fail, saved, open, say,
+  get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S },
   reroute() { wayFor = ''; aim(true) },
   get goals() { return goals }, get way() { return way }, get panel() { return panelOpen }, get check() { return check }};
