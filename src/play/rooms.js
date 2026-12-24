@@ -62,7 +62,6 @@ export function enterRoom(room) {
   pos = { x: s.x, z: s.z, y: room.floor(s.x, s.z, 0) };
   room.back = hub.walker.yaw;
   hub.walker.yaw = s.yaw || 0; hub.walker.pitch = 0;
-  hub.keys = {};
   document.body.classList.add('indoors');
   room.enter?.();
   return true
@@ -120,7 +119,7 @@ export function tickRooms(dt) {
   if (pos) return !!here.tick?.(dt, pos);
   const p = hub.walker;
   if (!p) return false;
-  const r = rooms.find(r => Math.hypot(p.x - r.door.x, p.z - r.door.z) < 1.1);
+  const r = rooms.find(r => Math.hypot(p.x - r.door.x, p.z - r.door.z) < 1.5);
   if (!r) armed = true;
   else if (armed && !hub.mode && !hub.wheel && !hub.story?.active && !hub.police.stars && p.speed > .5 && !r.closed?.()) enterRoom(r);
   return false
