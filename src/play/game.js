@@ -8,7 +8,7 @@ import { applyGraphics, releaseSceneCache, resetSamples, resize, sampleFrame, sh
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
 import { coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './paths.js';
 import { updatePeds } from '../scene/pedestrians.js';
-import { trigger, cycleWeapon, selectWeapon, detonate, wheelKey, wheelMove, aimClick } from '../scene/gunplay.js';
+import { trigger, cycleWeapon, selectGroup, detonate, wheelKey, wheelMove, wheelStep, aimClick } from '../scene/gunplay.js';
 import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
 import { setTyres, deceleration, downshift, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
@@ -293,11 +293,11 @@ document.addEventListener('mouseup',e=>{ if (e.button===2) setAim(false); else i
 window.addEventListener('blur',()=>{ setAim(false); trigger(false); wheelKey(false) });
 let wheelAt=0;
 document.addEventListener('wheel',e=>{
-  if (!playing() || flight || hub.wheel) return;
+  if (!playing() || flight) return;
   const now=performance.now();
   if (now-wheelAt<120 || !e.deltaY) return;
   wheelAt=now;
-  cycleWeapon(e.deltaY>0 ? 1 : -1)
+  (hub.wheel ? wheelStep : cycleWeapon)(e.deltaY>0 ? 1 : -1)
 },{passive:true});
 {
   const canvas=$('game');
@@ -1135,7 +1135,7 @@ window.onkeydown = e => {
     }
     if (k==='r') return hub.walker ? hub.reload?.() : reset();
     if (k==='b' && hub.walker) return toggleVehicle(true);
-    if (k>='1' && k<='9') return selectWeapon(k-1);
+    if (k>='1' && k<='9') return selectGroup(k-1);
     // X detonates placed sticky bombs; with none placed it shifts down.
     if (k==='x') { if (!detonate() && !hub.walker) downshift(); return }
     if (k==='c') return changeCamera();

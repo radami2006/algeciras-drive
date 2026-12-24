@@ -197,7 +197,7 @@ const GAITS={walk:1,run:1,sprint:1};
 // carried by carry() once the pose is on the skeleton.
 function hold(o,p,kind) {
   const lean=o[RX]+o[SX], up=p.aim>0, pitch=p.pitch||0;
-  if (kind==='fist') {
+  if (kind==='fist' || kind==='knife') {
     if (hub.punchT>0) {
       // Left and right in turn, straight from behind the shoulder.
       const k=sin(PI*clamp(hub.punchT/.25)), i=hub.punchHand ? 1 : 0, s=i ? -1 : 1;
@@ -261,16 +261,19 @@ function carry(ud,p,kind,act,dt) {
   } else g.copy(handAt);
   // Aiming: about the middle of the shoulders, along the camera.
   aimAt.set(0,B[BONE.upperR].position.y,0).applyMatrix4(chestM);
-  qA.setFromEuler(eul.set(pitch+.10*kick-.35*load,-side,.35*load));
-  v1.set(C.aim[0],C.aim[1]-.10*load,C.aim[2]+.05*kick).applyQuaternion(qA);
+  qA.setFromEuler(eul.set(pitch+.10*kick-.35*load,-side+.03*kick*sin(st.kick*9),.35*load));
+  v1.set(C.aim[0],C.aim[1]-.10*load,C.aim[2]+.06*kick).applyQuaternion(qA);
   // Steeply up or down the grip comes in towards the body.
   aimAt.add(v1); aimAt.y-=.04*abs(sin(pitch));
   g.lerp(aimAt,k); qB.slerp(qA,k);
+  // The chest takes the knock too, and the pump is worked by the left hand.
+  B[BONE.chest].rotation.x+=.05*kick*k;
   if (st.draw>0) g.y-=.25*st.draw;
   held.position.copy(g); held.quaternion.copy(qB);
   reach(B,0,v1.set(.004,-.035,.028).applyQuaternion(qB).add(g),poleR,C.rest ? 1 : k);
   if (info.left) {
-    v3.set(...info.left).applyQuaternion(qB).add(g);
+    v3.set(...info.left); if (info.act==='pump') v3.z+=info.slide*sin(PI*clamp((st.since-.2)/.28));
+    v3.applyQuaternion(qB).add(g);
     // Down to the belt and back with a magazine.
     if (load) { const f=clamp(load*1.6); v4.set(-.16,1.0,-.12); v3.lerp(v4,f*.85) }
     aimAt.copy(v3);
@@ -414,7 +417,7 @@ function aimWindowArm(dir,weapon) {
   windowArm.position.set((right ? 1 : -1)*(half+.3),sill,seat-.12);
   windowArm.userData.sleeves.forEach((s,i)=>s.position.set((i ? 1 : -1)*(half+.07),sill,seat-.12));
   windowArm.userData.sleeves.forEach((s,i)=>s.visible=(i===1)===right);
-  windowArm.rotation.set(Math.asin(max(-1,min(1,armDir.y))),atan2(-armDir.x,-armDir.z),0);
+  const kick=hub.gunKick||0; windowArm.rotation.set(Math.asin(max(-1,min(1,armDir.y)))+.09*kick,atan2(-armDir.x,-armDir.z),0);
   const info=setGun(windowArm.userData.held,weapon,hub.armoury.mods[weapon]);
   windowArm.userData.muzzle.position.set(0,info.y,info.muzzle-.02);
   windowArm.visible=true;
