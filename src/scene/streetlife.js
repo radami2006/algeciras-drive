@@ -245,6 +245,8 @@ for (const [hedge,p] of urbanData.rows) {
 {
   const luck = (a, b) => { const v = sin(a * 91.7 + b * 47.3) * 43758.5453; return v - floor(v) };
   const west = (x, z) => x > -5000 && x < -1310 && z > -1000 && z < 3500 && (x < -1840 || z > -680);
+  // North of the centre, but for the places that rinconcillo.js, principe.js and italia.js furnish.
+  const north = (x, z) => x > -3200 && x < -770 && z > -4100 && z < -950 && !(x > -935 && z < -2480) && !(x > -1840 && x < -1130 && z > -1310) && !(x > -2070 && x < -1700 && z > -1640 && z < -1330);
   const spots = new Map(), taken = { push(p) { const k = key(p[0], p[1], 8); if (!spots.has(k)) spots.set(k, []); spots.get(k).push(p) } };
   const clear = (x, z, r) => {
     const k = key(x, z, 8);
@@ -252,7 +254,7 @@ for (const [hedge,p] of urbanData.rows) {
     return true
   };
   const streets = segments.filter(s => s.name && s.d > 13 && s.w >= 4.5 && s.w <= 10 && !s.route.structure && !s.route.highwayRef &&
-    !s.route.ring && !s.route.lane && !s.route.country && (west((s.x + s.X) / 2, (s.z + s.Z) / 2) || bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)));
+    !s.route.ring && !s.route.lane && !s.route.country && (north((s.x + s.X) / 2, (s.z + s.Z) / 2) || west((s.x + s.X) / 2, (s.z + s.Z) / 2) || bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)));
   // A place o metres out from the kerb, or nothing where it cannot stand.
   const kerb = (s, side, t, o, r) => {
     const nx = -s.dz * side, nz = s.dx * side, w = roadWidth(s) / 2 + o, x = s.x + s.dx * t + nx * w, z = s.z + s.dz * t + nz * w;

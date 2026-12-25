@@ -44,6 +44,7 @@ import '../scene/railway.js';
 import '../districts/tanger.js';
 import '../districts/italia.js';
 import '../districts/cementerio.js';
+import '../districts/barriadas.js';
 import '../roads/guardrails.js';
 import '../roads/roadsigns.js';
 import '../roads/roundabouts.js';

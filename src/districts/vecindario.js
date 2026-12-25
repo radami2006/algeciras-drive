@@ -18,7 +18,9 @@ const vecindario = (() => {
     h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
     return (h >>> 0) / 4294967296
   };
-  const inZone = p => p[0] > -1300 && p[0] < 1700 && p[1] > 1000 && p[1] < 6300;
+  // The quarters of the north, without El Paseo and La Reconquista's own fronts.
+  const north = (x, z) => x > -3200 && x < 300 && z > -4800 && z < -950 && !(x > -1840 && x < -1130 && z > -1310) && !(x > -1140 && x < -930 && z > -1015);
+  const inZone = p => p[0] > -1300 && p[0] < 1700 && p[1] > 1000 && p[1] < 6300 || north(p[0], p[1]);
   const tuned = new Set();
   // Walls above a lower neighbour, and blind ends of blocks. Some murals stay.
   function tune(h, p, style) {
