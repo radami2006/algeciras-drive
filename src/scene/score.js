@@ -28,7 +28,7 @@ function beat(ctx,out,t,i,style,stars) {
 export function score(ctx) {
   const t=ctx.currentTime, story=hub.story, stars=hub.police?.stars || 0;
   const kind=story?.mission?.steps[story.step]?.type;
-  const style=stars ? 'chase' : t<combat ? 'fight' : hub.walker?.crouch || ['tail','sneak'].includes(kind) ? 'sneak' : story?.mission ? 'tension' : '';
+  const style=hub.cinema?.on ? '' : stars ? 'chase' : t<combat ? 'fight' : hub.walker?.crouch || ['tail','sneak'].includes(kind) ? 'sneak' : story?.mission ? 'tension' : '';
   const volume=+document.getElementById('music').value;
   hub.scoring=!!style;
   if (style!==last) {

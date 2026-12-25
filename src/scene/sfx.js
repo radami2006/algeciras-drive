@@ -1,3 +1,4 @@
+import { radio } from './radio.js';
 import { score } from './score.js';
 import { environment } from './soundscape.js';
 import { spatial } from './acoustics.js';
@@ -277,7 +278,10 @@ function door() {
 on('enter',door); on('exit',door);
 on('landing',v=>step(hub.groundSound,v));
 setInterval(()=>{
-  if (hub.sound && !hub.mode && hub.audio?.state==='running') score(hub.audio);
+  if (hub.sound && hub.audio?.state==='running') {
+    if (!hub.mode) score(hub.audio);
+    radio(hub.audio)
+  }
   if (hub.sound && Number.isFinite(hub.x + hub.z) && !hub.mode && !document.hidden && hub.audio?.state==='running') environment(hub.audio,step,swim)
 },90);
 
