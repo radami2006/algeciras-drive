@@ -144,7 +144,7 @@ function stepBrass(dt) {
     s.t += dt; if (s.rest && s.t <= 8) continue; moved = true;
     if (s.t > 8) { brass.setMatrixAt(i, M.makeScale(0, 0, 0)); continue }
     s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt); s.a += s.s * dt;
-    if (s.p.y < s.g) { s.p.y = s.g; if (s.v.y < -1) { if (clock > clinkAt) { clinkAt = clock + .07; sound.clink(.3) } s.v.y *= -.35; s.v.x *= .5; s.v.z *= .5; s.s *= .5 } else { s.rest = true; s.a = PI / 2 } }
+    if (s.p.y < s.g) { s.p.y = s.g; if (s.v.y < -1) { if (clock > clinkAt) { clinkAt = clock + .07; sound.located(s.p, () => sound.clink(({sand:.035,earth:.08,wood:.17,metal:.51})[hub.groundSound] ?? .3), 3, 25) } s.v.y *= -.35; s.v.x *= .5; s.v.z *= .5; s.s *= .5 } else { s.rest = true; s.a = PI / 2 } }
     M.makeRotationFromEuler(E.set(s.a, s.s, PI / 2)); M.scale(U.setScalar(s.k)); M.setPosition(s.p); brass.setMatrixAt(i, M)
   }
   brass.material.color.setRGB(light.value.x * .75, light.value.y * .75, light.value.z * .75);

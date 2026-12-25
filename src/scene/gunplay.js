@@ -532,7 +532,7 @@ function fire(follow = false, on = false) {
         const glass = struck.on === 'glass'; sounded = glass ? 'glass' : 'metal';
         if (some) strike(struck.on === 'tyre' ? 'tyre' : sounded, at, back, force);
         if (struck.hurt && w.pellets < 3) strike('body', at, back, .8);
-        if (struck.on === 'tyre') sound.hush();
+        if (struck.on === 'tyre') sound.located(at, sound.hush);
         if (some && !w.shock) fxs.dent(car, hit.into, glass)
       }
       else if (hit.bare) { strike('metal', at, back, force); sounded = 'metal' }
@@ -849,6 +849,7 @@ function explode(x, y, z, R = 8, direct = null, power = R * 30) {
   Object.assign(b, {live: true, t: 0, x, y, z, sc: R / 8});
   b.fl.visible = b.smoke.visible = true;
   const P = hub.walker || {x: hub.x, z: hub.z}, dist = hypot(x - P.x, z - P.z);
+  if (dist<7) hub.emit('ears');
   sound.located({x, z}, boom, 30, 390, dist);
   if (dist < 25 * R / 8) { shake = Math.max(shake, .5 * (1 - dist / 25) + .1); jolt[1] += .5 * (1 - dist / 25) }
   fxs.burst(x, y, z, R);
