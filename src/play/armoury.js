@@ -1,15 +1,19 @@
 import { hub } from '../core/hub.js';
 import { WEAPONS } from '../core/weapons.js';
-import { run } from '../core/save.js';
+import { onRun, run } from '../core/save.js';
 
 // What the player owns: weapons, rounds in the magazine and to spare, the
 // fittings of each one and the vest. Kept in the run's cookie as one short
 // list, so an old save simply starts with the pistol.
 // The knife comes with the overalls: it is always there, in any save.
 const N = WEAPONS.length, KNIFE = WEAPONS.findIndex(w => w.blade), OLD = 9;
-const owned = WEAPONS.map((w, i) => i < 2 || i === KNIFE), rounds = WEAPONS.map(() => 0), spare = WEAPONS.map(() => 0), mods = WEAPONS.map(() => 0);
+const owned = [], rounds = [], spare = [], mods = [];
 let vest = 0;
-rounds[1] = 15; spare[1] = 45;
+function outset() {
+  WEAPONS.forEach((w, i) => { owned[i] = i < 2 || i === KNIFE; rounds[i] = spare[i] = mods[i] = 0 });
+  rounds[1] = 15; spare[1] = 45; vest = 0
+}
+outset();
 
 const magOf = i => Math.round((WEAPONS[i].mag || 0) * (mods[i] & 2 ? 1.5 : 1));
 const total = i => rounds[i] + spare[i];
@@ -52,6 +56,7 @@ function unpack(a) {
   vest = Math.min(100, a[1])
 }
 unpack(run.g);
+onRun(() => { outset(); unpack(run.g) });
 
 hub.armoury = {owned, rounds, spare, mods, magOf, total, has, supply, give, fit, everything, pack, get vest() { return vest }, set vest(v) { vest = Math.max(0, Math.min(100, v)) }};
 export const armoury = hub.armoury;

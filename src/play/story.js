@@ -9,7 +9,7 @@ import { streetKinds } from '../scene/streetcars.js';
 import { loosen, trafficCars } from '../scene/traffic.js';
 import { cycleLength } from '../scene/people.js';
 import { route } from './police.js';
-import { run, getOption } from '../core/save.js';
+import { onRun, run, getOption } from '../core/save.js';
 import { sfxContext } from '../vehicle/engine.js';
 import { missions, byId, hint } from '../story/missions.js';
 import { utter, prepare, silence } from './voices.js';
@@ -31,6 +31,11 @@ const saved = run.s ??= {};
 saved.d ??= []; saved.f ??= [];
 const done = id => saved.d.includes(id);
 // Who the player is: whoever the next mission is about; Saúl once all are done.
+onRun(() => {
+  for (const k in saved) delete saved[k];
+  Object.assign(saved, {d: [], f: []}, run.s);
+  run.s = saved; hub.hero = lead(); hub.rewear?.()
+});
 const lead = () => (missions.find(m => !done(m.id)) || {player: 'saul'}).player;
 hub.hero = lead();
 const open = () => missions.filter(m => !done(m.id) && m.requires.every(done));

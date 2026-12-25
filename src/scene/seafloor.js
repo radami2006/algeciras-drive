@@ -1,7 +1,7 @@
 import { hub } from '../core/hub.js';
 import { PI, abs, cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { low } from '../core/graphics.js';
-import { run } from '../core/save.js';
+import { onRun, run } from '../core/save.js';
 import { chartGLSL, look, seaBed, smooth, swell, swellGLSL } from '../core/ocean.js';
 import { T, camera, scene } from './world.js';
 import { atm, atmGLSL } from './skystate.js';
@@ -328,6 +328,7 @@ const lidMaterial = seaUniforms => new T.ShaderMaterial({ uniforms: { ...U, seaK
 const count = run.fondo || (run.fondo = '');
 const got = new Set(count ? count.split('.').map(Number) : []);
 const loot = [];
+onRun(() => { got.clear(); shown = ''; for (const id of (run.fondo ||= '').split('.')) if (id) got.add(+id) });
 SITES.forEach((s, i) => (s.loot || []).forEach(l => loot.push({ id: loot.length, site: i, x: s.x + l[0] * cos(s.a) - l[1] * sin(s.a), z: s.z + l[0] * sin(s.a) + l[1] * cos(s.a), up: l[2], part: l[3], worth: l[4], text: l[5] })));
 let shown = '', wrecks = new Map(), airAt = -99;
 function showLoot(x, z) {

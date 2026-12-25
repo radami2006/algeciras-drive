@@ -1,5 +1,5 @@
 import { hub, register } from '../core/hub.js';
-import { finishOpening, loadStage, opening } from '../loading.js';
+import { cityReady, loadStage, opening } from '../loading.js';
 import { elevation, elevations, gridWidth, south as southElevations, southDepth, southZ } from '../core/terrain.js';
 import { $, PI, abs, atan2, cos, hypot, max, min, nearest, routes, sin } from '../core/network.js';
 import { freeSpot, insideBuilding, overWater, resolveMove, standHeight } from '../core/roam.js';
@@ -1251,7 +1251,10 @@ function frame(now) {
   if (opening) {
     // Start as soon as the foreground is built. Distant tiles and the
     // remaining reflection faces can stream while the player drives.
-    if (!hub.queue.length || hub.queue[0].distance>120**2) finishOpening();
+    if (!hub.queue.length || hub.queue[0].distance>120**2) {
+      // Nothing moves until the player leaves the title screen.
+      if (!cityReady()) { mode='title'; stopFrames(); return }
+    }
     else if ($('percent').textContent!=='96%') loadStage(96,'Dibujando el frente marítimo…')
   }
   if (moving || ambient || dirty || pedsBusy || ((hub.queue.length || (!flight && hub.face<6)))) wake();
