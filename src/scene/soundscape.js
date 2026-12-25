@@ -1,3 +1,4 @@
+import { minarets } from './minarets.js';
 import { localSound } from './localAudio.js';
 import { flightAndWeather } from './flightAudio.js';
 import { motion } from './motionAudio.js';
@@ -153,6 +154,7 @@ export function environment(ctx, step, swim) {
       next=t+3+Math.random()*(site==='playa' ? 3 : 9)
     }
   }
+  minarets(ctx);
   motion(ctx);
   danger();
   driving();
