@@ -220,18 +220,18 @@ const centrovivo = (() => {
     }));
     solidBox(x, z, 2.8, 1.3, a)
   }
-  stall(15, -28.6, 0, 'flowers', 0xb7533c);
-  stall(-15.5, -28.6, 0, 'books', 0x2c6470);
-  stall(-15.5, 28, PI, 'pottery', 0x2a5b94);
-  for (const [u, v, a, s] of [[14.6, 27.4, 0, 3], [-20.6, 0, PI / 2, 5]]) {
+  stall(14.6, -23.6, 0, 'flowers', 0xb7533c);
+  stall(-15.5, -23.6, 0, 'books', 0x2c6470);
+  stall(-15.5, 22.4, PI, 'pottery', 0x2a5b94);
+  for (const [u, v, a, s] of [[13.6, 22, 0, 3], [-20.6, 0, PI / 2, 5]]) {
     const [x, z] = PW(u, v);
     claim(x, z, 2.6);
     terrace(x, z, PA_A + a, 3, s)
   }
 
-  // A low stage in front of the church, with its stand, amplifiers and lights.
+  // A low stage facing the fountain, clear of the lane before the church, with its stand, amplifiers and lights.
   {
-    const [x, z] = PW(-31.5, -14), a = PA_A - PI / 2, y = G(x, z) + .5;
+    const [x, z] = PW(-23.6, -16.6), a = PA_A - PI / 2, y = G(x, z) + .5;
     const at = (u, w) => [x + u * cos(a) - w * sin(a), z + u * sin(a) + w * cos(a)];
     claim(x, z, 3.4);
     site(x, z, detail => {
@@ -322,7 +322,7 @@ const centrovivo = (() => {
   // -------------------------------------------------------------- pigeons --
   // One flock moves to the nearest spot. Two instanced draws; the birds are
   // stepped only when the scene is being drawn, and wake it while flying.
-  const SPOTS = [[...PW(-6, -14), 6], [...PW(-25, 10), 5], [-520, 121, 6], [-702, -262, 4], [-926, -84, 4], [-790, -500, 6]];
+  const SPOTS = [[...PW(-6, -14), 6], [...PW(-24, 10), 4], [-520, 121, 6], [-702, -262, 4], [-926, -84, 4], [-790, -500, 6]];
   const N = 34;
   function part(tris) {
     const p = [], c = [];
