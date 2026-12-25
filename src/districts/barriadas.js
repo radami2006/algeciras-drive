@@ -1,7 +1,7 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, areas, atan2, buildings, cos, floor, hypot, key, max, min, segments, sin } from '../core/network.js';
-import { insideTown, localObstacle, solidBox, solidCircle, solids } from '../core/roam.js';
+import { insideRing, insideTown, localObstacle, solidBox, solidCircle, solids } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, add, box, cylinder, pavement, quad, scene, tri } from '../scene/world.js';
 import { front } from '../scene/facades.js';
@@ -88,28 +88,33 @@ hub.groundDetails = (c, x, z, detail) => {
 // ------------------------------------------------------------- free ground
 // A plan of the south at two metres to the pixel with everything that stands or
 // is painted there, and from it the distance to the nearest of them.
-const room = new Float32Array(W * H);
+const room = new Float32Array(W * H), trodden = new Uint8Array(W * H);
 {
   const sheet = document.createElement('canvas'); sheet.width = W; sheet.height = H;
   const c = sheet.getContext('2d', { willReadFrequently: true });
   const reset = () => c.setTransform(1 / S, 0, 0, 1 / S, -X0 / S, -Z0 / S);
   reset();
   // Paint laid by the other districts and by the schools.
-  const mine = hub.groundDetails;
+  const mine = hub.groundDetails, seen = new Set();
+  const ways = () => {
+    c.lineWidth = 4; seen.clear();
+    for (const [, p] of areas) if (p[0] > X0 - 400 && p[0] < X1 + 400 && p[1] > Z0 - 400 && p[1] < Z1 + 400) c.fill(pathOf(p));
+    for (let x = floor(X0 / 120) * 120; x < X1; x += 120) for (let z = floor(Z0 / 120) * 120; z < Z1; z += 120)
+      for (const w of pavement.get(key(x, z))?.walks || []) if (!seen.has(w)) { seen.add(w); c.stroke(w.path) }
+  };
   for (let x = floor(X0 / 120) * 120; x < X1; x += 120) for (let z = floor(Z0 / 120) * 120; z < Z1; z += 120) {
     if (!pavement.has(key(x, z))) continue;
     c.save(); c.beginPath(); c.rect(x, z, 120, 120); c.clip(); before(c, x, z, false); c.restore(); reset()
   }
   hub.groundDetails = mine;
+  ways();
+  const worn = c.getImageData(0, 0, W, H).data;
+  for (let i = 0; i < W * H; i++) trodden[i] = worn[i * 4 + 3] > 60 ? 1 : 0;
   c.fillStyle = c.strokeStyle = '#000'; c.lineCap = c.lineJoin = 'round';
   const solid = new Set();
   for (const list of solids.values()) for (const o of list) if (o.type !== 'limit' && o.right > X0 && o.left < X1 && o.bottom > Z0 && o.top < Z1) solid.add(o);
   for (const o of solid) { c.beginPath(); c.moveTo(o.p[0], o.p[1]); for (let i = 2; i < o.p.length; i += 2) c.lineTo(o.p[i], o.p[i + 1]); c.closePath(); c.fill(); c.lineWidth = 1; c.stroke() }
   for (const s of segments) if (max(s.x, s.X) > X0 && min(s.x, s.X) < X1 && max(s.z, s.Z) > Z0 && min(s.z, s.Z) < Z1) { c.lineWidth = roadWidth(s) + 4; c.beginPath(); c.moveTo(s.x, s.z); c.lineTo(s.X, s.Z); c.stroke() }
-  for (const [, p] of areas) if (p[0] > X0 - 400 && p[0] < X1 + 400 && p[1] > Z0 - 400 && p[1] < Z1 + 400) c.fill(pathOf(p));
-  const seen = new Set();
-  for (let x = floor(X0 / 120) * 120; x < X1; x += 120) for (let z = floor(Z0 / 120) * 120; z < Z1; z += 120)
-    for (const w of pavement.get(key(x, z))?.walks || []) if (!seen.has(w)) { seen.add(w); c.lineWidth = 4; c.stroke(w.path) }
   const ink = c.getImageData(0, 0, W, H).data;
   for (let i = 0; i < W * H; i++) room[i] = ink[i * 4 + 3] > 40 ? 0 : 1e4;
   const look = (i, o, k) => { if (room[i + o] + k < room[i]) room[i] = room[i + o] + k };
@@ -340,7 +345,7 @@ function dirt(x, z, a, L = 28, D = 16) {
 // Municipal green with paved walks, trees along them and a bench now and then.
 function green(ring, walks) {
   const b = boundsOf(ring), path = pathOf(ring);
-  paint(b, 4, c => { c.fillStyle = c.strokeStyle = '#8b9666'; c.lineJoin = 'round'; c.lineWidth = 3; c.fill(path); c.stroke(path) });
+  paint(b, 4, c => { c.fillStyle = c.strokeStyle = '#8a9068'; c.lineJoin = 'round'; c.lineWidth = 3; c.fill(path); c.stroke(path) });
   for (const p of walks) {
     const line = pathOf(p, false);
     paint(boundsOf(p).map((v, i) => v + (i < 2 ? -3 : 3)), 5.5, c => { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#9c8f7b'; c.lineWidth = 3.5; c.stroke(line); c.strokeStyle = '#bdb2a0'; c.lineWidth = 3.1; c.stroke(line) });
@@ -363,6 +368,81 @@ function make(kind, x, z, a, L, D) {
   taken.push([x, z, hypot(L || l, D || d) / 2]);
   draw(x, z, a, ...(L ? [L, D] : []))
 }
+// Garden walls of the detached houses of San García and Getares. A plot grows
+// from the house until it meets a street, a path or the next plot.
+const plots = [];
+const barred = (x, z, own) => {
+  if (roadGap(x, z) < 2.3 || trodden[floor((x - X0) / S) + floor((z - Z0) / S) * W]) return true;
+  if (plots.some(q => hypot(q.x - x, q.z - z) < 40 && insideRing(x, z, q.ring))) return true;
+  for (const b of around(x, z, 3)) if (!own.parts.includes(b) && insideRing(x, z, b.p)) return true;
+  // Walls and posts already there; the house itself does not count.
+  return blockedAt(x, z, .35) && !blockedByHouse(x, z, own)
+};
+const blockedByHouse = (x, z, own) => own.parts.some(b => [[0, 0], [.6, 0], [-.6, 0], [0, .6], [0, -.6]].some(([u, v]) => insideRing(x + u, z + v, b.p)));
+// One house is often drawn as two or three footprints that touch.
+const touching = (a, b) => {
+  for (const [p, q] of [[a.p, b.p], [b.p, a.p]]) for (let i = 0; i < p.length; i += 2) for (let j = 0, k = q.length - 2; j < q.length; k = j, j += 2) {
+    const u = q[j] - q[k], v = q[j + 1] - q[k + 1], t = max(0, min(1, ((p[i] - q[k]) * u + (p[i + 1] - q[k + 1]) * v) / (u * u + v * v || 1)));
+    if (hypot(p[i] - q[k] - t * u, p[i + 1] - q[k + 1] - t * v) < .7) return true
+  }
+  return false
+};
+const houses = [], met = new Set();
+for (const b of homes) {
+  if (met.has(b) || humble(b.x, b.z)) continue;
+  met.add(b);
+  const parts = [b];
+  for (let i = 0; i < parts.length && parts.length < 9; i++) for (const q of around(parts[i].x, parts[i].z, parts[i].r + 1)) if (!met.has(q) && touching(parts[i], q)) { met.add(q); parts.push(q) }
+  const o = boundsOf(parts.flatMap(q => q.p)), main = parts.reduce((m, q) => q.r > m.r ? q : m);
+  houses.push({ x: (o[0] + o[2]) / 2, z: (o[1] + o[3]) / 2, r: hypot(o[2] - o[0], o[3] - o[1]) / 2, h: max(...parts.map(q => q.h)), a: main.a, parts, p: parts.flatMap(q => q.p) })
+}
+const residential = (x, z) => x > X0 && x < X1 && z > 1560 && z < Z1 && insideTown(x, z) && !(x > -540 && x < -90 && z > 1960 && z < 2300) && !(x > 400 && z > 2200 && z < 2950);
+for (const b of houses) {
+  if (!residential(b.x, b.z) || b.parts.length > 6 || b.h > 8 || b.r > 19 || b.r < 5) continue;
+  const { x, z, a, p } = b, P = at(x, z, a), size = [1e9, 1e9, -1e9, -1e9];
+  for (let i = 0; i < p.length; i += 2) { const u = (p[i] - x) * cos(a) + (p[i + 1] - z) * sin(a), v = (p[i + 1] - z) * cos(a) - (p[i] - x) * sin(a); size[0] = min(size[0], u); size[1] = min(size[1], v); size[2] = max(size[2], u); size[3] = max(size[3], v) }
+  const grow = [0, 0, 0, 0];
+  for (let step = 1; step <= 6; step++) for (let k = 0; k < 4; k++) {
+    if (grow[k] !== step - 1) continue;
+    const g = [...grow]; g[k]++;
+    const [u0, v0, u1, v1] = [size[0] - g[0], size[1] - g[1], size[2] + g[2], size[3] + g[3]], line = k === 0 ? [u0, v0, u0, v1] : k === 1 ? [u0, v0, u1, v0] : k === 2 ? [u1, v0, u1, v1] : [u0, v1, u1, v1];
+    let clear = true;
+    for (let t = 0; clear && t <= 8; t++) clear = !barred(...P(line[0] + (line[2] - line[0]) * t / 8, line[1] + (line[3] - line[1]) * t / 8), b);
+    if (clear) grow[k]++
+  }
+  if (min(...grow) < 2) continue;
+  const [u0, v0, u1, v1] = [size[0] - grow[0], size[1] - grow[1], size[2] + grow[2], size[3] + grow[3]], ring = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const ys = ring.map(q => elevation(...P(...q))); if (max(...ys) - min(...ys) > 5) continue;
+  plots.push({ x, z, ring: ring.flatMap(q => P(...q)) }); taken.push([x, z, hypot(u1 - u0, v1 - v0) / 2]);
+  const q = luck(x, z), wall = [0xf2efe4, 0xe9dcc0, 0xf6f3ea][floor(q * 3)], hedge = q * 7 % 1 < .5;
+  let gate = 0; ring.forEach((A, k) => { const B = ring[(k + 1) % 4], m = roadGap(...P((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)), o = ring[gate], O = ring[(gate + 1) % 4]; if (m < roadGap(...P((o[0] + O[0]) / 2, (o[1] + O[1]) / 2))) gate = k });
+  const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2, R = hypot(u1 - u0, v1 - v0) / 2 + 1, A = ring[gate], B = ring[(gate + 1) % 4];
+  // Lawn, a paved path to the gate, and a pool where there is room for one.
+  const side = [1, 3].find(k => grow[k] >= 5), pool = side && !low && q * 13 % 1 < .4 && max(...ys) - min(...ys) < 1.6;
+  paint([x - R - 6, z - R - 6, x + R + 6, z + R + 6], 3, c => {
+    c.translate(x, z); c.rotate(a); c.fillStyle = q * 5 % 1 < .7 ? '#8a9068' : '#b5a992'; c.fillRect(u0, v0, u1 - u0, v1 - v0);
+    c.strokeStyle = '#bdb2a0'; c.lineWidth = 2.2; c.beginPath(); c.moveTo((A[0] + B[0]) / 2, (A[1] + B[1]) / 2); c.lineTo(mu, mv); c.stroke(); c.strokeRect(size[0], size[1], size[2] - size[0], size[3] - size[1]);
+    if (pool) { const v = side === 1 ? v0 + 2.5 : v1 - 2.5; c.fillStyle = '#c9c0ae'; c.fillRect(mu - 3.4, v - 1.9, 6.8, 3.8); c.fillStyle = '#3f93a8'; c.fillRect(mu - 2.7, v - 1.25, 5.4, 2.5) }
+  });
+  ring.forEach((C, k) => {
+    const D = ring[(k + 1) % 4], d = hypot(D[0] - C[0], D[1] - C[1]), n = max(1, Math.round(d / 4.4)), runs = [];
+    if (k === gate) { const m = 1.5 / d; runs.push([0, .5 - m], [.5 + m, 1]) } else for (let i = 0; i < n; i++) runs.push([i / n, (i + 1) / n]);
+    for (const [s, t] of runs) {
+      const e = P(C[0] + (D[0] - C[0]) * s, C[1] + (D[1] - C[1]) * s), f = P(C[0] + (D[0] - C[0]) * t, C[1] + (D[1] - C[1]) * t), w = a + k * PI / 2, nx = -sin(w) * .1, nz = cos(w) * .1;
+      localObstacle([e[0] + nx, e[1] + nz, f[0] + nx, f[1] + nz, f[0] - nx, f[1] - nz, e[0] - nx, e[1] - nz], 'wall', 1.1);
+      site((e[0] + f[0]) / 2, (e[1] + f[1]) / 2, () => {
+        const y = elevation(...e), Y = elevation(...f), band = (o, h0, h1, tone, l) => quad([e[0] + nx * o, y + h0, e[1] + nz * o], [f[0] + nx * o, Y + h0, f[1] + nz * o], [f[0] + nx * o, Y + h1, f[1] + nz * o], [e[0] + nx * o, y + h1, e[1] + nz * o], tone, l);
+        for (const o of [-1, 1]) band(o, -.6, .95, wall, o > 0 ? 1 : .84);
+        for (const [X, Z, g] of [[...e, y], [...f, Y]]) quad([X - nx, g - .5, Z - nz], [X + nx, g - .5, Z + nz], [X + nx, g + .95, Z + nz], [X - nx, g + .95, Z - nz], wall, .9);
+        const lid = (h, o, tone) => quad([e[0] - nx * o, y + h, e[1] - nz * o], [f[0] - nx * o, Y + h, f[1] - nz * o], [f[0] + nx * o, Y + h, f[1] + nz * o], [e[0] + nx * o, y + h, e[1] + nz * o], tone, 1.06);
+        lid(.95, 1.3, 0xb9694c);
+        if (hedge) { for (const o of [-3, 3]) band(o, .7, 1.65, 0x4a6b35, o > 0 ? 1 : .78); lid(1.65, 3, 0x56793d) }
+      })
+    }
+  });
+  const corner = P(u1 - 1.6, v1 - 1.6); if (q * 11 % 1 < .5 && !blockedAt(...corner, 1.3)) tree(...corner, q < .5 ? 'orange' : 'wood', q)
+}
+
 // By hand, the two wide grounds of El Saladillo: under the towers of Antonio
 // Machado and between Reyes Católicos and the houses of Federico Mayo.
 make('court', -765, 1345, .98);
@@ -437,6 +517,6 @@ if (signs.length) {
   const mesh = new T.BufferGeometry(); mesh.setAttribute('position', new T.Float32BufferAttribute(points, 3)); mesh.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   scene.add(new T.Mesh(mesh, hub.lightMaterial(new T.MeshBasicMaterial({ map, side: T.DoubleSide }), 'sign')))
 }
-hub.barriadas = { placed, freeAt };
+hub.barriadas = { placed, plots, freeAt };
 
 export { court, dirt, garden, make, pad, placed, planted, square };
