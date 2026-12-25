@@ -138,9 +138,12 @@ const profiles={
   quad:[1.34,740,5,1], lorry:[.62,360,4,1.42], bus:[.71,425,18,1.18], delivery:[.81,480,5,1.14],
   tank:[.57,620,12,1.52], boat:[.78,350,4,1.31], prop:[1.16,820,3,1.18], heli:[.7,430,1,1.36], jet:[1.5,1200,1,.18]
 };
+// A pause sleeps. A scene does not, nor the counter of a shop, with its till
+// and its keeper.
+const audible = () => sound && !document.hidden && (!hub.mode || hub.mode === 'story' || hub.mode === 'shop');
 function updateSound() {
   if (!audio) return;
-  const awake = sound && !document.hidden && (!hub.mode || hub.mode === 'story');
+  const awake = audible();
   if (motor.awake !== awake) {
     motor.awake = awake;
     if (awake) audio.resume(); else audio.suspend()
@@ -219,7 +222,7 @@ export { setTyres, ratios, maxKmh, gearIndex, shiftTime, rpm, load, deceleration
 
 // Shared AudioContext for effects; null while the sound toggle is off.
 function sfxContext() {
-  if (!audio || !sound || document.hidden || hub.mode && hub.mode !== 'story') return null;
+  if (!audio || !audible()) return null;
   if (audio.state==='suspended') audio.resume();
   return audio
 }

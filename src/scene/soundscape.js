@@ -107,7 +107,8 @@ function surroundings(p, room) {
   if (beach) return 'playa';
   if (dock || x>290 && x<1600 && z>0 && z<2100) return 'puerto';
   if (z>10200 && (place!=='campo' || road)) return 'tanger';
-  return place==='campo' && road && road.dist<15 ? 'barrio' : place
+  // Just out of a door the echo is still that of the room.
+  return place==='campo' && road && road.dist<15 ? 'barrio' : SITES[place] ? place : 'calle'
 }
 
 // Keep identities stable while two cars cross. The radial speed is clamped
