@@ -48,7 +48,7 @@ CAST = {
     'Guardia': ('Man of 47, veteran Civil Guard sergeant. Very deep, low-pitched, gravelly male voice, commanding, serious and tired.', 'Buenas tardes. Apague el motor. Tengo toda la tarde y ninguna gana.', (75, 135)),
     'Armera': ('Woman of 41, owner of a gun shop. Warm, husky contralto female voice, self-assured, slow and amused.', 'Aquí se viene con calma. Las prisas, en la tienda de enfrente.', (145, 215)),
     'Maestro': ('Man of 68, old gunsmith. Low, hoarse, grumbling male voice, very slow and unhurried, short of words.', 'Esto lo arreglo yo, pero mañana. Hoy ya lo he arreglado todo.', (75, 145)),
-    'Cazador': ('Man of 52, jovial hunter and shopkeeper. Big, booming, round baritone male voice, hearty and jolly.', 'Pasa y siéntate, que te cuento cómo se me escapó el jabalí más grande del monte.', (85, 155)),
+    'Cazador': ('Man of 52, burly hunter and shopkeeper. Very deep, low-pitched, warm and round baritone male voice, relaxed, unhurried and good-humoured, never shouting.', 'Pasa y siéntate, que te cuento cómo se me escapó el jabalí más grande del monte.', (85, 155)),
 }
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 # More threads than this are no faster: they wait for the memory, and for each other.
