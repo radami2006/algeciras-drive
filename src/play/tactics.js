@@ -118,7 +118,7 @@ class Ground {
     const out = []; let k = 0;
     while (k < cells.length - 1) { let n = min(cells.length - 1, k + 26); while (n > k + 1 && !this.straight(...cells[k], ...cells[n])) n--; out.push(cells[n]); k = n }
     if (this.stand(bx, bz) && out.length) out[out.length - 1] = [bx, bz];
-    return out
+    return out.length ? out : [this.at(b)]
   }
   // Somewhere the danger cannot see one crouching, from which one can shoot
   // back: standing up, or with a step to the side. want: the distance to keep;

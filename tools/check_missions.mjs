@@ -14,7 +14,7 @@ for (const m of missions) {
   for (const s of m.steps) { if (!TYPES.includes(s.type)) say(m.id, 'type', s.type); if (s.guard) for (const g of s.guard) if (!m.cast.some(c => c.who === g.who)) say(m.id, 'guard', g.who) }
   for (const a of [...m.cast || [], ...m.props || [], ...m.gear || [], m.cans, m.buoy].filter(Boolean)) for (const k of ['from', 'to']) if (a[k] !== undefined && !known(a[k])) say(m.id, k, a[k]);
   for (const a of m.cast || []) if (!new RegExp(`['\\s]${a.who}'?: \\{kind`).test(looks)) say(m.id, 'no look', a.who);
-  const walk = (o, k) => { if (isLine(o)) who.add(o[0]); else if (o && typeof o === 'object') { if (o.kind && typeof o.kind === 'string' && k !== 'gear' && !kinds.includes(`'${o.kind}'`)) say(m.id, 'kind', o.kind); for (const [q, v] of Object.entries(o)) if (!['path', 'requires', 'unlocks', 'sets', 'law', 'gear'].includes(q)) walk(v, q) } };
+  const walk = (o, k) => { if (isLine(o)) who.add(o[0]); else if (o && typeof o === 'object') { if (o.kind && typeof o.kind === 'string' && k !== 'gear' && !kinds.includes(`'${o.kind}'`)) say(m.id, 'kind', o.kind); for (const [q, v] of Object.entries(o)) if (!['path', 'requires', 'unlocks', 'sets', 'law', 'gear', 'who'].includes(q)) walk(v, q) } };
   walk(m);
   const sc = scenes[m.id] || {}, own = [...m.steps, ...m.steps.flatMap(s => s.options || [])];
   for (const part of ['at', 'live', 'option']) for (const [k, v] of Object.entries(sc[part] || {})) {

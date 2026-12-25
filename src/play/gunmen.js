@@ -198,7 +198,7 @@ function prey(n) {
   if (n.pick && clock < n.pickT && (n.pick === p || wards.includes(n.pick))) return n.pick;
   n.pickT = clock + 4 + random() * 4;
   const w = pick(wards);
-  return n.pick = !w.down && (random() < .3 || near(n, w) < near(n, p) * .5) ? w : p
+  return n.pick = !w.down && (random() < .22 || near(n, w) < near(n, p) * .4) ? w : p
 }
 // Tells the others within a shout where the player is.
 function tell(n, p, how = 1) {

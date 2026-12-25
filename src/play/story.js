@@ -466,7 +466,7 @@ function shield(s) {
   for (const g of s.guard || []) {
     const n = actors.find(n => n.who === g.who); if (!n) continue;
     n.hits = 0; n.under = g.at ? {at: g.at} : null; n.safe = 0;
-    n.hit = () => { if (time < n.safe || ending) return; n.hits++; n.safe = time + 2.5; const l = g.hurt?.[n.hits - 1]; if (l) say([l]); if (n.hits >= 3) { n.down = true; fail('ward') } };
+    n.hit = () => { if (time < n.safe || ending) return; n.hits++; n.safe = time + 7; const l = g.hurt?.[n.hits - 1]; if (l) say([l]); if (n.hits >= 3) { n.down = true; fail('ward') } };
     W.push(n)
   }
 }

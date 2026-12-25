@@ -37,7 +37,12 @@ CAST = {
     'Grillo': ('Young man of 19, cheeky and restless. High, nasal, lively male voice, talks very fast without pausing.', 'ochenta pavos por tomar el sol y ni un fallo que el jefe quiere saber quién eres'),
     'Chano': ('Man of 49, small-time boss and watch seller. Smooth, measured baritone voice, precise, polite and faintly threatening.', 'Media razón, media paga. Yo pago como las relojerías: por piezas.'),
     'Quini': ('Man of 35, crooked errand man. Thin, scratchy male voice, low and confidential, almost whispering.', 'Chano está viejo. Lo que no le cuentas no le duele.'),
-    'Comprador': ('Man of 45, nervous buyer. Medium male voice, uneasy and suspicious.', 'Tenga cuidado. ¿Y si se entera el jefe de todo esto?'),
+    'Cotán': ('Man of 50, second-hand car dealer and crime boss. Soft-spoken, velvety, low male voice, very polite, slow and calm, almost kind, which makes it worse.', 'Qué bonito que se conserve esto. Entonces cuídelo, Encarna, que hace frío.', (85, 140)),
+    'Matón': ('Man of 38, hired thug. Rough, hoarse, hard male voice, loud and blunt, shouting orders.', '¡El chico! ¡Queremos hablar con el chico! ¡Cerradle por detrás!', (95, 180)),
+    'Recadero': ('Man of 28, errand man of a gang. Nasal, tense, higher male voice, quick and jittery, shouting.', '¡Subid por detrás, por las piedras! ¡Corre! ¡Déjalo y corre!', (130, 230)),
+    'Vigilante': ('Man of 55, private security guard. Tired, thick, medium-low male voice, more bored than angry.', '¡Eh! ¡Ahí no se puede estar! ¿Y esa alarma? Ve tú a mirar.', (95, 170)),
+    'Tendero': ('Man of 61, greengrocer at a market stall. Loud, chesty, warm male voice of a street seller, haggling with good humour.', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.', (90, 165)),
+    'Radio': ('Woman of 35, local radio announcer reading the weather forecast. Clear, bright, even and professional female voice.', 'Poniente flojo en el Estrecho. Buen día para salir a la mar.', (165, 250)),
     'Agente': ('Man of 38, Civil Guard officer. Loud, firm and commanding male voice, official tone.', '¡Alto, Guardia Civil! Pare el motor y ponga las manos donde pueda verlas.'),
     # The street (src/story/street.js): passers-by, police and the keepers of the gun shops.
     'Señora': ('Woman of 66, neighbour who says what she thinks. Mature, slightly raspy, chesty female voice, brisk and scolding with affection.', 'Yo a este barrio lo quiero mucho, pero hay días que se merece una regañina.', (150, 225)),

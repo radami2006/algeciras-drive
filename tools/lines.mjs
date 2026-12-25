@@ -4,21 +4,23 @@ import { missions } from '../src/story/missions.js';
 import { lineKey } from '../src/story/key.js';
 import { hint } from '../src/story/missions.js';
 import { street } from '../src/story/street.js';
+import { voices } from '../src/story/voices.js';
 
+// A line keeps the file it already has; a new one takes the next free number of
+// its mission, so that writing one in between never moves the recordings.
+const last = {};
+for (const id of Object.values(voices)) { const [, part, n] = id.match(/^([PM]\d+)-(\d+)-/) || []; if (part) last[part] = Math.max(last[part] || 0, +n) }
 const seen = new Map(), slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const add = (part, n, [who, text]) => {
+const add = (part, [who, text]) => {
   const key = lineKey(who, text);
-  if (seen.has(key)) return n;
-  seen.set(key, {id: `${part}-${String(n + 1).padStart(2, '0')}-${slug(who)}`, part, who, text, key});
-  return n + 1
+  if (!seen.has(key)) seen.set(key, {id: voices[key] || `${part}-${String(last[part] = (last[part] || 0) + 1).padStart(2, '0')}-${slug(who)}`, part, who, text, key})
 };
 const isLine = o => Array.isArray(o) && o.length === 2 && o.every(x => typeof x === 'string') && /^\p{Lu}\p{Ll}/u.test(o[0]);
-add('P00', 0, hint);
+add('P00', hint);
 for (const m of missions) {
-  let n = 0;
   const walk = o => {
-    if (isLine(o)) n = add(m.id, n, o);
-    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!['path', 'requires', 'unlocks', 'sets', 'cars', 'law'].includes(k)) walk(v)
+    if (isLine(o)) add(m.id, o);
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!['path', 'requires', 'unlocks', 'sets', 'cars', 'law', 'who'].includes(k)) walk(v)
   };
   walk([m.hail, m.intro, m.steps, m.outro, m.ends])
 }
