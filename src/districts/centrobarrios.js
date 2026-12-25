@@ -36,10 +36,9 @@ const centrobarrios = (() => {
     [-578, 272, 7, 'square'],
     [-636, 172, 6, 'yard'],
     [-948, 98, 6, 'yard'],
-    [-1070, -416, 12, 'square'],
     [-998, -404, 8, 'yard']
   ];
-  const GROUND = { square: ['#c9b79a', '#9b8f7d'], yard: ['#b9b2a4', '#98907f'], pitch: ['#c6a273', '#e9e2cf'] };
+  const GROUND = { square: ['#c9b79a', '#9b8f7d'], yard: ['#b9b2a4', '#98907f'], pitch: ['#bda47d', '#e9e2cf'] };
   const CLOTH = [0xf4f1ea, 0x5f8fae, 0xd9a13b, 0xb7533c, 0x8fae8b, 0xe7d3c0, 0x3f5f7a, 0xf0f0ec];
   const luck = (a, b = 0) => { const v = sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - floor(v) };
   const roadGap = (x, z) => { const n = nearest(x, z); return n ? n.dist - n.s.w / 2 : 99 };
@@ -84,7 +83,7 @@ const centrobarrios = (() => {
     const own = p.bare;
     solidCircle(x, z, .55);
     add(x, z, detail => {
-      box(x, 0, z, 1.5, .92, 1.5, 0xa9573d, p.a);
+      box(x, 0, z, 1.5, .34, 1.5, 0xa9573d, p.a);
       box(x, .3, z, 1.2, .06, 1.2, 0x6a5a44, p.a);
       if (own) shrub(x, .55, z, .75, .8, detail);
       else grove(x, z, true, .1, detail)
@@ -93,18 +92,21 @@ const centrobarrios = (() => {
   function bench(x, z, a) {
     solidBox(x, z, 1.9, .6, a, 'post');
     add(x, z, detail => localFrame(x, z, a, () => {
-      for (const s of [-.75, .75]) box(s, 0, 0, .1, 1.02, .5, 0x2c3a38);
+      for (const s of [-.75, .75]) box(s, 0, 0, .1, .44, .5, 0x2c3a38);
       box(0, .42, .04, 1.9, .06, .46, 0x8a5f38);
-      if (detail) for (const h of [.6, .76]) box(0, h, -.24, 1.9, .11, .05, 0x8a5f38)
+      if (detail) {
+        for (const h of [.6, .76]) box(0, h, -.24, 1.9, .11, .05, 0x8a5f38);
+        for (const s of [-.75, .75]) box(s, .44, -.21, .06, .44, .05, 0x2c3a38)
+      }
     }))
   }
   // A concrete table with its four stools, a game half played.
   function table(x, z, a) {
     solidCircle(x, z, .55);
     add(x, z, detail => {
-      cylinder(x, z, 0, .16, 1.3, 0xb9b3a6, 8);
+      cylinder(x, z, 0, .16, .7, 0xb9b3a6, 8);
       cylinder(x, z, .7, .62, .08, 0xcfc8b9, detail ? 12 : 6);
-      for (let q = 0; q < 4; q++) cylinder(x + cos(a + q * PI / 2) * 1.05, z + sin(a + q * PI / 2) * 1.05, 0, .2, 1.05, 0xa9a294, 7);
+      for (let q = 0; q < 4; q++) cylinder(x + cos(a + q * PI / 2) * 1.05, z + sin(a + q * PI / 2) * 1.05, 0, .2, .45, 0xa9a294, 7);
       if (detail && !low) for (let i = 0; i < 9; i++) box(x + (luck(i, x) - .5) * .7, .79, z + (luck(i, z) - .5) * .7, .1, .02, .05, 0xf6f3e8, i)
     });
   }
@@ -114,7 +116,7 @@ const centrobarrios = (() => {
     for (const s of [-1, 1]) solidCircle(x + s * L / 2 * cos(a), z + s * L / 2 * sin(a), .09);
     add(x, z, detail => localFrame(x, z, a, () => {
       for (const s of [-L / 2, L / 2]) {
-        box(s, 0, 0, .08, 2.7, .08, 0x6f7f7a);
+        box(s, 0, 0, .08, 2.1, .08, 0x6f7f7a);
         box(s, 2.02, 0, .06, .06, 1.1, 0x6f7f7a)
       }
       for (const [w, v] of [[-.5, 1], [0, 2], [.5, 3]]) {
@@ -132,7 +134,7 @@ const centrobarrios = (() => {
     add(x, z, detail => {
       for (let i = 0; i < 4; i++) {
         const px = x + (i - 1.5) * .55 * cos(a), pz = z + (i - 1.5) * .55 * sin(a), r = luck(i, x);
-        cylinder(px, pz, 0, .2, .94, [0x2a5f9e, 0xb0583a, 0xf1ece0][floor(r * 3)], 7);
+        cylinder(px, pz, 0, .2, .36, [0x2a5f9e, 0xb0583a, 0xf1ece0][floor(r * 3)], 7);
         blob(px, .56, pz, .27, .26, .27, 0x4b7f3a, 5);
         if (detail && r > .3) blob(px, .76, pz, .15, .09, .15, [0xc8283a, 0xe86a8a, 0xf2c230][floor(r * 7) % 3], 4)
       }
@@ -143,7 +145,7 @@ const centrobarrios = (() => {
   function goal(x, z, a) {
     for (const s of [-1.5, 1.5]) solidCircle(x + s * cos(a), z + s * sin(a), .07);
     add(x, z, () => localFrame(x, z, a, () => {
-      for (const s of [-1.5, 1.5]) box(s, 0, 0, .1, 2.65, .1, 0xf4f1ea);
+      for (const s of [-1.5, 1.5]) box(s, 0, 0, .1, 2.05, .1, 0xf4f1ea);
       box(0, 2, 0, 3.1, .1, .1, 0xf4f1ea)
     }))
   }
@@ -195,7 +197,7 @@ const centrobarrios = (() => {
     c.translate(p.x, p.z);
     c.rotate(p.a);
     if (p.kind === 'pitch') {
-      c.fillStyle = '#b98f5f55';
+      c.fillStyle = '#a58e6755';
       for (const [u, v, r] of [[-10, 0, 3], [10, 0, 3], [0, 0, 4]]) { c.beginPath(); c.ellipse(u, v, r, r * .7, 0, 0, 2 * PI); c.fill() }
       c.strokeStyle = '#eee7d4b0';
       c.lineWidth = .1;
