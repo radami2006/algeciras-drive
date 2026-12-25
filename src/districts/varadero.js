@@ -15,12 +15,12 @@ import { taller } from './taller.js';
 // outline and the fence are the real ones; what is inside is invented.
 const A = .386, U = cos(A), V = sin(A), P = (x, z) => (u, v) => [x + u * U - v * V, z + u * V + v * U];
 const boundsOf = (x, z, r) => [x - r, z - r, x + r, z + r], EARTH = '#a58e67';
-const PITCH = P(14, 1430), GATE = [-32, 1362], ROAD = [-26.5, 1337];
+const PITCH = P(14, 1430), GATE = [-32, 1362], ROAD = [[-15, 1341.5], [-19.3, 1347]]; // by the opening in the car-park wall
 
 paint([-120, 1330, 70, 1465], 5, c => {
   c.strokeStyle = EARTH; c.lineCap = c.lineJoin = 'round';
-  // One track from the road through the gate, forking to the boats and the pitch.
-  for (const [w, p] of [[5.4, [ROAD, GATE, [-38, 1382], [-62, 1392], [-102, 1378]]], [4, [[-38, 1382], [-30, 1404], [-14, 1416]]], [3.4, [[-62, 1392], [-80, 1412], [-100, 1408]]]]) {
+  // One track from the car park through the gate, forking to the boats and the pitch.
+  for (const [w, p] of [[5.4, [...ROAD, GATE, [-38, 1382], [-62, 1392], [-102, 1378]]], [4, [[-38, 1382], [-30, 1404], [-14, 1416]]], [3.4, [[-62, 1392], [-80, 1412], [-100, 1408]]]]) {
     c.lineWidth = w; c.beginPath(); for (const q of p) c.lineTo(...q); c.stroke();
     c.save(); c.strokeStyle = '#94805a'; c.lineWidth = .4; for (const d of [-.8, .8]) { c.beginPath(); for (const q of p) c.lineTo(q[0] + d, q[1] + d * .5); c.stroke() } c.restore()
   }
