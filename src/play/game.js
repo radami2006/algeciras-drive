@@ -1043,6 +1043,7 @@ function updateControls() {
 }
 
 function closeMenu() {
+  if (mode) hub.emit('navigation','menu');
   drag = null;
   orbit = carPitch = 0;
   mode = flight ? 'flight' : '';
@@ -1083,6 +1084,7 @@ $('vehicle').onclick = () => toggleVehicle();
 $('returnCar').onclick = () => toggleVehicle(true);
 function changeCamera() {
   if (mode) return;
+  hub.emit('navigation','camera');
   if (hub.walker) hub.walker.thirdPerson=!hub.walker.thirdPerson;
   else {
     view=(view+1)%(hub.craft || car().helmet ? 2 : 4);
@@ -1384,6 +1386,7 @@ const mapHelp = 'Haz clic en el mapa o elige un sitio de la lista.';
 hub.setRoute = spot => setRoute(spot);
 function setRoute(spot) {
   if (hub.story?.active) return teleportNotice('La misión ya marca la ruta');
+  hub.emit('navigation','route');
   hub.waypoint = spot && {x: spot.x, z: spot.z, name: spot.name};
   hub.story?.reroute?.();
   if (spot) teleportNotice(spot.name ? 'Ruta a ' + spot.name : 'Ruta al punto marcado');
@@ -1437,6 +1440,8 @@ $('go').onclick = () => {
 };
 let toastTimer;
 function teleportNotice(message) {
+  if (message==='Has llegado') hub.emit('navigation','arrive');
+  if (message==='Coche arreglado en el taller') hub.emit('navigation','repair');
   const toast = $('toast');
   toast.textContent = message;
   toast.hidden = false;
@@ -1542,6 +1547,7 @@ $('radar').oncontextmenu = e => {
 };
 
 function teleport(spot) {
+  hub.emit('navigation','travel');
   if (flight) {
     const p=hub.camera.position;
     const height=max(13,p.y-elevation(p.x,p.z));

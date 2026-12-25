@@ -60,7 +60,8 @@ function choice() {
 }
 function interact() {
   if(hub.mode || hub.wheel) return;
-  choice()[1]?.();
+  const [label,act]=choice();
+  if (act) { hub.emit('interaction',label); act() }
   hub.invalidate();
 }
 prompt.onclick=interact;

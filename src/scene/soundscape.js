@@ -1,3 +1,4 @@
+import { navigation } from './interactions.js';
 import { minarets } from './minarets.js';
 import { localSound } from './localAudio.js';
 import { flightAndWeather } from './flightAudio.js';
@@ -155,6 +156,7 @@ export function environment(ctx, step, swim) {
     }
   }
   minarets(ctx);
+  navigation();
   motion(ctx);
   danger();
   driving();
