@@ -215,6 +215,9 @@ for (const [from, to, top = QUAY] of quayRuns) for (let i = from; i < to; i++) {
   // Weed at the waterline.
   quad(p(a, OUT + .02, -1.4), p(b, OUT + .02, -1.4), p(b, OUT + .02, .55), p(a, OUT + .02, .55), 0x394036);
   if (!long) continue;
+  // The ends and the landward side reach the ground too: nothing shows beneath.
+  for (const t of [a, b]) quad(p(t, OUT, -1.4), p(t, -IN, -1.4), p(t, -IN, y), p(t, OUT, y), promenade ? 0xb0a48f : 0x8d8b82, .8);
+  quad(p(b, -IN, -1.4), p(a, -IN, -1.4), p(a, -IN, y), p(b, -IN, y), promenade ? 0xb0a48f : 0x8d8b82, .92);
   quad(p(a, OUT, y), p(b, OUT, y), p(b, -IN, y), p(a, -IN, y), promenade ? 0xc3a184 : 0xaaa79c);
   quad(p(a, OUT, y + .01), p(b, OUT, y + .01), p(b, OUT - .7, y + .01), p(a, OUT - .7, y + .01), 0xd0ccbd);
   if (!promenade) quad(p(a, .2, y + .012), p(b, .2, y + .012), p(b, 0, y + .012), p(a, 0, y + .012), 0xc99a24);

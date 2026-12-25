@@ -82,6 +82,17 @@ const rocky = i => i>=302 && i<317 || i>=323 && i<327 || i>=366 && i<368;
     // Room for the slipway of the sailing school (nautico.js).
     if (a>=210 && a<=234 && b>=1398 && b<=1416) h[k]=b>1412 ? 34 : -60
   }
+  // Where a wall meets a slope of rock the ground closes the corner:
+  // otherwise the deep node beside it opens a hole under the end of the quay.
+  for (const [a,b,top=QUAY] of quayRuns) for (let i=a+1;i<b;i++) {
+    if (rocky(i-1)===rocky(i)) continue;
+    const x=sea[2*i], z=sea[2*i+1], y=min(top,2.1);
+    if (x>205 && x<240 && z>1392 && z<1422) continue;
+    for (let n=floor((x-12+10560)/6); n<=(x+12+10560)/6; n++) for (let m=floor((z-12+9240)/6); m<=(z+12+9240)/6; m++) {
+      const d=hypot(n*6-10560-x,m*6-9240-z), k=n+m*gridWidth;
+      if (d<12) h[k]=max(h[k],Math.round((y-max(0,d-5)*.9)*20))
+    }
+  }
 })();
 function settleBerth() {
   const part=mesh(portFinish);
