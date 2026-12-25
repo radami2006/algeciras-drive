@@ -3,21 +3,24 @@
 32 principales y 14 secundarias. La historia, los personajes y las fuentes están en
 `docs/HISTORIA.md`.
 
-**Estado.** Las doce primeras (P01–P06 y M07–M12) están reescritas aquí, más largas y con
-tiroteos, **y todavía sin programar**. En el juego sigue la versión corta, la de
-`src/story/missions.js`. De M13 en adelante el guion no ha cambiado y tampoco está hecho.
+**Estado.** Las doce primeras (P01–P06 y M07–M12) están **programadas**, largas y con tiroteos,
+en `src/story/missions.js`. Donde el juego se aparta de este guion lo dice «Lo que cambió al
+programarlas», más abajo. De M13 en adelante el guion no ha cambiado y no está hecho.
 
-**Cómo leerlo.** *Mecánicas*: lo que va sin marca ya existe; **+** delante, es nueva y
-aparece en las tablas de costes del final. **★** es un punto de control: morir, ser detenido
+**Por decidir.** Cotán como rival y como quien informa sobre Curro; ocho misiones con tiroteo de
+doce; que Nerea dispare ya en el prólogo; y los 29 minutos de M08. Está programado como se lee
+aquí, pero son datos de `missions.js` y se cambian sin tocar el intérprete.
+
+**Cómo leerlo.** *Mecánicas*: lo que va sin marca ya existía; **+** delante, es lo que se
+añadió para esta versión (en las doce primeras, hecho). **★** es un punto de control: morir, ser detenido
 o fallar devuelve al último ★, con la munición que se tenía allí. *Mal*: lo que puede
 torcerse. Los tres medidores (Casa, Nombre, Rastro) se explican en HISTORIA §8. Las
-coordenadas son metros locales y solo se dan dentro del mapa actual. De las doce primeras se
-ha comprobado, con los datos del mapa, que caen en suelo libre (o en agua, la boya) y no
-dentro de un edificio; no se han recorrido jugando.
+coordenadas son metros locales y solo se dan dentro del mapa actual. Las de las doce
+primeras se han comprobado dentro del juego: nadie ni nada queda dentro de un edificio.
 
 **Duración.** Son **estimaciones**, no partidas cronometradas: distancia por calles a 50 km/h
 de media, tramos a pie corriendo, y un tiempo fijo por diálogo, tarea y combate. «Antes» es la
-misma cuenta aplicada a la versión que hay en el juego. No incluyen reintentos.
+misma cuenta aplicada a la versión corta anterior. No incluyen reintentos.
 
 **Diálogos.** Solo figuran los nuevos. Las frases que ya tiene cada misión se conservan,
 salvo que se diga otra cosa.
@@ -547,7 +550,8 @@ en el mismo ★, los enemigos aciertan un 15 % menos, sin decirlo.
 
 **Rendimiento.** Máximo nueve hombres a la vez, en M11, y dos coches en persecución. Los
 cálculos se reparten entre fotogramas: dos búsquedas de camino por fotograma como tope. Con
-la gráfica integrada de referencia no debe bajar de los 90 fps que hay hoy conduciendo.
+la gráfica integrada de referencia no debe bajar de los 90 fps que hay hoy conduciendo. Medido: 107–120 en P03, 97–101 en M12, 120
+en M11 con nueve hombres.
 
 ## Mecánicas nuevas de las doce primeras
 
@@ -569,26 +573,43 @@ varias partes; **L**, un sistema grande. En orden de construcción.
 | K | **Paso de misión en lancha** con balizas | S | P02 | Las lanchas ya se conducen |
 | L | **Voces y escenas**: frases nuevas, voz de los hombres de Cotán, cinemáticas reajustadas | M | Todas | Las escenas van enganchadas al número de paso: al añadir pasos hay que renumerarlas todas |
 
-Si hay que ir por partes: A, B y D con P03, que es el tiroteo más pequeño. Si ese combate
-funciona, siguen C y E con P05, y el resto sale casi solo.
+Hechas las doce, de la A a la L.
 
 ## Lo que hay hoy en el juego
 
-P01 a P06 y M07 a M12 se juegan enteras **en su versión corta, la anterior a este guion**. Datos en `src/story/missions.js`, intérprete en
-`src/play/story.js`, atrezo (vigías, flamencos, latas, coches con ruta) en
-`src/play/staging.js`, voces en `src/play/voices.js`. De la tabla de abajo están hechos el
-1, el 2, el 3, el 4, la parte de M09 del 5, las rachas y la lectura del viento del 10 y la
-carga frágil del 11. Casa, Nombre y Rastro se guardan, pero aún no cambian nada.
+P01 a P06 y M07 a M12 se juegan enteras en su versión larga. Datos en `src/story/missions.js`
+(el formato, en su cabecera), escenas en `src/story/scenes.js`, intérprete en
+`src/play/story.js`, tiroteos, persecuciones y parapetos en `src/play/battle.js`, hombres armados
+en `src/play/gunmen.js` y `src/play/tactics.js`, atrezo en `src/play/staging.js`, voces en
+`src/play/voices.js`. `node tools/check_missions.mjs` revisa los datos. De la tabla de abajo están
+hechos el 1, el 2, el 3, el 4, la parte de M09 del 5, las rachas y la lectura del viento del 10 y
+la carga frágil del 11. Casa, Nombre y Rastro se guardan, pero aún no cambian nada.
 
-Detalles de esa versión que la nueva conserva:
+La partida guarda la misión a medias: paso, sitio, hora, armas y elecciones, con el número
+`FORMAT.steps`. **Hay que subirlo al cambiar los pasos de una misión**: quien la tuviera a medias
+la empieza de nuevo y no pierde nada más.
 
 - **M07**: a la azotea se sube con un fundido, no por una escalera. Es la de un edificio
   de cuatro plantas sobre la Avenida Virgen del Carmen, elegida por la vista.
 - **M09**: la marisma es la orilla de Palmones a la que se llega andando.
-- **M11**: la carga sale de Guadacorte y se entrega junto a la playa de Guadarranque.
-  Hay un punto de repetición a media ruta. El control se espera, se rodea o se paga; también
-  se puede abandonar la furgoneta.
 - **Voces**: sintéticas, con un archivo por frase. `docs/GUION.md` es el guion para grabar.
+
+### Lo que cambió al programarlas
+
+- **Sitios movidos** porque caían dentro de un edificio o en mitad del tráfico: los puestos de
+  P05, M08, M11 y M12; en M07, el puesto de los melones, los folletos y los globos, que ahora
+  están dentro de la Plaza Alta (el delfín se escapa por la plaza y no hasta (-600, -120)); en
+  M10, la lata baja por la calle de verdad.
+- **P04**: cada agujero en el coche descuenta 25 €, hasta 200.
+- **M07**: a Bea solo se la oye. Las tres frases en que Saúl contaba sus trabajos se quitan,
+  porque ahora se hacen.
+- **M09**: la parada falsa es en (560, -5960) y la furgoneta va a 14 m/s.
+- **M11**: las balas que recibe la furgoneta en marcha suben el derrame; aparcada, a la tercera
+  se pierde.
+- **M12**: abre con el desayuno y la llamada de Nerea llega después del tiroteo. La detención de
+  Curro es una escena, y luego se sube al *Remedios*.
+- **Rótulos**: los hombres de Cotán salen como «Matón» y «Recadero», porque «Hombre» ya es una
+  voz de la calle. El «Comprador» de M09 desaparece: es Cotán, con voz propia.
 
 ## Lo que falta por construir en el resto
 
@@ -620,15 +641,3 @@ grande que toca física, dibujo y guardado.
 **Mapa necesario por acto.** Acto I: Palmones, Los Barrios, Guadarranque y Puente
 Mayorga. Acto II: La Línea, San Roque y Gibraltar. Acto III: Tarifa, Tánger y el
 Estrecho entre ambas. El acto IV no necesita zonas nuevas.
-
-## Antes de programar las doce
-
-- El reloj corre a una hora por minuto. Cada misión trae `rate: 0.1` para que
-  la madrugada no se convierta en mediodía; hay que restaurarlo al terminar. Al ser más
-  largas, conviene bajarlo para que P01 llegue a las siete y no más tarde.
-- Las coordenadas se han cotejado con calles, relieve y plantas de edificios, pero no
-  jugando. Falta recorrer cada ruta y ajustar límites de tiempo.
-- El coche de P04 y la patrulla de P05 se colocan en el eje de la calle: moverlos al
-  borde y girarlos según la vía al integrarlos.
-- `vehicleDestroyed` necesita saber cuándo se destruye el coche del jugador.
-- Los puntos de encuentro son privados del juego; ningún rótulo señala domicilios reales.
