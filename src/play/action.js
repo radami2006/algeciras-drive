@@ -88,5 +88,5 @@ function tick(dt) {
   text(prompt,choice()[0]||'');
   return !!(till || active || telling || inside || home.busy);
 }
-hub.action={interact,tick,interior,home,shops,patrols,get cash(){return cash}, set cash(v){cash=v},
+hub.action={get robbing(){return !!till},interact,tick,interior,home,shops,patrols,get cash(){return cash}, set cash(v){cash=v},
   get locked(){return !!(till || hub.police.stars || interior.position)}};

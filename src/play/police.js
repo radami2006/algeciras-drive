@@ -292,6 +292,7 @@ function hurt(amount, from) {
   if (from) { hitFrom = {x: from.x, z: from.z}; fromT = 1.1 }
   // The vest takes most of it while it lasts.
   const A = hub.armoury, held = Math.min(A?.vest || 0, amount * .7);
+  if (from) hub.emit('hitSound',held>0);
   if (held > 0) A.vest -= held;
   // The bodywork stops part of it, and the engine pays.
   if (from && !hub.walker && !hub.craft && !hub.vehicleType) { hub.wear = Math.max(0, hub.wear - amount * .7); amount *= .8 }
@@ -304,7 +305,7 @@ function shellAt(u, target, R, rocket) {
   const from = {x: u.x, y: u.y + (u.T.air ? 0 : 2), z: u.z};
   ball.position.set(from.x, from.y, from.z);
   effects.push({obj: ball, t: rocket ? .9 : .6, total: rocket ? .9 : .6, from, to: target, R});
-  rocket ? launch() : null
+  rocket ? launch() : hub.emit('cannon',u)
 }
 // Explosions the police cause do not add to the player's crimes.
 function policeBlast(x, y, z, R) {
