@@ -56,6 +56,7 @@ let wear = 100, wornKind = -1, smokeT = 0;
 // How hard the camera is still shaking from a hit.
 let kick = 0;
 hub.jolt = v => {
+  if (v>14) hub.emit('rattle');
   kick = min(1, max(kick, (v-3)/18));
   if (v > 5 && !hub.police?.god) wear = max(0, wear-(v-5)*1.9)
 };
@@ -438,13 +439,14 @@ function drive(dt, updateRoad=true) {
       const slip=resolveMove(x+sin(vAng+side)*advance*.8,z-cos(vAng+side)*advance*.8,angle,false,false,hub.carPassage,lift);
       if (slip) { result={...slip,contact:true}; break }
     }
-    if (!result) speed = 0;
+    if (!result) { if (v>2.5) hub.bang?.(v,x,z); speed = 0 }
     else {
       if (result.contact) {
         // Keep the part of the speed that runs along the wall and bring the
         // nose round to follow it. Only a square hit stops the car.
         const mx=result.x-x, mz=result.z-z, went=hypot(mx,mz);
         const progress = (mx * sin(vAng) - mz * cos(vAng)) / advance;
+        if (progress>.35 && v>3) hub.emit('scrape',v);
         if (progress>.1 && went>1e-5) {
           speed *= min(.997, went/abs(advance));
           const along=atan2(mx,-mz)+(speed<0 ? PI : 0);
@@ -594,6 +596,7 @@ function vertical(dt,grade) {
     return
   }
   vy=speed*grade;
+  if (impact>2) hub.emit('suspension',impact);
   if (impact>2) body.vh-=min(1.6,impact*.17);
   if (impact>7) {
     // A hard landing costs speed, and is heard.

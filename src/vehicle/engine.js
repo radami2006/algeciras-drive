@@ -22,6 +22,7 @@ function downshift() {
   if (gearIndex===0 || hub.speed<=0) return;
   if (hub.speed>ratios[gearIndex-1]*.96) return hub.teleportNotice('Demasiado rápido para reducir');
   gearIndex--;
+  hub.emit('downshift');
   shiftTime=.24;
   hub.invalidate()
 }
@@ -188,7 +189,7 @@ function updateSound() {
   ramp(motor.tread.frequency,kind?.boat ? 960 : rough ? 415 : rain ? 2600 : 1150);
   ramp(motor.roll,(craft && !kind.boat ? 0 : min(1,v*1.65))*(rough ? .39 : rain || kind?.boat ? .26 : .13)*(.86+.14*Math.sin(t*37)));
   ramp(motor.squealFilter.frequency,rough ? 610 : 1190+slipAmt*800+Math.sin(tm*13)*120+Math.sin(tm*5.3)*150,.04);
-  ramp(motor.squeal,craft ? 0 : slipAmt*(rough ? .24 : .47)*(.8+.2*Math.sin(tm*9)),.05);
+  ramp(motor.squeal,craft ? 0 : (burning ? .88 : slipAmt)*(rough ? .24 : .47)*(.8+.2*Math.sin(tm*9)),.05);
   ramp(road,(cabin ? .21 : .38)*v+(shiftTime>0 && !craft ? .135 : 0)+(jet ? .22+.46*pull+.22*(craft.burn || 0) : rotor ? .17 : 0))
 }
 

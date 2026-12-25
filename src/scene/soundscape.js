@@ -1,3 +1,4 @@
+import { driving } from './drivingAudio.js';
 import { murmur, transport } from './transportAudio.js';
 import { hub } from '../core/hub.js';
 import { nearest } from '../core/network.js';
@@ -146,6 +147,7 @@ export function environment(ctx, step, swim) {
       next=t+3+Math.random()*(site==='playa' ? 3 : 9)
     }
   }
+  driving();
   transport(ctx,!!room.position);
   traffic ??= [passing(ctx),passing(ctx),passing(ctx)];
   const close=[];
