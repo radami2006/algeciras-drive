@@ -484,6 +484,8 @@ function phone(dt, p) {
 // A shot in the open: people run, and only a good many of them, or one that
 // the police hear themselves, bring anybody.
 function shot(p, loud) {
+  // In a gunfight of the story nobody sends for the police over the noise.
+  if (hub.story?.quiet) { threat = 0; return }
   if (hub.action?.interior.position || !hub.police.blame) return;
   threat = 0;
   const cop = copNear(p, Math.min(90, loud * .8));
@@ -531,7 +533,7 @@ function tick(dt) {
   hurtT = Math.max(0, hurtT - dt);
   fromT = Math.max(0, fromT - dt);
   // Health comes back slowly once out of trouble.
-  if (quiet > 6 && hp > 0 && hp < 100 && (!stars || lost > 2)) hp = Math.min(100, hp + dt * 3);
+  if (quiet > (hub.story?.quiet ? 4 : 6) && hp > 0 && hp < 100 && (!stars || lost > 2)) hp = Math.min(100, hp + dt * (hub.story?.quiet ? 7 : 3));
   // Units wanted for this level; extra ones leave once far away.
   const sea = afloat(), want = (sea ? FLEET : ROSTER)[stars], have = {};
   watch(dt, p, sea);

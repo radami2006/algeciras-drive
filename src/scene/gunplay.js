@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hub } from '../core/hub.js';
 import { PI, atan2, cos, hypot, sin } from '../core/network.js';
-import { insideBuilding, overWater } from '../core/roam.js';
+import { insideBuilding, overWater, stopsShot } from '../core/roam.js';
 import { deckHeight } from '../core/roadworks.js';
 import { scene } from './world.js';
 import * as sound from './sfx.js';
@@ -162,7 +162,7 @@ function strayNow(w, p) {
   const k = p?.aimK || 0, aimed = (w.aimed ?? .38) * (mods[weapon] & 8 && !vehicleGun() ? .7 : 1);
   // A heavy gun settles as it fires, as long as its feet are planted.
   const steady = w.steady ? (1 - .5 * Math.min(1, streak / 10)) * (p?.moving ? 1.3 : 1) : 1;
-  return w.spread * steady * (1 + (aimed - 1) * k) * (p?.air ? 2.6 : p?.moving ? 1.55 : p?.crouch ? .7 : 1) + bloom * (1 - .45 * k)
+  return w.spread * steady * (1 + 1.6 * (hub.gale || 0)) * (1 + (aimed - 1) * k) * (p?.air ? 2.6 : p?.moving ? 1.55 : p?.crouch ? .7 : 1) + bloom * (1 - .45 * k)
 }
 function openCross(cross) {
   const w = gun(), cam = hub.camera;
@@ -390,7 +390,7 @@ hub.shotFx = (from, to, snd = 'pistol', size = .5) => {
   U.divideScalar(len || 1); const p = shooter();
   if (p && len < 90) for (let t = len + .8; t < len + 16; t += .7) {
     V.copy(a).addScaledVector(U, t); const ground = V.y <= deckHeight(V.x, V.z, p.track);
-    if (ground || insideBuilding(V.x, V.z, V.y)) { if (!ground) V.addScaledVector(U, -.7); mark(V.clone(), p.track, .9, ground, U.clone()); break }
+    if (ground || stopsShot(V.x, V.z, V.y)) { if (!ground) V.addScaledVector(U, -.7); mark(V.clone(), p.track, .9, ground, U.clone()); break }
   }
 };
 // Which way the surface that a round met faces: up on the ground, and on a
@@ -446,7 +446,7 @@ function march(p, c, d, maxT, npcsToo) {
   }
   const blocked = u => {
     const x = c.x + d.x * u, y = c.y + d.y * u, z = c.z + d.z * u;
-    return !!inCraftWay(x, y, z) || y <= deckHeight(x, z, p.track) || y < 0 && overWater(x, z) || insideBuilding(x, z, y)
+    return !!inCraftWay(x, y, z) || y <= deckHeight(x, z, p.track) || y < 0 && overWater(x, z) || stopsShot(x, z, y)
   };
   for (; t < end; t += .6) if (blocked(t)) {
     // Close in on the surface itself.
@@ -504,7 +504,7 @@ function fire(follow = false, on = false) {
   listen(p);
   p.aim = 1.6;
   const loud = (w.noise ?? 100) * (fitted & 1 ? .2 : 1);
-  if (loud) { hub.police?.shot(p, loud); shotT = .08; shotLoud = loud }
+  if (loud) { hub.police?.shot(p, loud); hub.gunmen?.hear(p, loud); shotT = .08; shotLoud = loud }
   if (w.thrown) { w.sticky ? stickyThrow(d, cam) : lob(w.lob || 'frag', c, d, cam); if (!rounds[weapon] && spare[weapon]) { loading = loadFor = w.load } else if (!rounds[weapon]) setTimeout(spent, 350); return }
   // Recoil: up, and sideways by the weapon's own pattern. More than half at
   // once, so that the click is felt; the rest over the next few frames.
@@ -525,6 +525,7 @@ function fire(follow = false, on = false) {
     const a = Math.random() * 2 * PI, r = stray * .5 * Math.sqrt(Math.random());
     dir.copy(d).addScaledVector(V.set(1, 0, 0).applyQuaternion(cam.quaternion), cos(a) * r).addScaledVector(U.set(0, 1, 0).applyQuaternion(cam.quaternion), sin(a) * r).normalize();
     const hit = march(p, c, dir, w.range + 6, true), {t, victim, car} = hit;
+    if (!i) hub.gunmen?.whizz(c, dir, t);
     const near = w.range * .35, dmg = w.dmg * (t <= near ? 1 : 1 - (1 - (w.far ?? .6)) * Math.min(1, (t - near) / (w.range - near)));
     at.copy(c).addScaledVector(dir, t);
     let struck = null;

@@ -24,7 +24,7 @@ const fullHp = c => c.T?.hp ?? ((streetKinds[c.kind]?.tall ?? 1) > 1.2 ? 140 : 1
 const patrols = () => hub.police?.units || [];
 const isPatrol = c => patrols().includes(c);
 // Crimes count only for what the player blows up, not the police's shells.
-const blame = kind => { if (hub.police?.blame !== false) hub.police?.crime(kind) };
+const blame = (kind, c) => { if (hub.police?.blame !== false && !c?.foe) hub.police?.crime(kind) };
 
 // Street cars within r of (x, z): the parked ones around the player that
 // have a street model, and the moving or loose ones.
@@ -122,7 +122,7 @@ function shootCar(c, h, dmg) {
 }
 function casualty(c, who) {
   const police = !!streetKinds[c.kind].uniform && streetKinds[c.kind].beacon && streetKinds[c.kind].band !== 'ambulance';
-  if (hub.police?.blame !== false) hub.police?.crime(police ? 'cop' : 'kill', {x: c.x, z: c.z});
+  if (hub.police?.blame !== false && !c.foe) hub.police?.crime(police ? 'cop' : 'kill', {x: c.x, z: c.z});
   // Nobody at the wheel: it rolls on, and the others get out when it stops.
   if (who.seat === 0) stall(c)
 }
@@ -169,7 +169,7 @@ function destroyCar(c) {
     o = loosen(c.kind, 0xffffff, c.x, c.z, c.a)
   } else {
     if (!trafficCars.includes(c)) o = hub.unpark(c);
-    blame('car')
+    blame('car', c)
   }
   o.dead = true; o.crew = null; o.hp = 0; o.fuse = null; o.loose = true; o.knocked = 1e9;
   o.burn = BURN;

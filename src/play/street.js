@@ -33,6 +33,13 @@ const RULES = {
   backup: {far: 50, near: 3.5, rest: 25, rank: 3},
   lost: {far: 80, near: 5, rest: 15, rank: 3},
   arrest: {far: 16, near: 3, rest: 15, rank: 6},
+  spot: {far: 60, near: 5, rest: 8, rank: 4},
+  flank: {far: 45, near: 5, rest: 9, rank: 3},
+  reload: {far: 40, near: 4, rest: 8, rank: 3},
+  hit: {far: 40, near: 4, rest: 7, rank: 4},
+  rout: {far: 70, near: 6, rest: 6, rank: 5},
+  yield: {far: 40, near: 4, rest: 4, rank: 5},
+  seek: {far: 45, near: 4, rest: 10, rank: 3},
   hello: {far: 30, near: 2.2, rest: 0, own: 0, rank: 5},
   buy: {far: 30, near: 2.2, rest: 9, own: 2, rank: 5},
   poor: {far: 30, near: 2.2, rest: 7, own: 2, rank: 5},
@@ -85,7 +92,7 @@ function pick(voice, when, o) {
 // ---- heard or not ----
 // Nothing over the story nor in a pause, but the counter of a shop is a menu.
 const barred = keeper => !hub.voiceVolume || document.hidden || hub.mode && !(keeper && hub.mode === 'shop') || speaking() || hub.story?.talking || hub.cinema?.on;
-const gone = ({o, look, indoors}) => indoors !== inside() || o.live === false || o.st === 1 || o.look !== look || o.gone || o.dying || o.dead || o.armed && !hub.gunmen.cops.includes(o);
+const gone = ({o, look, indoors}) => indoors !== inside() || o.live === false || o.st === 1 || o.look !== look || o.gone || o.dying || o.dead || o.armed && !hub.gunmen.men.includes(o);
 // Whoever has just spoken does so again only for something more serious.
 const tired = (o, R, now) => { const l = own.get(o); return !!l && now < l.until && R.rank <= l.rank };
 // Says something of a kind if this is the moment. Gives back the words, or null
