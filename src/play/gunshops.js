@@ -14,8 +14,8 @@ let chosen = 1;
 const euros = n => n.toLocaleString('es-ES') + ' €';
 
 function pay(price, act) {
-  if (hub.action.cash < price) { dry(); hub.teleportNotice('No te llega: faltan ' + euros(price - hub.action.cash)); return }
-  hub.action.cash -= price; till(); act(); paint(); return true
+  if (hub.action.cash < price) { dry(); hub.street?.serve('poor'); hub.teleportNotice('No te llega: faltan ' + euros(price - hub.action.cash)); return }
+  hub.action.cash -= price; till(); act(); hub.street?.serve('buy'); paint(); return true
 }
 // The next thing to buy of weapon i, for whoever holds it in the shop: the
 // weapon itself, then its ammunition. No act when there is nothing to sell.

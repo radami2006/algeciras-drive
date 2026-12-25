@@ -155,7 +155,8 @@ function board(found) {
     // Someone at the wheel gets dragged out and runs off.
     if (!c.loose) {
       // The passenger gets out on the other side.
-      hub.ejectDriver?.(c.x-cos(c.a)*1.8,c.z-sin(c.a)*1.8);
+      const owner=hub.ejectDriver?.(c.x-cos(c.a)*1.8,c.z-sin(c.a)*1.8);
+      if (owner && !kind.fixed) hub.street?.say(owner,'stolen');
       if (c.crew?.length>1) hub.ejectDriver?.(c.x+cos(c.a)*1.8,c.z+sin(c.a)*1.8);
       hub.police?.crime('jack')
     }

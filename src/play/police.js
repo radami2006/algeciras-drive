@@ -488,7 +488,7 @@ function shot(p, loud) {
   threat = 0;
   const cop = copNear(p, Math.min(90, loud * .8));
   if (stars) { if (cop) lost = 0; return }
-  if (cop) { noise += .45; if (noise < 1) { hub.gunmen?.shout(cop, '¡Baja el arma!'); return } noise = 0; return charge(HEAT.shot, true, 'Has disparado delante de la policía') }
+  if (cop) { noise += .45; if (noise < 1) { hub.gunmen?.shout(cop, hub.street?.say(cop, 'drop', true) || '¡Baja el arma!'); return } noise = 0; return charge(HEAT.shot, true, 'Has disparado delante de la policía') }
   if (loud < 30 || !npcs.some(n => n.live && dist(n, p) < loud * .7)) return;
   noise += .11;
   if (noise >= 1) { noise = 0; witness('shot', p) }
@@ -650,5 +650,5 @@ function blastPlayer(x, y, z, R) {
 }
 
 hub.police = {units, route, tick, crime, shot, clearLine, get threat() { return threat }, get call() { return call }, robbery, destroyed, blastPlayer, hurt, status, clear, dispatch, park, takeUnit, vehicleModel, setStars, TYPES, god: false, off: false, blame: true,
-  get stars() { return stars }, get lost() { return lost }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
+  get stars() { return stars }, get lost() { return lost }, get arrest() { return arrest }, get heat() { return heat }, get hp() { return hp }, set hp(v) { hp = v }, onEnd: null};
 export { route, units, tick, crime, robbery, destroyed, blastPlayer, status };

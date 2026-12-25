@@ -159,3 +159,12 @@ Descartado para gráficas integradas: antialias temporal y reflejos en espacio d
 - `src/play/cinema.js` las reproduce con el motor del juego y `src/story/scenes.js` guarda los planos. El formato está en la cabecera de `src/story/missions.js`.
 - Un doble ocupa el lugar del jugador y el juego queda congelado; al terminar o saltar, todo sigue como estaba. No se repiten en un reintento.
 - `hub.cinema.off = true` las desactiva para pruebas.
+
+## Voces de la calle
+
+- `src/story/street.js` guarda las frases de peatones, policía y dependientes, por voz y situación. Ninguna dice si el jugador es hombre o mujer.
+- `src/play/street.js` decide si algo se oye. El juego avisa con `hub.street.say(quien, situacion)`; las persecuciones las mira él solo. `RULES` fija distancia, descanso y prioridad.
+- Dos voces a la vez como máximo. Un diálogo de misión o una cinemática las corta, y nunca bajan la música.
+- La voz sale de la figura y la cara del peatón, así que no cambia. Callan los niños, el Ejército y Tánger, que necesitaría sus propias voces.
+- Los dependientes también se leen en el aviso de la tienda. Los agentes, sobre la cabeza solo al dar el alto o pedir que se suelte el arma.
+- `python tools/voices.py --cast` crea solo las voces, con su tono medio, para escucharlas antes de leer las frases.

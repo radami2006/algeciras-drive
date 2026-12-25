@@ -841,4 +841,4 @@ hub.story = {ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.ci
   get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S },
   dim() { for (const l of lights) l.g.visible = false; for (const m of eyes.fans) m.visible = false },
   reroute() { wayFor = ''; aim(true) },
-  get goals() { return goals }, get way() { return way }, get panel() { return panelOpen }, get check() { return check }};
+  get talking() { return !!(spoken || lines.length) }, get goals() { return goals }, get way() { return way }, get panel() { return panelOpen }, get check() { return check }};

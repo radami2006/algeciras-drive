@@ -199,16 +199,30 @@ function flee(n, from) {
   n.st = 2; n.t = 0; n.sp = 3.6 + Math.random() * .8; resume(n);
   n.th = atan2(n.x - from.x, n.z - from.z) + (Math.random() - .5) * .6
 }
-const alarm = (from, R) => { for (const n of npcs) if (n.live && n.st === 0 && hypot(n.x - from.x, n.z - from.z) < R) flee(n, from) };
+function alarm(from, R) {
+  let first = null, least = 30;
+  for (const n of npcs) {
+    const d = n.live && n.st === 0 ? hypot(n.x - from.x, n.z - from.z) : R;
+    if (d >= R) continue;
+    flee(n, from);
+    if (d < least) { least = d; first = n }
+  }
+  if (first) hub.street?.say(first, 'shots')
+}
 
 // The horn: whoever is in front of the car gets out of the way.
 hub.honk = () => {
   horn();
+  let first = null, least = 22;
   for (const n of npcs) {
     if (!n.live || n.st !== 0) continue;
     const dx = n.x - hub.x, dz = n.z - hub.z, ahead = dx * sin(hub.angle) - dz * cos(hub.angle), side = dx * cos(hub.angle) + dz * sin(hub.angle);
-    if (ahead > 0 && ahead < 22 && Math.abs(side) < 3.5) flee(n, {x: n.x - cos(hub.angle) * (side < 0 ? -1 : 1), z: n.z - sin(hub.angle) * (side < 0 ? -1 : 1)})
+    if (ahead > 0 && ahead < 22 && Math.abs(side) < 3.5) {
+      if (ahead < least) { least = ahead; first = n }
+      flee(n, {x: n.x - cos(hub.angle) * (side < 0 ? -1 : 1), z: n.z - sin(hub.angle) * (side < 0 ? -1 : 1)})
+    }
   }
+  if (first) hub.street?.say(first, 'horn')
 };
 
 // Reactions to the player: people make room, look at someone sprinting past,
@@ -220,21 +234,24 @@ function notice(n, d, w, dt) {
     else if (d < 3 && Math.random() < dt * .8) n.gaze = .8 + Math.random();
     if (d < 14 && aiming()) {
       const ahead = (n.x - w.x) * sin(w.yaw) - (n.z - w.z) * cos(w.yaw);
-      if (ahead / (d || 1) > .94) { n.mode = 'hands'; n.mt = 1.4; n.gaze = 1; n.call = 0; return }
+      if (ahead / (d || 1) > .94) { n.mode = 'hands'; n.mt = 1.4; n.gaze = 1; n.call = 0; hub.street?.say(n, 'gun'); return }
+      if (d < 5) hub.street?.say(n, 'gun')
     }
     if (Math.abs(n.y - (w.y ?? n.y)) > 1.2) return;
     if (d < .48) {
       // Shoulder contact: they give way, never the player.
       const k = (.48 - d) / (d || 1), x = n.x + (n.x - w.x) * k, z = n.z + (n.z - w.z) * k;
       if (!insideBuilding(x, z, n.y + .5)) { n.x = x; n.z = z }
-      n.gaze = 1.6; n.shove = .35
+      n.gaze = 1.6; n.shove = .35;
+      hub.street?.say(n, 'shove')
+    } else if (d < 2.8 && n.mode !== 'chat' && !sprint && !hub.police.stars && Math.random() < dt * .5) { n.gaze = 1.5; hub.street?.say(n, 'pass')
     } else if (w.moving && d < (sprint ? 4.5 : 2.2)) {
       const fx = sin(w.heading), fz = -cos(w.heading), ahead = (n.x - w.x) * fx + (n.z - w.z) * fz, lat = (n.x - w.x) * -fz + (n.z - w.z) * fx;
       if (ahead > 0 && Math.abs(lat) < .75) { n.dodge = .45; const s = lat < 0 ? -1 : 1; n.ox = -fz * s; n.oz = fx * s; n.gaze = Math.max(n.gaze, .8) }
     }
   } else if (Math.abs(hub.speed) > 7 && d < 6 + Math.abs(hub.speed) * .45) {
     const s = Math.sign(hub.speed), fx = sin(hub.angle) * s, fz = -cos(hub.angle) * s, dx = n.x - hub.x, dz = n.z - hub.z, ahead = dx * fx + dz * fz, lat = dx * -fz + dz * fx;
-    if (ahead > 0 && Math.abs(lat) < 2.2) { const k = lat < 0 ? -1 : 1; n.st = 2; n.t = 3; n.sp = 4.4; resume(n); n.th = atan2(-fz * k, fx * k); n.h = turn(n.h, n.th, dt * 9) }
+    if (ahead > 0 && Math.abs(lat) < 2.2) { const k = lat < 0 ? -1 : 1; n.st = 2; n.t = 3; n.sp = 4.4; resume(n); n.th = atan2(-fz * k, fx * k); n.h = turn(n.h, n.th, dt * 9); if (d < 14) hub.street?.say(n, 'dodge') }
   }
 }
 
@@ -287,7 +304,8 @@ hub.ejectDriver = (x, z) => {
   // Nobody drives with a trolley, a rod or a ball in their hands.
   const seated = archetypes.map((a, i) => i).filter(i => (FREE_ARMS[i] || archetypes[i].phone) && !archetypes[i].child && !archetypes[i].cast && !archetypes[i].run && (z > TANGIER || !archetypes[i].south));
   dress(n, seated[Math.random() * seated.length | 0]);
-  cry()
+  cry();
+  return n
 };
 
 function topple(n, P) {

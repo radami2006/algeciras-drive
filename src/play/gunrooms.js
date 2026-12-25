@@ -20,9 +20,8 @@ const KINDS = {
     w: 8, d: 9, back: [2.05, 3.15, 2.2], store: [1.3, 3.9], wall: '#d9d2bd', dado: '#24453a', style: 'panel', floor: 'tiles', trim: 0x24453a, wood: 0x8b5a34, top: 0xc99a62, felt: 0x2e5a4c, warm: [1, .86, .66],
     lamps: [[-1.7, 1.9], [1.7, 1.9], [-1.9, -.5], [1.9, -.5], [0, -3.2]],
     long: [[-4, .55, PI / 2, 2, 4], [4, 1.75, -PI / 2, 2, 3]], short: [[-.13, .55, -PI / 2, 4, 2], [.13, .55, PI / 2, 4, 2]],
-    counter: [-3.98, -2.05, 1.75, 'x', 6], keeper: { x: -.6, z: -2.95, yaw: PI, shape: 'nerea', skin: 0xd49a72, top: 0x2d5a49, bottom: 0x2b2f38, hair: 0x7a3520, face: 0, tall: 1, wide: 1 },
+    counter: [-3.98, -2.05, 1.75, 'x', 6], keeper: { x: -.6, z: -2.95, yaw: PI, voice: 'Armera', shape: 'nerea', skin: 0xd49a72, top: 0x2d5a49, bottom: 0x2b2f38, hair: 0x7a3520, face: 0, tall: 1, wide: 1 },
     sign: 'EL LEVANTAZO', sub: 'ARMERÍA · DESDE 1974', ink: '#e6c27a', ground: '#1d2a22',
-    says: ['Buenas. Toca lo que quieras, pero sin apuntar.', '¿Qué, ha saltado el levante? Pasa, pasa.', 'Lo que cuelga de la pared está a la venta.'],
     posters: [['LEVANTE FUERTE', 'Hoy se tira|con el viento a favor', '#d8703c'], ['¿DESCARGADA?', 'Compruébalo tú.|Y luego otra vez.', '#24453a'], ['CHALECOS', 'Talla única:|la que te salve', '#2f5a86'], ['LUNES CERRADO', 'Los demás días|también cansa', '#8a2f28']]
   },
   // An old, narrow one: a long counter on the right and the workshop behind.
@@ -30,9 +29,8 @@ const KINDS = {
     w: 5.8, d: 11, back: [-2.35, -1.15, 3.1], store: [-2.8, 1.9], wall: '#cdb48a', dado: '#5a2f1c', style: 'plaster', floor: 'clay', trim: 0x4a2817, wood: 0x6b3d20, top: 0x8a5228, felt: 0x6e2a22, warm: [1, .78, .52],
     lamps: [[-.9, 4], [-.9, 1.6], [-.9, -.8], [2.1, 1.4], [0, -4]],
     long: [[-2.9, 2.35, PI / 2, 3, 4], [-2.9, -.55, PI / 2, 1, 3]], short: [[.55, -2.4, PI, 4, 3]],
-    counter: [1.05, 3.4, -1.2, 'z', 6], keeper: { x: 2.05, z: 1.2, yaw: -PI / 2, shape: 'flatcap', skin: 0xbf8259, top: 0x7a3f38, bottom: 0x4b4a48, hair: 0xb8b4ad, face: 2, tall: .95, wide: 1.06 },
+    counter: [1.05, 3.4, -1.2, 'z', 6], keeper: { x: 2.05, z: 1.2, yaw: -PI / 2, voice: 'Maestro', shape: 'flatcap', skin: 0xbf8259, top: 0x7a3f38, bottom: 0x4b4a48, hair: 0xb8b4ad, face: 2, tall: .95, wide: 1.06 },
     sign: 'TÍO CURRO', sub: 'ARMERÍA Y TALLER', ink: '#f0d9a6', ground: '#3a2016',
-    says: ['Pasa, hijo, y cierra, que se va el fresco.', 'Eso de ahí lo he engrasado esta mañana.', 'Mirar es gratis. Preguntar, según.'],
     posters: [['HOY NO SE FÍA', 'Mañana sí.|Vuelva mañana.', '#7a2a1c'], ['SE ARREGLAN', 'Cerrojos, muelles|y malos humores', '#4a5a34'], ['SILENCIO', 'El maestro|está ajustando', '#33475c'], ['CARTUCHOS', 'Por cajas.|Sueltos, ni uno.', '#a8622c']]
   },
   // A hunting lodge: timber, stone, a hearth and trophies.
@@ -40,9 +38,8 @@ const KINDS = {
     w: 11, d: 7.6, back: [-1.35, -.2, 2.3], store: [-2.7, 1], wall: '#9a6a3e', dado: '#7a4e2a', style: 'logs', floor: 'planks', trim: 0x3f2a18, wood: 0x7a4e2a, top: 0xa8743f, felt: 0x3f5a34, warm: [1, .82, .58],
     lamps: [[-3.4, 1.6], [0, 1.2], [3.2, 1.2], [-3.6, -2.2], [2.4, -2.1]],
     long: [[2.55, -3.8, PI, 4, 4]], short: [[-5.5, 1.75, PI / 2, 4, 3]],
-    counter: [-5.48, -1.35, -1.75, 'x', 6], keeper: { x: -3.6, z: -2.35, yaw: PI, shape: 'jacket', skin: 0xe3b18c, top: 0x5b6340, bottom: 0x6a5f4c, hair: 0x5b3522, face: 5, tall: 1.03, wide: 1.05 },
+    counter: [-5.48, -1.35, -1.75, 'x', 6], keeper: { x: -3.6, z: -2.35, yaw: PI, voice: 'Cazador', shape: 'jacket', skin: 0xe3b18c, top: 0x5b6340, bottom: 0x6a5f4c, hair: 0x5b3522, face: 5, tall: 1.03, wide: 1.05 },
     sign: 'LA PERDIZ', sub: 'CAZA Y TIRO', ink: '#efe6cf', ground: '#23351f',
-    says: ['¡Buenas! Límpiate las botas y como en casa.', 'La perdiz de la entrada no se vende. Ni se mira mal.', 'Si buscas alcance, al fondo a la derecha.'],
     posters: [['XII TIRADA', 'Pago del Humo|Domingo a las nueve', '#23351f'], ['COTO DE ARRIBA', 'Al jabalí,|de usted', '#7a4e2a'], ['NO DISPARAR', 'dentro del local.|Va por ti, Paco.', '#8a2f28'], ['SE BUSCA PERRO', 'Atiende por Plomo.|Muerde a Paco.', '#c08a2e']]
   }
 };
@@ -413,7 +410,10 @@ function furnish(kit, k, K, state) {
 const HIDE = new T.Matrix4().makeScale(0, 0, 0), ease = (a, b, k) => a + (b - a) * k;
 export function addGunshop(shop) {
   (hub.gunshops ||= []).push(shop);
-  const k = shop.kind, K = KINDS[k], S = { held: null, t: 0, hello: 0, lines: hub.gunshops.length };
+  const k = shop.kind, K = KINDS[k], S = { held: null, t: 0, hello: 0, stay: 0, wait: 0 };
+  const clerk = { keeper: true, voice: K.keeper.voice, x: K.keeper.x, z: K.keeper.z };
+  // Said aloud, and written too: there is one place for it.
+  const says = (when, who = clerk) => { const t = hub.street.say(who, when, true); if (t) hub.teleportNotice('«' + t + '»') };
   const show = (s, on) => { s.mesh.setMatrixAt(s.j, on ? s.m : HIDE); s.mesh.instanceMatrix.needsUpdate = true };
   const back = () => { if (!S.held) return; show(S.held, true); S.held = null; S.hand.visible = false; switchClick() };
   const take = s => { back(); S.held = s; show(s, false); S.hand.geometry = s.mesh.geometry; S.hand.visible = true; S.t = 0; clink() };
@@ -432,9 +432,12 @@ export function addGunshop(shop) {
     build(kit) { furnish(kit, k, K, S) },
     enter() {
       const h = hub.clock?.hour ?? 12, day = max(0, min(1, (6.8 - abs(h - 13.6)) / 1.6)); S.street.color.setRGB(.05 + day * 1.05, .06 + day * 1.02, .11 + day * .95);
-      S.hello = 2.6; S.told = false
+      S.hello = 2.6; S.told = false; S.stay = S.wait = 0; S.cash = hub.action.cash; hub.street.keeper = clerk
     },
-    leave: back,
+    leave() {
+      back(); hub.street.keeper = null;
+      if (S.stay > 5 && hub.walker && hypot(hub.walker.x - shop.x, hub.walker.z - shop.z) < 6) says('bye', { ...clerk, x: shop.x, z: shop.z })
+    },
     prompt(pos) {
       const s = seen(pos);
       if (S.held) {
@@ -447,6 +450,9 @@ export function addGunshop(shop) {
     },
     tick(dt, pos) {
       const now = performance.now() / 1000, w = hub.walker;
+      // A long look round and nothing bought: they notice.
+      S.stay += dt; S.wait += dt; if (hub.action.cash !== S.cash) { S.cash = hub.action.cash; S.wait = 0 }
+      if (S.wait > 40) { S.wait = -30; says('idle') }
       if (S.held) {
         S.t += dt;
         // Carried away from its place it goes back by itself.
@@ -464,7 +470,7 @@ export function addGunshop(shop) {
         h[0] = ease(h[0], look * .8, min(1, dt * 5)); h[3] = ease(h[3], look * .35, min(1, dt * 3)); h[1] = breathe; h[2] = breathe * .6;
         R[0] = .06 + up * 1.15 + breathe; R[1] = .08 + up * .35; R[2] = .28 + up * (1.55 + sin(now * 9) * .28); a.iArmL.array[0] = .32 - breathe; a.iArmL.array[2] = .75;
         a.iHead.needsUpdate = a.iArmR.needsUpdate = a.iArmL.needsUpdate = true;
-        if (!S.told && S.hello < 2) { S.told = true; hub.teleportNotice('«' + K.says[S.lines++ % K.says.length] + '»') }
+        if (!S.told && S.hello < 2) { S.told = true; says('hello') }
       }
       if (S.ember) { const f = .8 + .2 * sin(now * 11) * sin(now * 7.3); S.ember.intensity = 3.2 * f; S.fire.scale.set(1, .8 + f * .35, 1 + .1 * sin(now * 5)) }
       return true
