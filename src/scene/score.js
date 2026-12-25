@@ -4,7 +4,7 @@ import { layer } from './layers.js';
 
 // One sixteenth-note clock. A short lookahead lets audio keep its own time
 // through slow frames without queueing the next bar over a scene change.
-let bus, pulse=0, next=0, last='', combat=0, cue;
+let bus, pulse=0, next=0, last='', combat=0, cue, stage='', tense=0;
 const frequency = n => 440 * 2 ** ((n-69)/12);
 const cues = {finish:[57,64,71,76,81], fail:[55,54,46,38], check:[69,76]};
 on('score', name => { if (hub.sound) cue=name });
@@ -28,7 +28,11 @@ function beat(ctx,out,t,i,style,stars) {
 export function score(ctx) {
   const t=ctx.currentTime, story=hub.story, stars=hub.police?.stars || 0;
   const kind=story?.mission?.steps[story.step]?.type;
-  const style=hub.cinema?.on ? '' : stars ? 'chase' : t<combat ? 'fight' : hub.walker?.crouch || ['tail','sneak'].includes(kind) ? 'sneak' : story?.mission ? 'tension' : '';
+  // The music of a mission comes in with each new objective and then leaves
+  // the street, or the radio, to be heard.
+  const now=story?.mission ? story.mission.id+story.step : '';
+  if (now!==stage) { stage=now; tense=t+44 }
+  const style=hub.cinema?.on ? '' : stars ? 'chase' : t<combat ? 'fight' : hub.walker?.crouch || ['tail','sneak'].includes(kind) ? 'sneak' : story?.mission && t<tense ? 'tension' : '';
   const volume=+document.getElementById('music').value;
   hub.scoring=!!style;
   if (style!==last) {
@@ -36,12 +40,12 @@ export function score(ctx) {
   }
   if (cue) {
     const notes=cues[cue];
-    notes.forEach((n,i)=>play(ctx,hub.master,t+i*.127,n,.83,volume*.087));
+    notes.forEach((n,i)=>play(ctx,hub.master,t+i*.127,n,.83,volume*.14));
     cue=null
   }
   if (!style) return;
   if (!bus) { bus=ctx.createGain(); bus.gain.value=0; bus.connect(hub.master) }
-  bus.gain.setTargetAtTime(volume*(story?.talking ? .19 : style==='sneak' ? .41 : .7),t,.18);
+  bus.gain.setTargetAtTime(volume*(story?.talking ? .22 : style==='sneak' ? .65 : 1.2),t,.18);
   if (!volume) return;
   next=Math.max(next,t);
   while (next<t+.21) {

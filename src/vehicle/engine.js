@@ -181,7 +181,7 @@ function updateSound() {
   ramp(intake.oscillator.frequency,pitch*1.006,.049);
   ramp(exhaust.filter.frequency,(cabin ? .61 : 1)*cut*(.62+rev+pull*.85));
   ramp(intake.filter.frequency,cut*(.85+rev*1.8));
-  ramp(exhaust.gain,run*body*(.12+rev*.11+pull*.17));
+  ramp(exhaust.gain,run*body*(.075+rev*.155+pull*.17));
   ramp(intake.gain,run*(.045+pull*.17)*(.45+rev));
   ramp(motor.drive.oscillator.frequency,jet ? 570+rev*1350 : rotor ? 14+rev*22 : max(19,pitch*whine));
   ramp(motor.drive.gain,run*(jet ? .048 : rotor ? .23 : tank ? .15 : .028+.047*(1-pull)*rev));

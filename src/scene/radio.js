@@ -8,7 +8,7 @@ function seated() { return !hub.walker && !hub.craft && !hub.flight && !hub.vehi
 hub.tuneRadio=()=>{
   if (!seated() || hub.mode || hub.opening) return;
   station=(station+1)%stations.length;
-  setOption('radio',station);
+  setOption('radio',station); announce=0;
   if (station) hub.teleportNotice(stations[station]);
   else hub.teleportNotice('Radio apagada');
   fade()
@@ -47,10 +47,11 @@ export function radio(ctx) {
     bus.connect(speaker).connect(hub.master);
     next=t; step=0; announce=Math.max(announce,t+2)
   }
-  bus.gain.setTargetAtTime(volume*(hub.view===2 ? .72 : .42),t,.24);
+  bus.gain.setTargetAtTime(volume*(hub.view===2 ? 1.25 : .8),t,.24);
+  // Each station has one greeting so far: once, on tuning in.
   if (t>=announce && hub.voiceVolume) {
     const token=serial;
-    announce=t+78+Math.random()*65;
+    announce=Infinity;
     sample(ctx,station===1 ? 'calle-hombre-pass-2' : 'calle-maestro-buy-1').then(buffer=>{
       if (!buffer || token!==serial || !bus) return;
       const s=ctx.createBufferSource(), gain=ctx.createGain();
