@@ -513,7 +513,7 @@ function finish() {
 function leave() {
   // The people of the last step stay to say goodbye, then go.
   if (hub.passenger) { hub.passenger = null; riding = []; hub.rewear?.() }
-  endFights(); toy.show(null); if (sheet.pause) hub.mode = '';
+  endFights(); toy.show(null);
   mission = S = check = deed = J = null; car = null; live = [];
   dropProps(); eyes.set([]); flock.set(null); cans.on(false);
   hub.clock.rate = RATE;
@@ -1079,7 +1079,7 @@ function tick(dt) {
     if (ending.t <= 0) { const go = ending.go; ending = null; go() }
   } else if (veil) draw(dt);
   else if (mission) play(dt);
-  else offer(dt);
+  else { offer(dt); if (gear.list?.length && hypot(gear.list[0][1] - (hub.walker || hub).x, gear.list[0][2] - (hub.walker || hub).z) > 90) gear.clear() }
   speak(dt);
   if (outro && !lines.length && !spoken) { const show = outro; outro = null; show(); actors.length = 0 }
   if (handover && !outro && !lines.length && !spoken && stampT <= 0 && !veil) change();

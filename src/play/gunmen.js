@@ -612,24 +612,36 @@ function crumple(n) {
 
 // ---- torches ----
 const beams = [];
+let glow = null;
+function halo() {
+  if (glow) return glow;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, '#fff'); r.addColorStop(.12, '#ffffffc0'); r.addColorStop(.4, '#ffffff30'); r.addColorStop(1, '#ffffff00');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return glow = new THREE.CanvasTexture(c)
+}
 function torches() {
   let i = 0;
   for (const n of fighters) {
     if (!n.torch || n.st === 1 || n.state === 'yield') continue;
     let b = beams[i++];
     if (!b) {
-      b = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -.5, 0).rotateX(-PI / 2), new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-        vertexShader: 'varying float k;void main(){k=-position.z;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float k;void main(){gl_FragColor=vec4(1.,.93,.75,.16*pow(1.-clamp(k,0.,1.),1.6));}'}));
+      b = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -.5, 0).rotateX(-PI / 2), new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+        vertexShader: 'varying float k;varying vec3 n,v;void main(){k=position.z;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float k;varying vec3 n,v;void main(){float e=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(1.,.93,.75,.42*pow(1.-clamp(k,0.,1.),1.8)*e*e);}'}));
       b.frustumCulled = false; b.renderOrder = 5; scene.add(b);
       b.spot = new THREE.Mesh(new THREE.CircleGeometry(1, 22).rotateX(-PI / 2), new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -3,
         vertexShader: 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;void main(){gl_FragColor=vec4(1.,.93,.75,.34*pow(max(0.,1.-length(p)),1.2));}'}));
-      b.spot.frustumCulled = false; b.spot.renderOrder = 4; scene.add(b.spot); beams.push(b)
+      b.spot.frustumCulled = false; b.spot.renderOrder = 4; scene.add(b.spot);
+      // What dazzles when it points at you.
+      b.glare = new THREE.Sprite(new THREE.SpriteMaterial({map: halo(), color: 0xfff0c8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false})); b.glare.renderOrder = 6; scene.add(b.glare); beams.push(b)
     }
-    const y = n.y + 1.3 - .5 * n.low, r = 15; b.visible = b.spot.visible = true;
-    b.position.set(n.x + sin(n.h) * .3, y, n.z + cos(n.h) * .3); b.rotation.set(-.07, n.h + PI, 0, 'YXZ'); b.scale.set(r * BEAM, r * BEAM, r);
-    const X = n.x + sin(n.h) * 11, Z = n.z + cos(n.h) * 11; b.spot.position.set(X, max(0, elevation(X, Z)) + .08, Z); b.spot.rotation.y = n.h + PI; b.spot.scale.set(3.2, 1, 6.5)
+    const y = n.y + 1.3 - .5 * n.low, r = 15; b.visible = b.spot.visible = b.glare.visible = true;
+    b.position.set(n.x + sin(n.h) * .3, y, n.z + cos(n.h) * .3); b.rotation.set(.07, n.h, 0, 'YXZ'); b.scale.set(r * BEAM, r * BEAM, r);
+    const X = n.x + sin(n.h) * 11, Z = n.z + cos(n.h) * 11; b.spot.position.set(X, max(0, elevation(X, Z)) + .08, Z); b.spot.rotation.y = n.h + PI; b.spot.scale.set(3.2, 1, 6.5);
+    const c = hub.camera, u = c.position.x - n.x, w = c.position.z - n.z, d = hypot(u, w) || 1, f = max(0, (u * sin(n.h) + w * cos(n.h)) / d);
+    b.glare.position.set(n.x + sin(n.h) * .5, y, n.z + cos(n.h) * .5); b.glare.scale.setScalar(.35 + 1.9 * f ** 6); b.glare.material.opacity = .25 + .75 * f ** 4
   }
-  for (; i < beams.length; i++) beams[i].visible = beams[i].spot.visible = false
+  for (; i < beams.length; i++) beams[i].visible = beams[i].spot.visible = beams[i].glare.visible = false
 }
 
 // Returns true while anybody armed is about.
