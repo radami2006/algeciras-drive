@@ -1,3 +1,5 @@
+import { streetKinds } from './kinds.js';
+import { send } from '../scene/acoustics.js';
 import { getOption, setOption } from '../core/save.js';
 import { hub, register } from '../core/hub.js';
 import { $, abs, max, min } from '../core/network.js';
@@ -74,7 +76,15 @@ function engineAudio(ctx) {
   output.gain.value=0;
   hub.master=ctx.createGain();
   hub.master.gain.value=hub.volume ?? 1;
-  hub.master.connect(ctx.destination);
+  const limiter = hub.limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -10; limiter.knee.value = 6; limiter.ratio.value = 14;
+  limiter.attack.value = .002; limiter.release.value = .16;
+  const ceiling = ctx.createWaveShaper();
+  ceiling.curve = Float32Array.from({length: 1025}, (_, i) => .94 * Math.tanh((i - 512) / 480));
+  hub.master.connect(limiter).connect(ceiling).connect(ctx.destination);
+  hub.fxWet = ctx.createGain();
+  hub.fxWet.gain.value = hub.master.gain.value;
+  hub.fxWet.connect(send(ctx));
   output.connect(hub.master);
   function voice(harmonics,type,cutoff) {
     const oscillator=ctx.createOscillator(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
@@ -115,21 +125,20 @@ function engineAudio(ctx) {
 
 function updateSound() {
   if (!audio) return;
-  const active=sound && !walker && !hub.mode && !document.hidden;
+  const awake = sound && !document.hidden && (!hub.mode || hub.mode === 'story');
+  if (motor.awake !== awake) {
+    motor.awake = awake;
+    if (awake) audio.resume(); else audio.suspend()
+  }
+  const active=awake && !walker && !hub.mode;
   const t=audio.currentTime;
+  if (awake && (!motor.sync || t >= motor.sync)) {
+    motor.sync = t + .08;
+    hub.fxWet.gain.setTargetAtTime(hub.master.gain.value, t, .04)
+  }
   if (motor.active!==active) {
     motor.active=active;
     motor.output.setTargetAtTime(active ? .53 : 0,t,.025);
-    clearTimeout(motor.sleep);
-    if (active) audio.resume();
-    // Under load the audio clock can lag the 250 ms timer; finish the fade
-    // explicitly so the gain never freezes part-way when the context sleeps.
-    else motor.sleep=setTimeout(()=>{
-      motor.output.cancelScheduledValues(0);
-      motor.output.value=0;
-      // On foot nothing else needs the engine's silence: only a pause sleeps.
-      if (hub.mode || document.hidden || !sound) audio.suspend()
-    },250)
   }
   if (!active) return;
   const ramp=(param,value,time=.045)=>param.setTargetAtTime(value,t,time);
@@ -185,8 +194,9 @@ export { setTyres, ratios, maxKmh, gearIndex, shiftTime, rpm, load, deceleration
 
 // Shared AudioContext for effects; null while the sound toggle is off.
 function sfxContext() {
-  if (!audio || !sound || document.hidden) return null;
+  if (!audio || !sound || document.hidden || hub.mode && hub.mode !== 'story') return null;
   if (audio.state==='suspended') audio.resume();
   return audio
 }
+document.addEventListener('visibilitychange', updateSound);
 export { sfxContext };

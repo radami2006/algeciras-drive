@@ -28,12 +28,13 @@ function answer(name) {
   const {time, bright, slaps, wash} = PLACES[name], rate = ac.sampleRate, len = time * rate | 0, ir = ac.createBuffer(2, len, rate);
   for (let c = 0; c < 2; c++) {
     const d = ir.getChannelData(c), from = slaps[0][0] * .8;
-    let low = 0;
+    let low = 0, colour = .04 + bright * .8, tail = wash * .5;
+    const dull = Math.exp(-2.4 / len), decay = Math.exp(-6.2 / len);
     // The wash loses its highs as it dies.
     for (let i = 0; i < len; i++) {
-      const t = i / rate, k = (.04 + bright * .8) * Math.exp(-t * 2.4 / time) + .015;
+      const t = i / rate, k = colour + .015;
       low += (Math.random() * 2 - 1 - low) * min(1, k);
-      d[i] = low * wash * .5 * Math.exp(-6.2 * t / time) * min(1, max(0, t - from) * 30)
+      d[i] = low * tail * min(1, max(0, t - from) * 30); colour *= dull; tail *= decay
     }
     for (const [t, g] of slaps) {
       const at = (t * (1 + c * .06)) * rate | 0, n = rate * .004 | 0;
@@ -49,7 +50,7 @@ function send(context) {
   if (ac === context) return input;
   ac = context; made.clear(); heard = '';
   input = ac.createGain();
-  slots = [0, 1].map(() => { const v = ac.createConvolver(), g = ac.createGain(); g.gain.value = 0; input.connect(v); v.connect(g); g.connect(ac.destination); return {v, g: g.gain} });
+  slots = [0, 1].map(() => { const v = ac.createConvolver(), g = ac.createGain(); g.gain.value = 0; input.connect(v); v.connect(g); g.connect(hub.limiter || ac.destination); return {v, g: g.gain} });
   if (hub.master) { tap = ac.createGain(); tap.gain.value = 0; hub.master.connect(tap); tap.connect(input) }
   tune();
   return input
@@ -93,3 +94,26 @@ function carry(d, near, far) {
 
 hub.acoustics = {send, carry, get place() { return place }};
 export { carry, send };
+
+// A stationary event uses one setting. Passing vehicles move the same four
+// parameters without reconnecting nodes. Extra reflections follow dialogue ducking.
+export function spatial(ctx, near, far) {
+  const air = ctx.createBiquadFilter(), pan = ctx.createStereoPanner(), direct = ctx.createGain(), wet = ctx.createGain();
+  air.Q.value = -.5;
+  air.connect(pan).connect(direct).connect(hub.master);
+  pan.connect(wet).connect(hub.fxWet);
+  let first = true;
+  function move(d, pos) {
+    const c = carry(d, near, far), p = hub.walker || hub;
+    const a = hub.camera?.matrixWorld.elements;
+    const side = pos && d > .1 ? ((pos.x - p.x) * (a?.[0] ?? 1) + (pos.z - p.z) * (a?.[2] ?? 0)) / d : 0;
+    const set = (param, v) => first ? param.value = v : param.setTargetAtTime(v, ctx.currentTime, .065);
+    set(pan.pan, max(-.94, min(.94, side)));
+    set(air.frequency, c.air);
+    set(direct.gain, c.level);
+    set(wet.gain, c.wet * min(1, d / near) * .68);
+    first = false;
+    return air
+  }
+  return move
+}
