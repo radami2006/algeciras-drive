@@ -254,7 +254,8 @@ function makeOutline() {
       attribute vec4 anchor;
       uniform vec3 region;
       varying vec3 w;
-      varying vec2 info;
+      varying vec2 info,foot;
+      varying vec3 seen;
       void main(){
         vec2 d=abs(anchor.xy-region.xy);
         float side=region.z<600.?180.:region.z<750.?300.:420.;
@@ -264,32 +265,46 @@ function makeOutline() {
         }
         w=position;
         info=anchor.zw;
+        foot=position.xz-anchor.xy;
         vec3 rel=w-cameraPosition;
+        seen=rel;
         rel.y-=dot(rel.xz,rel.xz)/14300000.;
         gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
       }`,
     fragmentShader:`
       varying vec3 w;
-      varying vec2 info;
+      varying vec2 info,foot;
+      varying vec3 seen;
       ${atmGLSL}
       void main(){
-        vec3 N=normalize(cross(dFdx(w),dFdy(w)));
+        // The streets nearby are lit by the same sums (daylight.js, facades.js):
+        // a block must not change colour, nor its lights, as its detail loads.
+        vec3 N=normalize(cross(dFdx(seen),dFdy(seen)));
+        if(dot(N,seen)>0.)N=-N;
         float d=distance(w,cameraPosition);
         float t=info.x;
         vec3 wall=mix(vec3(.86,.814,.74),vec3(.71,.481,.357),smoothstep(.65,.97,t));
         float shed=step(1.2,t);
         wall=mix(wall,mix(vec3(.77,.76,.72),vec3(.6,.64,.65),fract(t*3.7))*(1.-.3*step(6.,w.y-info.y)*step(w.y-info.y,6.5)),shed);
-        float window=(1.-shed)*step(.49,fract((w.y-info.y)/3.08))*step(.27,fract((w.x+w.z)*.26));
-        wall*=1.-.42*window*(1.-smoothstep(425.,1190.,d));
+        float along=dot(foot,vec2(-N.z,N.x))*.29;
+        float window=(1.-shed)*step(.49,fract((w.y-info.y)/3.08))*step(abs(fract(along)-.5),.29)*step(abs(N.y),.5);
+        wall*=1.-.5*window*(1.-smoothstep(425.,1190.,d));
         wall=mix(wall,mix(vec3(.605,.523,.462),vec3(.66,.65,.62),shed),abs(N.y));
-        wall*=skyLightRaw(max(0.,dot(N,sunVec)))*1.1;
+        wall*=.8+.2*fract(t*7.3);
+        vec3 linear=pow(wall,vec3(2.2))*(skyFill(N)+sunTint*pow(max(0.,dot(N,sunVec)),.74));
         vec3 air=hazeTint*vec3(.9,.93,.94);
-        float mist=.215+.71*(1.-exp(-d*.00021));
+        float mist=.03+.185*smoothstep(250.,1400.,d)+.71*(1.-exp(-d*.00021));
         // Lit windows across the bay after dusk.
-        vec2 cellId=floor(vec2((w.x+w.z)*.26,(w.y-info.y)/3.08));
+        vec2 cellId=floor(vec2(along,(w.y-info.y)/3.08))+floor(N.xz*7.+.5)*3.;
         float hh=fract(sin(dot(cellId,vec2(12.9898,78.233))+info.x*40.)*43758.5453);
-        float lit=window*step(hh,litK*.9)*lampK*(1.-.6*smoothstep(1500.,9000.,d));
-        gl_FragColor=vec4(mix(wall,air,mist)+vec3(1.,.66,.33)*lit*(1.-mist*.6)*.9,1.);
+        float kind=fract(hh*91.7);
+        vec3 bulb=kind<.66?vec3(1.,.62,.27):kind<.92?vec3(1.,.83,.58):vec3(.42,.62,1.);
+        float lit=window*step(hh,litK*.7)*lampK*(1.-.6*smoothstep(1500.,9000.,d));
+        // Far away the lamps outshine the haze that covers the walls.
+        vec3 glow=bulb*lit*(.4+.4*fract(hh*37.1));
+        vec3 near=pow(linear+glow,vec3(1./2.2));
+        vec3 bare=pow(linear,vec3(1./2.2));
+        gl_FragColor=vec4(mix(bare,air,mist)+(near-bare)*(1.-mist*.6),1.);
       }`
   });
   const result=new T.Mesh(g,m);

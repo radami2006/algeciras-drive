@@ -925,7 +925,7 @@ const barrioGLSL = `
               float slat=mix(smoothstep(.03,.32,fract(q.y*hole.w/5.)),.82,smoothstep(.003,.018,blur));
               base=mix(vec3(.3,.28,.25),die.z<.24?vec3(.44,.31,.2):vec3(.82,.81,.75),slat);
               if(blind-q.y<.03)base*=.5;
-              dark*=.1;
+              dark*=.35;
             }else if(dark>.5){
               vec3 R=reflect(viewDir,normal);
               float fresnel=pow(1.-abs(dot(normal,viewDir)),3.);
@@ -933,15 +933,18 @@ const barrioGLSL = `
               if(edge<die.y*(id>=128.&&id<152.?.3:.4) && !eco)base=mix(base,vec3(.55,.5,.41)*(.7+.3*sin(q.x*90.)),.55);
               base=mix(base,reflectedStreet(R),(.07+.2*die.z+.36*fresnel)*smoothstep(-.16,.33,R.y));
             }
-            if(nightK>.02){
+            if(lampK>.02){
+              // Once glass and frame share a pixel, the whole opening shines.
+              vec2 rim=min(q,1.-q)*hole.zw/256./max(blur,.001);
+              dark=mix(dark,(q.y<blind?.35:.8)*min(1.,min(rim.x,rim.y)+.3),smoothstep(.012,.05,blur));
               float on=step(fract(die.y*7.3+die.x),litK);
               vec3 bulb=die.z<.66?vec3(1.,.62,.27):die.z<.92?vec3(1.,.83,.58):vec3(.42,.62,1.);
-              barrioGlow=bulb*on*dark*nightK*(.5+.45*die.x)*(.65+.35*q.y);
+              barrioGlow=bulb*on*dark*lampK*(.5+.45*die.x)*(.65+.35*q.y);
             }
           }
-        }else if((id>=52. && id<58. || id>=80. && id<96. || id>=125. && id<128. || id>=148. && id<152.) && p.y>.27 && p.y<.88 && nightK>.02){
-          barrioGlow=vec3(1.,.78,.46)*step(die.x,shopK)*nightK*(.12+.8*base);
-        }else if(id==63.)barrioGlow=vec3(1.,.95,.8)*base*nightK*1.6;
+        }else if((id>=52. && id<58. || id>=80. && id<96. || id>=125. && id<128. || id>=148. && id<152.) && p.y>.27 && p.y<.88 && lampK>.02){
+          barrioGlow=vec3(1.,.78,.46)*step(die.x,shopK)*lampK*(.12+.8*base);
+        }else if(id==63.)barrioGlow=vec3(1.,.95,.8)*base*lampK*1.6;
       }else `;
 
 // ------------------------------------------------------------ neighbourhoods

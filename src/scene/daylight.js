@@ -208,25 +208,32 @@ const facadeLights = `
 // Atlases drawn by the districts share one habit: window glass is a dark,
 // slightly blue gradient. Rooms are told apart by their place on the wall.
 const sheetLights = `
-      vec2 tile=floor(vMapUv*vec2(8.,12.));
+      vec2 grid=vec2(8.,14.), wide=fwidth(vMapUv*8.);
+      vec2 tile=floor(vMapUv*grid);
+      // From afar the panes blend with their frames: look for them less strictly.
+      float afar=smoothstep(.01,.06,max(wide.x,wide.y));
       bool glazed=true;
       float drawn=0.; // a window behind a blind or shutters still glows a little
-      if(textureSize(map,0).y==3072){
+      ivec2 sheetSize=textureSize(map,0);
+      if(sheetSize.y*4==sheetSize.x*7){
         // Old town sheet: only its window, shop and gallery tiles can light up.
-        float id=tile.y<6.?tile.x+8.*tile.y:tile.y<10.?-1.:tile.x+8.*(tile.y-4.);
+        float id=tile.y<6.?tile.x+8.*tile.y:tile.y<10.||tile.y>11.?-1.:tile.x+8.*(tile.y-4.);
         glazed=id>-.5 && (id<5. || id==8. || id==11. || id==12. || id==14. || id==15. || id==16. ||
           id==5. || id==6. || id==7. || id==31. || id==34. || id==39. || (id>49. && id<53.) || id==57. || id==61.);
         vec4 pane=id<3.?vec4(40.,34.,176.,188.):id<5.?vec4(70.,30.,116.,196.):
           id==6.?vec4(70.,18.,116.,238.):id<8.?vec4(48.,22.,160.,234.):vec4(0.);
         if(id>-.5 && pane.z>0.){
-          vec2 q=(fract(vMapUv*vec2(8.,12.))*256.-pane.xy)/pane.zw;
-          drawn=.4*step(0.,min(q.x,q.y))*step(max(q.x,q.y),1.);
+          vec2 q=(fract(vMapUv*grid)*256.-pane.xy)/pane.zw;
+          drawn=mix(.45,.8,afar)*step(0.,min(q.x,q.y))*step(max(q.x,q.y),1.);
         }
       }
+      #ifdef OWN_PANES
+        drawn=max(drawn,ownPane);
+      #endif
       if(lampK>.02 && glazed){
         vec3 g=diffuseColor.rgb;
         float tone=(g.b-g.r)/(g.b+.004);
-        float glass=smoothstep(.24,.4,tone)*(1.-smoothstep(.8,.9,tone))*(1.-smoothstep(.12,.22,g.g))*
+        float glass=smoothstep(.24-.08*afar,.4-.14*afar,tone)*(1.-smoothstep(.8,.9,tone))*(1.-smoothstep(.12+.06*afar,.22+.08*afar,g.g))*
           smoothstep(-.02,.02,g.g*1.12-g.r)*(1.-abs(normalW.y));
         vec2 slot=floor(vec2(dot(vStreetPos.xz,vec2(-normalW.z,normalW.x))/3.4,vStreetPos.y/3.1));
         vec3 room=fract(vec3(slot.xyx)*vec3(.1031,.1137,.0973));

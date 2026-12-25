@@ -396,7 +396,8 @@ const caridad = (() => {
   const msaa = new URLSearchParams(location.search).get('efectos') !== '0';
   const patch = cutout => shader => {
     if (cutout && msaa) shader.fragmentShader = 'float ironwork=1.;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a=ironwork;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+    shader.fragmentShader = '#define OWN_PANES\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      float ownPane=0.; // lit by daylight.js after dark
       float cell=floor(vMapUv.x/128.);
       vec2 raw=vec2(vMapUv.x-cell*128.,vMapUv.y);
       vec2 dx=dFdx(vMapUv), dy=dFdy(vMapUv);
@@ -415,6 +416,7 @@ const caridad = (() => {
           h+=dot(h,h.yzx+19.19);
           float k=fract((h.x+h.y)*h.z);
           float drop=k<.3?0.:k>.86?1.:fract(k*7.31);
+          if(p.x>r.x && p.x<r.z && p.y>r.y && p.y<r.w)ownPane=p.y<r.y+(r.w-r.y)*drop?.3:.6;
           if(p.x>r.x && p.x<r.z && p.y>r.y && p.y<r.y+(r.w-r.y)*drop){
             float slat=fract(p.y*26.);
             float far=smoothstep(.004,.02,max(length(dx),length(dy)));
