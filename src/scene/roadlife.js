@@ -1,3 +1,4 @@
+import { spatial } from './acoustics.js';
 import * as THREE from 'three';
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
@@ -91,31 +92,32 @@ function crossStreets(dt, clock, cars, px, pz) {
 }
 
 // ---- sound ----
-function toot(d, long = false) {
-  const k = max(0, 1 - d / 75) ** 2, ac = k > .03 && sfxContext();
+function toot(d, long = false, pos) {
+  const k = +(d < 75), ac = k > .03 && sfxContext();
   if (!ac) return;
   const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(), hz = 330 + Math.random() * 150, bursts = long ? [[0, .75]] : [[0, .13], [.21, .4]];
   f.type = 'lowpass'; f.frequency.value = 900 + 1200 * k; g.gain.setValueAtTime(0, t);
   for (const [a, b] of bursts) { g.gain.linearRampToValueAtTime(.075 * k, t + a + .015); g.gain.setValueAtTime(.075 * k, t + b); g.gain.linearRampToValueAtTime(0, t + b + .05) }
   for (const m of [1, 1.26]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz * m; o.connect(f); o.start(t); o.stop(t + 1) }
-  f.connect(g); g.connect(hub.master || ac.destination)
+  f.connect(g); g.connect(spatial(ac, 10, 75)(d, pos))
 }
 // One voice for the nearest siren: two alternating tones.
 let siren = null;
-function wail(d) {
-  const k = d === null ? 0 : max(0, 1 - d / 190) ** 2;
+function wail(d, pos) {
+  const k = d === null ? 0 : +(d < 190);
   if (!siren) {
     if (k < .01) return;
     const ac = sfxContext();
     if (!ac) return;
     const o = ac.createOscillator(), sweep = ac.createOscillator(), depth = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
-    o.type = 'square'; o.frequency.value = 520; sweep.type = 'square'; sweep.frequency.value = .9; depth.gain.value = 72;
+    o.type = 'sawtooth'; o.frequency.value = 665; sweep.type = 'triangle'; sweep.frequency.value = .74; depth.gain.value = 216;
     f.type = 'lowpass'; f.frequency.value = 1500; g.gain.value = 0;
-    sweep.connect(depth); depth.connect(o.frequency); o.connect(f); f.connect(g); g.connect(hub.master || ac.destination);
+    sweep.connect(depth); depth.connect(o.frequency); o.connect(f); f.connect(g); const move = spatial(ac, 23, 190); g.connect(move(d, pos));
     o.start(); sweep.start();
-    siren = {ac, o, sweep, g, idle: 0}
+    siren = {ac, o, sweep, g, move, idle: 0}
   }
-  siren.g.gain.setTargetAtTime(.035 * k, siren.ac.currentTime, .12);
+  if (k) siren.move(d, pos);
+  siren.g.gain.setTargetAtTime(.081 * k, siren.ac.currentTime, .12);
   siren.idle = k < .01 ? siren.idle + 1 : 0;
   if (siren.idle > 240) { siren.o.stop(); siren.sweep.stop(); siren.g.disconnect(); siren = null }
 }

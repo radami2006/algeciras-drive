@@ -119,10 +119,21 @@ function engineAudio(ctx) {
   squealFilter.Q.value=4.5;
   squeal.gain.value=0;
   noise.connect(squealFilter).connect(squeal).connect(output);
+  // Mechanical pulses, propeller blades or turbine whine, independent of exhaust.
+  const drive=voice([0,1,.48,.12,.34,.06,.2,.08,.04,.11],'lowpass',1600);
+  const tread=ctx.createBiquadFilter(), roll=ctx.createGain();
+  tread.type='bandpass'; roll.gain.value=0;
+  noise.connect(tread).connect(roll).connect(output);
   noise.start();
-  return {squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain}
+  return {drive,tread,roll:roll.gain,squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain}
 }
 
+// Crank ratio, exhaust cutoff, transmission harmonic and engine body.
+const profiles={
+  saloon:[1,540,9,1], sports:[1.28,720,12,1], moto:[1.78,1060,7,.87], scooter:[1.91,1250,9,.76],
+  quad:[1.34,740,5,1], lorry:[.62,360,4,1.42], bus:[.71,425,18,1.18], delivery:[.81,480,5,1.14],
+  tank:[.57,620,12,1.52], boat:[.78,350,4,1.31], prop:[1.16,820,3,1.18], heli:[.7,430,1,1.36], jet:[1.5,1200,1,.18]
+};
 function updateSound() {
   if (!audio) return;
   const awake = sound && !document.hidden && (!hub.mode || hub.mode === 'story');
@@ -145,23 +156,31 @@ function updateSound() {
   const {exhaust,intake,wind,road}=motor;
   const turning=hub.craft?.rpm ?? (hub.hover ? 2500 : rpm), craft=hub.craft, v=min(1.3,abs(hub.speed)/60), rev=turning/7500;
   const cabin=hub.view===2;
-  const pitch=turning/120;
+  const kind=craft?.kind, name=hub.vehicleType || streetKinds[hub.carKind]?.name;
+  const type=kind?.heli || hub.hover ? 'heli' : kind?.boat ? 'boat' : kind?.voice==='jet' ? 'jet' : craft ? 'prop' : name;
+  const [ratio,cut,whine,body]=profiles[type] || profiles.saloon;
+  const tm=t, jet=type==='jet', rotor=type==='heli', tank=type==='tank';
+  const power=kind?.boat ? +!!(hub.keys.w || hub.keys.s || hub.keys.arrowup) : craft ? craft.power ?? 0 : load;
+  const pull=shiftTime>0 && !craft ? .08 : power;
+  const run=kind?.sail && !craft.motor ? 0 : 1;
+  const flutter=1+(.008+.012*(1-min(1,rev)))*Math.sin(t*21)+.006*Math.sin(t*8);
+  const pitch=max(5,turning/120*ratio*flutter);
+  const pulses=rotor ? .65+.35*Math.sin(2*Math.PI*t*14) : tank ? .78+.22*Math.sin(t*91) : 1;
   ramp(exhaust.oscillator.frequency,pitch,.052);
-  ramp(intake.oscillator.frequency,pitch*1.003,.049);
-  ramp(exhaust.filter.frequency,(cabin ? 370 : 510)+rev*890+load*525);
-  ramp(intake.filter.frequency,520+rev*1280);
-  // The engine is only heard while driving it (accelerating or reversing);
-  // coasting leaves just wind and road.
-  const k=hub.keys, driving=craft?.kind.sail ? +!!craft.motor : k.w || k.s || k.arrowup || k.arrowdown || craft?.power>.05 || hub.hover ? 1 : 0;
-  // A jet is mostly a roar that grows with the throttle, over a thin whine.
-  const jet=craft?.kind.voice==='jet' ? .25+.75*craft.power+.45*(craft.burn || 0) : 0;
-  ramp(exhaust.gain,(.19+rev*.1+load*.18)*driving*(jet ? .3 : 1),driving ? .045 : .12);
-  ramp(intake.gain,(.035+load*.21)*(.45+rev)*driving,driving ? .045 : .12);
-  ramp(wind.frequency,450+v*1160+(jet ? 500*jet : 0));
-  const tm=performance.now()/1000;
-  ramp(motor.squealFilter.frequency,1500+slipAmt*1300+Math.sin(tm*13)*160+Math.sin(tm*5.3)*220,.04);
-  ramp(motor.squeal,slipAmt*.55*(.8+.2*Math.sin(tm*9)),.05);
-  ramp(road,(cabin ? .34 : .52)*v+(shiftTime>0 ? .135 : 0)+(hub.keys[' '] && !craft ? min(.46,v*2) : 0)+jet*.75)
+  ramp(intake.oscillator.frequency,pitch*1.006,.049);
+  ramp(exhaust.filter.frequency,(cabin ? .61 : 1)*cut*(.62+rev+pull*.85));
+  ramp(intake.filter.frequency,cut*(.85+rev*1.8));
+  ramp(exhaust.gain,run*body*(.12+rev*.11+pull*.17)*pulses);
+  ramp(intake.gain,run*(.045+pull*.17)*(.45+rev));
+  ramp(motor.drive.oscillator.frequency,jet ? 570+rev*1350 : rotor ? 14+rev*22 : max(19,pitch*whine));
+  ramp(motor.drive.gain,run*(jet ? .048 : rotor ? .23 : tank ? .15 : .028+.047*(1-pull)*rev));
+  const rough=hub.groundSound==='earth' || hub.groundSound==='sand', rain=hub.weather?.kind==='lluvia';
+  ramp(wind.frequency,320+v*1160+(jet ? 1100*pull : 0));
+  ramp(motor.tread.frequency,kind?.boat ? 960 : rough ? 415 : rain ? 2600 : 1150);
+  ramp(motor.roll,(craft && !kind.boat ? 0 : min(1,v*1.65))*(rough ? .39 : rain || kind?.boat ? .26 : .13)*(.86+.14*Math.sin(t*37)));
+  ramp(motor.squealFilter.frequency,rough ? 610 : 1190+slipAmt*800+Math.sin(tm*13)*120+Math.sin(tm*5.3)*150,.04);
+  ramp(motor.squeal,craft ? 0 : slipAmt*(rough ? .24 : .47)*(.8+.2*Math.sin(tm*9)),.05);
+  ramp(road,(cabin ? .21 : .38)*v+(shiftTime>0 && !craft ? .135 : 0)+(jet ? .22+.46*pull+.22*(craft.burn || 0) : rotor ? .21*pulses : 0))
 }
 
 $('sound').onclick=()=>{

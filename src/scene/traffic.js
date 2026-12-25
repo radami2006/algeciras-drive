@@ -540,7 +540,7 @@ function think(c) {
   // Stuck behind something.
   if (lead && v < .4 && !c.pulled) {
     const other = who.path && who !== hub, still = !other || who.loose || who.wait > 0 || who.stood > 14 && !(clock - who.red < 2) || c.siren;
-    if (who === hub && c.stood > 2 + c.pace && (c.honkT -= .1) <= 0) { toot(hypot(c.x - hub.x, c.z - hub.z), c.stood > 9); c.honkT = .6 + Math.random() * 1.6 }
+    if (who === hub && c.stood > 2 + c.pace && (c.honkT -= .1) <= 0) { toot(hypot(c.x - hub.x, c.z - hub.z), c.stood > 9, c); c.honkT = .6 + Math.random() * 1.6 }
     if (still && lead.v < .5 && c.stood > (who === hub ? 3.5 : 1) && !c.shift) dodge(c, lead);
     if (c.stood > 7 && !c.back && other && (who.lead?.ref !== c || c.id < who.id)) { c.back = 3.5; c.stood = 3 }
     else if (c.stood > 7 && !c.back && c.tries++ < 40 && !other && c.tries % 10 === 9) c.back = 3;
@@ -834,9 +834,12 @@ function updateTraffic(dt) {
     c.bounds.radius = c.long + .8;
     c.bounds.center.set(c.x, y + .84, c.z)
   }
-  let near = null;
-  for (const e of sirens) near = min(near ?? 1e9, hypot(e.x - px, e.z - pz));
-  wail(near);
+  let near = null, source;
+  for (const e of sirens) {
+    const d = hypot(e.x - px, e.z - pz);
+    if (near === null || d < near) { near = d; source = e }
+  }
+  wail(near, source);
   if (hub.carSkin?.userData.flash) hub.carSkin.userData.flash.value = hub.siren ? flashing(0, true, 0) * 2 : 0;
   return cars.length > 0
 }
