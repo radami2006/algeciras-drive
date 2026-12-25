@@ -157,6 +157,9 @@ function fronts(h, p, plan) {
         sheet(pt(a + .1, sill, .05), pt(b - .1, sill, .05), pt(b - .1, ground - .78, .05), pt(a + .1, ground - .78, .05), 29, 1, 1, pick(own * 57 % 1, [0xffffff, 0xb9c8c4, 0xd8c39c]), light)
       } else if (look.plinth && floors < 3 && !(e === main && family === 'obra' && luck(p[0] + k, p[1] + e.i, 2) < .6)) face(a, b, sill - .3, sill + .35 + .5 * (own * 37 % 1), look.plinth, .02);
       if (low || floors < 2 || floors > 4) continue;
+      // Some columns of the old houses have tiles and pots in place of a window.
+      const rhythm = 2 + floor(own * 53 % 3);
+      if (family === 'pesca' && cols > 1 && (k + floor(own * 11 % 2)) % rhythm === rhythm - 1) continue;
       // Awnings and washing at the upper windows.
       const rows = floors - 1, step = (h - .15 - ground) / rows;
       for (let j = 0; j < rows; j++) {
