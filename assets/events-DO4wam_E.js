@@ -1,0 +1,1 @@
+import{t as e}from"./rolldown-runtime-CsN_8e7u.js";import{O as t,k as n}from"./algeciras-drive-WigP9QlM.js";function r(e,t){return a.has(e)||a.set(e,new Set),a.get(e).add(t),()=>a.get(e).delete(t)}function i(e,t){for(let n of a.get(e)||[])try{n(t)}catch(t){console.error(`event `+e,t)}}var a;function o(){return(o=e((()=>{n(),a=new Map,t.on=r,t.emit=i})))()}export{r as n,o as t};
