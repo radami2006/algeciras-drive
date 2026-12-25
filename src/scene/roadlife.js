@@ -92,16 +92,18 @@ function crossStreets(dt, clock, cars, px, pz) {
 }
 
 // ---- sound ----
+let nextHorn = 0;
 function toot(d, long = false, pos) {
-  const k = +(d < 75), ac = k > .03 && sfxContext();
-  if (!ac) return;
+  const ac = d < 75 && sfxContext();
+  if (!ac || ac.currentTime < nextHorn) return;
+  nextHorn = ac.currentTime + .14;
   const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(), hz = 330 + Math.random() * 150, bursts = long ? [[0, .75]] : [[0, .13], [.21, .4]];
-  f.type = 'lowpass'; f.frequency.value = 900 + 1200 * k; g.gain.setValueAtTime(0, t);
-  for (const [a, b] of bursts) { g.gain.linearRampToValueAtTime(.075 * k, t + a + .015); g.gain.setValueAtTime(.075 * k, t + b); g.gain.linearRampToValueAtTime(0, t + b + .05) }
+  f.type = 'lowpass'; f.frequency.value = 2100; g.gain.setValueAtTime(0, t);
+  for (const [a, b] of bursts) { g.gain.linearRampToValueAtTime(.075, t + a + .015); g.gain.setValueAtTime(.075, t + b); g.gain.linearRampToValueAtTime(0, t + b + .05) }
   for (const m of [1, 1.26]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz * m; o.connect(f); o.start(t); o.stop(t + 1) }
   f.connect(g); g.connect(spatial(ac, 10, 75)(d, pos))
 }
-// One voice for the nearest siren: two alternating tones.
+// One voice for the nearest siren: a continuous rising and falling sweep.
 let siren = null;
 function wail(d, pos) {
   const k = d === null ? 0 : +(d < 190);

@@ -571,7 +571,7 @@ function fire(follow = false, on = false) {
   if (loud > 30) hub.alarm?.(p.x, p.z, 26);
   if (victims.size || carHits) landed(down || wrecked, head || headIn);
   (fitted & 1 ? sound.hush : sound[w.snd])();
-  if (victims.size || crewHit) { sound.located(contact || at, () => impact('body')); if (sinceCry < clock) { cry(); sinceCry = clock + .4 } } else if (solid && sounded) sound.located(contact, () => impact(sounded));
+  if (victims.size || crewHit) { sound.located(contact || at, () => impact('body')); if (sinceCry < clock) { sound.located(contact || at, cry); sinceCry = clock + .4 } } else if (solid && sounded) sound.located(contact, () => impact(sounded));
   if (!own) after(w);
 }
 let sinceCry = 0;

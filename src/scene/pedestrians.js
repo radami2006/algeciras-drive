@@ -320,7 +320,7 @@ function knock(n, vx, vz, vy = 0) {
   n.st = 1; n.t = 0; n.vx = vx; n.vz = vz;
   if (vy > 0) { n.vy = Math.max(n.vy || 0, vy); n.vflip = (2 + vy * .9) * (Math.random() < .8 ? 1 : -1) }
   if (first) {
-    if (!vy) thud(); cry();
+    located(n, () => { if (!vy) thud(); cry() });
     if (n.armed) hub.gunmen.fell(n);
     else { n.call = 0; if (hub.police?.blame !== false) hub.police?.crime('kill', n) }
   }
@@ -343,7 +343,7 @@ function carHit(n) {
   // only loses a little speed.
   const v = Math.abs(sp), m = v * 1.05 + 1.5, dir = Math.sign(sp);
   knock(n, fx * dir * m + cos(a) * sd * m * .35, fz * dir * m + sin(a) * sd * m * .35, v > 4 ? Math.min(11, 1.2 + v * .3) : 0);
-  crash(Math.min(1, v / 35) * .7);
+  located(n, () => crash(Math.min(1, v / 35) * .7));
   hub.speed *= v > 10 ? .98 : .99
 }
 

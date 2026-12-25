@@ -19,7 +19,7 @@ function located(pos, fn, near = 9, far = 150, d) {
   const ac = sfxContext(); if (!ac) return;
   const p = hub.walker || hub;
   d ??= Math.hypot(pos.x - p.x, pos.z - p.z);
-  if (d >= far || layers >= 86) return;
+  if (!Number.isFinite(d) || d >= far || layers >= (d > 12 ? 54 : 86)) return;
   const prev = sink, was = distance;
   sink = spatial(ac, near, far)(d, pos); distance = d;
   try { fn() } finally { sink = prev; distance = was }
@@ -66,6 +66,7 @@ function aimClick() {
 function cry() {
   const ac = sfxContext(); if (!ac) return;
   const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  if (!admit(o)) return;
   o.type = 'sawtooth'; o.frequency.setValueAtTime(260 + Math.random() * 80, t);
   o.frequency.exponentialRampToValueAtTime(170, t + .3);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .32);
@@ -74,7 +75,7 @@ function cry() {
     f.frequency.setValueAtTime(a, t); f.frequency.linearRampToValueAtTime(b, t + .3);
     o.connect(f); f.connect(g)
   }
-  g.connect((hub.master || ac.destination)); o.start(t); o.stop(t + .35)
+  g.connect(sink || hub.master || ac.destination); o.start(t); o.stop(t + .35)
 }
 function thud() {
   const ac = sfxContext(); if (!ac) return;
@@ -188,7 +189,10 @@ function impact(what = 'wall') {
 }
 function slash(hit) {
   const ac = sfxContext(); if (!ac) return;
-  const t = ac.currentTime; burst(ac, t, .11, 'bandpass', 3300, .10, 0, 1.4); if (hit) { burst(ac, t, .08, 'lowpass', 1200, .28, .03); burst(ac, t, .05, 'bandpass', 2400, .08, .04, 2) }
+  const t = ac.currentTime;
+  burst(ac, t, .18, 'bandpass', 1450, .17, 0, .8);
+  burst(ac, t, .13, 'bandpass', 3700, .14, .033, 1.4);
+  if (hit) { burst(ac, t, .08, 'lowpass', 1200, .28, .03); burst(ac, t, .05, 'bandpass', 2400, .08, .04, 2) }
 }
 // The hands at work, by the way each weapon is loaded: `time` seconds long.
 const WORK = {
@@ -200,6 +204,8 @@ const WORK = {
 function handle(kind, time, rack) {
   const ac = sfxContext(); if (!ac) return;
   const t = ac.currentTime;
+  // The latch follows the same timeline as the hand animation.
+  tone(ac,t,kind==='belt' ? 230 : 450,155,.085,.059,'triangle',time*.68);
   for (const [at, f, g, d] of rack && kind === 'mag' ? [...WORK.mag, ...WORK.rack] : WORK[kind]) burst(ac, t, d, 'bandpass', f, g, at * time, 2.6)
 }
 const reloadSnd = (time = 1.2) => handle('mag', time, true);
@@ -234,8 +240,8 @@ function horn() {
   const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter();
   f.type = 'lowpass'; f.frequency.value = 1900;
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.1, t + .02); g.gain.setValueAtTime(.1, t + .3); g.gain.linearRampToValueAtTime(.0001, t + .38);
-  for (const hz of ([8, 15, 16].includes(hub.carKind) ? [275, 341] : [392, 493])) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz * .93, t); o.frequency.setTargetAtTime(hz, t, .009); o.frequency.setTargetAtTime(hz * .96, t + .31, .038); o.connect(f); o.start(t); o.stop(t + .4) }
-  f.connect(g); g.connect((hub.master || ac.destination))
+  for (const hz of ([8, 15, 16].includes(hub.carKind) ? [275, 341] : [392, 493])) { const o = ac.createOscillator(); if (!admit(o)) break; o.type = 'sawtooth'; o.frequency.setValueAtTime(hz * .93, t); o.frequency.setTargetAtTime(hz, t, .009); o.frequency.setTargetAtTime(hz * .96, t + .31, .038); o.connect(f); o.start(t); o.stop(t + .4) }
+  f.connect(g); g.connect(sink || hub.master || ac.destination)
 }
 const soles = {
   paving: [215,2100,.11], road: [155,1280,.15], earth: [106,650,.26],
@@ -268,7 +274,7 @@ function door() {
 on('enter',door); on('exit',door); on('swim',swim);
 on('landing',v=>step(hub.groundSound,v));
 setInterval(()=>{
-  if (hub.sound && !hub.mode && !document.hidden && hub.audio?.state==='running') environment(hub.audio,step,swim)
+  if (hub.sound && Number.isFinite(hub.x + hub.z) && !hub.mode && !document.hidden && hub.audio?.state==='running') environment(hub.audio,step,swim)
 },90);
 
 function punch() {

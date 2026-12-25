@@ -120,12 +120,16 @@ function engineAudio(ctx) {
   squeal.gain.value=0;
   noise.connect(squealFilter).connect(squeal).connect(output);
   // Mechanical pulses, propeller blades or turbine whine, independent of exhaust.
+  // Blade flutter runs on the audio clock, independent of the frame rate.
+  const blades=ctx.createOscillator(), depth=ctx.createGain();
+  blades.frequency.value=14; depth.gain.value=0;
+  blades.connect(depth).connect(output.gain); blades.start();
   const drive=voice([0,1,.48,.12,.34,.06,.2,.08,.04,.11],'lowpass',1600);
   const tread=ctx.createBiquadFilter(), roll=ctx.createGain();
   tread.type='bandpass'; roll.gain.value=0;
   noise.connect(tread).connect(roll).connect(output);
   noise.start();
-  return {noiseBuffer:buffer,drive,tread,roll:roll.gain,squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain}
+  return {depth:depth.gain,blades,noiseBuffer:buffer,drive,tread,roll:roll.gain,squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain}
 }
 
 // Crank ratio, exhaust cutoff, transmission harmonic and engine body.
@@ -141,7 +145,7 @@ function updateSound() {
     motor.awake = awake;
     if (awake) audio.resume(); else audio.suspend()
   }
-  const active=awake && !walker && !hub.mode;
+  const active=awake && !walker && !hub.mode && Number.isFinite(hub.speed);
   const t=audio.currentTime;
   if (awake && (!motor.sync || t >= motor.sync)) {
     motor.sync = t + .08;
@@ -149,7 +153,8 @@ function updateSound() {
   }
   if (motor.active!==active) {
     motor.active=active;
-    motor.output.setTargetAtTime(active ? .53 : 0,t,.025);
+    if (!active) motor.depth.setTargetAtTime(0,t,.018);
+    motor.output.setTargetAtTime(active ? .44 : 0,t,.025);
   }
   if (!active) return;
   const ramp=(param,value,time=.045)=>param.setTargetAtTime(value,t,time);
@@ -165,12 +170,13 @@ function updateSound() {
   const run=kind?.sail && !craft.motor ? 0 : 1;
   const flutter=1+(.008+.012*(1-min(1,rev)))*Math.sin(t*21)+.006*Math.sin(t*8);
   const pitch=max(5,turning/120*ratio*flutter);
-  const pulses=rotor ? .65+.35*Math.sin(2*Math.PI*t*14) : tank ? .78+.22*Math.sin(t*91) : 1;
+  ramp(motor.depth,rotor ? .16 : tank ? .074 : 0);
+  if (rotor || tank) ramp(motor.blades.frequency,rotor ? 12+rev*12 : 9+v*27);
   ramp(exhaust.oscillator.frequency,pitch,.052);
   ramp(intake.oscillator.frequency,pitch*1.006,.049);
   ramp(exhaust.filter.frequency,(cabin ? .61 : 1)*cut*(.62+rev+pull*.85));
   ramp(intake.filter.frequency,cut*(.85+rev*1.8));
-  ramp(exhaust.gain,run*body*(.12+rev*.11+pull*.17)*pulses);
+  ramp(exhaust.gain,run*body*(.12+rev*.11+pull*.17));
   ramp(intake.gain,run*(.045+pull*.17)*(.45+rev));
   ramp(motor.drive.oscillator.frequency,jet ? 570+rev*1350 : rotor ? 14+rev*22 : max(19,pitch*whine));
   ramp(motor.drive.gain,run*(jet ? .048 : rotor ? .23 : tank ? .15 : .028+.047*(1-pull)*rev));
@@ -180,7 +186,7 @@ function updateSound() {
   ramp(motor.roll,(craft && !kind.boat ? 0 : min(1,v*1.65))*(rough ? .39 : rain || kind?.boat ? .26 : .13)*(.86+.14*Math.sin(t*37)));
   ramp(motor.squealFilter.frequency,rough ? 610 : 1190+slipAmt*800+Math.sin(tm*13)*120+Math.sin(tm*5.3)*150,.04);
   ramp(motor.squeal,craft ? 0 : slipAmt*(rough ? .24 : .47)*(.8+.2*Math.sin(tm*9)),.05);
-  ramp(road,(cabin ? .21 : .38)*v+(shiftTime>0 && !craft ? .135 : 0)+(jet ? .22+.46*pull+.22*(craft.burn || 0) : rotor ? .21*pulses : 0))
+  ramp(road,(cabin ? .21 : .38)*v+(shiftTime>0 && !craft ? .135 : 0)+(jet ? .22+.46*pull+.22*(craft.burn || 0) : rotor ? .17 : 0))
 }
 
 $('sound').onclick=()=>{

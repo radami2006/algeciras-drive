@@ -77,7 +77,7 @@ function look() {
   return hits < 4 ? 'campo' : hits > 6 && far / hits < 17 ? 'calle' : 'plaza'
 }
 setInterval(() => {
-  if (!ac || document.hidden || hub.mode) return;
+  if (!ac || ac.state !== 'running' || !Number.isFinite(hub.x + hub.z) || document.hidden || hub.mode) return;
   const now = look();
   // Outdoors it has to be so twice, for a gap between two houses is no square.
   if (now === place) count = 0;
@@ -109,7 +109,7 @@ export function spatial(ctx, near, far) {
     const side = pos && d > .1 ? ((pos.x - p.x) * (a?.[0] ?? 1) + (pos.z - p.z) * (a?.[2] ?? 0)) / d : 0;
     const set = (param, v) => first ? param.value = v : param.setTargetAtTime(v, ctx.currentTime, .065);
     set(pan.pan, max(-.94, min(.94, side)));
-    set(air.frequency, c.air);
+    set(air.frequency, min(ctx.sampleRate * .49, c.air));
     set(direct.gain, c.level);
     set(wet.gain, c.wet * min(1, d / near) * .68);
     first = false;
