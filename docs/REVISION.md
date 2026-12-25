@@ -170,3 +170,11 @@ Comprobado: 29 km de calles alrededor sin puntos bloqueados; las seis misiones d
 - **Trama de olas:** la hoja de rizos que se repite cada 58 m cede el paso a la ancha desde los 130 m.
 - **Coches:** `buildCar(kind, true)` da un modelo de unos 680 triángulos en vez de 2.200. `kind.far` es su lote y `batchFor` (`parking.js`) elige: 45 m en Alto, 32 en Medio, más lejos con zoom.
 - **Mar:** la malla va en tres anillos (`BAND` 0, 1 y 2), cada uno con el sombreador justo. Frente al mar liso, con WebGL por software en Medio: de 1,52 a 1,42 veces desde una barca, de 1,42 a 1,35 desde la playa y de 1,20 a 1,13 desde 60 m. Sin medir en una gráfica real.
+
+## La Bajadilla, El Cobre y las barriadas del oeste (25-12-2026)
+
+- **`src/districts/ladera.js`:** cada casa mezcla ventanas, zócalo, cornisa y color según su barrio (La Bajadilla, Agua Marina, Los Arcos, La Cañada de los Tomates, El Cobre y Pastores). Puertas propias, escalones en las cuestas, toldos, ropa tendida, obras en las azoteas, cables entre fachadas, muretes en los taludes y rótulos inventados sobre los comercios. `plan.look` en `barrios.js` es lo que permite a un distrito vestir una casa.
+- **`src/districts/plazuelas.js`:** 95 huecos entre casas con plazoleta, juegos, pista, tendederos, mesas, merendero o huerto. Los huecos salen del mapa; el uso de cada uno es una interpretación.
+- Barrido de las calzadas de la zona: los mismos puntos con obstáculo antes y después.
+
+Pendiente: solares grandes de la ladera de El Cobre casi vacíos y polígono Cortijo Real sin tocar.

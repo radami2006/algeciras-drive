@@ -1457,7 +1457,8 @@ function balconyLife(pt, t, w, y, step, q, light) {
 }
 function house(h, p, detail, style) {
   h = adjusted.get(p) ?? h;
-  const plan = planOf(h, p, style), st = STYLE[plan.family], { n, floors, family, own, main, level } = plan;
+  // plan.look: walls, trim and panels that a district gives to one house.
+  const plan = planOf(h, p, style), look = plan.look, st = look ? { ...STYLE[plan.family], ...look } : STYLE[plan.family], { n, floors, family, own, main, level } = plan;
   st.own = own;
   const tint = plan.tint = choose(own * 31 % 1, st.walls), flip = n > 0, terraced = family === 'georgian' || family === 'regency';
   const south = inTanger(p[1]);
@@ -1488,7 +1489,7 @@ function house(h, p, detail, style) {
       const lift = e.plot ? (street(0) + street(d)) / 2 : 0;
       const ground = e.plot ? min(h - .18, max(-6, lift) + 3.4) : nave ? (h > 6.4 ? 5.2 : h - .2) : min(h - .18, family === 'reciente' || civic || family === 'tower' ? 3.6 : 3.25);
       const doorBay = floor(cols * (cols > 3 ? .5 : own < .5 ? 0 : .99));
-      const trade = e.kind === 'front' && !nave && !civic && family !== 'chalet' && family !== 'adosado' && (own * 13 % 1 < (british ? (family === 'estate' ? .1 : .3) : floors > 2 ? .5 : .07) || e.parade && own * 13 % 1 < .9) && !garrison;
+      const trade = e.kind === 'front' && !nave && !civic && family !== 'chalet' && family !== 'adosado' && (own * 13 % 1 < (look?.trade ?? (british ? (family === 'estate' ? .1 : .3) : floors > 2 ? .5 : .07)) || e.parade && own * 13 % 1 < .9) && !garrison;
       const pieces = detail ? cols : 1;
       for (let k = 0; k < pieces; k++) {
         const a = d * k / pieces, b = d * (k + 1) / pieces, C = cols / pieces, sa = street(a), sb = street(b);
@@ -1504,7 +1505,8 @@ function house(h, p, detail, style) {
           id = south ? [80, 125, 81, 126, 83, 125, 84, 127, 85, 82][n % 10] : inGibraltar(p[0], p[1]) ? (n % 10 < 6 ? ID.pub + n % 10 : ID.high + n % 10 - 6) : corner[n % corner.length]
         }
         else if (family === 'chalet') id = e.kind === 'front' && cols > 3 && k === 0 && detail ? base + 3 : base + 1;
-        else if (family === 'obra' || family === 'douar' || family === 'adosado') id = e === main && cols > 1 && detail && r < .6 ? base + 1 : base + 2;
+        else if (family === 'obra' || family === 'douar' || family === 'adosado') id = e === main && cols > 1 && detail && r < .6 ? base + 1 : look?.low ?? base + 2;
+        else if (look?.low) id = look.low;
         const isShop = id >= ID.shop && id < ID.cloth || id >= ID.souk && id < ID.pub + 8 || id >= ID.souk2 && id < ID.souk2 + 3 || id >= ID.high && id < ID.high + 4;
         quad(pt(a, min(sa, sill) - .6), pt(b, min(sb, sill) - .6), pt(b, sill), pt(a, sill),
           family === 'reciente' ? 0x5b5f60 : family === 'chalet' ? 0xa08a6c : 0x8d857a, light);
@@ -1525,7 +1527,7 @@ function house(h, p, detail, style) {
       }
       if (nave ? h > 6.4 : floors > 1) {
         const top = h - .15, rows = nave ? max(1, Math.round((top - ground) / 5)) : e.plot ? max(1, Math.round((top - ground) / 3.05)) : floors - 1, step = (top - ground) / rows;
-        const win = garrison ? (e.kind === 'front' && plan.area > 2500 && e.d > 60 ? ID.georgian + 1 : ID.rubble) : nave ? 37 : civic ? base + 1 : panel ? base : base + 2, alt = panel ? base + 1 : base + 3, groups = [];
+        const win = garrison ? (e.kind === 'front' && plan.area > 2500 && e.d > 60 ? ID.georgian + 1 : ID.rubble) : nave ? 37 : civic ? base + 1 : panel ? base : look?.win ?? base + 2, alt = panel ? base + 1 : base + 3, groups = [];
         if (nave || civic || garrison || cols < 2 || family === 'obra' || family === 'douar' && (floors < 3 || own * 41 % 1 < .06) || e.kind === 'rear' && floors < 4)
           groups.push([0, cols, (family === 'obra' || family === 'douar') && own * 41 % 1 < (south ? .015 : .22) ? 35 : win]);
         else {
@@ -1561,6 +1563,7 @@ function house(h, p, detail, style) {
   const box = plan.box, ratio = plan.area / (box.len * box.dep || 1);
   const tiled = floors < 5 && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < .5) &&
     box.dep > 3.5 && box.dep < 17 && ratio > (plan.detached ? .78 : .94);
+  plan.tiled = !!tiled;
   if (tiled) {
     polygon(p, h - .02, 0xb9694c);
     const W = pitchedRoof(plan, h, tint), rise = min(2, box.dep * .2);

@@ -19,6 +19,8 @@ import '../districts/trucha.js';
 import '../districts/taller.js';
 import '../districts/vecindario.js';
 import '../districts/playa.js';
+import '../districts/ladera.js';
+import '../districts/plazuelas.js';
 import '../play/action.js';
 import '../districts/reinacristina.js';
 import '../districts/centenario.js';
