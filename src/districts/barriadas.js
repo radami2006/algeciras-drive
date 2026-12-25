@@ -186,7 +186,7 @@ const barriadas = (() => {
   function bed(P, l, w, a, sort, q) {
     patch(ring(P, l, w), 4, ['#7f9159', '#8b9a62', '#7a8a55'][floor(q * 3)], '#a59d8f', .34);
     if (q < .45) for (const t of [-1, 1]) hedge((s, e) => P(s, t * (w - .5) + e), l - .7, .32, .62);
-    const n = l > 5 ? [-.55, .1, .6] : [0];
+    const n = l > 5 ? [-.5, .5] : [0];
     n.forEach((s, i) => { const p = P(s * l, i % 2 ? .3 : -.2); if (fits(...p, .7)) tree(...p, i % 2 ? 'orange' : sort, luck(p[0], i)) });
     for (let i = 0; i < l; i++) { const p = P((luck(i, q * 91) * 1.6 - .8) * l, (luck(q * 53, i) * 1.4 - .7) * w), k = luck(p[0], p[1]); if (fits(...p, .5)) site(...p, detail => { if (!detail) return; const y = elevation(...p); k < .3 ? oleander(p[0], p[1], .8 + k, y, detail) : shrub(p[0], y + .02, p[1], .55 + k * .3, .5 + .4 * k, detail) }) }
   }
@@ -196,7 +196,7 @@ const barriadas = (() => {
     if (fall > .17) {
       // Too steep to pave: a planted bank.
       counts.banks++;
-      for (let i = 0; i < min(9, c); i++) { const e = P((luck(i, x) - .5) * c * 1.5, (luck(z, i) - .5) * c * 1.5), k = luck(e[0], e[1]); if (!fits(...e, .8, .8)) continue; if (k > .84) tree(...e, 'pine', k); else site(...e, detail => { const y = elevation(...e); k < .4 ? oleander(e[0], e[1], 1.1 + k, y, detail) : palmetto(e[0], y, e[1], .9 + .4 * k, detail) }) }
+      for (let i = 0; i < min(9, c); i++) { const e = P((luck(i, x) - .5) * c * 1.5, (luck(z, i) - .5) * c * 1.5), k = luck(e[0], e[1]); if (!fits(...e, .8, .8)) continue; if (k > .84) tree(...e, 'pine', k); else site(...e, detail => { if (!detail) return; const y = elevation(...e); k < .4 ? oleander(e[0], e[1], 1.1 + k, y, detail) : palmetto(e[0], y, e[1], .9 + .4 * k, detail) }) }
       return
     }
     if (c >= 10 && fall < .09) {
@@ -206,7 +206,7 @@ const barriadas = (() => {
       const play = q < .62;
       if (play) playground((s, t) => P(s - L * .38, t), a, floor(q * 97)); else bed((s, t) => P(s - L * .42, t), L * .4, W * .42, a, sort, q);
       bed((s, t) => P(s + L * .55, t), L * .3, W * .5, a, sort, q * 13 % 1);
-      for (const s of [-.92, -.3, .32, .92]) for (const t of [-1, 1]) planted(...P(s * (L - 1), t * (W - 1.1)), sort, a);
+      for (const s of [-.9, 0, .9]) for (const t of [-1, 1]) planted(...P(s * (L - 1), t * (W - 1.1)), sort, a);
       for (const s of [-.62, .02]) for (const t of [-1, 1]) bench(...P(s * L, t * (W - 1.4)), a + (t > 0 ? PI : 0), wood);
       for (const t of [-1, 1]) lamp(...P(t * L * .12, t * (W - .7))); bin(...P(L * .18, W - 1)); bin(...P(-L * .8, 1 - W));
       return
@@ -241,7 +241,7 @@ const barriadas = (() => {
     const chosen = new Map();
     for (let [c, x, z, a] of found) {
       let free = true;
-      for (const [X, Z, C] of around(chosen, x, z)) if (hypot(X - x, Z - z) < C + min(c, 6) + (c < 5.4 ? 2.5 : .5)) { free = false; break }
+      for (const [X, Z, C] of around(chosen, x, z)) if (hypot(X - x, Z - z) < C + min(c, 6) + (c < 5.4 ? 5 : .5)) { free = false; break }
       if (!free) continue;
       // Courts, fences and parks within the circle make the place smaller.
       const clash = R => { for (let i = 0; i < 8; i++) { const X = x + R * cos(i * PI / 4), Z = z + R * sin(i * PI / 4); if (blockedAt(X, Z, .8) || inGreen(X, Z) || kept(X, Z)) return true } return false };
@@ -268,6 +268,12 @@ const barriadas = (() => {
     counts.walls++;
     solidBox(...m, d, .3, atan2(B[1] - A[1], B[0] - A[0]), 'wall');
     site(...m, detail => {
+      if (!detail) {
+        // From another block a wall is one sheet.
+        const y = elevation(...A), Y = elevation(...B), h = style === 2 || style === 3 ? 1.9 : H;
+        quad([A[0], y - .4, A[1]], [B[0], Y - .4, B[1]], [B[0], Y + h, B[1]], [A[0], y + h, A[1]], h > H ? 0x4f6b3c : style === 4 ? 0xb98d6f : k, .9);
+        return
+      }
       const { F, y, Y } = base(A, B, H, .11, style === 4 ? 0xd2a07c : k), cap = style === 0 || style === 4 ? 0xb9694c : 0xe6dcc8;
       quad(F(A, y + H, -1.5), F(B, Y + H, -1.5), F(B, Y + H + .05, 1.5), F(A, y + H + .05, 1.5), cap, 1.05);
       if (detail) for (const s of [-1.5, 1.5]) quad(F(A, y + H - .07, s), F(B, Y + H - .07, s), F(B, Y + H + .03, s), F(A, y + H + .03, s), cap, .9);
@@ -282,7 +288,7 @@ const barriadas = (() => {
     const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], a = atan2(B[1] - A[1], B[0] - A[0]), d = hypot(B[0] - A[0], B[1] - A[1]), k = pick(q * 5 % 1, [0x2f6272, 0x5f3d29, 0x4e7059, 0x2a3133, 0xdad8cf, 0x7d3b2c]), shut = wide || q < .7;
     if (shut) solidBox(...m, d, .16, a, 'wall');
     site(...m, detail => {
-      for (const e of [A, B]) { const y = elevation(...e); box(e[0], y - .4, e[1], .34, 2.4, .34, pick(q, RENDER), a); if (detail) box(e[0], y + 2, e[1], .46, .1, .46, 0xb9694c, a) }
+      if (detail) for (const e of [A, B]) { const y = elevation(...e); box(e[0], y - .4, e[1], .34, 2.4, .34, pick(q, RENDER), a); if (detail) box(e[0], y + 2, e[1], .46, .1, .46, 0xb9694c, a) }
       const y = elevation(...m), P = (s, h, r = 0) => [m[0] + cos(a) * s - sin(a) * r, y + h, m[1] + sin(a) * s + cos(a) * r];
       if (!shut) return;
       const w = d / 2 - .17; quad(P(-w, .08), P(w, .08), P(w, 1.8), P(-w, 1.8), k);
@@ -328,9 +334,9 @@ const barriadas = (() => {
   // Fruit trees and palms in the plots behind them.
   for (const b of homes) {
     if (!b.home) continue;
-    const x = (b.x + b.X) / 2, z = (b.z + b.Z) / 2, q = luck(x, z); if (q > (lite ? .2 : .42) || !mine(x, z)) continue;
+    const x = (b.x + b.X) / 2, z = (b.z + b.Z) / 2, q = luck(x, z); if (q > (lite ? .12 : .24) || !mine(x, z)) continue;
     const a = q * 97, r = hypot(b.X - b.x, b.Z - b.z) / 2 + 2.6, X = x + cos(a) * r, Z = z + sin(a) * r; if (!fits(X, Z, 1.5, 2.6) || homeAt(X, Z) || inGreen(X, Z)) continue;
-    tree(X, Z, q < .1 ? 'palm' : q < .16 ? 'pine' : q < .34 ? 'orange' : 'plane', q * 2)
+    tree(X, Z, q < .07 ? 'palm' : q < .11 ? 'pine' : q < .2 ? 'orange' : 'plane', q * 3)
   }
 
   lap.push(performance.now() - t0);
@@ -342,7 +348,7 @@ const barriadas = (() => {
     const gap = roadGap(X, Z); if (gap < 3 || gap > 48 || !fits(X, Z, 1.2, 2.4) || inGreen(X, Z)) continue;
     const fall = hypot(elevation(X + 5, Z) - elevation(X - 5, Z), elevation(X, Z + 5) - elevation(X, Z - 5)) / 10; if (fall < .1 && q > .2) continue;
     let near = 99; for (const w of beside(walls, X, Z)) near = min(near, off(X, Z, w[0], w[1], w[2], w[3])); if (near < 7) continue;
-    site(X, Z, detail => { for (let k = 0; k < (detail && !low ? 3 : 2); k++) { const e = [X + 1.7 * cos(q * 40 + k * 2.2) * k, Z + 1.7 * sin(q * 40 + k * 2.2) * k], y = elevation(...e), t = q * 31 % 1; t < .45 ? palmetto(e[0], y, e[1], 1 + .5 * luck(k, X), detail) : t < .8 ? shrub(e[0], y, e[1], .9 + .4 * luck(k, Z), .9, detail) : t < .92 || k ? oleander(e[0], e[1], 1 + .4 * q, y, detail) : agave(e[0], y, e[1], 1.1, detail) } })
+    site(X, Z, detail => { if (!detail) return; for (let k = 0; k < (low ? 1 : 2); k++) { const e = [X + 1.7 * cos(q * 40 + k * 2.2) * k, Z + 1.7 * sin(q * 40 + k * 2.2) * k], y = elevation(...e), t = q * 31 % 1; t < .45 ? palmetto(e[0], y, e[1], 1 + .5 * luck(k, X), detail) : t < .8 ? shrub(e[0], y, e[1], .9 + .4 * luck(k, Z), .9, detail) : t < .92 || k ? oleander(e[0], e[1], 1 + .4 * q, y, detail) : agave(e[0], y, e[1], 1.1, detail) } })
   }
 
   lap.push(performance.now() - t0);
