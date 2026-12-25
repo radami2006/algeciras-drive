@@ -130,20 +130,19 @@ class Hunt {
     const turn = wrap(atan2(to.x - c.x, -(to.z - c.z)) - c.a), lead = on ? 0 : max(0, hub.speed);
     let v = on ? min(15, max(0, (d - 17) * 1.2)) : min(T.drive?.top ? min(44, T.drive.top) : 40, max(lead + (d - (this.o.gap ?? 13)) * .4, d > 30 ? 13 : 0));
     if (this.o.tail) v = min(v, max(0, lead + (d - 26) * .5));
+    // Against a wall or a kerb: back out turning, and on.
+    if (c.jam > .9 && !(c.back > 0) && c.jam - (c.tried || 0) > .9) { c.back = 1; c.tried = c.jam }
+    if (c.jam <= 0) c.tried = 0;
+    const back = (c.back = max(0, (c.back || 0) - dt)) > 0;
     if (abs(turn) > .35) v *= max(.35, 1.2 - abs(turn) * .75); if (c.flat) v *= .6;
     // Not into the back of whoever is in the way.
     for (const o of trafficCars) if (o !== c && !o.dead) { const dx = o.x - c.x, dz = o.z - c.z, along = dx * sin(c.a) - dz * cos(c.a), side = dx * cos(c.a) + dz * sin(c.a); if (along > 0 && along < 11 && abs(side) < 2.1) { c.a -= Math.sign(side || 1) * .9 * dt; v = min(v, max(5, abs(o.v || 0) + along * .6)) } }
+    if (back) v = -6;
     const was = c.v; c.v += max(-13 * dt, min(6.5 * dt, v - c.v));
     const bend = max(-1, min(1, turn * 2.4)) * min(1.9, .35 + abs(c.v) * .16) * dt; if (abs(c.v) > .4) c.a += abs(turn) < abs(bend) ? turn : bend;
     const X = c.x + sin(c.a) * c.v * dt, Z = c.z - cos(c.a) * c.v * dt, q = hub.resolveMove(X, Z, c.a, false, false, c.deck, c.y);
-    if (q && hypot(q.x - X, q.z - Z) < .9) { c.x = q.x; c.z = q.z; if (q.contact) c.v *= 1 - dt * 1.5 } else { c.v *= -.25; c.jam += .4 }
+    if (q && hypot(q.x - X, q.z - Z) < .9) { c.x = q.x; c.z = q.z; if (q.contact) c.v *= 1 - dt * 1.5 } else c.v *= -.25;
     const r = T.shape.r; c.drive.x -= c.v * dt / r; c.drive.y += (max(-.5, min(.5, -turn)) - c.drive.y) * min(1, dt * 6); c.drive.z = c.v < was - .03 ? 1 : 0;
-    c.jam = abs(c.v) < 1 && d > 22 ? c.jam + dt : max(0, c.jam - dt * .5);
-    // Stuck or left behind: back on the trail where nobody is looking.
-    if ((c.jam > 2.6 || d > 150) && crumbs.length > 12) {
-      const i = crumbs.findLastIndex(o => far(o, p) > 62), o = crumbs[i];
-      if (o && (d > 62 && !this.seen(c)) && !this.o.slack) { c.x = o.x; c.z = o.z; c.deck = o.deck; const n = crumbs[i + 1] || p; c.a = atan2(n.x - o.x, -(n.z - o.z)); c.v = lead * .8; c.jam = 0 }
-    }
     // On foot beside them: they get out.
     if (on && seen && d < 26 && abs(c.v) < 2.5 && c.arm) return this.alight(c);
     if (c.arm && seen && !c.crew?.find(w => w.seat === 1)?.dead && (c.aimT -= dt) <= 0) {
@@ -152,6 +151,17 @@ class Hunt {
       hub.gunmen.round(from, {x: p.x, y: (p.y ?? hub.car.position.y) + .85, z: p.z}, .036 * hub.gunmen.mercy * (c.shots % 4 < 2 ? 1.6 : 1), W, {side: 'narco', x: c.x, z: c.z}, {skip: c, force: .8});
       c.aimT = c.shots % 4 ? W.auto ? .13 : .42 : 1.5 + Math.random() * 1.3
     }
+  }
+  // How long it has been getting nowhere, by the ground it covers. Stuck or
+  // left behind: back on the trail where nobody is looking.
+  keep(c, d, p, dt) {
+    const pace = hypot(c.x - (c.wasX ?? c.x), c.z - (c.wasZ ?? c.z)) / max(dt, .001); c.wasX = c.x; c.wasZ = c.z;
+    c.jam = pace < 1.2 && d > 22 ? c.jam + dt : max(0, c.jam - dt * 2);
+    if (this.o.slack || !(c.jam > 3.4 || d > 125) || d < 62 || crumbs.length < 13 || this.seen(c)) return;
+    const i = crumbs.findLastIndex(o => far(o, p) > 62), o = crumbs[i], n = crumbs[i + 1] || p; if (!o || far(o, p) > d) return;
+    if (trafficCars.some(q => q !== c && far(q, o) < 6)) return;
+    c.x = c.wasX = o.x; c.z = c.wasZ = o.z; c.deck = o.deck; c.a = atan2(n.x - o.x, -(n.z - o.z)); c.v = hub.walker ? 6 : max(6, hub.speed * .8);
+    c.jam = c.back = c.knocked = c.spin = c.roll = c.pitch = c.vx = c.vz = c.y = c.vy = 0; c.way = null
   }
   line(c, p) { return hub.police.clearLine(c, p) }
   seen(c) { const f = hub.camera.getWorldDirection(new THREE.Vector3()), q = hub.camera.position; return (c.x - q.x) * f.x + (c.z - q.z) * f.z > 0 && this.line(c, me()) }
@@ -169,6 +179,7 @@ class Hunt {
     for (const c of this.cars) {
       if (!trafficCars.includes(c) || c.dead || c.loose || !c.crew || c.crew.find(w => !w.seat)?.dead) { this.quit(c); continue }
       const d = far(c, p); c.away = d > (this.o.lose ?? 190) || this.o.slack && d > 95 && !this.line(c, p) ? (c.away || 0) + dt : 0;
+      this.keep(c, d, p, dt);
       if (c.away > 4) { this.quit(c); const i = trafficCars.indexOf(c); if (d > 120 && i >= 0) trafficCars.splice(i, 1) }
     }
     const o = this.o.off; if (o && (o.seconds ? this.t > o.seconds : hypot(p.x - o.x, p.z - o.z) < o.r)) this.leave(o.say)
