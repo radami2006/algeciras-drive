@@ -55,8 +55,9 @@ class Eyes {
   // How fast suspicion grows (per second) with the player at p.
   look(p) {
     let rate = 0;
+    const deep = p.water !== null && p.water !== undefined ? p.act === 'dive' ? .12 : .6 : 1;
     this.list.forEach((n, i) => {
-      const reach = n.eye.reach * (p.crouch ? .55 : 1), dx = p.x - n.x, dz = p.z - n.z, d = hypot(dx, dz), m = this.fans[i];
+      const reach = n.eye.reach * deep * (p.crouch ? .55 : 1), dx = p.x - n.x, dz = p.z - n.z, d = hypot(dx, dz), m = this.fans[i];
       const seen = d < reach && (d < 2.2 || abs(wrap(atan2(dx, dz) - n.h)) < WIDE) && this.clear(n, p, d);
       if (seen) rate = max(rate, .35 + 1.3 * (1 - d / reach));
       m.position.set(n.x, n.y + .25, n.z); m.rotation.y = n.h + PI; m.scale.set(reach, 1, reach);
@@ -202,7 +203,7 @@ function sendOff(c, path, v, done) {
 }
 
 // ---- the people of the story ----
-const COLOURS = {Nerea: '#e6a92f', Saúl: '#8fd0b4', Encarna: '#e9a08a', Curro: '#9cc6e0', Toñi: '#d6b3e0', Bea: '#a9b8ff', Grillo: '#c9dd6b', Chano: '#e3c39a', Agente: '#b9c7a0'};
+const COLOURS = {Nerea: '#e6a92f', Saúl: '#8fd0b4', Encarna: '#e9a08a', Curro: '#9cc6e0', Toñi: '#d6b3e0', Bea: '#a9b8ff', Grillo: '#c9dd6b', Chano: '#e3c39a', Agente: '#b9c7a0', Cotán: '#e58f8f', Matón: '#d9a59a', Recadero: '#c7a9a0', Vigilante: '#b8bfc6', Tendero: '#d8c48a', Señora: '#d8b8c8', Radio: '#a8c8c8'};
 const LOOKS = {
   // Saúl: green windbreaker, dark curls and a backpack. Curro: cap and stoop.
   'Saúl': {kind: 'student', skin: 0xd49a72, top: 0x3f7a52, bottom: 0x23262d, hair: 0x1d1512, face: 1, tall: 1.02, wide: .97, idle: true},
@@ -212,9 +213,13 @@ const LOOKS = {
   Toñi: {kind: 'dockworker', skin: 0xc88d68, top: 0x3c5a78, bottom: 0x27384e, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
   Grillo: {kind: 'jacket', skin: 0xcb9068, top: 0x6a2f2c, bottom: 0x23262d, hair: 0x241813, face: 6, tall: .95, wide: .93, idle: true},
   Quini: {kind: 'jacket', skin: 0xb97f58, top: 0x2b3036, bottom: 0x4b4a48, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.06},
-  Comprador: {kind: 'flatcap', skin: 0xd3a07c, top: 0x6d5640, bottom: 0x33363c, hair: 0x8a857c, face: 7, tall: .97, wide: 1.1},
+  // Cotán, who sells cars: fifty, a dark jacket and good shoes. And his men.
+  Cotán: {kind: 'jacket', skin: 0xd3a07c, top: 0x23272f, bottom: 0x2d3138, hair: 0x8a857c, face: 7, tall: .99, wide: 1.08, idle: true},
+  Matón: {kind: 'jacket', skin: 0xb97f58, top: 0x2b3036, bottom: 0x23262d, hair: 0x15110f, face: 5, tall: 1.04, wide: 1.08},
+  Recadero: {kind: 'jacket', skin: 0xcb9068, top: 0x4a4238, bottom: 0x2f3a4a, hair: 0x241813, face: 1, tall: .98, wide: .98},
   Agente: {kind: 'agente', skin: 0xc88d68, top: 0x55613f, bottom: 0x3f4a30, hair: 0x241813, face: 1, tall: 1.02, wide: 1.02},
   Agente2: {kind: 'agente', skin: 0xb97f58, top: 0x55613f, bottom: 0x3f4a30, hair: 0x15110f, face: 5, tall: 1, wide: 1.04},
+  Vigilante: {kind: 'jacket', skin: 0xc88d68, top: 0x2f3d56, bottom: 0x23262d, hair: 0x241813, face: 6, tall: 1, wide: 1.06},
   Vigía: {kind: 'jacket', skin: 0xb97f58, top: 0x33475c, bottom: 0x23262d, hair: 0x15110f, face: 1, tall: 1, wide: 1.02},
   Vigía2: {kind: 'jacket', skin: 0xcb9068, top: 0x54604a, bottom: 0x2f4a70, hair: 0x241813, face: 7, tall: .98, wide: 1.05},
   Bea: {kind: 'policia', skin: 0xcf9470, top: 0x24314f, bottom: 0x182036, hair: 0x241813, face: 0, tall: .97, wide: .95, idle: true},
@@ -233,4 +238,29 @@ function person(who) {
   if (o.idle) n.armR = [.04, .07, .2, 1];
   return n
 }
-export { Eyes, Flock, Cans, sendOff, painted, person, COLOURS };
+// ---- things carried or chased: a stack of crates, a balloon, a can ----
+class Toy {
+  constructor(scene) { this.scene = scene; this.made = {}; this.on = null }
+  build(kind) {
+    const g = new THREE.Group(), add = (geo, c, shine) => { const m = new THREE.Mesh(geo, painted(c, shine)); m.frustumCulled = false; g.add(m) };
+    if (kind === 'crates') for (let i = 0; i < 4; i++) {
+      const y = i * .235;
+      for (const s of [-1, 1]) for (const h of [.05, .15]) { add(new THREE.BoxGeometry(.52, .07, .02).translate(0, y + h, s * .19), 0xb98d56); add(new THREE.BoxGeometry(.02, .07, .38).translate(s * .26, y + h, 0), 0xa87d49) }
+      add(new THREE.BoxGeometry(.5, .02, .37).translate(0, y + .01, 0), 0x94703f);
+      for (const [x, z] of [[-.13, -.07], [.12, -.08], [0, .08]]) add(new THREE.SphereGeometry(.105, 9, 7).scale(1.15, 1, 1).translate(x, y + .13, z), 0xc9b23c)
+    }
+    if (kind === 'balloon') {
+      add(new THREE.SphereGeometry(.24, 12, 9).scale(.72, .8, 1.5), 0x2f86b8, .7);
+      add(new THREE.ConeGeometry(.09, .3, 8).rotateX(PI / 2).translate(0, -.03, .45), 0x2f86b8, .7);
+      add(new THREE.ConeGeometry(.11, .26, 5).rotateX(-.5).translate(0, .24, -.05), 0x25709c, .5);
+      add(new THREE.ConeGeometry(.17, .28, 4).scale(1, 1, .4).rotateX(-PI / 2).translate(0, .02, -.45), 0x25709c, .5);
+      add(new THREE.SphereGeometry(.13, 8, 6).scale(.9, .6, 1.8).translate(0, -.11, .08), 0xdfeaf0, .6);
+      add(new THREE.CylinderGeometry(.006, .006, 1.3, 4).translate(0, -.8, 0), 0xe9e2cf)
+    }
+    if (kind === 'can') { add(new THREE.CylinderGeometry(.05, .05, .13, 12).rotateZ(PI / 2), 0xc0392b, .5); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.046, .046, .006, 12).rotateZ(PI / 2).translate(s * .066, 0, 0), 0xc9ced2, .7) }
+    g.visible = false; this.scene.add(g); return g
+  }
+  show(kind) { if (kind === this.on) return; if (this.on) this.made[this.on].visible = false; this.on = kind; if (kind) (this.made[kind] ??= this.build(kind)).visible = true }
+  put(x, y, z, a = 0, lean = 0, roll = 0) { const g = this.made[this.on]; g.position.set(x, y, z); g.rotation.set(roll, a, lean, 'YXZ') }
+}
+export { Eyes, Flock, Cans, Toy, sendOff, painted, person, COLOURS };

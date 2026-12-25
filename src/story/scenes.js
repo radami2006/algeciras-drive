@@ -1,7 +1,7 @@
 // Las escenas de la historia como datos. Las interpreta play/cinema.js y las
 // pide play/story.js; el formato se explica en la cabecera de missions.js.
 // Aquí no hay diálogo nuevo: los números de `say` son las líneas de la misión.
-const N = 'Nerea', S = 'Saúl', E = 'Encarna', C = 'Curro', T = 'Toñi', B = 'Bea', G = 'Grillo', H = 'Chano';
+const N = 'Nerea', S = 'Saúl', E = 'Encarna', C = 'Curro', T = 'Toñi', B = 'Bea', G = 'Grillo', H = 'Chano', K = 'Cotán', M = 'Matón', R = 'Recadero';
 // Medio plano por encima del hombro de `a` hacia `b`.
 const over = (a, b, side = 1, more) => ({on: b, over: a, side, lens: 50, ...more});
 const close = (on, deg = 28, dist = 1.35, more) => ({on, from: [deg, dist, .02], lens: 50, ...more});
@@ -68,9 +68,9 @@ export const scenes = {
     },
     at: {
       // Desde la punta de la grúa: Saúl abajo, y un coche que no es de la estiba.
-      3: {
+      mira: {
         at: {x: 240.2, z: -389.1},
-        people: {[N]: {x: 240.2, z: -389.1, y: 46.4, a: -.93, pose: 'crouch', eyes: S}, [S]: {x: 170, z: -441, a: -.9, pose: 'pockets', eyes: 'Vigía'}, 'Vigía': {x: 167.8, z: -443.4, a: 2.2, eyes: 'coche'}, 'Quini': {x: 166.4, z: -441.8, a: 1.9, pose: 'crossed'}},
+        people: {[N]: {x: 240.2, z: -389.1, y: 46.4, a: -.93, pose: 'crouch', eyes: S}, [S]: {x: 170, z: -441, a: -.9, pose: 'pockets', eyes: M}, [M]: {x: 167.8, z: -443.4, a: 2.2, eyes: 'coche'}, [R]: {x: 166.4, z: -441.8, a: 1.9, pose: 'crossed'}},
         cars: {coche: {kind: 'saloon', paint: 0x15181c, x: 165.2, z: -445.6, a: 1.1}},
         shots: [
           {on: N, from: [150, 3.4, 1], lens: 28, move: [.5, .2, 0], t: 3.4},
@@ -87,6 +87,7 @@ export const scenes = {
         over(S, N, 1, {say: [0]}),
         over(N, S, -1, {say: [1]}),
         close(N, 22, 1.25, {say: [2]}),
+        over(N, S, -1, {say: [3]}), over(S, N, 1, {say: [4]}), close(S, 26, 1.3, {say: [5]}),
         {cam: [-156, 1.6, 1277.6], look: S, follow: S, lens: 40, t: 3, do: {[S]: {eyes: null, walk: [[-168.5, 1284]]}, [N]: {pose: 'rest'}}, fade: .8}
       ]
     }
@@ -102,16 +103,21 @@ export const scenes = {
         over(S, N, -1, {say: [2], lens: 85, fade: .7})
       ]
     },
-    close: {
-      noCar: true,
-      people: {[N]: {x: -145.6, z: 1281.6, a: -.5, eyes: S, pose: 'hips'}, [S]: {x: -147, z: 1279.6, a: 2.6, eyes: N, pose: 'pockets'}},
-      cars: {medrano: {kind: 'sports', paint: 0xe0b21a, x: -150.6, z: 1277.6, a: 2.2}},
-      shots: [
-        {cam: [-143.6, 1.15, 1284.6], look: [-149, 1.05, 1278.6], move: [-1, .15, 0], lens: 32, t: 2.4},
-        over(S, N, -1, {say: [0]}),
-        over(N, S, 1, {say: [1]}),
-        close(N, 20, 1.4, {say: [2], move: [0, 0, .18], hold: .9, fade: .6})
-      ]
+    // Con agujeros en la chapa hay dos líneas antes.
+    close: (sets, tags) => {
+      const k = tags?.agujero ? 2 : 0;
+      return {
+        noCar: true,
+        people: {[N]: {x: -145.6, z: 1281.6, a: -.5, eyes: S, pose: 'hips'}, [S]: {x: -147, z: 1279.6, a: 2.6, eyes: N, pose: 'pockets'}},
+        cars: {medrano: {kind: 'sports', paint: 0xe0b21a, x: -150.6, z: 1277.6, a: 2.2}},
+        shots: [
+          {cam: [-143.6, 1.15, 1284.6], look: [-149, 1.05, 1278.6], move: [-1, .15, 0], lens: 32, t: 2.4},
+          ...k ? [over(N, S, 1, {say: [0], do: {[S]: {eyes: 'medrano'}}}), close(N, 24, 1.4, {say: [1]})] : [],
+          over(S, N, -1, {say: [k], do: {[S]: {eyes: N}}}),
+          over(N, S, 1, {say: [k + 1]}),
+          close(N, 20, 1.4, {say: [k + 2], move: [0, 0, .18], hold: .9, fade: .6})
+        ]
+      }
     }
   },
   P05: {
@@ -174,7 +180,7 @@ export const scenes = {
           {cam: [-165.4, 1.6, 2504], look: [-160.4, 1.2, 2500.1], move: [.5, 0, .2], lens: 35, t: 2.4},
           over(S, N, -1, {say: [0]}),
           {...over(N, S, 1), say: [1], set: {[N]: {pose: 'rest'}, [S]: {pose: 'hold'}}, things: {mochila: {held: S, drop: .3}}},
-          close(N, 24, 1.3, {t: 2.4, fade: .8})
+          over(N, S, 1, {say: [2]}), close(N, 24, 1.3, {say: [3], hold: 1, fade: .8})
         ]
       }
     },
@@ -202,7 +208,7 @@ export const scenes = {
     },
     at: {
       // La azotea del Carmen, a mediodía.
-      3: {
+      mirar: {
         people: {[G]: {x: -531.6, z: -138.4, y: 16.2, a: 1.4, pose: 'rail'}, [S]: {x: -532.4, z: -140.5, y: 16.2, a: 1.2, eyes: G}},
         shots: [
           {cam: [-541, 18.4, -146, 1], look: [-300, 6, -120], lens: 28, move: [0, .8, 0], t: 3.6},
@@ -260,13 +266,14 @@ export const scenes = {
     },
     at: {
       // A cubierto, escuchando a Quini.
-      5: {
-        people: {[S]: {x: -789, z: -5106, a: -.95, pose: 'crouch', eyes: 'Quini'}, 'Quini': {x: -806, z: -5094, a: -1.2, eyes: 'Comprador', pose: 'pockets'}, 'Comprador': {x: -807.7, z: -5094.6, a: 1.7, eyes: 'Quini', pose: 'crossed'}},
+      escucha: {
+        people: {[S]: {x: -789, z: -5106, a: -.95, pose: 'crouch', eyes: 'Quini'}, 'Quini': {x: -806, z: -5094, a: -1.2, eyes: K, pose: 'pockets'}, [K]: {x: -807.7, z: -5094.6, a: 1.7, eyes: 'Quini', pose: 'crossed'}},
         shots: [
           {on: S, from: [160, 2.6, .5], lens: 32, move: [.3, 0, 0], t: 2.8},
-          over('Comprador', 'Quini', 1, {say: [0], lens: 60}),
-          over('Quini', 'Comprador', -1, {say: [1], lens: 60}),
+          over(K, 'Quini', 1, {say: [0], lens: 60}),
+          over('Quini', K, -1, {say: [1], lens: 60}),
           close('Quini', 24, 1.3, {say: [2]}),
+          close(K, 24, 1.3, {say: [3]}),
           close(S, 24, 1.4, {t: 2.4, do: {[S]: {eyes: null}}, fade: .6})
         ]
       }
@@ -286,7 +293,7 @@ export const scenes = {
     },
     at: {
       // El nudo de las latas.
-      2: {
+      ata: {
         noCar: true,
         people: {[S]: {x: -624, z: -150, a: 2.6, pose: 'kneel', eyes: 'latas'}, [N]: {x: -623.6, z: -147.8, a: .2, pose: 'stoop', eyes: S}},
         things: {latas: {kind: 'can', x: -623.6, z: -149.25}, cabo: {kind: 'rope', x: -623.25, z: -149.6}},
@@ -294,6 +301,17 @@ export const scenes = {
           {cam: [-621.9, .75, -148.7], look: [-623.75, .42, -149.7], lens: 27, move: [.15, .1, 0], say: [0], t: 4.6},
           {on: N, from: [-26, 1.5, -.05], lens: 45, say: [1]},
           {on: S, from: [26, 1.35, 0], lens: 50, say: [2], do: {[S]: {eyes: null, pose: 'crouch'}}, hold: 1, fade: .6}
+        ]
+      },
+      // El señor del banco, en el mercado.
+      banco: {
+        noCar: true, at: {x: -474, z: 80},
+        people: {[K]: {x: -466.6, z: 85.4, a: -.9, eyes: E, pose: 'behind'}, [E]: {x: -468.2, z: 84, a: 2.2, eyes: K}, [S]: {x: -470.4, z: 82.2, a: 2.2, eyes: K, pose: 'rest'}, [N]: {x: -471.6, z: 83.8, a: 1.8, eyes: E}},
+        shots: [
+          {cam: [-474.6, 1.8, 79], look: [-467.4, 1.3, 84.8], move: [.6, 0, .4], lens: 35, t: 2.6},
+          over(E, K, 1, {say: [0]}), over(K, E, -1, {say: [1]}), close(K, 24, 1.35, {say: [2], do: {[K]: {eyes: S}}}),
+          {cam: [-471, 1.6, 81], look: K, follow: K, lens: 45, t: 2.6, do: {[K]: {eyes: null, pose: 'rest', walk: [[-458, 92]]}}},
+          over(S, E, 1, {say: [3], do: {[E]: {face: S, eyes: S}}}), close(S, 24, 1.25, {say: [4]}), over(S, E, 1, {say: [5], fade: .7})
         ]
       }
     },
@@ -327,27 +345,41 @@ export const scenes = {
       things: {garrafas: {kind: 'jerry', x: 4091, z: -5770.2, a: .4}},
       shots: [
         {cam: [4095.4, 1.9, -5764.6], look: [4088.6, 1.1, -5770], move: [-.8, 0, .3], lens: 32, t: 2.8},
-        over(C, S, -1, {say: [0]}), over(S, C, 1, {say: [1]}), close(S, 24, 1.25, {say: [2]}), close(C, -24, 1.25, {say: [3], hold: 1.2}),
+        over(C, S, -1, {say: [0]}), over(S, C, 1, {say: [1]}), close(S, 24, 1.25, {say: [2]}), close(C, -24, 1.25, {say: [3], hold: .8}), over(S, C, 1, {say: [4], hold: 1.2}),
         {cam: [4095.4, 1.9, -5764.6], look: [4089.2, 1.3, -5770], lens: 32, move: [0, 1.2, -1.5], t: 3, do: {[S]: {eyes: null, pose: 'down'}}, fade: .9}
       ]
     }
   },
   M12: {
+    // Desayuno en la calle: el coche negro entra por el fondo.
     open: {
-      phone: true, noCar: true,
-      at: {x: -128, z: -3514},
-      people: {[S]: {x: -128, z: -3514, a: 1.7, pose: 'phone'}},
+      noCar: true, at: {x: -222, z: -3525},
+      people: {[S]: {x: -223.4, z: -3523.6, a: 1.2, pose: 'rest', eyes: [-100, 2, -3500]}, [G]: {x: -224.6, z: -3521.6, a: 1.4, pose: 'hold', eyes: S}},
+      cars: {coche: {kind: 'hatchback', paint: 0x9a3a2a, x: -229, z: -3521, a: .4}, negro: {kind: 'saloon', paint: 0x15181c, x: -170, z: -3488, a: -1.9}},
       shots: [
-        {cam: [-150, 5, -3508], look: [1800, 60, -2700], move: [3, 0, 5], lens: 32, t: 4.4, title: true},
-        {on: S, from: [30, 1.8, .05], lens: 42, say: [0]},
-        close(S, -24, 1.3, {say: [1]}),
-        {on: S, from: [20, 1.1, 0], lens: 60, say: [2]},
-        {on: S, from: [150, 3.2, .4], lens: 32, t: 2.6, follow: S, do: {[S]: {pose: 'rest', walk: [[-160, -3512]], v: 3.4}}, fade: .7}
+        {cam: [-216, 2.4, -3533], look: [-225, 1.4, -3521], move: [-1.5, 0, .6], lens: 32, t: 3.6, title: true},
+        {on: G, from: [28, 1.7, 0], lens: 45, say: [0]},
+        close(S, -24, 1.35, {say: [1]}),
+        {cam: [-226.6, 1.7, -3525], look: 'negro', follow: 'negro', lens: 40, say: [2], t: 3.4, cars: {negro: {path: [[-196, -3502], [-215, -3512]], v: 8}}, fade: .5}
       ]
+    },
+    at: {
+      // Se llevan a Curro. El barco se queda.
+      barco: {
+        at: {x: -160, z: 995}, noCar: true,
+        people: {[C]: {x: -158, z: 996, a: -1.4, pose: 'cuffed'}, 'Agente': {x: -157.2, z: 997.2, a: -1.4}, 'Agente2': {x: -157, z: 994.8, a: -1.4}, [N]: {x: -176.6, z: 984.2, a: 1.2, eyes: C}, [S]: {x: -175, z: 983.4, a: 2, eyes: C, pose: 'pockets'}},
+        cars: {uno: {kind: 'guardia', x: -170.5, z: 1003, a: -2.6}},
+        shots: [
+          {cam: [-168, 1.5, 990.5], look: C, follow: C, lens: 50, t: 4.6, do: {[C]: {walk: [[-167.6, 1000]], v: 1.1}, 'Agente': {walk: [[-167.4, 1001.6]], v: 1.1}, 'Agente2': {walk: [[-166.2, 998.6]], v: 1.1}}},
+          close(S, 26, 1.4, {t: 2.4}),
+          {cam: [-178, 1.6, 992], look: 'uno', follow: 'uno', lens: 40, t: 4, set: {[C]: {hide: true}, 'Agente': {hide: true}, 'Agente2': {hide: true}}, cars: {uno: {path: [[-190, 1040], [-200, 1100]], v: 8}}, fade: .6}
+        ]
+      }
     },
     // En el muelle el jugador conserva el control: aquí solo se reparten gestos.
     live: {
-      2: [{[N]: {face: 'player', eyes: 'player'}, 'Agente': {face: C, eyes: C, pose: 'notes'}, 'Agente2': {face: C, eyes: C, pose: 'hips'}, [C]: {pose: 'behind', eyes: 'Agente'}}],
+      suelo: [{[K]: {pose: 'crouch', eyes: 'player', face: 'player'}, [G]: {face: K, eyes: K}}, {}, {[K]: {eyes: 'player'}}, {}, {}, {[G]: {face: 'player', eyes: 'player', pose: 'point'}}],
+      muelle: [{[N]: {face: 'player', eyes: 'player'}, 'Agente': {face: C, eyes: C, pose: 'notes'}, 'Agente2': {face: C, eyes: C, pose: 'hips'}, [C]: {pose: 'behind', eyes: 'Agente'}}],
       avanza: [
         {'Agente': {face: 'player', eyes: 'player', pose: 'point'}, 'Agente2': {face: 'player', eyes: 'player'}},
         {[C]: {face: 'Agente', eyes: 'Agente', pose: 'hips'}, 'Agente': {face: C, eyes: C, pose: 'notes'}},
@@ -360,16 +392,12 @@ export const scenes = {
         {[N]: {face: 'player', eyes: 'player'}, [C]: {eyes: 'Agente'}}
       ]
     },
-    // Se llevan a Curro. El barco se queda.
+    // Nerea y Saúl en el pantalán, con el Remedios vacío.
     close: {
       at: {x: -160, z: 995}, noCar: true,
-      people: {[C]: {x: -158, z: 996, a: -1.4, pose: 'cuffed'}, 'Agente': {x: -157.2, z: 997.2, a: -1.4}, 'Agente2': {x: -157, z: 994.8, a: -1.4}, [N]: {x: -176.6, z: 984.2, a: 1.2, eyes: S}, [S]: {x: -175, z: 983.4, a: 2, eyes: C, pose: 'pockets'}},
-      cars: {uno: {kind: 'guardia', x: -170.5, z: 1003, a: -2.6}},
+      people: {[N]: {x: -163.4, z: 993.4, a: 1.2, eyes: S}, [S]: {x: -161.8, z: 994.2, a: 1.5, eyes: [-140, 2, 985], pose: 'pockets'}},
       shots: [
-        {cam: [-168, 1.5, 990.5], look: C, follow: C, lens: 50, t: 4.6, do: {[C]: {walk: [[-167.6, 1000]], v: 1.1}, 'Agente': {walk: [[-167.4, 1001.6]], v: 1.1}, 'Agente2': {walk: [[-166.2, 998.6]], v: 1.1}}},
-        close(S, 26, 1.4, {t: 2.4}),
         {each: {[N]: over(S, N, 1, {do: {[N]: {face: S}, [S]: {face: N, eyes: N}}}), [S]: over(N, S, -1)}},
-        {cam: [-178, 1.6, 992], look: 'uno', follow: 'uno', lens: 40, t: 4, set: {[C]: {hide: true}, 'Agente': {hide: true}, 'Agente2': {hide: true}}, cars: {uno: {path: [[-190, 1040], [-200, 1100]], v: 8}}},
         {cam: [-164, 5, 1007], look: [-140, 1.5, 985], move: [0, 9, -6], lens: 32, t: 5.5, fade: 1.2}
       ]
     }

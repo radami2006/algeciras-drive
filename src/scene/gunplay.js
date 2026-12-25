@@ -529,7 +529,7 @@ function fire(follow = false, on = false) {
     const near = w.range * .35, dmg = w.dmg * (t <= near ? 1 : 1 - (1 - (w.far ?? .6)) * Math.min(1, (t - near) / (w.range - near)));
     at.copy(c).addScaledVector(dir, t);
     let struck = null;
-    if (car && !w.shock) { struck = shootCar(car, hit.into, dmg); carHits++; wrecked ||= !!car.dead || struck.killed; headIn ||= struck.head; if (struck.hurt) crewHit = true }
+    if (car && !w.shock) { struck = shootCar(car, hit.into, dmg); carHits++; hub.emit?.('holed', {car}); wrecked ||= !!car.dead || struck.killed; headIn ||= struck.head; if (struck.hurt) crewHit = true }
     if (!w.shock && (w.pellets === 1 || i % 3 === 0)) streakAt(m, at, w.pellets > 1 ? .6 : w.dmg > 40 ? 1.7 : 1);
     if (w.shock) { fxs.wire(m, at, .45); if (car) struck = {on: 'metal'} }
     if (hit.solid) {

@@ -370,7 +370,7 @@ function ask(g, chained = false) {
   g.asked ||= clock;
   if (c.fear) return g.granted = true;
   const lead = c.lead;
-  if (lead && lead.r < g.in - .5 && !(lead.ref.path?.gates.some(o => o.C === g.C && o.granted) && lead.v > .5)) return false;
+  if (lead && lead.r < g.in - .5 && !(lead.ref.path?.gates?.some(o => o.C === g.C && o.granted) && lead.v > .5)) return false;
   // Do not block it: there has to be room on the other side.
   if (lead && lead.r > g.in && lead.v < 1.5 && lead.r - g.out < 2 * c.long + 1 && !g.a.ring) return false;
   const T = (g.out - front + 2 * c.long) / max(3.5, (c.v + min(9, g.b.speed)) / 2 + 1);
@@ -846,6 +846,7 @@ hub.updateTraffic = updateTraffic;
 let honk = null;
 hub.siren = false;
 function useHorn() {
+  hub.emit?.('horn', {});
   if (streetKinds[hub.carKind ?? 0].beacon && !hub.vehicleType) hub.siren = !hub.siren;
   else honk?.();
   // Whoever dawdles in front gets going, or lets her past.

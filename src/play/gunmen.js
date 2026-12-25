@@ -307,7 +307,7 @@ function fire(n, p, d) {
   const q = lagged(p), v = p === hub ? abs(hub.speed) : p.speed || 0;
   // Twice as wide at first and settling; wider at whoever runs, when hurt, in
   // the dark, in the wind, and once somebody has died here twice.
-  const wide = ROLES[n.role].wide * (n.shots ? n.shots > 1 ? 1 : 1.2 : 1.7) * (v > 4 ? 1.5 : v > 1 ? 1.15 : 1) * (n.sore > 0 ? 1.7 : 1) * (n.shy > 0 ? 1.4 : 1) * (n.lame ? 1.2 : 1) * (dark() && !n.torch ? 1.3 : 1) * (1 + 1.8 * (hub.gale || 0)) * (n.v > .5 ? 1.6 : 1) * (n.squad?.wide ?? 1) * (n.side === 'cop' ? .95 : 1);
+  const wide = ROLES[n.role].wide * (n.shots ? n.shots > 1 ? 1 : 1.2 : 1.7) * (v > 4 ? 1.5 : v > 1 ? 1.15 : 1) * (n.sore > 0 ? 1.7 : 1) * (n.shy > 0 ? 1.4 : 1) * (n.lame ? 1.2 : 1) * (dark() && !n.torch ? 1.3 : 1) * (1 + 1.8 * (hub.gale || 0)) * (n.v > .5 ? 1.6 : 1) * (n.squad?.wide ?? 1) * (n.side === 'cop' ? 1 : hub.gunmen.mercy) * (n.side === 'cop' ? .95 : 1);
   if (!round(muzzle, {x: q.x, y: feet(p) + (p === hub ? .95 : p.crouch || p.duck ? .7 : 1.15), z: q.z}, wide, w, n, {care: n.squad?.keep})) return false;
   n.left--; n.kick = 1; n.shots++;
   hub.alarm?.(n.x, n.z, 26); return true
@@ -335,13 +335,14 @@ function wound(n, v) {
   if (v.x !== undefined && n.state === 'fight') { const p = target(); n.mem = {x: p.x, z: p.z, y: feet(p), t: clock} }
   // This place is no good any more.
   if (n.act !== 'run') { n.act = 'plan'; n.wait = 0; n.post = null } n.bursts = 0;
-  if (n.side === 'cop') { if (!n.hurt) { n.hurt = true; hub.police.crime('robo') } return }
+  if (n.side === 'cop') { hub.story?.badge(); if (!n.hurt) { n.hurt = true; hub.police.crime('robo') } return }
   if (n.state === 'fight') cry(n, 'hit', '¡Me ha dado!');
   // The last one standing, badly hurt, gives up.
   if (n.hp < 17 && n.state === 'fight' && !n.brave && !lineup(n.squad || {men: []}).some(o => o !== n) && random() < .7) surrender(n)
 }
 function surrender(n, words = '¡Vale, vale! ¡Para ti!') { n.state = 'yield'; n.route = null; cry(n, 'yield', words); n.squad && tally(n.squad) }
 function fell(n) {
+  if (n.side === 'cop') hub.story?.badge();
   if (n.state !== 'flee' && !n.hushed) rouse(n);
   n.post = n.route = null;
   const m = guns.pop() || gunMesh(n.weapon); setGun(m, n.weapon); if (!m.parent) scene.add(m); m.visible = true;
@@ -415,7 +416,9 @@ function mind(n, dt) {
     if (n.clear && n.state === 'fight') tell(n, p)
   }
   if (n.state === 'idle') { if (n.beat) stroll(n, dt); else face(n, d < 16 && n.clear ? to : n.h + sin(clock * .4 + n.seed) * .3 * dt, dt * 3);
-    if (n.clear && !n.calm && (law.threat < .3 && d < 34 || n.hot && d < n.hot)) { tell(n, p); rouse(n); return pose(n, 'ready', false, dt) }
+    // Those with something to guard notice little by little, less if one crouches.
+    if (n.hot) { const r = n.hot * (p.crouch ? .55 : 1) * (dark() ? .85 : 1); n.wary = max(0, (n.wary || 0) + (n.clear && d < r ? .4 + 1.5 * (1 - d / r) : -.2) * dt) }
+    if (n.clear && !n.calm && (law.threat < .3 && d < 34) || n.wary > .9) { tell(n, p); rouse(n); return pose(n, 'ready', false, dt) }
     if (n.clear && !n.calm && !n.hot && d < 13 && hub.walker) { n.state = 'warn'; n.wait = 5; if (saidT <= 0) shout(n, pick(['Aquí no hay nada que ver. Tira.', '¿Te has perdido? Pues date la vuelta.', 'Media vuelta. No lo repito.'])) }
     return pose(n, 'rest', false, dt)
   }
@@ -454,7 +457,7 @@ function fight(n, p, d, to, w, R, dt) {
       break;
     case 'run': {
       const c = n.post; if (!c || n.lost || clock > n.long) { n.act = 'plan'; n.wait = 0; break }
-      if (go(n, c.x, c.z, 5.3, dt, n.shyly ? {x: m.x, z: m.z, y: m.y} : null)) { n.act = 'hide'; n.wait = .15 + random() * .9; n.look = clock + .5; break }
+      if (go(n, c.x, c.z, 5.3, dt, n.shyly ? {x: m.x, z: m.z, y: m.y} : null)) { n.act = 'hide'; n.wait = .15 + random() * .9; n.lookT = clock + .5; break }
       // Met on the way, and too close to run past.
       if (n.clear && d < 7 && !empty) { n.act = 'stand'; n.long = clock + 1.6; n.post = null; break }
       face(n, n.v > .3 ? n.th : at, dt * 9); return pose(n, n.load > 0 && n.v < 1 ? 'load' : 'run', false, dt)
@@ -467,7 +470,7 @@ function fight(n, p, d, to, w, R, dt) {
       if (near(n, c) > .35) go(n, c.x, c.z, 2.6, dt);
       face(n, at, dt * 6);
       // Seen where he hides: they have come round him.
-      if (clock > n.look) { n.look = clock + .45; if (old < 2 && sees(n, p, true) && d < 60) { n.act = 'plan'; n.wait = .1; break } }
+      if (clock > n.lookT) { n.lookT = clock + .45; if (old < 2 && sees(n, p, true) && d < 60) { n.act = 'plan'; n.wait = .1; break } }
       if (n.wait <= 0 && !(n.load > 0) && n.shy <= 0) {
         if (n.bursts >= R.stay && !n.stay && random() < .7) { n.act = 'plan'; n.wait = 0; break }
         if (outs(q) < (q?.max ?? 3)) { n.act = 'out'; n.out = true; n.shots = 0; n.long = clock + 2.2; n.aimT = .4 + random() * .4; break }
@@ -488,7 +491,7 @@ function fight(n, p, d, to, w, R, dt) {
     case 'in': {
       const c = n.post; n.out = false; if (!c) { n.act = 'plan'; n.wait = 0; break }
       face(n, at, dt * 7);
-      if (c.low || go(n, c.x, c.z, 2.8, dt)) { n.act = 'hide'; n.look = clock + .3; n.wait = .5 + random() * .9; if (n.left < w.mag * .3) n.left = 0 }
+      if (c.low || go(n, c.x, c.z, 2.8, dt)) { n.act = 'hide'; n.lookT = clock + .3; n.wait = .5 + random() * .9; if (n.left < w.mag * .3) n.left = 0 }
       return pose(n, hand, c.low, dt)
     }
     // Nothing to hide behind: shoots on the move, sideways, or from one knee.
@@ -656,7 +659,7 @@ function tick(dt) {
 }
 // Men for a mission: {x, z, a, arm, role, hp, kind, ...}. See play/battle.js.
 function enlist(q, o) {
-  const i = max(1, WEAPONS.findIndex(w => w.id === (o.arm || 'pistol'))), spot = freeSpot(o.x, o.z, 0, true) || o, n = recruit(o.kind || pick(['jacket', 'dockworker', 'jacket']), 'narco', spot.x, spot.z, PI - (o.a ?? 0), i, o.hp ?? 42);
+  const i = max(1, WEAPONS.findIndex(w => w.id === (o.arm || 'pistol'))), spot = freeSpot(o.x, o.z, 0, true) || o, n = recruit(o.kind || pick(['jacket', 'jacket', 'jacket', 'flatcap']), 'narco', spot.x, spot.z, PI - (o.a ?? 0), i, o.hp ?? 42);
   if (o.role) n.role = o.role;
   Object.assign(n, {mission: true, voice: o.voice || (n.seed > 4.5 ? 'Matón' : 'Recadero'), want: o.want, torch: !!o.torch, brave: !!o.brave, stay: !!o.stay, hot: o.hot, calm: !!o.calm, deaf: !!o.deaf, beat: o.beat && {pts: o.beat, stop: o.stop}, name: o.name});
   if (o.look) Object.assign(n.look, o.look);
@@ -664,6 +667,7 @@ function enlist(q, o) {
   if (!o.idle) { const p = target(); n.state = 'fight'; n.mem = {x: p.x, z: p.z, y: feet(p), t: clock} }
   return n
 }
-hub.gunmen = {shout, cry, dismiss, officer, crewOf, fell, wound, hear, whizz, squad, enlist, disband, drop, rouse, surrender, standing, lineup, round, wards, squads, spots: SPOTS, get clock() { return clock }, get men() { return fighters }, get cops() { return fighters.filter(n => n.side === 'cop') },
+// mercy: how much wider they shoot once somebody has died twice in one place.
+hub.gunmen = {mercy: 1, shout, cry, dismiss, officer, crewOf, fell, wound, hear, whizz, squad, enlist, disband, drop, rouse, surrender, standing, lineup, round, wards, squads, spots: SPOTS, get clock() { return clock }, get men() { return fighters }, get cops() { return fighters.filter(n => n.side === 'cop') },
   nearest: p => fighters.reduce((m, n) => n.side === 'cop' && n.st !== 1 && n.state !== 'leave' ? min(m, near(n, p)) : m, Infinity)};
 export { tick, prompt };

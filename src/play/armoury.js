@@ -58,5 +58,5 @@ function unpack(a) {
 unpack(run.g);
 onRun(() => { outset(); unpack(run.g) });
 
-hub.armoury = {owned, rounds, spare, mods, magOf, total, has, supply, give, fit, everything, pack, get vest() { return vest }, set vest(v) { vest = Math.max(0, Math.min(100, v)) }};
+hub.armoury = {owned, rounds, spare, mods, magOf, total, has, supply, give, fit, everything, pack, unpack(a) { outset(); unpack(a) }, get vest() { return vest }, set vest(v) { vest = Math.max(0, Math.min(100, v)) }};
 export const armoury = hub.armoury;
