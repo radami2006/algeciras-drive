@@ -334,7 +334,7 @@ function apply(wall) {
   }
   // Distant lightning behind the rain.
   nextFlash -= wall;
-  if (wr > .6 && nextFlash < 0 && dayK > .0) { flash = 1; nextFlash = 9 + Math.random() * 16 }
+  if (wr > .6 && nextFlash < 0 && dayK > .0) { hub.emit('thunder'); flash = 1; nextFlash = 9 + Math.random() * 16 }
   flash = max(0, flash - wall * 2.6);
   const strike = flash > 0 ? flash * flash * (.6 + .4 * Math.sin(flash * 40)) * wr : 0;
   for (let i = 0; i < 3; i++) amb[i] += strike * .35;

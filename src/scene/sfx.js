@@ -253,6 +253,7 @@ function step(surface='paving', speed=2) {
   const ac = sfxContext(); if (!ac) return;
   const [base, grit, life]=soles[surface], t=ac.currentTime, j=.87+.26*Math.random();
   const g=(.073+.016*Math.min(speed,7))*j;
+  if (hub.weather?.kind==='lluvia' && !hub.action?.interior.position) burst(ac,t,.24,'bandpass',2900,.071);
   tone(ac,t,base*j,62,life*.73,g*(surface==='sand' ? .23 : .78));
   burst(ac,t,life,'bandpass',grit*j,g,0,.85);
   burst(ac,t,life*.8,'lowpass',grit*.7,g*.71,.047);

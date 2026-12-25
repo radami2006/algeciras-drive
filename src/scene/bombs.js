@@ -45,7 +45,7 @@ function drop(c, k, vx, vz, late) {
   side = -side;
   const u = cos(hub.angle), v = sin(hub.angle), o = side * k.side;
   live.push({ x: hub.x + u * o - vx * late, y: c.y + .6, z: hub.z + v * o - vz * late, vx: vx + u * side * 1.5, vy: Math.min(0, c.vy) - 2, vz: vz + v * side * 1.5, R: k.R });
-  whoosh()
+  hub.emit('dropBomb'); whoosh()
 }
 // Bombing the town brings the army at once; the open sea and the hills do not.
 function outrage(x, z) {
@@ -102,8 +102,8 @@ function updateBombs(dt) {
   if (k) {
     const vx = sin(hub.angle) * c.v * cos(c.pitch), vz = -cos(hub.angle) * c.v * cos(c.pitch), high = !c.grounded && c.y - floorAt(hub.x, hub.z) > LOW;
     c.bombs ??= k.n;
-    if (!c.bombs) { c.refill = (c.refill ?? REFILL) - dt; if (c.refill <= 0) { c.bombs = k.n; c.refill = REFILL; if (!c.grounded) hub.teleportNotice?.('Bombas listas') } }
-    else if (!hub.keys.b && c.bombs < k.n) { c.refill = (c.refill ?? REFILL) - dt; if (c.refill <= 0) { c.bombs = k.n; c.refill = REFILL } }
+    if (!c.bombs) { c.refill = (c.refill ?? REFILL) - dt; if (c.refill <= 0) { c.bombs = k.n; hub.emit('readyBomb'); c.refill = REFILL; if (!c.grounded) hub.teleportNotice?.('Bombas listas') } }
+    else if (!hub.keys.b && c.bombs < k.n) { c.refill = (c.refill ?? REFILL) - dt; if (c.refill <= 0) { c.bombs = k.n; hub.emit('readyBomb'); c.refill = REFILL } }
     wait = Math.max(hub.keys.b ? -dt : 0, wait - dt);
     if (hub.keys.b && high) {
       while (wait <= 0 && c.bombs > 0 && live.length < MOST) {

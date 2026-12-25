@@ -1,3 +1,4 @@
+import { flightAndWeather } from './flightAudio.js';
 import { motion } from './motionAudio.js';
 import { danger } from './danger.js';
 import { driving } from './drivingAudio.js';
@@ -139,6 +140,7 @@ export function environment(ctx, step, swim) {
   if (t>=survey) {
     survey=t+.38;
     const here=surroundings(p,room), h=hub.clock?.hour ?? 12, night=h<6.5 || h>21;
+    flightAndWeather(room);
     murmur(ctx,here,night);
     tracks ??= bed(ctx);
     colour(tracks,here,night,hub.weather?.kind,!!room.position,t);

@@ -206,7 +206,7 @@ function selectWeapon(i) {
   drawT = WEAPONS[i].draw || .3;
   hub.weapon = weapon;
   hudT = 1.6;
-  switchClick()
+  if (i===0) whoosh(); else if (WEAPONS[i].pose==='long') sound.pump(.02,.09); else switchClick()
 }
 // Weapons go by their sort: the wheel has a slice for each and the number keys
 // one each; asking again for the same sort moves on to the next of its kind.
@@ -666,7 +666,7 @@ function stepNade(g, dt) {
     const gy = deckHeight(pos.x, pos.z, tr) + .07;
     if (pos.y <= gy) {
       pos.y = gy;
-      if (!g.bounced && v.y < -1) { g.bounced = true; v.y *= -.4; v.x *= .6; v.z *= .6; thud() }
+      if (!g.bounced && v.y < -1) { g.bounced = true; v.y *= -.4; v.x *= .6; v.z *= .6; sound.located(pos,()=>sound.clink(.9)) }
       else { v.y = 0; v.x *= Math.max(0, 1 - 6 * h); v.z *= Math.max(0, 1 - 6 * h) }
     }
   }
@@ -709,7 +709,7 @@ function stickyThrow(d, cam) {
   whoosh()
 }
 function stickAt(b, att) {
-  b.st = 2; b.att = att; b.t = 0; beep();
+  b.st = 2; b.att = att; b.t = 0; sound.located(b.g.position,()=>{ thud(); beep() });
   const pos = b.g.position;
   if (att === 'car') {
     const a = hub.angle, dx = pos.x - hub.x, dz = pos.z - hub.z;
@@ -794,6 +794,7 @@ function rocket(p, c, d, cam, w = WEAPONS[weapon]) {
   r.g.lookAt(m.x + r.dir.x, m.y + r.dir.y, m.z + r.dir.z);
   r.g.visible = r.live = true; r.dist = 0; r.R = w.R || 8; r.power = w.power; r.speed = w.speed || 60; r.reach = w.reach || 150;
   r.prey = w.seek ? prey(m, r.dir, r.reach) : null;
+  if (r.prey) hub.emit('lock');
   flashAt(m, .9, viewShown()); fxs.breathe(m, r.dir, 3, false);
   launch()
 }
@@ -811,6 +812,7 @@ function prey(m, d, reach) {
 }
 function stepRocket(r, dt) {
   const pos = r.g.position, p = hub.walker;
+  if ((r.soundAt ?? 0)<=r.dist || !r.dist) { sound.located(pos,whoosh,15,155); r.soundAt=r.dist+22 }
   let left = r.speed * dt;
   if (r.prey && !r.prey.dead && !r.prey.dying) {
     const o = r.prey, y = o.T ? o.y + 1 : deckHeight(o.x, o.z, o.deck ?? null) + .8;

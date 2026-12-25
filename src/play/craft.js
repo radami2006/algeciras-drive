@@ -498,7 +498,7 @@ function fly(c, dt) {
   c.rpm = k.voice === 'jet' ? 2600 + 4200 * c.power : (heavy ? 1700 : 1100) + 2300 * c.power;
   const P = c.model.userData.parts, high = c.y - ground;
   for (const name of ['prop', 'prop2']) if (P[name]) P[name].rotation.z += dt * (9 + 60 * c.power);
-  if (P.gear) P.gear.visible = high < 28;
+  if (P.gear && P.gear.visible !== (high<28)) { hub.emit('gearMove'); P.gear.visible = high<28 }
   c.skin?.userData.wheels(high < 45);
   if (P.burn) { P.burn.visible = c.burn > .02; P.burn.scale.set(1, 1, c.burn * (.93 + .07 * sin(clock * 83))) }
   if (P.flame) { P.flame.visible = c.power > .82 && !(c.burn > .5); P.flame.scale.set(1, 1, (c.power - .6) * 2.6 * (.86 + .14 * sin(clock * 70))) }
