@@ -1,3 +1,4 @@
+import { murmur, transport } from './transportAudio.js';
 import { hub } from '../core/hub.js';
 import { nearest } from '../core/network.js';
 import { streetKinds } from '../vehicle/kinds.js';
@@ -135,6 +136,7 @@ export function environment(ctx, step, swim) {
   if (t>=survey) {
     survey=t+.38;
     const here=surroundings(p,room), h=hub.clock?.hour ?? 12, night=h<6.5 || h>21;
+    murmur(ctx,here,night);
     tracks ??= bed(ctx);
     colour(tracks,here,night,hub.weather?.kind,!!room.position,t);
     if (here!==site) { site=here; next=t+.65; accent=0 }
@@ -144,6 +146,7 @@ export function environment(ctx, step, swim) {
       next=t+3+Math.random()*(site==='playa' ? 3 : 9)
     }
   }
+  transport(ctx,!!room.position);
   traffic ??= [passing(ctx),passing(ctx),passing(ctx)];
   const close=[];
   if (!room.position) for (const c of hub.trafficCars || []) {

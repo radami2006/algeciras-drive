@@ -386,6 +386,7 @@ function enter() {
   deed.seen = 0;
   if (s.police) hub.police.setStars(max(s.police, hub.police.stars));
   // The place where a retry resumes, once the drive there is done.
+  if (s.save && step > check.step) hub.emit('score', 'check');
   if (s.save && step > check.step) check = {step, x: hub.x, z: hub.z, a: hub.angle, hour: hub.clock.hour, deed: copy(deed)};
   stage(); aim(true);
   // A step may open with a scene of its own, which says its lines.
@@ -403,6 +404,7 @@ function next(gain) {
 function finish() {
   const m = mission, r = {cash: 0, ...m.reward}, end = m.ends?.find(e => !e.if || e.if(deed.tags)), gains = end ? [...deed.gains, end] : deed.gains;
   for (const g of gains) for (const [k, v] of Object.entries(g.reward || {})) r[k] = (r[k] || 0) + v;
+  hub.emit('score', 'finish');
   saved.d.push(m.id);
   for (const f of [...m.sets, ...gains.flatMap(g => g.sets || [])]) if (!saved.f.includes(f)) saved.f.push(f);
   for (const k in WORDS) if (r[k]) saved[k[0]] = (saved[k[0]] || 0) + r[k];
@@ -427,6 +429,7 @@ function leave() {
 }
 function fail(why) {
   if (!mission || ending) return;
+  if (why !== 'quit') hub.emit('score', 'fail');
   const m = mission, from = check;
   cutFilm(); hush();
   ending = {t: why === 'quit' ? 0 : 1.4, go() {

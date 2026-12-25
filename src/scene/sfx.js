@@ -1,3 +1,4 @@
+import { score } from './score.js';
 import { environment } from './soundscape.js';
 import { spatial } from './acoustics.js';
 import { on } from '../core/events.js';
@@ -123,6 +124,7 @@ const SHOTS = {
 };
 function shot(name) {
   const ac = sfxContext(); if (!ac) return;
+  if (distance<70) hub.emit('gunfire');
   const S = SHOTS[name], t = ac.currentTime + Math.min(.65, distance / 340), j = .95 + Math.random() * .1;
   level = .65;
   try {
@@ -274,6 +276,7 @@ function door() {
 on('enter',door); on('exit',door); on('swim',swim);
 on('landing',v=>step(hub.groundSound,v));
 setInterval(()=>{
+  if (hub.sound && !hub.mode && hub.audio?.state==='running') score(hub.audio);
   if (hub.sound && Number.isFinite(hub.x + hub.z) && !hub.mode && !document.hidden && hub.audio?.state==='running') environment(hub.audio,step,swim)
 },90);
 

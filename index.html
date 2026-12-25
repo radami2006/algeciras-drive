@@ -299,7 +299,7 @@ body:has(#overlay:not([hidden])) nav{opacity:0;pointer-events:none}
   <section class="pane" id="pane-new" aria-label="Nueva partida" hidden><h2>Nueva partida</h2><p>Los tres huecos están ocupados. Elige qué partida quieres sustituir.</p><div class="slots"></div><button class="shut">Volver</button></section>
   <section class="pane" id="pane-load" aria-label="Cargar partida" hidden><h2>Cargar partida</h2><div class="slots"></div><button class="shut">Volver</button></section>
   <section class="pane" id="pane-settings" aria-label="Ajustes" hidden><h2>Ajustes</h2><h3>Gráficos</h3><div data-lend="video"></div><div data-lend="tuneMouse" style="margin-top:22px"></div><button class="shut">Volver</button></section>
-  <section class="pane" id="pane-sound" aria-label="Música y sonido" hidden><h2>Música y sonido</h2><div data-lend="tuneSound"></div><div class="tune"><label for="music">Música</label><input id="music" type="range" min="0" max="1" step=".02"></div><button class="shut">Volver</button></section>
+  <section class="pane" id="pane-sound" aria-label="Música y sonido" hidden><h2>Música y sonido</h2><div data-lend="tuneSound"></div><button class="shut">Volver</button></section>
   <section class="pane" id="pane-keys" aria-label="Controles" hidden><h2>Controles</h2><div data-lend="bindings"></div><button class="shut">Volver</button></section>
   <section class="pane" id="pane-credits" aria-label="Créditos" hidden><h2>Créditos</h2><p>Levante es una obra de ficción. Sus personajes, comercios y marcas son inventados.</p><h3>Mapa y voces</h3>
     <p><a href="https://www.ign.es/web/ign/portal/ide-area-nodo-ide-ign" target="_blank">Relieve y ortofoto derivados de MDT y PNOA © IGN, CC BY 4.0</a></p><div data-lend="sources"></div><button class="shut">Volver</button></section>
@@ -342,6 +342,7 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button class="primary" id="resume">Seguir</button>
 <div class="tune" id="tuneMouse"><label for="mouseK">Ratón</label><input id="mouseK" type="range" min=".3" max="2.5" step=".05"><button id="flip" aria-pressed="false">Invertir eje</button></div>
 <div class="tune" id="tuneSound"><label for="volume">Volumen</label><input id="volume" type="range" min="0" max="1" step=".02"><span></span>
+<label for="music">Música</label><input id="music" type="range" min="0" max="1" step=".02"><span></span>
 <label for="voices">Voces</label><input id="voices" type="range" min="0" max="1" step=".02"><span></span></div>
 <button id="showControls">Controles</button>
 <button id="restart">Volver a empezar en el paseo</button>
