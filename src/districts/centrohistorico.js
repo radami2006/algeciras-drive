@@ -2566,6 +2566,7 @@ const centro = (() => {
   }
   // Round tables, chairs and parasols in front of the mapped cafés.
   function terrace(x, z, a, n, seed) {
+    (hub.cafes ||= []).push({x,z});
     add(x, z, detail => {
       const rnd = generator(seed + 7);
       for (let k = 0; k < n; k++) {

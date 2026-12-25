@@ -5,7 +5,7 @@ import { cue } from './layers.js';
 const splash=[[285,80,.54,.24,'noise'],[2100,450,.94,.17,'noise',.044],[230,720,.16,.054,'sine',.22]];
 const bubbles=[[190,610,.16,.064],[315,850,.12,.038,'sine',.057],[287,680,.19,.042,'sine',.29]];
 const cloth=[[1400,540,.35,.086,'noise'],[240,75,.16,.081,'triangle',.14]];
-on('swim',e=>cue('water',e.state==='dive' ? bubbles : splash,{gain:e.state==='enter' ? .74+Math.min(1.3,e.speed/9) : .65}));
+on('swim',e=>cue('water',e.state==='dive' ? bubbles : splash,{gain:e.state==='enter' ? .74+Math.min(1.3,(e.speed || 0)/9) : .65}));
 on('sinkCar',()=>cue('sink',splash.concat([[135,36,1.3,.22],[465,130,2.4,.28,'noise',.32],...bubbles]),{priority:true}));
 on('shipwreck',pos=>cue('hull',[[165,47,3,.18,'triangle',0,.42],[620,175,2,.26,'noise'],[1130,360,3,.18,'noise',.71],...bubbles],{pos,near:48,far:420,rest:2.9}));
 on('ears',()=>cue('ears',[[3370,2950,2.4,.021,'sine',.09,.15]],{rest:4,priority:true}));

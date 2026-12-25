@@ -64,5 +64,14 @@ export function localSound(site,h,inside) {
   at('tools',metal,{x:-137,z:1290},11,60,8);
   if (hub.weather?.kind==='lluvia') at('fog',horn,{x:1237,z:5868},94,560,26);
   if (site==='tanger') at('crafts',[[930,810,.25,.063,'triangle'],[1430,1220,.29,.034,'triangle',.31]],{x:1350,z:16020},32,195,9);
+  if (h>8 && h<23) at('terrace',[[1950,1870,.26,.028],[2330,2260,.19,.021,'sine',.21]],nearest(hub.cafes,p,29),6,29,6);
+  if (h>8 && h<15) at('court',[[138,72,.19,.088],[145,73,.16,.069,'sine',.33],[151,77,.14,.05,'sine',.57]],{x:-1496,z:-883},20,99,5);
+  if (h<7 || h>21) {
+    const lamp=nearest(hub.lampHeads,p,6);
+    if (lamp?.y>0) at('hum',[[100,100,2,.009,'triangle',0,.49]],lamp,3,7,1.3);
+    at('cat',[[530,920,.49,.032,'triangle',0,.23],[866,450,.71,.033,'triangle',.24]],{x:-88,z:-350},25,135,31)
+  }
+  if (hub.weather?.kind==='levante' && ship && !ship.gone && ship.still)
+    at('rigging',[[1270,1240,.68,.038],[2210,2180,.61,.027,'sine',.24]],ship,21,145,5);
   if (hub.airGates) at('gate',[[840,830,.47,.079],[1670,1650,.36,.039]],nearest(hub.airGates,p,140),25,140,.68)
 }

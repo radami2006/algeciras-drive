@@ -7,8 +7,10 @@ const due = new Map(), files = new Map();
 export function sample(ctx, id) {
   if (!files.has(id)) {
     const packed = document.getElementById('voces');
-    const data = packed ? Promise.resolve(Uint8Array.from(atob(packed.textContent.split('"' + id + '":"')[1].split('"')[0]), c => c.charCodeAt(0)).buffer)
-      : fetch('./voces/' + id + '.mp3').then(r => r.arrayBuffer());
+    const data = packed ? Promise.resolve().then(() => {
+      const key='"'+id+'":"', text=packed.textContent, from=text.indexOf(key)+key.length;
+      return Uint8Array.from(atob(text.slice(from,text.indexOf('"',from))), c=>c.charCodeAt(0)).buffer
+    }) : fetch('./voces/' + id + '.mp3').then(r => r.arrayBuffer());
     files.set(id, data.then(bytes => ctx.decodeAudioData(bytes)).catch(() => null))
   }
   return files.get(id)

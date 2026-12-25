@@ -57,11 +57,8 @@ function detail(ctx, name, t) {
   const hiss = (a,b,d,v,s=0,r=.008) => note(a,b,d,v,s,'noise',r);
   switch (name) {
 
-    case 'ferry': for (const n of [102,129]) note(n,n*.97,2.7,.023,0,'triangle',.29); break;
     case 'jet': hiss(480,1550,4,.13,0,1.3); note(810,690,3,.008,0,'sine',1); break;
     case 'moped': note(155,84,2,.021,0,'sawtooth',.48); hiss(380,210,2,.094,0,.4); break;
-    case 'gull': note(940,1620,.22,.022,0,'triangle',.11); note(1520,640,.85,.025,.13,'triangle',.09); break;
-    case 'crane': note(530,250,1.5,.014,0,'triangle',.26); hiss(730,245,1,.12,.87); break;
     case 'monitor': for (let i=0;i<3;i++) note(1040,1040,.17,.014,i*.91); break;
     case 'scanner': note(2360,2360,.14,.012); hiss(2100,800,.29,.05,.19); break;
     case 'radio': hiss(1720,650,.55,.084); note(920,904,.16,.015,.42,'square'); break;

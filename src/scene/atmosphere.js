@@ -241,6 +241,7 @@ function placeLamps(px, pz) {
   for (const q of lit) q.d = hypot(q.x - px, q.z - pz);
   lit.sort((a, b) => a.d - b.d);
   const edge = lit.length > LAMPS ? lit[LAMPS].d : 1e9;
+  hub.lampHeads=atm.lamps.value;
   atm.lamps.value.forEach((v, i) => {
     const q = lit[i];
     if (!q) return v.set(0, -1e5, 0, 1);

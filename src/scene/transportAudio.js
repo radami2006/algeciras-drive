@@ -37,7 +37,11 @@ function channel(ctx) {
   let prev, range, last, speed=0;
   return (hit,t)=>{
     const set=(param,v)=>param.setTargetAtTime(v,t,.105);
-    if (!hit) { set(gain.gain,0); set(wash.gain,0); prev=null; return }
+    if (!hit) {
+      if (prev) { set(gain.gain,0); set(wash.gain,0); prev=null }
+      if (t-last>1.5) { osc.stop(); noise.stop(); return true }
+      return false
+    }
     const {id,pos,d,type,v}=hit, [base,hz,far]=motors[type];
     const same=prev===id, radial=same ? Math.max(-65,Math.min(65,(range-d)/Math.max(.06,t-last))) : 0;
     const power=Math.min(1,v/(type==='jet' ? 65 : 23)), doppler=340/(340-radial);
@@ -54,9 +58,8 @@ function channel(ctx) {
     prev=id; range=d; last=t; speed=v
   }
 }
-let channels;
+const channels=[null,null,null];
 export function transport(ctx,indoor) {
-  channels ??= [channel(ctx),channel(ctx),channel(ctx)];
   const p=hub.walker || hub, hits=[];
   function add(slot,id,pos,type,v) {
     const d=Math.hypot(pos.x-p.x,pos.z-p.z,(pos.y || 0)-(p.y ?? hub.cy ?? 0));
@@ -74,5 +77,8 @@ export function transport(ctx,indoor) {
     for (const t of hub.trains || []) if (t.route && t.drawn) { const mid={}; t.route.pose(t.head-t.length/2,mid); add(2,t,mid,'train',t.pace) }
     for (const c of hub.levelCrossings || []) if (c.closed) cue('crossing',[[940,932,.66,.056],[1930,1910,.36,.025]],{pos:c,near:16,rest:.62})
   }
-  channels.forEach((move,i)=>move(hits[i],ctx.currentTime))
+  for (let i=0;i<channels.length;i++) {
+    if (hits[i]) channels[i] ??= channel(ctx);
+    if (channels[i]?.(hits[i],ctx.currentTime)) channels[i]=null
+  }
 }
