@@ -84,15 +84,17 @@ function pick(voice, when, o) {
 // Nothing over the story nor in a pause, but the counter of a shop is a menu.
 const barred = keeper => !hub.voiceVolume || document.hidden || hub.mode && !(keeper && hub.mode === 'shop') || speaking() || hub.story?.talking || hub.cinema?.on;
 const gone = ({o, look, indoors}) => indoors !== inside() || o.live === false || o.st === 1 || o.look !== look || o.gone || o.dying || o.dead || o.armed && !hub.gunmen.cops.includes(o);
+// Whoever has just spoken does so again only for something more serious.
+const tired = (o, R, now) => { const l = own.get(o); return !!l && now < l.until && R.rank <= l.rank };
 // Says something of a kind if this is the moment. Gives back the words, or null
 // if they are not heard; `always` gives them back anyway, for a caption.
 function say(o, when, always) {
   const R = RULES[when], now = time();
-  if (!always && (now < (rest[when] || 0) || now < (own.get(o) || 0))) return null;
+  if (!always && (now < (rest[when] || 0) || tired(o, R, now))) return null;
   const voice = voiceOf(o), text = voice && allowed(o, R, voice, now, when) ? pick(voice, when, o) : null;
   if (!text || text === lastText && now - lastT < 40) return always && voice ? text || pick(voice, when, o) : null;
   if (heard.size >= VOICES) cut([...heard].reduce((a, b) => b.rank < a.rank ? b : a));
-  rest[when] = now + R.rest * (.8 + random() * .5); own.set(o, now + (R.own ?? 5));
+  rest[when] = now + R.rest * (.8 + random() * .5); own.set(o, {until: now + (R.own ?? 5), rank: R.rank});
   lastText = text; lastT = now;
   sound(o, R, voice, text, now, when);
   return text

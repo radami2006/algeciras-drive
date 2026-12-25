@@ -51,6 +51,8 @@ CAST = {
     'Cazador': ('Man of 52, jovial hunter and shopkeeper. Big, booming, round baritone male voice, hearty and jolly.', 'Pasa y siéntate, que te cuento cómo se me escapó el jabalí más grande del monte.', (85, 155)),
 }
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+# More threads than this are no faster: they wait for the memory, and for each other.
+torch.set_num_threads(min(6, torch.get_num_threads()))
 
 
 def load(name):
