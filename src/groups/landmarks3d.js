@@ -1,60 +1,71 @@
-// Load group: these modules evaluate in this order when boot.js imports it.
-import '../districts/rinconcillo.js';
-import '../scene/daylight.js';
-import '../scene/atmosphere.js';
-import '../districts/punta.js';
-import '../districts/merinies.js';
-import '../districts/principe.js';
-import '../districts/centrohistorico.js';
-import '../districts/reconquista.js';
-import '../districts/caridad.js';
-import '../districts/centrovivo.js';
-import '../districts/frontierpark.js';
-import '../districts/campo.js';
-import '../roads/rails.js';
-import '../scene/parking.js';
-import '../districts/camara.js';
-import '../districts/getares.js';
-import '../districts/trucha.js';
-import '../districts/taller.js';
-import '../districts/vecindario.js';
-import '../districts/playa.js';
-import '../districts/ladera.js';
-import '../districts/plazuelas.js';
-import '../play/action.js';
-import '../districts/reinacristina.js';
-import '../districts/centenario.js';
-import '../districts/estacionhospital.js';
-import '../districts/estacionmaritima.js';
-import '../districts/puertovivo.js';
-import '../districts/nautico.js';
-import '../districts/accesonorte.js';
-import '../districts/mirador.js';
-import '../districts/bahia.js';
-import '../districts/rock.js';
-import '../districts/gibraltar.js';
-import '../districts/lalinea.js';
-import '../districts/campohitos.js';
-import '../districts/industria.js';
-import '../districts/carcel.js';
-import '../districts/comercios.js';
-import '../districts/publicos.js';
-import '../districts/interiores/index.js';
-import '../districts/carloscano.js';
-import '../districts/puentesur.js';
-import '../scene/railway.js';
-import '../districts/varadero.js';
-import '../districts/barriadas.js';
-import '../districts/tanger.js';
-import '../districts/italia.js';
-import '../districts/cementerio.js';
-import '../districts/barriadasnorte.js';
-import '../districts/centrobarrios.js';
-import '../roads/guardrails.js';
-import '../roads/roadsigns.js';
-import '../roads/roundabouts.js';
-import '../roads/infrastructure.js';
-import '../vehicle/coupe.js';
-import '../vehicle/dashboard.js';
-import '../vehicle/driver.js';
-import '../play/craft.js';
+// Load group: these modules evaluate one by one, in this order, when boot.js
+// asks for them. Each takes its turn, so that the title screen can answer the
+// player while the city is being built.
+const turns = [
+  () => import('../districts/rinconcillo.js'),
+  () => import('../scene/daylight.js'),
+  () => import('../scene/atmosphere.js'),
+  () => import('../districts/punta.js'),
+  () => import('../districts/merinies.js'),
+  () => import('../districts/principe.js'),
+  () => import('../districts/centrohistorico.js'),
+  () => import('../districts/reconquista.js'),
+  () => import('../districts/caridad.js'),
+  () => import('../districts/centrovivo.js'),
+  () => import('../districts/frontierpark.js'),
+  () => import('../districts/campo.js'),
+  () => import('../roads/rails.js'),
+  () => import('../scene/parking.js'),
+  () => import('../districts/camara.js'),
+  () => import('../districts/getares.js'),
+  () => import('../districts/trucha.js'),
+  () => import('../districts/taller.js'),
+  () => import('../districts/vecindario.js'),
+  () => import('../districts/playa.js'),
+  () => import('../districts/ladera.js'),
+  () => import('../districts/plazuelas.js'),
+  () => import('../play/action.js'),
+  () => import('../districts/reinacristina.js'),
+  () => import('../districts/centenario.js'),
+  () => import('../districts/estacionhospital.js'),
+  () => import('../districts/estacionmaritima.js'),
+  () => import('../districts/puertovivo.js'),
+  () => import('../districts/nautico.js'),
+  () => import('../districts/accesonorte.js'),
+  () => import('../districts/mirador.js'),
+  () => import('../districts/bahia.js'),
+  () => import('../districts/rock.js'),
+  () => import('../districts/gibraltar.js'),
+  () => import('../districts/lalinea.js'),
+  () => import('../districts/campohitos.js'),
+  () => import('../districts/industria.js'),
+  () => import('../districts/carcel.js'),
+  () => import('../districts/comercios.js'),
+  () => import('../districts/publicos.js'),
+  () => import('../districts/interiores/index.js'),
+  () => import('../districts/carloscano.js'),
+  () => import('../districts/puentesur.js'),
+  () => import('../scene/railway.js'),
+  () => import('../districts/varadero.js'),
+  () => import('../districts/barriadas.js'),
+  () => import('../districts/tanger.js'),
+  () => import('../districts/italia.js'),
+  () => import('../districts/cementerio.js'),
+  () => import('../districts/barriadasnorte.js'),
+  () => import('../districts/centrobarrios.js'),
+  () => import('../roads/guardrails.js'),
+  () => import('../roads/roadsigns.js'),
+  () => import('../roads/roundabouts.js'),
+  () => import('../roads/infrastructure.js'),
+  () => import('../vehicle/coupe.js'),
+  () => import('../vehicle/dashboard.js'),
+  () => import('../vehicle/driver.js'),
+  () => import('../play/craft.js')
+];
+export async function build(progress) {
+  for (let i = 0; i < turns.length; i++) {
+    await turns[i]();
+    progress(i / turns.length);
+    await new Promise(next => setTimeout(next))
+  }
+}
