@@ -9,7 +9,7 @@ import { agave, blockedAt, pricklyPear } from '../scene/vegetation.js';
 import { placards } from '../scene/placards.js';
 import { landAt } from '../scene/landcover.js';
 import { urbanData } from '../data/urban.js';
-import { roadGap, site } from './campo.js';
+import { roadGap, site, tree } from './campo.js';
 import { vecindario } from './vecindario.js';
 register({ get ladera() { return ladera } });
 
@@ -34,7 +34,7 @@ const LIME = 0xffffff;
 const QUARTERS = {
   bajadilla: { walls: [LIME, 0xf4e3b4, 0xf0c9a0, 0xcfe0d6, LIME, 0xe9b9a0, 0xd4e0ea, 0xf6efdc], plinth: [0xa9673f, 0x7d8784, 0x3f7f86, 0xc9a86a, 0x8c4a3a], raw: .06, trade: .16 },
   perlita: { walls: [LIME, LIME, 0xfbf4e2, 0xf3dcae, 0xdfeaf0, 0xf6d3c0], plinth: [0x3a6f92, 0xa85a3c, 0xd0b070, 0x8f9793], raw: .08, trade: .08 },
-  arcos: { walls: [0xf7d9c4, LIME, 0xf5ebc0, 0xd6e6d2, 0xf0e2d0, 0xe6d3e0], plinth: [0x6c8a68, 0xb27a50, 0x7f8a90, 0xa04c3c], raw: .1, trade: .12 },
+  arcos: { walls: [0xf7d9c4, LIME, 0xf5ebc0, 0xd6e6d2, 0xf0e2d0, 0xe9dcc4], plinth: [0x6c8a68, 0xb27a50, 0x7f8a90, 0xa04c3c], raw: .1, trade: .12 },
   canada: { walls: [LIME, LIME, 0xf7f0de, 0xefd2a2, 0xe2b48c, 0xe4eadc], plinth: [0xb5773f, 0x4f7f62, 0x8d9290, 0x35708f], raw: .16, trade: .07 },
   cobre: { walls: [0xe9b48a, LIME, 0xf2d3a0, 0xd99a74, 0xfaf3e0, 0xe7c7a6, 0xcddcd4, LIME], plinth: [0x8c4a30, 0xb8763f, 0x6f7a74, 0x4d7f80, 0xd2b47c], raw: .15, trade: .15 },
   pastores: { walls: [LIME, 0xe3ecd2, 0xf7ecba, LIME, 0xf3dcc2, 0xd3e4e2], plinth: [0x4f7a4c, 0xb98a48, 0x8f8a80, 0xa5583e], raw: .09, trade: .12 }
@@ -255,8 +255,8 @@ for (const s of segments) {
     const close = () => { if (run.length > 4) runs.push({ run, side, seed: luck(run[0].x, run[0].z, 3) }); run = [] };
     for (let t = 3; t < s.d - 3; t += 2.5) {
       const nx = -v * side, nz = u * side, x = s.x + u * t + nx * o, z = s.z + v * t + nz * o, y = elevation(x, z), rise = elevation(x + nx * 3, z + nz * 3) - y;
-      if (abs(rise) < .72 || run.length && rise > 0 !== run[0].up || roadGap(x, z) < 3 || wayNear(x, z, 3.2) || blockedAt(x, z, .9) || blockedAt(x + nx * 2, z + nz * 2, .5) || !inZone(x, z)) { close(); continue }
-      run.push({ x, z, y, nx, nz, up: rise > 0, H: rise > 0 ? min(1.35, .4 + rise * .55) : .72 })
+      if (abs(rise) < .48 || run.length && rise > 0 !== run[0].up || roadGap(x, z) < 3 || wayNear(x, z, 3.2) || blockedAt(x, z, .9) || blockedAt(x + nx * 2, z + nz * 2, .5) || !inZone(x, z)) { close(); continue }
+      run.push({ x, z, y, nx, nz, up: rise > 0, H: rise > 0 ? min(1.35, .4 + rise * .55) : .66 })
     }
     close()
   }
@@ -275,6 +275,21 @@ for (const { run, seed } of runs) for (let i = 1; i < run.length; i++) {
     const q = luck(a.x, a.z, 9), X = a.x + a.nx * 1.5, Z = a.z + a.nz * 1.5;
     if (a.up && q < .2 && landAt(X, Z).hard < .5) (q < .13 ? agave : pricklyPear)(X, elevation(X, Z), Z, .55 + q * 2, detail)
   })
+}
+
+// ------------------------------------------------------ trees of the verges
+// Open verges between the pavement and the plots, where the neighbours have
+// planted whatever gives shade.
+for (const s of segments) {
+  if (s.d < 20 || !s.name || s.w > 12 || s.route.structure || s.route.highwayRef || s.route.ring || !inZone(s.x, s.z) || !inZone(s.X, s.Z)) continue;
+  const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, side = luck(s.x, s.z, 12) < .5 ? 1 : -1;
+  for (let t = 10; t < s.d - 8; t += 23 + 9 * luck(t, s.z, 13)) for (const k of [side, -side]) {
+    const x = s.x + u * t - v * k * (s.w / 2 + 4.4), z = s.z + v * t + u * k * (s.w / 2 + 4.4);
+    if (!lived(x, z) || roadGap(x, z) < 4 || wayNear(x, z, 2.6) || blockedAt(x, z, 2.2) || landAt(x, z).hard > .6) continue;
+    const q = luck(x, z, 14);
+    tree(x, z, q < .5 ? 'orange' : q < .72 ? 'shade' : q < .88 ? 'pine' : 'palm', q * 9 % 1);
+    break
+  }
 }
 
 // ------------------------------------------------------- flights of steps

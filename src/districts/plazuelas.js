@@ -63,7 +63,8 @@ for (const [use, x, z, R] of PLACES) {
     paint([x - r, z - r, x + r, z + r], 2, g => { g.save(); g.translate(x, z); g.rotate(a); draw(g, L, W); g.restore() })
   };
   const paved = (tone = PAVE, r = R) => floorOf(r, r, g => {
-    g.beginPath(); g.arc(0, 0, r, 0, 2 * PI); g.fillStyle = tone; g.fill();
+    g.beginPath();
+    if (own * 19 % 1 < .55 && use !== 'juegos') g.rect(-r * .82, -r * .66, r * 1.64, r * 1.32); else g.arc(0, 0, r, 0, 2 * PI); g.fillStyle = tone; g.fill();
     g.save(); g.clip(); g.strokeStyle = '#8f857733'; g.lineWidth = .06;
     for (let i = -r; i < r; i += 1.2) { g.beginPath(); g.moveTo(i, -r); g.lineTo(i, r); g.moveTo(-r, i); g.lineTo(r, i); g.stroke() }
     g.restore(); g.strokeStyle = KERB; g.lineWidth = .28; g.stroke()
@@ -177,8 +178,9 @@ for (const [use, x, z, R] of PLACES) {
         for (let k = 0; k < n; k++) {
           const u = -L + 1 + k * (crop === 1 ? 1.1 : .8), [X, Z] = at(u, v), y = elevation(X, Z);
           if (crop === 1) { // Tomatoes and beans on canes.
-            tri([X - .16 * s, y, Z], [X + .16 * s, y, Z + .2], [X, y + 1.5, Z], 0xb99a5c); tri([X - .3, y + .2, Z], [X + .3, y + .2, Z + .1], [X, y + 1.35, Z], 0x4f7a38);
-            tri([X, y + .3, Z - .3], [X, y + .3, Z + .3], [X, y + 1.2, Z], 0x5f8a42)
+            const lean = .12 * (luck(k, v) - .5);
+            for (const q of [-.22, .22]) tri([X - q * s, y, Z + q * c], [X - q * s + .05, y, Z + q * c], [X + lean, y + 1.45, Z + lean], 0xb99a5c);
+            for (let q = 0; q < (low ? 2 : 5); q++) { const b = q * 2.3 + k * 1.7, h = .3 + q * .22, r = .34 - q * .035; tri([X, y + h, Z], [X + r * cos(b), y + h + .2, Z + r * sin(b)], [X + r * cos(b + 1.3), y + h - .06, Z + r * sin(b + 1.3)], q === 3 && k % 3 ? 0xc5472f : q % 2 ? 0x4f7a38 : 0x638f45) }
           } else for (let q = 0; q < (low ? 2 : 4); q++) { const b = q * 1.6 + k, h = [.3, 0, .45, .22][crop]; tri([X, y + .02, Z], [X + .3 * cos(b), y + h, Z + .3 * sin(b)], [X + .3 * cos(b + .9), y + h * .8, Z + .3 * sin(b + .9)], [0x6f9a4a, 0, 0x4c7a3b, 0x8aa85a][crop]) }
         }
       })

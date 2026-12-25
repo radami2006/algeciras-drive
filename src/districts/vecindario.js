@@ -81,10 +81,10 @@ const vecindario = (() => {
           if (family === 'pesca' || family === 'adosado' || family === 'obra') canopy(m, family === 'adosado' ? w * .37 : half + .35, top, family === 'adosado', s, slab, pt, light);
           if (family === 'adosado' && s >= .5) face(m - w * .36, m + w * .36, sill + H * .815, sill + H * .925, 0xefe9da, .035);
           if (s > .3) lampAndNumber(m + half + .3, sill, slab, s);
-          if (!low && q < .55) pot(pt(m - half - .42, 0, .34), street(m), q);
+          if (!low && q < .55 && !(plan.look && e.gap < 1)) pot(pt(m - half - .42, 0, .34), street(m), q);
         } else if (garage) {
           if (s > .25) gate(a + w * .11, b - w * .11, sill + .02, sill + H * (family === 'adosado' ? .82 : .8), s, face)
-        } else if (!low && q > .8) pot(pt(a + w * .5, 0, .34), street(a + w * .5), q);
+        } else if (!low && q > .8 && !(plan.look && e.gap < 1)) pot(pt(a + w * .5, 0, .34), street(a + w * .5), q);
         // A plinth of its own colour, open at the doors.
         if (dado) {
           const Y = sill + .28 + .5 * (own * 37 % 1);
