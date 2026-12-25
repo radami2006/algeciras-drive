@@ -1,3 +1,4 @@
+import { cue } from './layers.js';
 import { spatial } from './acoustics.js';
 import * as THREE from 'three';
 import { hub } from '../core/hub.js';
@@ -44,6 +45,8 @@ function showLights(clock, px, pz) {
   heads.forEach((h, i) => {
     if (abs(h.x - px) > 320 || abs(h.z - pz) > 320) return;
     near = true;
+    if (hub.walker && h.g.group.phases===1 && lightAt(h.g,clock)==='red' && hypot(h.g.x-hub.walker.x,h.g.z-hub.walker.z)<13)
+      cue('pedestrian',[[1960,1630,.104,.019]],{pos:h.g,near:4,far:13,rest:.46});
     const now = lightAt(h.g, clock), on = {green: 0, amber: 1, red: 2}[now];
     for (let k = 0; k < 3; k++) lamps.setColorAt(i * 3 + k, C.setRGB(...COLOURS[k === on ? now : 'off']))
   });

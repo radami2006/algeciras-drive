@@ -1,3 +1,4 @@
+import { localSound } from './localAudio.js';
 import { flightAndWeather } from './flightAudio.js';
 import { motion } from './motionAudio.js';
 import { danger } from './danger.js';
@@ -11,18 +12,18 @@ import { spatial } from './acoustics.js';
 // Low wash, diffuse middle, and two occasional details. Noise comes from
 // the engine buffer at independent offsets, with long, irregular swells.
 const SITES = {
-  lapalma: [115,.034,680,.012,'bell','bench'],
+  lapalma: [115,.034,680,.012,'bench','keys'],
   mercado: [248,.084,795,.062,'dishes','cart'],
   hospital: [156,.047,1370,.017,'monitor','cart'],
   comisaria: [205,.056,830,.027,'radio','keys'],
-  maritima: [147,.092,590,.047,'ferry','cart'],
+  maritima: [147,.092,590,.047,'cart','keys'],
   galeria: [225,.072,1030,.042,'scanner','dishes'],
   gibraltar: [117,.092,1570,.025,'jet','cart'],
   ayuntamiento: [186,.045,710,.022,'stamp','keys'],
   gunshop: [125,.045,1130,.018,'bolt','bench'],
   casa: [120,.036,510,.015,'bench','keys'],
-  puerto: [106,.14,730,.046,'ferry','crane','gull'],
-  playa: [265,.13,1570,.095,'surf','gull'],
+  puerto: [106,.14,730,.046,'bolt','cart'],
+  playa: [265,.13,1570,.095,'surf','surf'],
   campo: [185,.052,2050,.019,'bird','leaves'],
   calle: [165,.12,850,.039,'brake','cart'],
   plaza: [221,.08,680,.037,'bird','dishes'],
@@ -53,7 +54,7 @@ function detail(ctx, name, t) {
   }
   const hiss = (a,b,d,v,s=0,r=.008) => note(a,b,d,v,s,'noise',r);
   switch (name) {
-    case 'bell': for (const n of [1,2.04,2.72,4.11]) note(294*n,294*n,3/n**.5,.023/n); break;
+
     case 'ferry': for (const n of [102,129]) note(n,n*.97,2.7,.023,0,'triangle',.29); break;
     case 'jet': hiss(480,1550,4,.13,0,1.3); note(810,690,3,.008,0,'sine',1); break;
     case 'moped': note(155,84,2,.021,0,'sawtooth',.48); hiss(380,210,2,.094,0,.4); break;
@@ -140,6 +141,7 @@ export function environment(ctx, step, swim) {
   if (t>=survey) {
     survey=t+.38;
     const here=surroundings(p,room), h=hub.clock?.hour ?? 12, night=h<6.5 || h>21;
+    localSound(here,h,!!room.position);
     flightAndWeather(room);
     murmur(ctx,here,night);
     tracks ??= bed(ctx);

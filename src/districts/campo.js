@@ -201,6 +201,7 @@ function tree(x, z, kind, q) {
   })
 }
 function fountain(x, z, r = 3) {
+  (hub.fountainSounds ||= []).push({x,z});
   solidCircle(x, z, r);
   add(x, z, detail => {
     const n = detail ? 14 : 8;

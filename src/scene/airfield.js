@@ -190,6 +190,7 @@ function mine() {
 }
 function crossing(dt) {
   const want = closed || mine();
+  hub.airGates = want ? gates : null;
   warned = want ? warned + dt : 0;
   // Lamps first; the arms come down three seconds later.
   const to = want && warned > 3 ? 0 : 1;

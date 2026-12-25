@@ -143,6 +143,7 @@ const centenario = (() => {
     solidBox(x, z, 2.5, .8, a)
   }
   function fountain(x, z, r) {
+    (hub.fountainSounds ||= []).push({x,z});
     add(x, z, () => {
       cylinder(x, z, 0, r, .62, 0xbdb7a8, 24);
       cylinder(x, z, .62, r - .4, .035, 0x62aeca, 24);

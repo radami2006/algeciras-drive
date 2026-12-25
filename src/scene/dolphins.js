@@ -55,6 +55,7 @@ function pod(dt, layer) {
     // Up for a third of the round, in an arc; the rest just under the surface.
     const T0 = 4.2 + .5 * i, t = (swell.t + i * 1.37) % T0 / T0, up = t < .3 ? t / .3 : 0, side = (i - 2) * 1.9 + .5 * sin(swell.t * .4 + i), back = abs(i - 2) * 1.7;
     const px = x + cos(a) * side - sin(a) * back, pz = z + sin(a) * side + cos(a) * back, high = i % 2 ? .55 : 1.35;
+    if (!i && up>.81 && up<.94) hub.emit('dolphin',{x:px,z:pz});
     one.position.set(px, seaLift(px, pz) + (up ? -.55 + (high + .55) * 4 * up * (1 - up) : -.55 - .5 * sin((t - .3) / .7 * PI)), pz);
     one.rotation.set(up ? .85 * (1 - 2 * up) * high : -.3 * cos((t - .3) / .7 * PI), -a, 0, 'YXZ');
     one.updateMatrix();

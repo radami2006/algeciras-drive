@@ -900,6 +900,7 @@ function batch(count, build) {
   return m
 }
 const pose = (m, i, x, y, z, a, tall = 1) => m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromAxisAngle(UP, -a), S.set(1, tall, 1)));
+hub.craneSounds = cranes;
 const working = cranes.filter(c => !c.raised);
 const trolleys = batch(working.length, () => {
   box(0, -.9, 0, 5.2, 1.4, 13.6, 0xe4dfcd);
