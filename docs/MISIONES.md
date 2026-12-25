@@ -550,7 +550,7 @@ en el mismo ★, los enemigos aciertan un 15 % menos, sin decirlo.
 
 **Rendimiento.** Máximo nueve hombres a la vez, en M11, y dos coches en persecución. Los
 cálculos se reparten entre fotogramas: dos búsquedas de camino por fotograma como tope. Con
-la gráfica integrada de referencia no debe bajar de los 90 fps que hay hoy conduciendo. Medido: 107–120 en P03, 97–101 en M12, 120
+la gráfica integrada de referencia no debe bajar de los 90 fps que hay hoy conduciendo. Medido: 107–120 en P03, 90–101 en M12, 105–120
 en M11 con nueve hombres.
 
 ## Mecánicas nuevas de las doce primeras

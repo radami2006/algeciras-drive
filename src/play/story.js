@@ -573,7 +573,10 @@ function again(m, from) {
 function stand(s) {
   if (!hub.walker) hub.toggleVehicle();
   const w = hub.walker; if (!w) return;
-  hub.teleport({x: s.x, z: s.z}); w.task = null; w.air = false;
+  w.task = null; w.air = false;
+  if (s.y !== undefined || hub.craft || hypot(hub.x - s.x, hub.z - s.z) >= 3.8) hub.teleport({x: s.x, z: s.z});
+  // Beside the car, not inside it, when that is where the car was left.
+  else { const q = hub.exitSpot(); if (q) hub.teleport(q) }
   if (s.y !== undefined) { w.y = w.lastY = w.drawY = s.y; w.lastX = s.x; w.lastZ = s.z; w.vx = w.vz = 0; w.water = null; w.placed = true }
   if (s.a !== undefined) w.yaw = w.heading = s.a
 }
