@@ -330,8 +330,8 @@ export const missions = [
       [N, '¿Qué hay en el coche?'],
       [S, 'Grillo. Y está llorando. Por favor.']
     ],
-    cast: [{who: S, x: -78, z: -3612, a: -1.2, from: 'corre', to: 'sube'}, {who: G, x: -76, z: -3609.6, a: -1.4, from: 'corre', to: 'sube'}, {who: S, ride: true, from: 'sacalos', to: 'aparca'}, {who: G, ride: true, from: 'sacalos', to: 'aparca'}],
-    gear: [{from: 'corre', to: 'sube', list: [['boat', -80, -3608, 1.1], ['boat', -72, -3600, .4], ['wall', -92, -3617, .5], ['boat', -86, -3596, 1.9], ['wall', -98, -3633, 1.3]]}],
+    cast: [{who: S, x: -66, z: -3627, a: -1.2, from: 'corre', to: 'sube'}, {who: G, x: -63, z: -3624.5, a: -1.4, from: 'corre', to: 'sube'}, {who: S, ride: true, from: 'sacalos', to: 'aparca'}, {who: G, ride: true, from: 'sacalos', to: 'aparca'}],
+    gear: [{from: 'corre', to: 'sube', list: [['boat', -71, -3632, .5], ['boat', -61, -3619, 1.2], ['wall', -76, -3626, 0], ['boat', -58, -3630, .9], ['wall', -86, -3621, .5], ['boat', -55, -3606, 1.5]]}],
     steps: [
       {type: 'goto', on: 'any', x: -735, z: -1445, r: 40, text: 'Ve a la Carretera del Rinconcillo'},
       {type: 'steal', save: true, spawnAt: 150, text: 'Hay una patrulla vacía con las llaves puestas. Cógela',
@@ -348,13 +348,13 @@ export const missions = [
         [S, 'Nere, se han ido los guardias.'], [N, '¡Pues sal!'], [S, 'Es que no estaban solos los guardias.'],
         [G, 'que hay un coche negro en la punta y que no es de nadie de aquí que lo he mirado yo']
       ]},
-      {id: 'playa', type: 'fight', save: true, x: -84, z: -3612, r: 45, text: 'Defiende a Saúl y a Grillo', say: [
+      {id: 'playa', type: 'fight', save: true, x: -72, z: -3627, r: 42, text: 'Defiende a Saúl y a Grillo', say: [
         [N, '¡Abajo los dos! ¡Y tú, Grillo, deja de contar lo que pasa!']],
-        guard: [{who: S, at: [-77, -3609], hurt: [[S, '¡Nere! ¡Que me han dado!'], [S, 'No puedo. No puedo más, Nere.']]}, {who: G, at: [-74, -3606.5], hurt: [[G, 'en el brazo en el brazo que me han dado en el brazo'], [G, 'que me muero Saúl que esta vez es de verdad']]}],
+        guard: [{who: S, at: [-66, -3626.5], hurt: [[S, '¡Nere! ¡Que me han dado!'], [S, 'No puedo. No puedo más, Nere.']]}, {who: G, at: [-63.4, -3623.8], hurt: [[G, 'en el brazo en el brazo que me han dado en el brazo'], [G, 'que me muero Saúl que esta vez es de verdad']]}],
         fight: {max: 2, gap: 18, waves: [
           {foes: [man(-105, -3640), man(-115, -3650), man(-118, -3642)], say: [[M, '¡El chico! ¡Queremos hablar con el chico!']]},
           {car: {kind: 'pickup', paint: 0x23262d, path: [[-190, -3660], [-112, -3646]], v: 14}, foes: [man(0, 0, 'sawnoff', {hp: 55}), man(0, 0), man(0, 0)], say: [[G, 'que nos disparan Saúl que nos están disparando a nosotros que yo ni siquiera he cenado']]},
-          {foes: [man(-70, -3560, 'smg'), man(-62, -3566, 'smg')], say: [[S, '¡Por la arena! ¡Vienen por la arena!'], [G, 'las llaves que las tenía yo que las tenía en el bolsillo de atrás']]}]}},
+          {foes: [man(-60, -3588, 'smg'), man(-63, -3592, 'smg')], say: [[S, '¡Por la arena! ¡Vienen por la arena!'], [G, 'las llaves que las tenía yo que las tenía en el bolsillo de atrás']]}]}},
       {id: 'sube', type: 'board', car: true, who: [S, G], text: 'Coge la patrulla y sácalos de ahí'},
       {id: 'sacalos', type: 'drive', save: true, clear: true, x: -684, z: -949, r: 14, text: 'Deja la patrulla en la Calle Estadio, sin nadie detrás', say: [
         [G, 'en un coche de policía voy la primera vez que voy y voy huyendo'], [N, 'Agáchate, que no te vean la cara de huir.']],
@@ -427,7 +427,7 @@ export const missions = [
     steps: [
       {id: 'trabajos', type: 'jobs', hour: 9, text: 'Busca trabajo a pie por el centro', jobs: [
         {x: -474, z: 80, name: 'Mercado', steps: [
-          {type: 'carry', x: -440, z: 112, r: 5, tag: 'melon', text: 'Lleva las cuatro cajas de melones al otro puesto sin correr', say: [['Tendero', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.']], oops: [['Tendero', '¡El melón! ¡Que ese ya no lo vendo!'], ['Tendero', 'Otro. Tú sigue, que hago gazpacho.']]}],
+          {type: 'carry', x: -470, z: 120, r: 4, tag: 'melon', text: 'Lleva las cuatro cajas de melones al otro puesto sin correr', say: [['Tendero', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.']], oops: [['Tendero', '¡El melón! ¡Que ese ya no lo vendo!'], ['Tendero', 'Otro. Tú sigue, que hago gazpacho.']]}],
          done: [['Tendero', 'Doce euros.'], [S, 'Dijo quince.'], ['Tendero', 'Quince eran con los melones enteros.']], cash: 12},
         {x: -586, z: -36, name: 'Folletos', steps: [
           {type: 'hand', count: 10, text: 'Reparte los folletos del gimnasio', say: [[S, 'Diez folletos de un gimnasio. A ver quién tiene ganas.']], told: [
@@ -435,7 +435,7 @@ export const missions = [
          done: [[S, 'Me los han devuelto casi todos.']], cash: 10},
         {x: -624, z: -150, name: 'Globos', steps: [
           {type: 'wait', x: -624, z: -150, r: 7, seconds: 9, text: 'Vigila el puesto de globos', say: [[S, 'Ocho euros por mirar globos. Esto sí que es mirar gratis.']]},
-          {type: 'catch', toy: 'balloon', v: 4.4, path: [[-622, -147], [-616, -138], [-608, -128], [-600, -120]], text: 'Se ha escapado un delfín. ¡Cógelo!', say: [[S, '¡El delfín! ¡Eh, el delfín!']]}],
+          {type: 'catch', toy: 'balloon', v: 4.4, path: [[-622, -147], [-618, -136], [-618, -125], [-612, -119], [-600, -117]], text: 'Se ha escapado un delfín. ¡Cógelo!', say: [[S, '¡El delfín! ¡Eh, el delfín!']]}],
          done: [[S, 'Ocho euros. Y casi se me va un delfín.']], cash: 8}
       ]},
       {id: 'grillo', type: 'goto', on: 'foot', save: true, x: -508, z: -254, r: 6, hour: 12.5, text: 'Grillo te espera en la Avenida Virgen del Carmen', say: [
@@ -488,9 +488,9 @@ export const missions = [
       [S, '¿Para qué lo quiere?'],
       [H, 'Para saber si aciertas.']
     ],
-    cast: [{who: M, x: -2246, z: -63, a: -1.8, from: 'senales', to: 'senales'}, {who: R, x: -2248.4, z: -61, a: -2.4, from: 'senales', to: 'senales'}],
-    props: [{...BERLINA, x: -2243, z: -60, a: .4, from: 'senales', to: 'senales'}],
-    gear: [{from: 'faro', to: 'sopla', list: [['wall', 1213, 5852, 1.2], ['wall', 1228, 5880, .4], ['block', 1222, 5856, .2], ['pallets', 1232, 5870, .5]]}],
+    cast: [{who: M, x: -2267, z: -65.4, a: 1.4, from: 'senales', to: 'senales'}, {who: R, x: -2264.6, z: -65, a: 1.2, from: 'senales', to: 'senales'}],
+    props: [{...BERLINA, x: -2261, z: -68, a: 1.57, from: 'senales', to: 'senales'}],
+    gear: [{from: 'faro', to: 'sopla', list: [['wall', 1213, 5852, 1.2], ['wall', 1228, 5880, .4], ['block', 1227, 5858, .2], ['pallets', 1228, 5875, .5]]}],
     steps: [
       {id: 'senales', type: 'visit', on: 'any', r: 26, seconds: 4, text: 'Lee las tres señales: el mar, la nube y la bandera',
         chat: [[45, [[H, '¿Tu padre pesca?'], [S, 'Mi padre sale. Pescar es otra cosa.'], [H, 'El mío arreglaba relojes. Decía que la gente no compra un reloj, compra no preguntar.']]]], spots: [
@@ -632,7 +632,7 @@ export const missions = [
         {text: 'Dejar que suene', say: [[N, '¿Quién es?'], [S, 'Nadie. Publicidad.']]},
         {text: 'Contestar', tag: 'cogida', note: 'Encarna sigue andando', say: [[H, 'Necesito el viento de esta noche.'], [S, 'Poniente flojo hasta las tres. Tengo que colgar.'], [N, 'Mi madre va ya por la esquina.']]}
       ]},
-      {id: 'lata', type: 'catch', toy: 'can', v: 4.6, path: [[-627, -34], [-604, -22], [-586, -36], [-560, -20], [-535, 5], [-512, 30]], text: 'Se ha soltado una lata y baja la cuesta. ¡Corre!', say: [[N, '¡La de melva! ¡Que se va la de melva!']]},
+      {id: 'lata', type: 'catch', toy: 'can', v: 4.6, path: [[-627, -41], [-620, -45], [-615, -48], [-607, -51], [-598, -54], [-592, -50], [-588, -42], [-586, -35], [-555, -15], [-547, -9], [-525, 17], [-504, 42]], text: 'Se ha soltado una lata y baja la cuesta. ¡Corre!', say: [[N, '¡La de melva! ¡Que se va la de melva!']]},
       {id: 'mercado', type: 'goto', drag: true, on: 'foot', save: true, x: -474, z: 80, r: 7, text: 'Sigue hasta el mercado', say: [[S, 'Ya está. Las siete. No falta ninguna.']]},
       {id: 'banco', type: 'talk', text: 'Un señor le cede el banco a Encarna', say: [
         [K, 'Qué bonito que se conserve esto. ¿Es su hijo?'], [E, 'Como si lo fuera.'], [K, 'Entonces cuídelo, Encarna, que hace frío.'],
@@ -671,8 +671,8 @@ export const missions = [
       [H, 'Prisa. Y se derrama.']
     ],
     cast: [{who: C, x: 4090, z: -5771, a: -1.2, from: 'playa', to: 'llaves'}, {who: C, x: 4088, z: -5769, a: -1.2, path: [[4096, -5774], [4087, -5768]], v: 2.1, loop: true, stop: 2.4, from: 'descarga', to: 'descarga'}],
-    props: [{kind: 'delivery', paint: 0x5a6a72, x: 940, z: -6212, a: .3, from: 0, to: 'patio'}, {kind: 'van', paint: 0x3b4650, x: 966, z: -6212, a: 1.5, from: 0, to: 'patio'}, {kind: 'delivery', paint: 0x7a4a34, x: 972, z: -6240, a: 1.4, from: 0, to: 'patio'}],
-    gear: [{from: 0, to: 'patio', list: [['pallets', 946, -6226, .2], ['pallets', 932, -6222, .1], ['block', 962, -6232, .9], ['drums', 928, -6210, 0], ['pallets', 978, -6226, .4], ['block', 950, -6200, 1.5]]},
+    props: [{kind: 'delivery', paint: 0x5a6a72, x: 940, z: -6212, a: .3, from: 0, to: 'patio'}, {kind: 'van', paint: 0x3b4650, x: 966, z: -6212, a: 1.5, from: 0, to: 'patio'}, {kind: 'delivery', paint: 0x7a4a34, x: 969, z: -6238, a: .9, from: 0, to: 'patio'}],
+    gear: [{from: 0, to: 'patio', list: [['pallets', 948, -6216, .2], ['pallets', 932, -6222, .1], ['block', 967, -6221, .9], ['drums', 935, -6210, 0], ['pallets', 978, -6226, .4], ['block', 951, -6211, 1.5]]},
       {from: 'llaves', to: 'descarga', list: [['boat', 4078, -5758, .7], ['boat', 4094, -5782, 2], ['wall', 4072, -5770, .3], ['wall', 4100, -5764, 1.2], ['boat', 4104, -5778, 1.1]]}],
     cargo: true, gusts: true,
     steps: [
@@ -683,7 +683,7 @@ export const missions = [
       {id: 'patio', type: 'steal', save: true, spawnAt: 170, text: 'Recupera la furgoneta en el patio de naves. No dispares cerca: prende', vehicle: {kind: 'van', paint: 0xb9bec4, x: 955, z: -6222, a: 1.2, exact: true},
         frail: [[S, 'La furgoneta no. La furgoneta no, que ardemos todos.'], [S, 'Gotea. Está goteando.']],
         fight: {max: 3, keep: true, near: [955, -6222, 95], waves: [{say: [[M, 'El viejo ya no manda aquí. Díselo cuando te pregunte la hora.']], foes: [
-          man(944, -6214, 'pistol', {idle: true, hot: 26}), man(960, -6214, 'pistol', {idle: true, hot: 26, a: 2}), man(950, -6234, 'pistol', {idle: true, hot: 24, a: -1}),
+          man(944, -6214, 'pistol', {idle: true, hot: 26}), man(960, -6214, 'pistol', {idle: true, hot: 26, a: 2}), man(961, -6236, 'pistol', {idle: true, hot: 24, a: -1}),
           man(964, -6226, 'sawnoff', {idle: true, hot: 24, hp: 55}), man(930, -6240, 'smg', {idle: true, hot: 22}), man(985, -6235, 'carbine', {idle: true, hot: 34, role: 'far', hp: 50, a: -1.5})]}]}},
       {id: 'taraguilla', type: 'drive', save: true, keepFight: true, x: 1560, z: -7820, r: 26, pass: true, text: 'Sal hacia Taraguilla sin golpes ni frenazos, con dos coches detrás',
         say: [[S, 'Se menea sola con el viento. Suave, Saúl. Como si fuera durmiendo alguien.']],
@@ -728,20 +728,20 @@ export const missions = [
       [G, 'pues ese que viene no sale ese entra']
     ],
     cast: [
-      {who: G, x: -226, z: -3520, a: 1.2, from: 'calle', to: 'suelo'}, {who: K, x: -213, z: -3509, a: -2.4, from: 'suelo', to: 'suelo'},
+      {who: G, x: -227, z: -3521, a: 1.2, from: 'calle', to: 'suelo'}, {who: K, x: -205, z: -3520.4, a: -1.7, from: 'suelo', to: 'suelo'},
       {who: C, x: -151, z: 995.1, a: -1.57, from: 'cruza', to: 'muelle'}, {who: 'Agente', x: -154.6, z: 992.6, a: 1.9, from: 'cruza', to: 'muelle'}, {who: 'Agente2', x: -154.8, z: 997.6, a: 1.2, from: 'cruza', to: 'muelle'},
       {who: N, x: -178, z: 984, a: 1.9, from: 'cruza', to: 'barco'}
     ],
     props: [{kind: 'guardia', x: -172, z: 1004, a: 1.9, from: 'cruza', to: 'muelle'}, {kind: 'guardia', x: -168, z: 974, a: 1.2, from: 'cruza', to: 'muelle'},
-      {...BERLINA, x: -215, z: -3512, a: 1.3, from: 'calle', to: 'suelo'}, {kind: 'hatchback', paint: 0x9a3a2a, x: -229, z: -3521, a: .4, from: 'calle', to: 'suelo'}],
-    gear: [{from: 'calle', to: 'suelo', list: [['wall', -232, -3530, 1.2], ['block', -221, -3530, .3], ['wall', -243, -3522, .2]]}],
+      {...BERLINA, x: -208, z: -3519, a: .47, from: 'calle', to: 'suelo'}, {kind: 'hatchback', paint: 0x9a3a2a, x: -229, z: -3524, a: 1.2, from: 'calle', to: 'suelo'}],
+    gear: [{from: 'calle', to: 'suelo', list: [['wall', -233, -3520, .3], ['block', -238, -3515, 1], ['wall', -243, -3523, .2]]}],
     steps: [
       {id: 'calle', type: 'fight', x: -224, z: -3522, r: 40, text: 'Os han cortado la calle: quítatelos de encima',
-        guard: [{who: G, at: [-227.4, -3518.6], hurt: [[G, 'que me han dado primo que me han dado y duele'], [G, 'ya no me hace gracia Saúl ya no me hace gracia']]}],
+        guard: [{who: G, at: [-235.4, -3518.6], hurt: [[G, 'que me han dado primo que me han dado y duele'], [G, 'ya no me hace gracia Saúl ya no me hace gracia']]}],
         calls: {right: [[G, 'por la derecha Saúl por la derecha no por tu derecha por la mía'], [G, 'derecha derecha derecha']], left: [[G, 'por la izquierda que viene uno por la izquierda'], [G, 'a la izquierda primo la de escribir no la otra']], back: [[G, 'detrás detrás que los tienes detrás'], [G, 'date la vuelta Saúl date la vuelta']], front: [[G, 'de frente que vienen de frente'], [G, 'ese ese el de delante']]},
         fight: {max: 3, wait: 1.5, waves: [
-          {foes: [man(-213, -3509, 'pistol', {here: true}), man(-218, -3508, 'pistol', {here: true}), man(-210, -3514, 'pistol', {here: true})], say: [[K, 'Buenos días, Saúl. Perdone que le corte el desayuno.']]},
-          {at: 16, foes: [man(-262, -3528, 'smg'), man(-266, -3522, 'smg'), man(-196, -3500, 'sawnoff', {hp: 60})], say: [[M, '¡Cerradle por detrás!']]}]}},
+          {foes: [man(-204.6, -3519.4, 'pistol', {here: true}), man(-204, -3515, 'pistol', {here: true}), man(-199, -3516.6, 'pistol', {here: true})], say: [[K, 'Buenos días, Saúl. Perdone que le corte el desayuno.']]},
+          {at: 16, foes: [man(-262, -3528, 'smg'), man(-266, -3522, 'smg'), man(-236, -3500, 'sawnoff', {hp: 60})], say: [[M, '¡Cerradle por detrás!']]}]}},
       {id: 'suelo', type: 'talk', save: true, text: 'Cotán ha soltado el arma', say: [
         [K, '¿Sabe usted qué hora es?'], [S, 'Las siete.'], [K, 'Entonces ya estarán en el muelle. Su padre madruga mucho.'],
         [S, '¿Qué ha hecho?'], [K, 'Una llamada. Hace una hora, a la Guardia Civil. Di el nombre de un barco. Usted me quitó una carga; yo soy educado, pero no soy tonto.'],

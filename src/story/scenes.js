@@ -354,13 +354,13 @@ export const scenes = {
     // Desayuno en la calle: el coche negro entra por el fondo.
     open: {
       noCar: true, at: {x: -222, z: -3525},
-      people: {[S]: {x: -223.4, z: -3523.6, a: 1.2, pose: 'rest', eyes: [-100, 2, -3500]}, [G]: {x: -224.6, z: -3521.6, a: 1.4, pose: 'hold', eyes: S}},
-      cars: {coche: {kind: 'hatchback', paint: 0x9a3a2a, x: -229, z: -3521, a: .4}, negro: {kind: 'saloon', paint: 0x15181c, x: -170, z: -3488, a: -1.9}},
+      people: {[S]: {x: -223.6, z: -3525.6, a: 1.2, pose: 'rest', eyes: [-100, 2, -3500]}, [G]: {x: -224.2, z: -3523.3, a: 1.4, pose: 'hold', eyes: S}},
+      cars: {coche: {kind: 'hatchback', paint: 0x9a3a2a, x: -229, z: -3524, a: 1.2}, negro: {kind: 'saloon', paint: 0x15181c, x: -182, z: -3505, a: -2}},
       shots: [
-        {cam: [-216, 2.4, -3533], look: [-225, 1.4, -3521], move: [-1.5, 0, .6], lens: 32, t: 3.6, title: true},
+        {cam: [-213.5, 2.3, -3522.4], look: [-224.4, 1.3, -3524.6], move: [-1.5, 0, -.3], lens: 32, t: 3.6, title: true},
         {on: G, from: [28, 1.7, 0], lens: 45, say: [0]},
         close(S, -24, 1.35, {say: [1]}),
-        {cam: [-226.6, 1.7, -3525], look: 'negro', follow: 'negro', lens: 40, say: [2], t: 3.4, cars: {negro: {path: [[-196, -3502], [-215, -3512]], v: 8}}, fade: .5}
+        {cam: [-226.8, 1.8, -3526.8], look: 'negro', follow: 'negro', lens: 40, say: [2], t: 3.4, cars: {negro: {path: [[-192, -3511], [-207, -3518.6]], v: 7}}, fade: .5}
       ]
     },
     at: {

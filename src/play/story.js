@@ -397,7 +397,7 @@ const shown = new Set();                     // scenes of steps already seen
 function begin(m, from = null) {
   if (hub.hero !== m.player) { hub.hero = m.player; hub.rewear?.() }
   live = [];
-  endFights(true); offered = true;
+  endFights(true); offered = true; handover = false;
   mission = m; step = from ? from.step : 0; armed = false; outro = null; J = null;
   deed = from?.deed ? copy(from.deed) : blank();
   dropProps();
