@@ -96,7 +96,7 @@ function officer(u, i) {
   const spot = resolveMove(x, z, 0, true, true) || {x: u.x, z: u.z}, heavy = u.type === 'swat';
   const n = recruit('policia', 'cop', spot.x, spot.z, PI - u.a, heavy ? i % 2 ? 4 : 12 : 1, heavy ? 75 : 48);
   n.unit = u; n.vest = true; n.state = 'fight'; n.wait = .5 + random() * .5;
-  if (!i) shout(n, '¡Alto, policía!');
+  if (!i) shout(n, hub.street?.say(n, 'halt', true) || '¡Alto, policía!');
 }
 const crewOf = u => fighters.filter(n => n.unit === u && n.live && n.st !== 1).length;
 function aboard(u) {

@@ -21,14 +21,15 @@ const inside = document.getElementById('voces');
 const packed = inside && JSON.parse(inside.textContent);
 const bytes = async file => packed ? Uint8Array.from(atob(packed[file]), c => c.charCodeAt(0)).buffer :
   fetch(`./voces/${file}.mp3`).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() });
-function load(ac, [who, text]) {
+// `store` keeps the last `most` used.
+function load(ac, [who, text], store = ready, most = 40) {
   const file = voices[lineKey(who, text)];
   if (!file) return null;
-  if (!ready.has(file)) {
-    if (ready.size > 40) ready.delete(ready.keys().next().value);
-    ready.set(file, bytes(file).then(b => ac.decodeAudioData(b)).catch(() => null))
+  if (!store.has(file)) {
+    if (store.size > most) store.delete(store.keys().next().value);
+    store.set(file, bytes(file).then(b => ac.decodeAudioData(b)).catch(() => null))
   }
-  return ready.get(file)
+  return store.get(file)
 }
 // Fetches what is about to be said.
 function prepare(lines) { const ac = sfxContext(); if (ac && hub.voiceVolume) for (const l of lines.slice(0, 4)) load(ac, l) }
@@ -36,7 +37,7 @@ function prepare(lines) { const ac = sfxContext(); if (ac && hub.voiceVolume) fo
 // Says a line; `from` is {phone}, {x, z} or nothing for someone at hand.
 // `started` gets the length in seconds once it sounds.
 function utter(line, from, started) {
-  silence();
+  silence(); hub.street?.hush();
   const ac = sfxContext(), wait = ac && hub.voiceVolume && load(ac, line);
   if (!wait) return;
   const mine = playing = {from};
@@ -96,4 +97,6 @@ setInterval(() => {
   place()
 }, 90);
 
-export { utter, prepare, silence };
+const speaking = () => !!playing;
+
+export { load, utter, prepare, silence, speaking };

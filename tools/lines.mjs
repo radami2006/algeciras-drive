@@ -1,7 +1,9 @@
-// Prints every spoken line of the story as JSON: {id, who, text, key}.
+// Prints every spoken line of the game as JSON: {id, who, text, key}.
+// The street's are named calle-<who>-<situation>-<n>.
 import { missions } from '../src/story/missions.js';
 import { lineKey } from '../src/story/key.js';
 import { hint } from '../src/story/missions.js';
+import { street } from '../src/story/street.js';
 
 const seen = new Map(), slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const add = (part, n, [who, text]) => {
@@ -20,4 +22,8 @@ for (const m of missions) {
   };
   walk([m.hail, m.intro, m.steps, m.outro, m.ends])
 }
+for (const [who, book] of Object.entries(street)) for (const [when, list] of Object.entries(book)) Object.values(list).forEach((text, i) => {
+  const key = lineKey(who, text);
+  seen.set(key, {id: `calle-${slug(who)}-${when}-${i + 1}`, part: 'calle', who, text, key})
+});
 console.log(JSON.stringify([...seen.values()]));

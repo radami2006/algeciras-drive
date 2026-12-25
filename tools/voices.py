@@ -1,4 +1,4 @@
-"""Synthesise the story's lines with Qwen3-TTS: python tools/voices.py [--all] [--stage DIR]
+"""Synthesise the spoken lines with Qwen3-TTS: python tools/voices.py [--all] [--stage DIR] [--cast]
 
 Needs qwen-tts, faster-whisper, imageio-ffmpeg (Python 3.12) and node. The
 models (Apache 2.0, about 9 GB) are fetched from https://huggingface.co/Qwen the
@@ -6,6 +6,8 @@ first time. It runs on the processor: about five seconds per second of speech.
 
 Every character has an invented voice, made once from the description in CAST
 and kept in tools/voces/<who>.mp3, from which all of its lines are then read.
+Where CAST gives a range in Hz, the voice is made again until its median pitch
+falls inside. --cast stops once the voices are made, to hear them first.
 Each reading is transcribed and repeated when the words do not match.
 
 Writes public/voces/<id>.mp3, src/story/voices.js (which file belongs to which
@@ -16,14 +18,14 @@ and run this again. To change a voice, delete its file in tools/voces too.
 With --stage, new readings wait in DIR and move to the game when all are done.
 """
 import argparse, difflib, gc, json, os, re, shutil, subprocess, sys, time, unicodedata
-import imageio_ffmpeg, librosa, soundfile as sf, torch
+import imageio_ffmpeg, librosa, numpy as np, soundfile as sf, torch
 from faster_whisper import WhisperModel
 from qwen_tts import Qwen3TTSModel
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, REFS = os.path.join(ROOT, 'public', 'voces'), os.path.join(ROOT, 'tools', 'voces')
 SPAIN = ' Native speaker of European Spanish from Spain, natural conversational acting, not a narrator.'
-# description, what the voice says when it is made
+# description, what the voice says when it is made, and its range of pitch in Hz
 CAST = {
     'Encarna': ('Woman of 64, retired school cook, warm but stern mother. Low, slightly husky voice, unhurried, dry humour.', 'Nerea, hija. La cama de Saúl está hecha. Y ese niño no ha hecho una cama en su vida.'),
     'Nerea': ('Woman of 27, boat mechanic. Clear, firm medium voice, direct and quick, a touch ironic.', 'En una hora no sales tú, que te mata mi madre. Sube.'),
@@ -36,6 +38,17 @@ CAST = {
     'Quini': ('Man of 35, crooked errand man. Thin, scratchy male voice, low and confidential, almost whispering.', 'Chano está viejo. Lo que no le cuentas no le duele.'),
     'Comprador': ('Man of 45, nervous buyer. Medium male voice, uneasy and suspicious.', 'Tenga cuidado. ¿Y si se entera el jefe de todo esto?'),
     'Agente': ('Man of 38, Civil Guard officer. Loud, firm and commanding male voice, official tone.', '¡Alto, Guardia Civil! Pare el motor y ponga las manos donde pueda verlas.'),
+    # The street (src/story/street.js): passers-by, police and the keepers of the gun shops.
+    'Señora': ('Woman of 66, neighbour who says what she thinks. Mature, slightly raspy, chesty female voice, brisk and scolding with affection.', 'Yo a este barrio lo quiero mucho, pero hay días que se merece una regañina.', (150, 225)),
+    'Mujer': ('Woman of 33, office worker on her way home. Clear, light, smooth female voice, quick, dry and unimpressed.', 'Salgo del trabajo, pierdo el autobús y encima me sonríe la vida. Qué bien.', (185, 265)),
+    'Hombre': ('Man of 46, heavy-set delivery driver. Very deep, low-pitched, chesty bass male voice, calm and deadpan.', 'Llevo media hora buscando sitio y ya le he cogido cariño a la rotonda.', (75, 130)),
+    'Abuelo': ('Man of 76, retired railwayman. Old, dry, cracked, low male voice, slow, with a mocking calm.', 'En mis tiempos esto era todo campo. Bueno, campo y una gasolinera.', (80, 155)),
+    'Chaval': ('Young man of 20, student. Youthful tenor male voice, relaxed, a little sleepy, absent-minded and friendly.', 'Tenía que estudiar esta tarde, pero la tarde no ha puesto de su parte.', (110, 180)),
+    'Policía': ('Woman of 36, police officer. Firm, low, resonant female voice, authoritative and dry, used to giving orders.', 'Documentación, por favor. Y no me cuente su vida, que la mía es más larga.', (160, 235)),
+    'Guardia': ('Man of 47, veteran Civil Guard sergeant. Very deep, low-pitched, gravelly male voice, commanding, serious and tired.', 'Buenas tardes. Apague el motor. Tengo toda la tarde y ninguna gana.', (75, 135)),
+    'Armera': ('Woman of 41, owner of a gun shop. Warm, husky contralto female voice, self-assured, slow and amused.', 'Aquí se viene con calma. Las prisas, en la tienda de enfrente.', (145, 215)),
+    'Maestro': ('Man of 68, old gunsmith. Low, hoarse, grumbling male voice, very slow and unhurried, short of words.', 'Esto lo arreglo yo, pero mañana. Hoy ya lo he arreglado todo.', (75, 145)),
+    'Cazador': ('Man of 52, jovial hunter and shopkeeper. Big, booming, round baritone male voice, hearty and jolly.', 'Pasa y siéntate, que te cuento cómo se me escapó el jabalí más grande del monte.', (85, 155)),
 }
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
@@ -54,10 +67,17 @@ def heard(ear, path, text):
     return difflib.SequenceMatcher(None, plain(text).replace(' ', ''), plain(said).replace(' ', '')).ratio(), said.strip()
 
 
-def best(ear, text, path, read):
-    """Read a line up to three times; keep the take that is understood best."""
+def pitch(path):
+    """Median pitch of the voiced part, in Hz."""
+    wav, sr = librosa.load(path, sr=16000)
+    return float(np.nanmedian(librosa.pyin(wav, fmin=60, fmax=450, sr=sr)[0]))
+
+
+def best(ear, text, path, read, tone_range=None):
+    """Read a line up to three times; keep the take that is understood best.
+    With a range of pitch, up to eight, and those outside it count less."""
     top = -1
-    for seed in (7, 8, 9):
+    for seed in range(7, 15 if tone_range else 10):
         torch.manual_seed(seed)
         wavs, sr = read(text, min(700, 60 + 3 * len(text)))
         take = path + '.wav'
@@ -67,6 +87,10 @@ def best(ear, text, path, read):
         # Far too long for its words: it has rambled or left a silence.
         if long > 2.5 + len(text) * .13:
             score -= .3
+        if tone_range:
+            hz = pitch(take)
+            print('  toma', seed, round(hz), 'Hz', round(score, 2), flush=True)
+            score -= max(0, tone_range[0] - hz, hz - tone_range[1]) / 60
         if score > top:
             top, words, length = score, said, long
             trim = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03'
@@ -78,7 +102,7 @@ def best(ear, text, path, read):
     return top, words, length
 
 
-def main(every, stage):
+def main(every, stage, cast_only):
     os.makedirs(OUT, exist_ok=True); os.makedirs(REFS, exist_ok=True)
     stage = stage or OUT
     os.makedirs(stage, exist_ok=True)
@@ -90,10 +114,12 @@ def main(every, stage):
         if missing:
             maker = load('VoiceDesign')
             for who in missing:
-                look, text = CAST[who]
-                result = best(ear, text, ref[who], lambda t, n: maker.generate_voice_design(text=t, language='Spanish', instruct=look + SPAIN, max_new_tokens=n))
+                look, text, *tone_range = CAST[who]
+                result = best(ear, text, ref[who], lambda t, n: maker.generate_voice_design(text=t, language='Spanish', instruct=look + SPAIN, max_new_tokens=n), *tone_range)
                 print('voz', who, result, flush=True)
             del maker; gc.collect()
+        if cast_only:
+            return
         todo = [line for line in lines if (every or not os.path.exists(os.path.join(OUT, line['id'] + '.mp3'))) and (stage == OUT or not os.path.exists(os.path.join(stage, line['id'] + '.mp3')))]
         if todo:
             reader = load('Base')
@@ -126,6 +152,6 @@ def main(every, stage):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('--all', action='store_true'); p.add_argument('--stage')
+    p.add_argument('--all', action='store_true'); p.add_argument('--stage'); p.add_argument('--cast', action='store_true')
     a = p.parse_args()
-    main(a.all, a.stage)
+    main(a.all, a.stage, a.cast)
