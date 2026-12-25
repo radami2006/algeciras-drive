@@ -429,13 +429,13 @@ export const missions = [
         {x: -474, z: 80, name: 'Mercado', steps: [
           {type: 'carry', x: -470, z: 120, r: 4, tag: 'melon', text: 'Lleva las cuatro cajas de melones al otro puesto sin correr', say: [['Tendero', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.']], oops: [['Tendero', '¡El melón! ¡Que ese ya no lo vendo!'], ['Tendero', 'Otro. Tú sigue, que hago gazpacho.']]}],
          done: [['Tendero', 'Doce euros.'], [S, 'Dijo quince.'], ['Tendero', 'Quince eran con los melones enteros.']], cash: 12},
-        {x: -586, z: -36, name: 'Folletos', steps: [
+        {x: -634, z: -170, name: 'Folletos', steps: [
           {type: 'hand', count: 10, text: 'Reparte los folletos del gimnasio', say: [[S, 'Diez folletos de un gimnasio. A ver quién tiene ganas.']], told: [
             ['Señora', '¿Un gimnasio? ¿Tú me has visto?'], [S, 'Por eso, señora. Le hacen descuento.'], ['Señora', 'Dáselo a mi yerno, que está en el sofá desde marzo.'], [S, 'El primer mes es gratis. El segundo, se arrepiente.'], ['Señora', 'Ponlo en ese banco, hijo, que ya lo leerá alguien.']]}],
          done: [[S, 'Me los han devuelto casi todos.']], cash: 10},
-        {x: -624, z: -150, name: 'Globos', steps: [
-          {type: 'wait', x: -624, z: -150, r: 7, seconds: 9, text: 'Vigila el puesto de globos', say: [[S, 'Ocho euros por mirar globos. Esto sí que es mirar gratis.']]},
-          {type: 'catch', toy: 'balloon', v: 4.4, path: [[-622, -147], [-618, -136], [-618, -125], [-612, -119], [-600, -117]], text: 'Se ha escapado un delfín. ¡Cógelo!', say: [[S, '¡El delfín! ¡Eh, el delfín!']]}],
+        {x: -648, z: -151, name: 'Globos', steps: [
+          {type: 'wait', x: -648, z: -151, r: 7, seconds: 9, text: 'Vigila el puesto de globos', say: [[S, 'Ocho euros por mirar globos. Esto sí que es mirar gratis.']]},
+          {type: 'catch', toy: 'balloon', v: 4.4, path: [[-646, -148], [-640, -140], [-637, -130], [-640, -122], [-652, -121]], text: 'Se ha escapado un delfín. ¡Cógelo!', say: [[S, '¡El delfín! ¡Eh, el delfín!']]}],
          done: [[S, 'Ocho euros. Y casi se me va un delfín.']], cash: 8}
       ]},
       {id: 'grillo', type: 'goto', on: 'foot', save: true, x: -508, z: -254, r: 6, hour: 12.5, text: 'Grillo te espera en la Avenida Virgen del Carmen', say: [

@@ -260,7 +260,7 @@ class Toy {
     if (kind === 'can') { add(new THREE.CylinderGeometry(.05, .05, .13, 12).rotateZ(PI / 2), 0xc0392b, .5); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.046, .046, .006, 12).rotateZ(PI / 2).translate(s * .066, 0, 0), 0xc9ced2, .7) }
     g.visible = false; this.scene.add(g); return g
   }
-  show(kind) { if (kind === this.on) return; if (this.on) this.made[this.on].visible = false; this.on = kind; if (kind) (this.made[kind] ??= this.build(kind)).visible = true }
+  show(kind) { if (kind === this.on) return; hub.toting = kind === 'crates'; if (this.on) this.made[this.on].visible = false; this.on = kind; if (kind) (this.made[kind] ??= this.build(kind)).visible = true }
   put(x, y, z, a = 0, lean = 0, roll = 0) { const g = this.made[this.on]; g.position.set(x, y, z); g.rotation.set(roll, a, lean, 'YXZ') }
 }
 export { Eyes, Flock, Cans, Toy, sendOff, painted, person, COLOURS };

@@ -312,9 +312,9 @@ function poseDriver(p,h,visible) {
   const crouch=act==='crouch';
   a.phase=(a.phase+moved/(cycleLength(max(v,.35))*(crouch ? .8 : 1))*(act==='swim' ? .8 : act==='hang' ? 1.6 : 1))%1;
   a.idle=act==='idle' ? a.idle+dt : 0;
-  const wi=hub.weapon|0, kind=HANDS[act] ? '' : WEAPONS[wi]?.pose||'pistol';
+  const wi=hub.weapon|0, kind=HANDS[act] || hub.toting ? '' : WEAPONS[wi]?.pose||'pistol';
   // Any change of action or grip starts a short blend from what is on screen.
-  const grip=kind+(p.aim>0 ? '+' : '')+(hub.punchT>0 ? '!' : '');
+  const grip=(hub.toting ? 'load' : kind)+(p.aim>0 ? '+' : '')+(hub.punchT>0 ? '!' : '');
   if (act!==a.act || grip!==a.kind) {
     if (a.shown) { a.from=Float32Array.from(a.shown); a.blend=0 }
     a.span=act==='land' || act==='roll' || act==='jump' || hub.punchT>0 ? .12 : GAITS[act] && GAITS[a.act] ? .2 : .16;
@@ -323,6 +323,7 @@ function poseDriver(p,h,visible) {
   const o=target, T01=clamp(p.actT ?? (now-a.since)/.5);
   poseFor(o,act,T01,v,a,p,now);
   if (kind) hold(o,p,kind);
+  else if (hub.toting && !HANDS[act]) for (let i=0;i<2;i++) arm(o,i,.62,-.02,1.0); // both arms under a load
   a.blend=min(1,a.blend+dt/a.span);
   if (!a.shown) a.shown=Float32Array.from(o);
   else if (a.blend<1 && a.from) {
