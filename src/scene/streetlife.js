@@ -244,7 +244,7 @@ for (const [hedge,p] of urbanData.rows) {
 // pavement. Spacing and models are invented; nothing blocks a junction.
 {
   const luck = (a, b) => { const v = sin(a * 91.7 + b * 47.3) * 43758.5453; return v - floor(v) };
-  const west = (x, z) => x > -5000 && x < -1310 && z > -1000 && z < 3500 && (x < -1840 || z > -680);
+  const west = (x, z) => x > -5000 && x < -1310 && z > -1000 && z < 3500 && (x < -1840 || z > -680) || x >= -1310 && x < 400 && z > 850 && z < 4400;
   const spots = new Map(), taken = { push(p) { const k = key(p[0], p[1], 8); if (!spots.has(k)) spots.set(k, []); spots.get(k).push(p) } };
   const clear = (x, z, r) => {
     const k = key(x, z, 8);
@@ -295,7 +295,7 @@ for (const [hedge,p] of urbanData.rows) {
     // One kerb of a street is for parking; the wide ones use both.
     const first = luck(s.name.length, s.name.charCodeAt(0)) < .5 ? 1 : -1;
     for (const side of s.w > 8 ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
-      if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : .56)) continue;
+      if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : s.x > -1310 && s.z > 850 ? .28 : .56)) continue;
       const p = kerb(s, side, t, .88, .86);
       if (!p || !p.home || abs(elevation(p.x + s.dx * 2, p.z + s.dz * 2) - elevation(p.x - s.dx * 2, p.z - s.dz * 2)) > .7) continue;
       if (blockedAt(p.x + s.dx * 1.9, p.z + s.dz * 1.9, .86) || blockedAt(p.x - s.dx * 1.9, p.z - s.dz * 1.9, .86) || !clear(p.x + s.dx * 2, p.z + s.dz * 2, 1) || !clear(p.x - s.dx * 2, p.z - s.dz * 2, 1)) continue;

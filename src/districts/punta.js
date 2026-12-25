@@ -420,7 +420,7 @@ const puntaCarnero = (() => {
         const top = k < 2, ledge = !top && k % 2 === 1;
         // Weed and wet rock below, pale dry rock and some lichen on the back.
         let c = k === 0 ? 0x4e5245 : top ? beds[tone] : beds[(tone + k) % beds.length];
-        if (k === 1 && rnd() < .06) c = 0x99804f;
+        if (k === 1 && rnd() < .06) c = 0x857a5f;
         quad(a0[k], b0[k], b0[k + 1], a0[k + 1], c, (top ? 1.04 + .1 * face : ledge ? 1 : .7 - .08 * face) * (.92 + .16 * rnd()))
       }
     }

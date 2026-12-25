@@ -43,6 +43,8 @@ import '../districts/interiores/index.js';
 import '../districts/carloscano.js';
 import '../districts/puentesur.js';
 import '../scene/railway.js';
+import '../districts/varadero.js';
+import '../districts/barriadas.js';
 import '../districts/tanger.js';
 import '../districts/italia.js';
 import '../districts/cementerio.js';
