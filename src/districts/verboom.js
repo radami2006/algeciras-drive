@@ -539,7 +539,8 @@ const verboom = (() => {
       const p = [a[0] + nx * .75, a[1] + nz * .75], q = [b[0] + nx * .75, b[1] + nz * .75], o = [m[0] + nx * .75, m[1] + nz * .75];
       rampObstacle([...a, ...b, ...q, ...p], {x0: o[0], z0: o[1], x1: m[0], z1: m[1], y0: min(D, G(...o)), y1: D})
     }
-    for (let t = .7; t < d; t += 1.55) {
+    // None on the short return beside the block: its gap has to let a person by.
+    if (d > 2) for (let t = .7; t < d; t += 1.55) {
       const x = a[0] + u * t - nx * .35, z = a[1] + v * t - nz * .35;
       site(x, z, () => bollard(x, z, D));
       solidCircle(x, z, .14)
