@@ -144,7 +144,7 @@ const tiled = (c, l, d, fill, step, line = JOINT) => {
   for (let v = -d; v <= d; v += step) { c.moveTo(-l, v); c.lineTo(l, v) }
   c.stroke()
 };
-const TREES = ['wood', 'orange', 'wood', 'palm', 'orange', 'pine'];
+const TREES = ['wood', 'orange', 'wood', 'orange', 'wood', 'pine'];
 // A tree in a square well cut in the paving.
 function planted(x, z, kind, well = true) {
   if (blockedAt(x, z, .8) || roadGap(x, z) < 1.6) return;
@@ -262,7 +262,7 @@ function square(x, z, a, L = 24, D = 17, heart = squares++ % 3) {
     c.strokeStyle = band; c.lineWidth = .7; c.strokeRect(.6 - l, .6 - d, L - 1.2, D - 1.2); c.strokeRect(5 - l, 4.4 - d, L - 10, D - 8.8);
     c.lineWidth = .4; c.beginPath(); for (const s of [-1, 1]) for (const t of [-1, 1]) { c.moveTo(s * l, t * d); c.lineTo(s * (l - 5), t * (d - 4.4)) } c.stroke()
   });
-  const sort = ['orange', 'wood', 'palm'][floor(luck(x, z) * 3)];
+  const sort = ['orange', 'wood'][floor(luck(x, z) * 2)];
   for (let u = -l + 2.6, i = 0; u <= l - 2; u += (L - 5.2) / 4, i++) for (const s of [-1, 1]) {
     if (i % 2 === 0) planted(...P(u, s * (d - 2.5)), sort);
     else put(P, a, u, s * (d - 2.7), s > 0 ? PI : 0)
@@ -395,7 +395,7 @@ make('square', -628, 1066, 1.2);
   // Trees in what is left near the homes.
   for (let z = Z0 + 5; z < Z1; z += 9) for (let x = X0 + 5; x < X1; x += 9) {
     const q = luck(x, z), X = x + 5 * luck(z, x) - 2.5, Z = z + 5 * q - 2.5, poor = humble(X, Z);
-    if (q > (poor ? .4 : .2) || freeAt(X, Z) < 2 || !inside(X, Z) || taken.some(t => hypot(t[0] - X, t[1] - Z) < t[2] + 1)) continue;
+    if (q > (poor ? .34 : .18) || freeAt(X, Z) < 2 || !inside(X, Z) || taken.some(t => hypot(t[0] - X, t[1] - Z) < t[2] + 1)) continue;
     const list = around(X, Z, 13);
     if (!list.length || blockedAt(X, Z, 2)) continue;
     planted(X, Z, TREES[floor(luck(Z, X) * 6)])
@@ -417,7 +417,7 @@ for (const { h, p, style, x, z } of homes) {
     solidBox(X, Z, L, 1.5, a, 'kerb');
     add(X, Z, detail => {
       box(X, 0, Z, L, .3, 1.5, 0xcfc6b3, a); box(X, .2, Z, L - .3, .13, 1.2, 0x6d5943, a);
-      const n = floor(L / (detail ? 1.5 : 3));
+      const n = detail ? floor(L / 1.6) : 0;
       for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5, q = luck(X + i, Z); if (q > .2) shrub(X + e.u * L * t, .3, Z + e.v * L * t, .42 + .3 * q, .5 + .5 * q, false) }
     })
   }
