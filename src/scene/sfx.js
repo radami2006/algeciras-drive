@@ -1,21 +1,39 @@
+import { spatial } from './acoustics.js';
+import { on } from '../core/events.js';
 import { hub } from '../core/hub.js';
 import { sfxContext } from '../vehicle/engine.js';
 
 // Small synthesized effects. Nodes are created per sound and left to the
 // garbage collector; everything is silent while the sound toggle is off.
 let noiseBuf, level = 1, sink = null;
-// Play `fn` as heard from far away: k from 0 to 1.
-function faint(k, fn) { level = k; try { fn() } finally { level = 1 } }
+// Reserve the last layers for the player, even under sustained crossfire.
+let layers = 0, distance = 0;
+function admit(node) {
+  if (layers >= (distance > 12 ? 54 : 86)) return false;
+  layers++;
+  node.onended = () => layers--;
+  return true
+}
+function located(pos, fn, near = 9, far = 150, d) {
+  const ac = sfxContext(); if (!ac) return;
+  const p = hub.walker || hub;
+  d ??= Math.hypot(pos.x - p.x, pos.z - p.z);
+  if (d >= far || layers >= 86) return;
+  const prev = sink, was = distance;
+  sink = spatial(ac, near, far)(d, pos); distance = d;
+  try { fn() } finally { sink = prev; distance = was }
+}
 function noise(ac) {
   if (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate) {
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
   }
-  const s = ac.createBufferSource(); s.buffer = noiseBuf; return s
+  const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s
 }
 function burst(ac, t, dur, type, freq, gain, delay = 0, q = 0.7) {
-  const s = noise(ac), f = ac.createBiquadFilter(), g = ac.createGain();
+  const s = noise(ac); if (!admit(s)) return;
+  const f = ac.createBiquadFilter(), g = ac.createGain();
   f.type = type; f.frequency.value = freq; f.Q.value = q; gain *= level;
   g.gain.setValueAtTime(gain, t + delay); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur);
   s.connect(f); f.connect(g); g.connect(sink || hub.master || ac.destination);
@@ -23,6 +41,7 @@ function burst(ac, t, dur, type, freq, gain, delay = 0, q = 0.7) {
 }
 function tone(ac, t, f0, f1, dur, gain, type = 'sine', delay = 0) {
   const o = ac.createOscillator(), g = ac.createGain();
+  if (!admit(o)) return;
   gain *= level;
   o.type = type; o.frequency.setValueAtTime(f0, t + delay); o.frequency.exponentialRampToValueAtTime(f1, t + delay + dur);
   g.gain.setValueAtTime(gain, t + delay); g.gain.exponentialRampToValueAtTime(.0001, t + delay + dur);
@@ -86,12 +105,8 @@ function shellIn() {
   burst(ac, t, .03, 'bandpass', 1900, .12, .16, 3); burst(ac, t, .035, 'bandpass', 1100, .14, .3, 3)
 }
 // ---- gunshots ----
-// Every shot is built the same way: the crack of the round, the body of the
-// blast, a drop in the bass and the clatter of the action, all through one
-// compressor. A share goes to an echo made once, longer and louder the more
-// walls there are around (room, from 0 to 1). Far away the crack is lost
-// first and what is left comes late, mostly echo.
-// crack, body and thump: [frequency, loudness, seconds]; tail: the echo.
+// Crack, gas pressure, low impulse, decay and action. The same room as
+// the voices takes care of reflections, including distant gunfire.
 const SHOTS = {
   pistol: {crack: [1700, .34, .045], body: [620, .62, .10], thump: [170, 46, .13, .46], tail: .30, clack: .06},
   smg: {crack: [2300, .24, .035], body: [850, .46, .065], thump: [230, 70, .07, .30], tail: .20, clack: .05},
@@ -104,60 +119,60 @@ const SHOTS = {
   sniper: {crack: [1600, .50, .08], body: [380, .90, .20], thump: [150, 32, .32, .72], tail: .95, clack: 0},
   thump: {crack: [900, .08, .05], body: [230, .75, .13], thump: [120, 48, .18, .72], tail: .18, clack: .08}
 };
-let guns, echo, room = .4;
-const setRoom = k => { room = k };
-function bus(ac) {
-  if (guns?.context === ac) return guns;
-  guns = ac.createDynamicsCompressor(); guns.threshold.value = -15; guns.ratio.value = 5; guns.attack.value = .002; guns.release.value = .09; guns.connect(hub.master || ac.destination);
-  // The echo: a few slaps off the fronts across the street, then a wash
-  // that darkens as it dies.
-  const len = ac.sampleRate * 1.5 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const d = ir.getChannelData(c); let low = 0;
-    for (let i = 0; i < len; i++) { const t = i / ac.sampleRate, k = Math.min(1, .75 * Math.exp(-t * 2.2) + .02); low += ((Math.random() * 2 - 1) - low) * k; d[i] = low * Math.exp(-t * 4.6) * Math.min(1, t * 28) * .5 }
-    for (const [t, g] of [[.043, .9], [.081, .6], [.127, .5], [.196, .3], [.31, .2]]) { const at = (t + c * .007) * ac.sampleRate | 0; for (let i = 0; i < 260; i++) d[at + i] += (Math.random() * 2 - 1) * g * (1 - i / 260) }
-  }
-  echo = ac.createConvolver(); echo.buffer = ir; const g = ac.createGain(); g.gain.value = .55; echo.connect(g); g.connect(guns);
-  return guns
-}
 function shot(name) {
   const ac = sfxContext(); if (!ac) return;
-  const S = SHOTS[name], out = bus(ac), k = level, far = 22 * (1 / k - 1), t = ac.currentTime + (k < 1 ? Math.min(.6, far / 340) : 0), j = .95 + Math.random() * .1;
-  const mix = ac.createGain(), dry = ac.createGain(), wet = ac.createGain(), air = ac.createBiquadFilter();
-  air.type = 'lowpass'; air.frequency.value = Math.min(19000, 700 + 19000 * k ** 1.5); mix.connect(air); air.connect(dry); air.connect(wet); dry.connect(out); wet.connect(echo);
-  dry.gain.value = 1; wet.gain.value = S.tail * (.35 + .9 * room) * (1 + 1.6 * (1 - k)) * Math.sqrt(k) / Math.max(k, .15) * .6;
-  sink = mix;
+  const S = SHOTS[name], t = ac.currentTime + Math.min(.65, distance / 340), j = .95 + Math.random() * .1;
+  level = .65;
   try {
     burst(ac, t, S.crack[2], 'highpass', S.crack[0] * j, S.crack[1]);
     burst(ac, t, S.body[2], 'lowpass', S.body[0] * 3.2 * j, S.body[1]); burst(ac, t, S.body[2] * 1.7, 'bandpass', S.body[0] * j, S.body[1] * .7, .004, .9);
     const [a, b, d, g] = S.thump; tone(ac, t, a * j, b, d, g, 'triangle'); tone(ac, t, a * 2.1 * j, b, d * .4, g * .5, 'square');
-    if (S.clack && k > .6) { burst(ac, t, .018, 'bandpass', 3100, S.clack, .035, 4); burst(ac, t, .02, 'bandpass', 2100, S.clack, .062, 4) }
-  } finally { sink = null }
-  setTimeout(() => { mix.disconnect(); air.disconnect(); dry.disconnect(); wet.disconnect() }, 2600)
+    burst(ac, t, S.tail, 'bandpass', S.body[0] * .8, S.body[1] * .39, .027, .62);
+    if (distance < 14) {
+      const gap = S.clack || .1;
+      burst(ac, t, .027, 'bandpass', 3100, .19, gap, 3);
+      tone(ac, t, 760 + a, 410, .064, .052, 'triangle', gap + .013);
+      if (S.clack) burst(ac, t, .028, 'bandpass', 1800, .22, gap * 1.65, 3)
+    }
+  } finally { level = 1 }
 }
 const [pistol, smg, rifle, carbine, lmg, revolver, shotgun, sawnoff, sniper, thump] = ['pistol', 'smg', 'rifle', 'carbine', 'lmg', 'revolver', 'shotgun', 'sawnoff', 'sniper', 'thump'].map(n => () => shot(n));
 // A suppressed shot: a cough of gas and the action, which is now what is heard.
 function hush() {
   const ac = sfxContext(); if (!ac) return;
-  const t = ac.currentTime; sink = bus(ac);
-  try { burst(ac, t, .085, 'bandpass', 900, .34, 0, .7); burst(ac, t, .05, 'lowpass', 2600, .16); tone(ac, t, 150, 62, .07, .22, 'triangle'); burst(ac, t, .018, 'bandpass', 3000, .12, .028, 4); burst(ac, t, .02, 'bandpass', 2000, .11, .055, 4) } finally { sink = null }
+  const t = ac.currentTime;
+  burst(ac, t, .085, 'bandpass', 900, .34, 0, .7); burst(ac, t, .05, 'lowpass', 2600, .16); tone(ac, t, 150, 62, .07, .22, 'triangle'); burst(ac, t, .018, 'bandpass', 3000, .12, .028, 4); burst(ac, t, .02, 'bandpass', 2000, .11, .055, 4)
 }
 function zap() {
   const ac = sfxContext(); if (!ac) return;
   const t = ac.currentTime;
   burst(ac, t, .05, 'bandpass', 1500, .3, 0, 1); for (let i = 0; i < 15; i++) { burst(ac, t, .018, 'highpass', 3600, .10 * (1 - i / 20), .04 + i * .043 + Math.random() * .01); tone(ac, t, 128, 96, .02, .07 * (1 - i / 20), 'sawtooth', .04 + i * .043) }
 }
-function boom(near = 1) {
+function boom() {
   const ac = sfxContext(); if (!ac) return;
-  const t = ac.currentTime + (1 - near) * .5, g = .85 * near, out = bus(ac), mix = ac.createGain(), wet = ac.createGain();
-  wet.gain.value = .9; mix.connect(out); mix.connect(wet); wet.connect(echo); sink = mix;
-  try { tone(ac, t, 105, 22, 1.1, g, 'triangle'); tone(ac, t, 62, 24, 1.5, g * .8); burst(ac, t, .5, 'lowpass', 2800, g * .8); burst(ac, t, 1.3, 'lowpass', 420, g * 1.1); burst(ac, t, .07, 'highpass', 1400, g * .5 * near); for (let i = 0; i < 6; i++) burst(ac, t, .05, 'bandpass', 1200 + Math.random() * 2400, g * .07, .35 + Math.random() * .9, 2) } finally { sink = null }
-  setTimeout(() => { mix.disconnect(); wet.disconnect() }, 4000)
+  const t = ac.currentTime + Math.min(.9, distance / 340);
+  burst(ac, t, .11, 'highpass', 1500, .33);
+  burst(ac, t, .68, 'lowpass', 2300, .65);
+  tone(ac, t, 115, 29, .96, .49, 'triangle', .025);
+  tone(ac, t, 67, 25, 1.65, .34, 'sine', .067);
+  burst(ac, t, 2.2, 'lowpass', 360, .91, .095);
+  for (let i = 0; i < 6; i++) burst(ac, t, .09, 'bandpass', 900 + Math.random() * 2600, .085, .27 + Math.random(), 2)
+}
+function smoke() {
+  const ac = sfxContext(); if (!ac) return;
+  impact('metal');
+  burst(ac, ac.currentTime, 2.9, 'bandpass', 4200, .16, .15, .55)
+}
+function fire() {
+  const ac = sfxContext(); if (!ac) return;
+  impact('glass');
+  burst(ac, ac.currentTime, 1.65, 'lowpass', 730, .48, .06);
+  for (let i = 0; i < 7; i++) burst(ac, ac.currentTime, .044, 'highpass', 2400, .065, .12 + Math.random() * 1.3)
 }
 function launch() {
   const ac = sfxContext(); if (!ac) return;
-  const t = ac.currentTime; sink = bus(ac);
-  try { burst(ac, t, .12, 'lowpass', 1800, .7); tone(ac, t, 130, 38, .25, .6, 'triangle'); burst(ac, t, 1.1, 'bandpass', 900, .30, .03, .5); burst(ac, t, .8, 'highpass', 2500, .08, .05); tone(ac, t, 210, 70, .5, .12, 'sawtooth') } finally { sink = null }
+  const t = ac.currentTime;
+  burst(ac, t, .12, 'lowpass', 1800, .7); tone(ac, t, 130, 38, .25, .6, 'triangle'); burst(ac, t, 1.1, 'bandpass', 900, .30, .03, .5); burst(ac, t, .8, 'highpass', 2500, .08, .05); tone(ac, t, 210, 70, .5, .12, 'sawtooth')
 }
 // What the round hits: metal rings, glass falls, walls crumble.
 function impact(what = 'wall') {
@@ -201,6 +216,7 @@ function tick(kill, head) {
 function crack() {
   const ac = sfxContext(); if (!ac) return;
   const t = ac.currentTime;
+  tone(ac, t, 3300, 670, .22, .051);
   burst(ac, t, .025, 'highpass', 5200, .16); burst(ac, t, .16, 'bandpass', 2600, .06, .01, 1.6)
 }
 function notch() {
@@ -217,7 +233,7 @@ function horn() {
   const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter();
   f.type = 'lowpass'; f.frequency.value = 1900;
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.1, t + .02); g.gain.setValueAtTime(.1, t + .3); g.gain.linearRampToValueAtTime(.0001, t + .38);
-  for (const hz of [415, 523]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz; o.connect(f); o.start(t); o.stop(t + .4) }
+  for (const hz of ([8, 15, 16].includes(hub.carKind) ? [275, 341] : [392, 493])) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz * .93, t); o.frequency.setTargetAtTime(hz, t, .009); o.frequency.setTargetAtTime(hz * .96, t + .31, .038); o.connect(f); o.start(t); o.stop(t + .4) }
   f.connect(g); g.connect((hub.master || ac.destination))
 }
 function step() {
@@ -257,4 +273,4 @@ function ring() {
   const ac = sfxContext(); if (!ac) return;
   for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) tone(ac, ac.currentTime, i % 2 ? 1175 : 988, i % 2 ? 1175 : 988, .07, .06, 'square', r * .95 + i * .075)
 }
-export { tone, faint, setRoom, handle, pump, slash, zap, carbine, lmg, revolver, sawnoff, thump, hush, shellIn, crack, notch, till, clink, ring, reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };
+export { tone, located, smoke, fire, handle, pump, slash, zap, carbine, lmg, revolver, sawnoff, thump, hush, shellIn, crack, notch, till, clink, ring, reloadSnd, dry, tick, horn, beep, detClick, rifle, launch, boom, switchClick, pistol, aimClick, impact, cry, thud, crash, step, punch, whoosh, smg, shotgun, sniper };

@@ -9,7 +9,7 @@ import { roadGap, site } from '../districts/campo.js';
 import { OPEN, bed, line, railAt } from '../roads/accesosur.js';
 import { sfxContext } from '../vehicle/engine.js';
 import { sunUniforms } from './daylight.js';
-import { tone } from './sfx.js';
+import { tone, located } from './sfx.js';
 import './trainbodies.js';
 import { holdTraffic } from './stopline.js';
 import { craftModel } from './craftmodels.js';
@@ -294,7 +294,7 @@ hub.updateTrain = dt => {
     if (!hub.flight) bump(t);
     if (abs(t.pace) < .05) { t.blown = false; continue }
     moving = true;
-    if (!t.blown && r < 400) { whistle(1 - r / 400); t.blown = true }
+    if (!t.blown && r < 400) { located(MID, () => whistle(1), 55, 400, r); t.blown = true }
   }
   bars.visible = close.length > 0; lights.visible = false;
   if (!close.length) return moving;

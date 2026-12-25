@@ -8,7 +8,7 @@ import { low } from '../core/graphics.js';
 import { streetKinds, localKind } from '../vehicle/kinds.js';
 import { sunUniforms } from './daylight.js';
 import { randomCrew } from './crew.js';
-import { crash } from './sfx.js';
+import { crash, located } from './sfx.js';
 import { collide, meet, overlap } from './bodies.js';
 import { packed } from './streetcars.js';
 import { allowed, arc, drop, extend, legAt, lightAt, line, meeting, path, prepare, remove, wrap } from './lanes.js';
@@ -115,7 +115,7 @@ function loosen(kind, paint, x, z, a, deck = null) {
 function bang(v, x, z) {
   const far = hypot(x - hub.x, z - hub.z);
   if (far < .5 && !hub.walker) { hub.story?.hit(v); hub.jolt?.(v) }
-  if (far < 120) crash(min(1, v / 30) * max(.15, 1 - far / 120))
+  if (far < 120) located({x, z}, () => crash(min(1, v / 30)), 12, 120)
 }
 hub.bang = bang;
 
@@ -258,7 +258,7 @@ function clash(A, B, dt) {
   if (c ? c.hitT <= 0 : r.close > 2) {
     if (c) c.hitT = .25;
     const far = hypot(r.x - hub.x, r.z - hub.z);
-    if (far < 120) crash(min(1, r.close / 30) * max(.15, 1 - far / 120));
+    if (far < 120) located(r, () => crash(min(1, r.close / 30)), 12, 120);
     if (r.close > 4) hub.sparks?.(r.x, elevation(r.x, r.z) + .6, r.z, min(1, r.close / 22))
   }
 }

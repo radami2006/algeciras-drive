@@ -383,7 +383,7 @@ hub.holdView = () => {
 hub.shotFx = (from, to, snd = 'pistol', size = .5) => {
   const a = new THREE.Vector3(from.x, from.y, from.z), b = new THREE.Vector3(to.x, to.y, to.z), c = hub.camera.position;
   flashAt(a, size); streakAt(a, b, size > .6 ? 1.4 : 1); fxs.breathe(a, U.subVectors(b, a).normalize(), .8, false);
-  sound.faint(Math.max(.12, 1 / (1 + a.distanceTo(c) / 22)), sound[snd] || sound.pistol);
+  sound.located(a, sound[snd] || sound.pistol, 16, 320, a.distanceTo(c));
   // A near miss is heard going past, and lands somewhere behind.
   U.copy(b).sub(a); const len = U.length(), k = Math.max(0, Math.min(1.4, V.copy(c).sub(a).dot(U) / (len * len))), near = k > .3 ? V.copy(a).addScaledVector(U, k).distanceTo(c) : 99;
   if (near < 2.4) sound.crack();
@@ -408,14 +408,6 @@ function mark(at, track, k, dug = true, dir = null) {
   strike(what, at.addScaledVector(n, .05), n, k); return what
 }
 const UP = new THREE.Vector3(0, 1, 0);
-// How shut in the street is, for the echo: looked at now and then.
-let walledAt = 0;
-function listen(p) {
-  if (clock < walledAt) return; walledAt = clock + .7;
-  let k = 0; for (let i = 0; i < 8; i++) { const a = i * PI / 4; for (const r of [6, 13, 24]) if (insideBuilding(p.x + r * cos(a), p.z + r * sin(a), (p.y ?? 0) + 2)) { k += r < 10 ? 1.3 : r < 20 ? 1 : .6; break } }
-  sound.setRoom(Math.min(1, k / 6))
-}
-
 // What stops the shots of boats and aircraft besides the ground: the deck of a
 // bridge, over or under it, and the hull of a ship.
 const inCraftWay = (x, y, z) => !hub.walker && hub.craft && (inBridge(x, z, y, .1, false, 0) || hub.shipHit?.(x, y, z));
@@ -501,7 +493,7 @@ function fire(follow = false, on = false) {
   if (p.car) { carAim(); d = aimDir.clone(); c = aimFrom.clone(); if (w.thrown) c.y += .5 }
   else { d = cam.getWorldDirection(new THREE.Vector3()); c = cam.position }
   if (w.melee) return strikeNear(p, d, w);
-  listen(p);
+
   p.aim = 1.6;
   const loud = (w.noise ?? 100) * (fitted & 1 ? .2 : 1);
   if (loud) { hub.police?.shot(p, loud); shotT = .08; shotLoud = loud }
@@ -520,7 +512,7 @@ function fire(follow = false, on = false) {
   if (w.rocket) return rocket(p, c, d, cam, w);
   const m = muzzlePos(new THREE.Vector3(), cam), dir = new THREE.Vector3(), at = new THREE.Vector3(), first = viewShown();
   const victims = new Map();
-  let sounded = null, carHits = 0, wrecked = false, solid = false, crewHit = false, headIn = false;
+  let contact, sounded = null, carHits = 0, wrecked = false, solid = false, crewHit = false, headIn = false;
   for (let i = 0; i < w.pellets; i++) {
     const a = Math.random() * 2 * PI, r = stray * .5 * Math.sqrt(Math.random());
     dir.copy(d).addScaledVector(V.set(1, 0, 0).applyQuaternion(cam.quaternion), cos(a) * r).addScaledVector(U.set(0, 1, 0).applyQuaternion(cam.quaternion), sin(a) * r).normalize();
@@ -532,7 +524,7 @@ function fire(follow = false, on = false) {
     if (!w.shock && (w.pellets === 1 || i % 3 === 0)) streakAt(m, at, w.pellets > 1 ? .6 : w.dmg > 40 ? 1.7 : 1);
     if (w.shock) { fxs.wire(m, at, .45); if (car) struck = {on: 'metal'} }
     if (hit.solid) {
-      solid = true;
+      solid = true; contact = {x: at.x, z: at.z};
       const force = w.pellets > 1 ? .6 : w.dmg > 40 ? 1.7 : 1, some = w.pellets === 1 || i % 2 === 0, back = U.copy(dir).negate();
       if (victim) { if (some && !w.shock) strike('body', at, back, force) }
       else if (car) {
@@ -579,7 +571,7 @@ function fire(follow = false, on = false) {
   if (loud > 30) hub.alarm?.(p.x, p.z, 26);
   if (victims.size || carHits) landed(down || wrecked, head || headIn);
   (fitted & 1 ? sound.hush : sound[w.snd])();
-  if (victims.size || crewHit) { impact('body'); if (sinceCry < clock) { cry(); sinceCry = clock + .4 } } else if (solid && sounded) impact(sounded);
+  if (victims.size || crewHit) { sound.located(contact || at, () => impact('body')); if (sinceCry < clock) { cry(); sinceCry = clock + .4 } } else if (solid && sounded) sound.located(contact, () => impact(sounded));
   if (!own) after(w);
 }
 let sinceCry = 0;
@@ -648,8 +640,8 @@ function lob(kind, c, d, cam) {
 }
 function land(g, x, y, z, car = null) {
   g.live = g.mesh.visible = false;
-  if (g.kind === 'fire') { const gy = deckHeight(x, z, hub.walker?.track ?? null); impact('glass'); sound.faint(.5, whoosh); if (overWater(x, z)) return strike('water', V.set(x, y, z), UP); fxs.burnAt(x, Math.max(gy, y - 2), z); if (car) damageCar(car, 30); hub.alarm?.(x, z, 20) }
-  else if (g.kind === 'smoke') { sound.hush(); fxs.smokeAt(x, y, z) }
+  if (g.kind === 'fire') { const gy = deckHeight(x, z, hub.walker?.track ?? null); sound.located({x, z}, sound.fire); if (overWater(x, z)) return strike('water', V.set(x, y, z), UP); fxs.burnAt(x, Math.max(gy, y - 2), z); if (car) damageCar(car, 30); hub.alarm?.(x, z, 20) }
+  else if (g.kind === 'smoke') { sound.located({x, z}, sound.smoke); fxs.smokeAt(x, y, z) }
   else explode(x, y, z, 5, car, g.kind === 'shell' ? 130 : undefined)
 }
 function stepNade(g, dt) {
@@ -857,7 +849,7 @@ function explode(x, y, z, R = 8, direct = null, power = R * 30) {
   Object.assign(b, {live: true, t: 0, x, y, z, sc: R / 8});
   b.fl.visible = b.smoke.visible = true;
   const P = hub.walker || {x: hub.x, z: hub.z}, dist = hypot(x - P.x, z - P.z);
-  boom(Math.max(.3, 1 - dist / 200));
+  sound.located({x, z}, boom, 30, 390, dist);
   if (dist < 25 * R / 8) { shake = Math.max(shake, .5 * (1 - dist / 25) + .1); jolt[1] += .5 * (1 - dist / 25) }
   fxs.burst(x, y, z, R);
   for (const n of everyone()) {
