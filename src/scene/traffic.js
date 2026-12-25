@@ -849,6 +849,7 @@ hub.updateTraffic = updateTraffic;
 let honk = null;
 hub.siren = false;
 function useHorn() {
+  hub.emit?.('horn', {});
   if (streetKinds[hub.carKind ?? 0].beacon && !hub.vehicleType) hub.siren = !hub.siren;
   else honk?.();
   // Whoever dawdles in front gets going, or lets her past.

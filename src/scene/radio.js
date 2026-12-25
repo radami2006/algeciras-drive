@@ -3,7 +3,7 @@ import { getOption, setOption } from '../core/save.js';
 import { layer, sample } from './layers.js';
 
 const stations=['','Dársena Baja','Luz del Patio'];
-let station=Number(getOption('radio') ?? 1), bus, next=0, step=0, announce=0, serial=0;
+let station=Number(getOption('radio') ?? 1), bus, next=0, step=0, announce=0, serial=0, said=0;
 function seated() { return !hub.walker && !hub.craft && !hub.flight && !hub.vehicleType && !hub.action?.interior.position }
 hub.tuneRadio=()=>{
   if (!seated() || hub.mode || hub.opening) return;
@@ -48,11 +48,10 @@ export function radio(ctx) {
     next=t; step=0; announce=Math.max(announce,t+2)
   }
   bus.gain.setTargetAtTime(volume*(hub.view===2 ? 1.25 : .8),t,.24);
-  // Each station has one greeting so far: once, on tuning in.
   if (t>=announce && hub.voiceVolume) {
     const token=serial;
-    announce=Infinity;
-    sample(ctx,station===1 ? 'calle-hombre-pass-2' : 'calle-maestro-buy-1').then(buffer=>{
+    announce=t+70+Math.random()*60;
+    sample(ctx,'radio-'+(station===1 ? 'locutor' : 'locutora')+'-'+(said++%4+1)).then(buffer=>{
       if (!buffer || token!==serial || !bus) return;
       const s=ctx.createBufferSource(), gain=ctx.createGain();
       s.buffer=buffer; gain.gain.value=.71*hub.voiceVolume; s.connect(gain).connect(bus); s.start()

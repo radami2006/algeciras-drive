@@ -3,6 +3,7 @@ import { hub } from '../core/hub.js';
 import { $ } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
+import { npcs } from '../scene/pedestrians.js';
 import { nearest } from '../core/network.js';
 import { scene } from '../scene/world.js';
 import { streetKinds } from '../scene/streetcars.js';
@@ -11,10 +12,11 @@ import { cycleLength } from '../scene/people.js';
 import { route } from './police.js';
 import { onRun, run, getOption } from '../core/save.js';
 import { sfxContext } from '../vehicle/engine.js';
-import { missions, byId, hint } from '../story/missions.js';
+import { FORMAT, missions, byId, hint } from '../story/missions.js';
 import { utter, prepare, silence } from './voices.js';
-import { ring } from '../scene/sfx.js';
-import { Eyes, Flock, Cans, sendOff, painted, person, COLOURS } from './staging.js';
+import { beep, clink, crash, ring } from '../scene/sfx.js';
+import { Eyes, Flock, Cans, Toy, sendOff, painted, person, COLOURS } from './staging.js';
+import { Battle, Hunt, Gear, crumb } from './battle.js';
 import { play as playScene, stop as cutFilm, Player, at } from './cinema.js';
 import { scenes } from '../story/scenes.js';
 
@@ -24,14 +26,23 @@ import { scenes } from '../story/scenes.js';
 const {hypot, sin, cos, PI, min, max, abs} = Math;
 const RATE = 1 / 60, WORDS = {casa: 'Casa', nombre: 'Nombre', rastro: 'Rastro'};
 const WHY = {dead: 'No has salido de esta', arrest: 'Te han detenido', time: 'Has llegado tarde', wreck: 'El coche ha quedado para el desguace', far: 'Has dejado el coche atrás', quit: 'Misión abandonada',
-  seen: 'Te han visto', bad: 'Demasiados avisos falsos', cargo: 'La carga se ha derramado', lost: 'Has perdido la furgoneta', close: 'La furgoneta se ha dado cuenta', fell: 'Has dejado la azotea'};
+  seen: 'Te han visto', bad: 'Demasiados avisos falsos', cargo: 'La carga se ha derramado', lost: 'Has perdido la furgoneta', close: 'La furgoneta se ha dado cuenta', fell: 'Has dejado la azotea',
+  ward: 'Le han dado demasiadas veces', holes: 'Han agujereado la carga', caught: 'Te han cortado el paso y se han llevado el cabo', badge: 'Has disparado a un agente'};
 
 // ---- saved progress ----
+// Steps can be called by name (`id`) wherever a mission points at one.
+for (const m of missions) {
+  const no = v => typeof v === 'string' ? m.steps.findIndex(s => s.id === v) : v;
+  for (const a of [...m.cast || [], ...m.props || [], ...m.gear || [], m.cans, m.buoy, m.cargo].filter(o => o && typeof o === 'object')) { for (const k of ['from', 'to']) if (a[k] !== undefined) { const v = no(a[k]); if (v < 0) console.error(m.id, 'no step', a[k]); a[k] = v } a.from ??= 0; a.to ??= a.from }
+}
+const sceneOf = (part, i = step) => { const o = scenes[mission.id]?.[part], s = mission.steps[i]; return o?.[s.id] ?? o?.[i] };
 const saved = run.s ??= {};
 saved.d ??= []; saved.f ??= [];
 const done = id => saved.d.includes(id);
 // Who the player is: whoever the next mission is about; Saúl once all are done.
 onRun(() => {
+  if (mission) { hush(); dropCar(); leave() }
+  offered = false;
   for (const k in saved) delete saved[k];
   Object.assign(saved, {d: [], f: []}, run.s);
   run.s = saved; hub.hero = lead(); hub.rewear?.()
@@ -42,6 +53,10 @@ const open = () => missions.filter(m => !done(m.id) && m.requires.every(done));
 
 // ---- what is going on ----
 let mission = null, step = 0, S = null;      // current mission, step index, its state
+let J = null;                                // the odd job in hand, inside a step of several
+let battle = null, hunt = null, gale = 0;    // a gunfight, cars behind the player, the wind in it
+let offered = false;                         // a mission left half way, already offered
+const cur = () => J && J.i >= 0 ? J.list[J.j].steps[J.i] : mission?.steps[step];
 let car = null;                              // the mission's own vehicle
 let deed = null;                             // what the player has done: tags, gains, suspicion, shaking
 let veil = null;                             // a cut to black in progress
@@ -103,7 +118,7 @@ function whence(who) {
   if (who === (hub.hero === 'saul' ? 'Saúl' : 'Nerea')) return null;
   const on = actors.find(n => n.who === who);
   if (on) return on;
-  return hub.passenger && riding === who ? null : {phone: true}
+  return hub.passenger && riding.includes(who) ? null : {phone: true}
 }
 function speak(dt) {
   if (spoken && (spoken.t -= dt) > 0) return;
@@ -204,34 +219,38 @@ function shine(targets) {
 
 // ---- people and things placed by a mission ----
 // Seated look, for scene/crew.js.
-const RIDER = {seat: 1, skin: new THREE.Color(0xd49a72), hair: new THREE.Color(0x1d1512), shirt: new THREE.Color(0x3f7a52), long: false, size: 1, turn: -.25};
+const seated = (who, i) => { const l = actor(who).look, c = v => new THREE.Color(v); return {seat: i + 1, skin: c(l.skin), hair: c(l.hair), shirt: c(l.top), long: who === 'Nerea', size: 1, turn: -.25} };
 const cast = new Map();
 function actor(who) {
   if (!cast.has(who)) cast.set(who, person(who));
   return cast.get(who)
 }
 const actors = [];
-let riding = '';
+let riding = [];
 function stage() {
   actors.length = 0;
   for (const a of mission?.cast || []) {
-    if (step < a.from || step > a.to || a.ride) continue;
+    if (step < a.from || step > a.to || a.ride && S?.outside !== a.who || a.job !== undefined && a.job !== J?.j) continue;
     const n = actor(a.who);
-    if (a.follow && n.beside) { actors.push(n); continue }
+    if (a.follow && n.beside || n.cue === a) { actors.push(n); continue }
+    n.cue = a; n.trip = a.path ? {pts: a.path, v: a.v ?? 1.3, i: 0, loop: a.loop, stop: a.stop ?? 0, t: a.wait ?? 0} : null; n.hits = 0; n.down = n.duck = false;
     const p = hub.walker || hub;
-    n.x = a.follow ? p.x - 1.4 : a.x; n.z = a.follow ? p.z + 1 : a.z; n.y = a.y ?? hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.h = PI - (a.a || 0); n.head[0] = 0;
+    const by = a.follow || a.ride; n.under = null;
+    n.x = by ? p.x - cos(hub.angle) * 1.9 : a.x; n.z = by ? p.z - sin(hub.angle) * 1.9 : a.z; n.y = a.y ?? hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.h = PI - (a.a || 0); n.head[0] = 0;
     if (!live.length) { n.acts = n.said = false; players.delete(n) }
     n.eye = a.eye && {...a.eye, h: n.h, k: Math.random() * 6}; n.beside = !!a.follow; n.gait[1] = 0;
     actors.push(n)
   }
-  const rider = mission?.cast?.find(a => a.ride && step >= a.from && step <= a.to), rides = !!rider;
-  if (rider) riding = rider.who;
-  if (rides !== !!hub.passenger) { hub.passenger = rides ? RIDER : null; hub.rewear?.() }
-  for (const n of cast.values()) if (!actors.includes(n)) n.beside = false;
+  const list = (mission?.cast || []).filter(a => a.ride && step >= a.from && step <= a.to && S?.outside !== a.who && !S?.boarding).map(a => a.who);
+  if (list.join() !== riding.join()) { riding = list; hub.passenger = list.length ? list.map(seated) : null; hub.rewear?.() }
+  for (const n of cast.values()) if (!actors.includes(n)) { n.beside = false; n.cue = null }
   eyes.set(actors.filter(n => n.eye)); flock.set(mission?.steps[step]?.birds);
+  gear.set(mission?.gear?.find(g => step >= g.from && step <= g.to)?.list || null);
   cans.on(!!mission?.cans && step >= mission.cans.from && step <= mission.cans.to);
-  buoy.visible = !!mission?.buoy && step <= mission.buoy.to;
-  if (buoy.visible) buoy.position.set(mission.buoy.x, 0, mission.buoy.z)
+  // The buoy of the story, or those of a course.
+  const s = cur(), at = s?.type === 'gates' ? s.spots : mission?.buoy && step <= mission.buoy.to ? [mission.buoy] : [];
+  while (buoys.length < at.length) { const b = buoy.clone(); buoys.push(b); scene.add(b) }
+  buoys.forEach((b, i) => { b.visible = i < at.length; if (at[i]) b.position.set(at[i].x, 0, at[i].z) })
 }
 // People who act while the player keeps the control: orders given line by
 // line (`live` in story/scenes.js), and hands that move with the voice.
@@ -249,6 +268,8 @@ function direct(orders) {
 function act(dt) {
   const p = hub.walker || hub;
   for (const n of actors) {
+    if (n.trip && travel(n, dt)) continue;
+    if (n.under) { cower(n, p, dt); continue }
     if (!n.eye && !n.beside && (n.acts || spoken && acting === n.who || n.said)) {
       const q = playerOf(n);
       q.talk = spoken && acting === n.who ? 1 : 0; n.said = true;
@@ -264,14 +285,36 @@ function act(dt) {
     n.h += near ? max(-dt * 2.4, min(dt * 2.4, d)) : 0;
     n.gait[0] = .25
   }
-  if (buoy.visible) { buoy.position.y = (hub.tide?.(buoy.position.x, buoy.position.z) || 0) + sin(time * 1.4) * .09; buoy.rotation.set(sin(time * 1.1) * .12, 0, cos(time * .9) * .12) }
+  for (const b of buoys) if (b.visible) { b.position.y = (hub.tide?.(b.position.x, b.position.z) || 0) + sin(time * 1.4) * .09; b.rotation.set(sin(time * 1.1) * .12, 0, cos(time * .9) * .12) }
+}
+// Goes from point to point; false once there, unless it goes round and round.
+function travel(n, dt) {
+  const t = n.trip; if ((t.t -= dt) > 0) return t.busy;
+  const q = t.pts[t.i]; if (!q) return false;
+  const dx = q[0] - n.x, dz = q[1] - n.z, d = hypot(dx, dz);
+  if (d < .25) { t.i++; t.t = t.stop; n.gait[1] = n.v = 0; if (t.i >= t.pts.length && t.loop) t.i = 0; return t.i < t.pts.length && !t.stop }
+  stride(n, dx, dz, d, min(t.v, d * 3 + .4), dt); return true
+}
+function stride(n, dx, dz, d, v, dt) {
+  const X = n.x + dx / d * v * dt, Z = n.z + dz / d * v * dt; n.v = v;
+  if (!insideBuilding(X, Z, elevation(X, Z) + 1) || d > 12) { n.x = X; n.z = Z }
+  const e = Math.atan2(dx, dz) - n.h; n.h += Math.atan2(sin(e), cos(e)) * min(1, dt * 8);
+  n.y = hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.phase = (n.phase + v * dt / cycleLength(max(.6, v))) % 1;
+  n.gait[0] = n.phase; n.gait[1] = v; n.gait[2] = 0
+}
+// Under fire: down behind the nearest thing there is, hands over the head.
+function cower(n, p, dt) {
+  const u = n.under, k = min(1, dt * 7);
+  if (u.at && hypot(u.at[0] - n.x, u.at[1] - n.z) > .4) return stride(n, u.at[0] - n.x, u.at[1] - n.z, hypot(u.at[0] - n.x, u.at[1] - n.z), 4.6, dt);
+  n.v = n.gait[1] = 0; n.duck = true; n.gait[2] += (.6 - n.gait[2]) * k; n.head[2] += (-.38 - n.head[2]) * k;
+  for (let i = 0; i < 4; i++) { n.armR[i] += ([2.1, -.1, 1.7, 0][i] - n.armR[i]) * k; n.armL[i] += ([2.1, -.1, 1.7, 0][i] - n.armL[i]) * k }
 }
 // Walks with the player, a step behind and to one side.
 function beside(n, p, dt) {
   const yaw = p.heading ?? p.yaw ?? hub.angle, tx = p.x - cos(yaw) * 1.3 - sin(yaw) * .7, tz = p.z - sin(yaw) * 1.3 + cos(yaw) * .7;
   let dx = tx - n.x, dz = tz - n.z, d = hypot(dx, dz);
   if (d > 40) { n.x = tx; n.z = tz; d = 0 }
-  const v = n.v = max(0, min(6.2, (d - .35) * 2.4));
+  const v = n.v = max(0, min(6.2, (d - .35) * 2.4)); n.gait[2] = 0;
   if (v > .15) {
     const X = n.x + dx / d * v * dt, Z = n.z + dz / d * v * dt;
     if (!insideBuilding(X, Z, elevation(X, Z) + 1) || d > 12) { n.x = X; n.z = Z }
@@ -281,8 +324,8 @@ function beside(n, p, dt) {
   n.phase = (n.phase + v * dt / cycleLength(max(.6, v))) % 1;
   n.gait[0] = n.phase; n.gait[1] = v; n.gait[2] = 0
 }
-const eyes = new Eyes(scene), flock = new Flock(scene), cans = new Cans(scene);
-const buoy = new THREE.Group();
+const eyes = new Eyes(scene), flock = new Flock(scene), cans = new Cans(scene), toy = new Toy(scene), gear = new Gear();
+const buoy = new THREE.Group(), buoys = [buoy];
 {
   const orange = painted(0xe2602a), dark = painted(0x26292c);
   const body = new THREE.Mesh(new THREE.SphereGeometry(.42, 12, 8), orange), mast = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.3, 5), dark), flag = new THREE.Mesh(new THREE.BoxGeometry(.42, .28, .02), dark);
@@ -298,7 +341,7 @@ function place(v) {
   if (!streetKinds[kind].batch) return;
   // At the kerb, pointing along the street, clear of the player's own car.
   let {x, z, a} = v;
-  const n = nearest(x, z, true), P = hub.walker;
+  const n = !v.exact && nearest(x, z, true), P = hub.walker;
   const free = (X, Z) => hypot(X - hub.x, Z - hub.z) > 7 && (!P || hypot(X - P.x, Z - P.z) > 4) && !insideBuilding(X, Z, elevation(X, Z) + 1);
   if (n && n.dist < 12) {
     const dx = n.s.X - n.s.x, dz = n.s.Z - n.s.z, d = n.s.d || 1, off = max(0, n.s.w / 2 - 1.15);
@@ -310,7 +353,7 @@ function place(v) {
   }
   for (let i = trafficCars.length - 1; i >= 0; i--) if (hypot(trafficCars[i].x - x, trafficCars[i].z - z) < 8) trafficCars.splice(i, 1);
   const body = loosen(kind, streetKinds[kind].fixed ? streetKinds[kind].coat : v.paint, x, z, a);
-  body.knocked = 1e9;
+  body.knocked = 1e9; if (v.flat) body.flat = v.flat;
   car = {kind, body, x, z, hp: 100, mine: false, v}
 }
 function follow() {
@@ -327,7 +370,7 @@ function follow() {
   }
   if (!hub.walker && hub.carKind === car.kind && hypot(hub.x - car.x, hub.z - car.z) < 5) { car.mine = true; car.body = null; return }
   const p = hub.walker || hub;
-  if (hypot(p.x - car.x, p.z - car.z) > 270) return 'far'
+  if (hypot(p.x - car.x, p.z - car.z) > 270 && car.mine !== undefined && !car.v.loose) return 'far'
 }
 function dropCar() {
   if (car?.body) { const i = trafficCars.indexOf(car.body); if (i >= 0) trafficCars.splice(i, 1) }
@@ -343,29 +386,30 @@ function hit(v) {
 // ---- running a mission ----
 // A scene, if there is one and it can be shown now: what was being said gives way.
 function film(sc, ctx) {
-  if (!sc || !hub.cinema.ready) return false;
+  if (!sc || !hub.cinema.ready || hunt?.near(90) || battle?.men.length) return false;
   hush();
   return playScene(sc, ctx)
 }
-const blank = () => ({tags: {}, gains: [], seen: 0, shake: 0});
+const blank = () => ({tags: {}, gains: [], seen: 0, shake: 0, holes: 0});
 const copy = d => ({...d, tags: {...d.tags}, gains: [...d.gains], seen: 0});
 let retry = false;
 const shown = new Set();                     // scenes of steps already seen
 function begin(m, from = null) {
   if (hub.hero !== m.player) { hub.hero = m.player; hub.rewear?.() }
   live = [];
-  mission = m; step = from ? from.step : 0; armed = false; outro = null;
+  endFights(true); offered = true; handover = false;
+  mission = m; step = from ? from.step : 0; armed = false; outro = null; J = null;
   deed = from?.deed ? copy(from.deed) : blank();
   dropProps();
   dropCar(); hush();
   hub.clock.rate = RATE * (m.rate ?? .1);
   hub.setHour(from ? from.hour : m.hour, true);
   hub.setWeather(m.weather, true);
-  check = from;
+  check = from; hub.gunmen.mercy = (from?.falls || 0) > 1 ? 1.18 : 1;
   const small = m.giver === m.player || m.giver === 'Nerea' ? '' : 'Encargo de ' + m.giver, name = () => title(small, m.title, '', 4.2);
   let opening = false;
   if (!from) {
-    check = {step: 0, x: m.start.x, z: m.start.z, hour: m.hour};
+    check = {step: 0, x: m.start.x, z: m.start.z, hour: m.hour, g: hub.armoury.pack(), falls: check?.falls || 0}; delete saved.k;
     // The scene speaks the intro; without it the lines are read while playing.
     if (!retry) { shown.clear(); opening = film(scenes[m.id]?.open, {lines: m.intro, title: m.title, small, done(titled, broken) { if (!titled) name(); if (broken) lines.unshift(...m.intro) }}) }
     if (!opening) say(m.intro)
@@ -375,28 +419,77 @@ function begin(m, from = null) {
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
-  if (got) { place({...got.vehicle, x: from.x, z: from.z, a: from.a}); aim(true) }
+  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); aim(true) }
+  // Whoever was coming behind at that point comes again.
+  if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
 function enter() {
-  const s = mission.steps[step];
-  S = {t: 0, left: s.seconds ?? null, limit: s.limit ?? null, dived: false, stay: 0};
+  const s = cur(), first = s.ifs?.find(([k]) => k === '*' || (k.startsWith('tag:') ? deed.tags[k.slice(4)] : saved.f.includes(k)))?.[1];
+  S = {t: 0, left: s.seconds ?? null, limit: s.limit ?? null, dived: false, stay: 0, talks: s.chat ? [...s.chat] : null};
+  if (s.type === 'jobs') { J = {list: s.jobs, todo: s.jobs.map((q, i) => i), j: -1, i: -1}; S.left = null }
+  if (s.type === 'board') S.boarding = true;
+  if (s.type === 'errand') S.outside = s.who;
+  if (s.type === 'gates') S.gate = 0;
+  if (s.hour !== undefined && s.type !== 'cut') hub.setHour(s.hour, true);
   if (s.type === 'visit') { S.todo = s.spots.map((q, i) => i); S.left = null }
   if (s.type === 'watch') Object.assign(S, {queue: [...s.cars], wait: 2, out: [], good: 0, bad: 0, missed: 0});
   if (s.weather) hub.setWeather(s.weather, false);
   deed.seen = 0;
+  if (s.gale !== undefined) gale = s.gale;
+  if (s.ring) ring();
+  toy.show(null);
+  // Whoever shoots, and whoever comes behind; both go on until told otherwise.
+  if (battle && !s.fight && !s.keepFight) { battle.close(); battle = null }
+  if (s.fight) { battle?.close(); battle = new Battle({...s.fight, keep: s.fight.keep ? {own: true, includes: c => c === car?.body} : null}, say) }
+  if (s.chase === false) { hunt?.leave(); hunt = null }
+  else if (s.chase) { hunt?.stop(); hunt = new Hunt(s.chase, say) }
   if (s.police) hub.police.setStars(max(s.police, hub.police.stars));
   // The place where a retry resumes, once the drive there is done.
-  if (s.save && step > check.step) hub.emit('score', 'check');
-  if (s.save && step > check.step) check = {step, x: hub.x, z: hub.z, a: hub.angle, hour: hub.clock.hour, deed: copy(deed)};
-  stage(); aim(true);
+  if (s.save && step > check.step) {
+    hub.emit('score', 'check');
+    const w = hub.walker, p = w || hub;
+    check = {step, x: p.x, z: p.z, a: w ? w.yaw : hub.angle, hour: hub.clock.hour, deed: copy(deed), g: hub.armoury.pack(), falls: 0};
+    if (car) check.car = aboard() ? null : [car.x, car.z, car.body?.a ?? hub.angle];
+    if (w) { check.w = 1; if (w.y > elevation(w.x, w.z) + 3) check.y = w.y }
+    keepCheck()
+  }
+  stage(); shield(s); aim(true);
   // A step may open with a scene of its own, which says its lines.
-  const sc = scenes[mission.id]?.at?.[step], id = mission.id + step;
-  if (scenes[mission.id]?.live?.[step]) live.push([scenes[mission.id].live[step], s.say]);
+  const sc = !J || s.type === 'jobs' ? sceneOf('at') : null, id = mission.id + step, acts = sceneOf('live');
+  if (acts && s === mission.steps[step]) live.push([acts, s.say]);
   if (sc && !shown.has(id) && film(sc, {lines: s.say || []})) { shown.add(id); return }
-  say(s.say)
+  say(first); say(s.say)
+}
+// Those the player looks after take cover, or go on with their work.
+function shield(s) {
+  const W = hub.gunmen.wards; W.length = 0;
+  for (const n of actors) if (n.under && !s.guard?.some(g => g.who === n.who)) { n.under = null; n.duck = false }
+  for (const g of s.guard || []) {
+    const n = actors.find(n => n.who === g.who); if (!n) continue;
+    n.hits = 0; n.under = g.at ? {at: g.at} : null; n.safe = 0;
+    n.hit = () => { if (time < n.safe || ending) return; n.hits++; n.safe = time + 7; const l = g.hurt?.[n.hits - 1]; if (l) say([l]); if (n.hits >= 3) { n.down = true; fail('ward') } };
+    W.push(n)
+  }
+}
+// The friend who does not shoot but says where they come from.
+function lookout(s) {
+  if (!s.calls || !battle || lines.length || spoken || time < (S.callT ?? time + 3)) { S.callT ??= time + 3; return }
+  const p = hub.walker || hub, yaw = hub.walker ? hub.walker.yaw : hub.angle, n = battle.men.filter(n => n.state === 'fight').sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
+  if (!n) return;
+  const b = Math.atan2(sin(Math.atan2(n.x - p.x, p.z - n.z) - yaw), cos(Math.atan2(n.x - p.x, p.z - n.z) - yaw)), side = abs(b) > 2.1 ? 'back' : b > .35 ? 'right' : b < -.35 ? 'left' : 'front';
+  if (side === S.called) { S.callT = time + 3; return }
+  S.called = side; S.callT = time + 7; const l = s.calls[side]; if (l) say([l[(S.calls = (S.calls || 0) + 1) % l.length]])
 }
 function next(gain) {
   if (gain) { deed.gains.push(gain); if (gain.tag) deed.tags[gain.tag] = (deed.tags[gain.tag] || 0) + 1 }
+  // Inside one of several jobs: its next part, and then the jobs left.
+  if (J && J.i >= 0) {
+    const job = J.list[J.j];
+    if (++J.i < job.steps.length) return enter();
+    J.i = -1; J.todo.splice(J.todo.indexOf(J.j), 1); J.j = -1; if (job.done) say(job.done); if (job.cash) { const c = typeof job.cash === 'function' ? job.cash(deed.tags) : job.cash; hub.action.cash += c; hub.teleportNotice('+' + c + ' €') }
+    if (J.todo.length) { S = {t: 0, left: null, limit: null, stay: 0}; stage(); return aim(true) }
+  }
+  J = null;
   step = gain?.to === 'end' ? mission.steps.length : step + 1;
   if (step >= mission.steps.length) return finish();
   enter()
@@ -405,9 +498,11 @@ function finish() {
   const m = mission, r = {cash: 0, ...m.reward}, end = m.ends?.find(e => !e.if || e.if(deed.tags)), gains = end ? [...deed.gains, end] : deed.gains;
   for (const g of gains) for (const [k, v] of Object.entries(g.reward || {})) r[k] = (r[k] || 0) + v;
   hub.emit('score', 'finish');
-  saved.d.push(m.id);
+  saved.d.push(m.id); delete saved.k;
   for (const f of [...m.sets, ...gains.flatMap(g => g.sets || [])]) if (!saved.f.includes(f)) saved.f.push(f);
   for (const k in WORDS) if (r[k]) saved[k[0]] = (saved[k[0]] || 0) + r[k];
+  // Every hole in the paintwork comes off the bill.
+  if (m.holes) r.cash = max(0, r.cash - min(m.holes[1], deed.holes * m.holes[0]));
   if (r.cash) hub.action.cash += r.cash;
   const last = end?.outro || m.outro, close = scenes[m.id]?.close, tag = close && (typeof close === 'function' ? close(end?.sets?.[0], deed.tags) : close);
   leave();
@@ -419,25 +514,49 @@ function finish() {
 }
 function leave() {
   // The people of the last step stay to say goodbye, then go.
-  if (hub.passenger) { hub.passenger = null; hub.rewear?.() }
-  mission = S = check = deed = null; car = null; live = [];
+  if (hub.passenger) { hub.passenger = null; riding = []; hub.rewear?.() }
+  endFights(); toy.show(null);
+  mission = S = check = deed = J = null; car = null; live = [];
   dropProps(); eyes.set([]); flock.set(null); cans.on(false);
   hub.clock.rate = RATE;
-  buoy.visible = false;
+  for (const b of buoys) b.visible = false;
   job.classList.remove('on');
   aim(true)
+}
+// The fights end: at once, or by themselves out of sight.
+function endFights(now) {
+  if (now) { battle?.stop(); hunt?.stop(); gear.clear() } else { battle?.close(); hunt?.leave() }
+  battle = hunt = null; gale = 0; hub.gale = 0; hub.gunmen && (hub.gunmen.wards.length = 0)
+}
+// ---- a mission left half way ----
+// What the cookie keeps of it. With another number the mission starts over.
+const mark = m => FORMAT + '.' + m.steps.length;
+function keepCheck() {
+  const c = check, r = v => Math.round(v * 10) / 10;
+  saved.k = {v: mark(mission), i: mission.id, n: c.step, x: r(c.x), z: r(c.z), a: +c.a.toFixed(2), h: +c.hour.toFixed(2), g: c.g, t: c.deed.tags, r: c.deed.gains.map(o => ({r: o.reward, s: o.sets}))};
+  if (c.car) saved.k.c = c.car.map(r);
+  if (c.w) saved.k.w = 1; if (c.y) saved.k.y = r(c.y); if (c.deed.holes) saved.k.o = c.deed.holes;
+  hub.saveRun?.()
+}
+function halfway() {
+  const k = saved.k, m = k && byId[k.i];
+  if (!k) return null;
+  if (!m || done(m.id) || !m.requires.every(done)) { delete saved.k; return null }
+  const good = k.v === mark(m) && k.n > 0 && k.n < m.steps.length && Number.isFinite(k.x) && Number.isFinite(k.z);
+  return {m, from: good ? {step: k.n, x: k.x, z: k.z, a: k.a || 0, hour: k.h, g: k.g, w: k.w, y: k.y, car: k.c, falls: 0, deed: {...blank(), tags: {...k.t}, holes: k.o || 0, gains: (k.r || []).map(o => ({reward: o.r, sets: o.s}))}} : {step: 0, x: m.start.x, z: m.start.z}}
 }
 function fail(why) {
   if (!mission || ending) return;
   if (why !== 'quit') hub.emit('score', 'fail');
   const m = mission, from = check;
+  if (why === 'dead') from.falls = (from.falls || 0) + 1;
   cutFilm(); hush();
   ending = {t: why === 'quit' ? 0 : 1.4, go() {
     dropCar(); leave(); actors.length = 0;
-    if (why === 'quit') return title('', WHY.quit, '', 3);
+    if (why === 'quit') { delete saved.k; return title('', WHY.quit, '', 3) }
     ask('Misión fallida', m.title, WHY[why] + '.', [
       ['Volver a intentarlo', () => { again(m, from) }],
-      ['Dejarlo para otro momento', null, 'Podrás empezarla de nuevo en ' + (m.start.place || 'el mismo sitio')]
+      ['Dejarlo para otro momento', () => { delete saved.k; hub.saveRun?.() }, 'Podrás empezarla de nuevo en ' + (m.start.place || 'el mismo sitio')]
     ])
   }};
   if (why !== 'quit') title('Misión fallida', WHY[why], '', 1.4)
@@ -446,9 +565,23 @@ function again(m, from) {
   hub.police.clear('');
   hub.spawn(from.x, from.z, from.a);
   hub.police.hp = 100;
-  retry = true;
+  if (from.g) hub.armoury.unpack(from.g);
+  // Where it was reached on foot, on foot; the car waits in the nearest street.
+  if (from.w) stand(from);
+  retry = true; check = from;
   begin(m, from.step ? from : null);
   if (!from.step) hush(), say(m.steps[0].say)
+}
+// The player on foot, there: on a roof too.
+function stand(s) {
+  if (!hub.walker) hub.toggleVehicle();
+  const w = hub.walker; if (!w) return;
+  w.task = null; w.air = false;
+  if (s.y !== undefined || hub.craft || hypot(hub.x - s.x, hub.z - s.z) >= 3.8) hub.teleport({x: s.x, z: s.z});
+  // Beside the car, not inside it, when that is where the car was left.
+  else { const q = hub.exitSpot(); if (q) hub.teleport(q) }
+  if (s.y !== undefined) { w.y = w.lastY = w.drawY = s.y; w.lastX = s.x; w.lastZ = s.z; w.vx = w.vz = 0; w.water = null; w.placed = true }
+  if (s.a !== undefined) w.yaw = w.heading = s.a
 }
 
 // ---- a cut to black, and the change of character ----
@@ -502,11 +635,12 @@ const some = list => list[Math.random() * list.length | 0];
 function watch(s, dt) {
   const p = hub.walker || hub, name = c => streetKinds[c.kind].name, d = c => hypot(c.x - p.x, c.z - p.z);
   if ((p.y ?? 0) < s.minY - 3) return fail('fell');
+  if (s.special && !S.odd && S.good + S.missed + S.bad >= s.special.after) { S.odd = 1; S.queue.unshift(s.special.kind); S.wait = 0 }
   if ((S.wait -= dt) <= 0 && S.queue.length) {
-    const kind = S.queue.shift(), way = S.queue.length % 2 ? s.path : [...s.path].reverse(), [a, b] = way.map(([x, z]) => ({x, z}));
-    const road = [a, ...(route(a, b, 60000, true) || [b])], c = prop(kind, road[0].x, road[0].z, 0, some([0xf2f2ef, 0x8d939a, 0x1f4e9a, 0xb3191f]));
+    const odd = S.odd === 1 && !!(S.odd = 2), kind = S.queue.shift(), lane = s.paths && S.queue.length % 3 === 1 ? s.paths : s.path, way = S.queue.length % 2 || odd ? lane : [...lane].reverse(), [a, b] = way.map(([x, z]) => ({x, z}));
+    const road = [a, ...(route(a, b, 60000, true) || [b])], c = prop(kind, road[0].x, road[0].z, 0, odd ? s.special.paint : some([0xf2f2ef, 0x8d939a, 0x1f4e9a, 0xb3191f])); if (odd) c.odd = true;
     c.a = Math.atan2(road[1].x - road[0].x, -(road[1].z - road[0].z));
-    S.out.push(sendOff(c, road, 11.5, c => { const i = trafficCars.indexOf(c); if (i >= 0) trafficCars.splice(i, 1); c.away = true }));
+    S.out.push(sendOff(c, road, odd ? 7 : s.speed ?? 11.5, c => { const i = trafficCars.indexOf(c); if (i >= 0) trafficCars.splice(i, 1); c.away = true }));
     S.wait = s.every
   }
   for (const c of S.out) {
@@ -517,14 +651,17 @@ function watch(s, dt) {
   S.prompt = ['Avisar a Grillo', () => {
     const c = trafficCars.filter(c => !c.told && s.law.includes(name(c)) && d(c) < s.reach).sort((a, b) => d(a) - d(b))[0];
     hush();
+    const odd = trafficCars.find(c => c.odd && !c.told && d(c) < s.reach);
+    if (odd) { odd.told = true; deed.tags.negro = 1; say(s.special.say); return }
     if (c) { c.told = true; S.good++; say([some(s.right)]) }
     else { S.bad++; const near = trafficCars.some(c => name(c) === 'police' && d(c) < s.reach); say([near ? s.local : some(s.wrong)]); if (S.bad >= 3) fail('bad') }
   }];
   S.note = s.text + ' · Avisos buenos: ' + S.good + ' · Falsos: ' + S.bad;
-  if (!S.queue.length && !S.out.length && !lines.length && !spoken) { S.prompt = null; next({tag: S.missed ? 'fallo' : 'limpio'}) }
+  if (!S.queue.length && !S.out.length && !lines.length && !spoken) { S.prompt = null; if (s.special && !deed.tags.negro) say(s.special.quiet); if (S.missed) deed.tags.fallo = 1; next() }
 }
 
 // ---- following a car without being noticed ----
+function legs(from, path) { const road = [from]; for (const [x, z] of path) road.push(...(route(road.at(-1), {x, z}, 60000, true) || [{x, z}])); return road }
 function tail(s, dt) {
   const p = hub.walker || hub, v = s.vehicle;
   if (!S.lead) {
@@ -535,7 +672,19 @@ function tail(s, dt) {
   const c = S.lead, d = hypot(p.x - c.x, p.z - c.z);
   if (!trafficCars.includes(c)) return fail('lost');
   if (c.knocked > 0 && c.guide || c.dead) return fail('close');
-  if (!S.off) { if (d < 80 && !hub.walker) { S.off = true; say(s.go); sendOff(c, S.road, s.speed, () => { S.there = true }) } return }
+  if (!S.off) {
+    if (d < 80 && !hub.walker) {
+      S.off = true; say(s.go);
+      const all = () => sendOff(c, S.road, s.speed, () => { S.there = true });
+      // A stop that is no stop: it waits, turns round and comes back past the player.
+      if (!s.feint) all();
+      else sendOff(c, legs({x: c.x, z: c.z}, s.feint.path), s.speed, () => { S.halt = s.feint.seconds; say(s.feint.say); S.go = () => { S.road = legs({x: c.x, z: c.z}, s.path); S.easy = 14; say(s.feint.back); all() } })
+    }
+    return
+  }
+  if (S.halt > 0 && (S.halt -= dt) <= 0) S.go();
+  S.easy = max(0, (S.easy || 0) - dt);
+  if (S.easy || S.halt > 0) { S.note = S.halt > 0 ? 'Se ha parado: no te acerques' : 'Vuelve hacia ti: apártate y déjala pasar'; if (d > 14 || S.easy) return }
   if (S.there) { props.splice(props.indexOf(c), 1); return next() }
   S.note = d < s.near + 8 ? 'Estás demasiado cerca' : d > s.far - 40 ? 'Se te escapa' : null;
   deed.seen = max(0, deed.seen + (d < s.near ? .28 : d < s.near + 8 ? .06 : -.09) * dt);
@@ -588,13 +737,129 @@ function there(s, x = s.x, z = s.z, r = s.r) {
   const w = hub.walker, p = w || hub;
   if (s.minY !== undefined && (w?.y ?? 0) < s.minY) return false;
   const swim = !!w && w.water !== null && w.water !== undefined;
-  if (s.on === 'car' && w || s.on === 'foot' && (!w || swim) || s.on === 'swim' && !swim) return false;
+  if (s.on === 'boat') return !w && !!hub.craft?.kind.boat && hypot(p.x - x, p.z - z) < r;
+  if (s.on === 'car' && (w || hub.craft) || s.on === 'foot' && (!w || swim) || s.on === 'swim' && !swim) return false;
   if (hypot(p.x - x, p.z - z) >= r) return false;
-  return !!w || s.type === 'exit' || abs(hub.speed) < 9
+  return !!w || s.pass || s.type === 'exit' || abs(hub.speed) < 9
 }
+// ---- jobs done with the hands ----
+const ahead = (w, d) => { const y = w.heading ?? w.yaw; return [w.x + sin(y) * d, w.z - cos(y) * d] };
+function chore(s, dt) {
+  const w = hub.walker, p = w || hub;
+  switch (s.type) {
+    // Walk with a load that falls if one runs.
+    case 'carry': {
+      toy.show(w ? 'crates' : null); if (!w) return S.note = 'Las cajas van a pie';
+      if (!S.lifted) { S.lifted = 1; hub.emit('chore', 'box') }
+      const v = w.speed || 0; w.crouch = false;
+      S.tip = max(0, (S.tip || 0) + (w.air ? 2.4 : v > 3 ? .5 : -.5) * dt);
+      const [x, z] = ahead(w, .5); toy.put(x, (w.drawY ?? w.y) + .78, z, PI - (w.heading ?? 0), sin(time * 9) * .12 * S.tip);
+      if (S.tip > .3) S.note = 'Más despacio, que se te caen';
+      if (S.tip >= 1) { S.tip = 0; deed.tags[s.tag] = (deed.tags[s.tag] || 0) + 1; crash(.4); say([some(s.oops)]) }
+      if (there({...s, on: 'foot'})) { hub.emit('chore', 'box'); next() } return
+    }
+    // Something that gets away downhill, or up in the air.
+    case 'catch': {
+      const q = S.toy ??= {x: s.path[0][0], z: s.path[0][1], i: 1, r: 0}, to = s.path[q.i], d = hypot(q.x - p.x, q.z - p.z);
+      if (to) { const v = s.v * (d > 26 ? .25 : d < 5 ? 1.05 : .8), l = hypot(to[0] - q.x, to[1] - q.z), k = min(1, v * dt / (l || 1)); q.a = Math.atan2(to[0] - q.x, to[1] - q.z); q.x += (to[0] - q.x) * k; q.z += (to[1] - q.z) * k; q.r += v * dt; if (k >= 1) q.i++ }
+      const low = s.toy === 'can', y = hub.standHeight(q.x, q.z, elevation(q.x, q.z));
+      toy.show(s.toy); toy.put(q.x, y + (low ? .06 + abs(sin(q.r * 3)) * .05 : 2.1 + sin(time * 2.2) * .25), q.z, q.a || 0, low ? 0 : sin(time * 1.7) * .15, low ? q.r * 14 : 0);
+      if (low && to && (S.tin = (S.tin ?? 0) - dt) <= 0) { S.tin = .16; clink(.5) }
+      if (w && d < (s.reach || 1.9) && S.t > .6) { toy.show(null); if (!low) hub.emit('chore', 'balloon'); next() }
+      return
+    }
+    // Leaflets for whoever walks by, whether they want them or not.
+    case 'hand': {
+      S.n ??= 0; S.given ??= new Set(); S.pause = max(0, (S.pause || 0) - dt);
+      S.note = s.text + ' (' + S.n + '/' + s.count + ')';
+      if (S.n >= s.count) return next();
+      if (!w || S.pause) return;
+      const on = npcs.filter(n => n.live && n.st === 0 && !S.given.has(n)), n = on.find(n => hypot(n.x - w.x, n.z - w.z) < 2.8);
+      S.dry = on.some(n => hypot(n.x - w.x, n.z - w.z) < 30) ? 0 : (S.dry || 0) + dt;
+      const give = l => { S.n++; S.pause = .7; if (l) { hush(); say([l]) } };
+      if (n) S.prompt = ['Ofrecer un folleto', () => { S.given.add(n); give(s.told[S.n % s.told.length]) }];
+      else if (S.dry > 8) S.prompt = ['Dejar uno en un parabrisas', () => { S.pause = 1.6; give() }];
+      return
+    }
+    // Down and quiet until somebody has gone by.
+    case 'still': {
+      const calm = w?.crouch && !(w.speed > .25);
+      if (S.t > 5) deed.seen = max(0, deed.seen + (calm ? -.2 : w?.crouch ? .4 : .55) * dt);
+      S.note = calm ? null : w?.crouch ? 'Quieto' : 'Agáchate y no te muevas';
+      if (deed.seen >= 1) return fail('seen');
+      if ((S.left -= dt) <= 0) next(); return
+    }
+    // The passenger gets out, does something and comes back.
+    case 'errand': {
+      const n = actors.find(n => n.who === s.who); if (!n) return stage();
+      if (!S.leg) { if (w || abs(hub.speed) > .6) return S.note = 'Para el coche'; S.leg = 1; n.trip = {pts: s.path, v: 1.5, i: 0, stop: 0, t: .5, busy: true}; S.left = s.seconds }
+      else if (S.leg === 1 && n.trip.i >= s.path.length && (S.left -= dt) <= 0) { S.leg = 2; say(s.back) }
+      else if (S.leg === 2) {
+        const c = {x: hub.x + cos(hub.angle) * 1.6, z: hub.z + sin(hub.angle) * 1.6}, dx = c.x - n.x, dz = c.z - n.z, d = hypot(dx, dz); n.trip = null;
+        if (d > .8) { n.trip = {pts: [[c.x, c.z]], v: S.hurry ? 3.4 : 1.7, i: 0, stop: 0, t: 0} }
+        if (d < 1.4 && !w) { S.outside = null; stage(); next() }
+      }
+      return
+    }
+    // Into the car, all of them.
+    case 'board': {
+      const last = s.who.map(who => actors.find(n => n.who === who)).filter(Boolean);
+      if (w || s.car && !aboard()) return;
+      const near = last.every(n => hypot(n.x - hub.x, n.z - hub.z) < 26);
+      if (!near) return S.note = 'Acércales el coche';
+      if (abs(hub.speed) > 1.2) return S.note = 'Para, que suban';
+      let in_ = true; last.forEach((n, i) => { const k = i ? 1.7 : -1.7, c = [hub.x + cos(hub.angle) * k, hub.z + sin(hub.angle) * k], d = hypot(c[0] - n.x, c[1] - n.z); n.under = null; n.duck = false; if (d > 1.7) { in_ = false; n.trip = {pts: [c], v: 4.4, i: 0, stop: 0, t: 0} } });
+      if (in_ || S.t > 25) next(); return
+    }
+    // Between buoys, in a boat.
+    case 'gates': {
+      const boat = hub.craft?.kind.boat, g = s.spots[S.gate];
+      if (!boat) { const c = (hub.fleet || []).filter(c => c.kind.boat && !c.kind.sail).sort((a, b) => hypot(a.x - s.boat[0], a.z - s.boat[1]) - hypot(b.x - s.boat[0], b.z - s.boat[1]))[0]; S.boat = c; S.note = s.board; return }
+      S.boat = null; S.note = s.text + ' (' + S.gate + '/' + s.spots.length + ')';
+      if (hypot(hub.x - g.x, hub.z - g.z) < (g.r || 14)) { S.gate++; say(g.say); beep(); if (S.gate >= s.spots.length) next(); else aim(true) }
+      return
+    }
+    // The gun goes away.
+    case 'unarm': {
+      if (!hub.weapon) return next();
+      S.prompt = [s.verb || 'Guardar el arma', () => { hub.selectWeapon(0); next() }]
+    }
+  }
+}
+// What is dragged: too fast and it catches, too slow and it is silent.
+function drag(dt) {
+  const v = hub.walker?.speed || 0;
+  if (S.snag) { S.note = 'Se han enganchado: párate a soltarlas'; if (v < .3 && (S.snag -= dt) <= 0) S.snag = 0; return true }
+  S.rush = max(0, (S.rush || 0) + (v > 3 ? .55 : -.8) * dt); S.mute = v < .4 ? (S.mute || 0) + dt : 0;
+  if (S.rush > 1) { S.rush = 0; S.snag = .9; crash(.3); if (!deed.tags.enganche) { deed.tags.enganche = 1; say(mission.cans.snag) } }
+  S.note = S.rush > .4 ? 'Más despacio, que se enganchan' : S.mute > 4 ? 'Si te paras, dejan de sonar' : null;
+  return false
+}
+hub.on('horn', () => { if (mission && S?.leg && !S.hurry) { const s = cur(); S.hurry = 1; S.left = min(S.left, .6); say(s.horn) } });
+hub.on('holed', e => {
+  if (!mission || ending || !(e.own ? aboard() : e.car && e.car === car?.body) || time < (S.hole || 0)) return;
+  S.hole = time + .3; deed.holes++;
+  deed.tags.agujero = 1;
+  if (!mission.cargo) return;
+  if (aboard()) deed.shake += .1;
+  else if (cur().frail) { S.leak = (S.leak || 0) + 1; if (S.leak >= 3) fail('holes'); else say([some(cur().frail)]) }
+});
+
 function play(dt) {
-  const s = mission.steps[step];
-  S.t += dt;
+  const s = cur();
+  S.t += dt; S.prompt = S.note = null; crumb();
+  if (S.t > (s.galeAt ?? 1e9)) gale = 1;
+  hub.gale = (hub.gale || 0) + (max(gale, mission.gale || 0) - (hub.gale || 0)) * min(1, dt * .5);
+  hunt?.step(dt);
+  const won = battle?.step(dt) === 'won';
+  if (S.talks?.length && S.t > S.talks[0][0] && !lines.length && !spoken) say(S.talks.shift()[1]);
+  lookout(s);
+  // A noise to draw them away.
+  if (s.lure && battle && !S.lured && hub.walker && hypot(hub.walker.x - s.lure.x, hub.walker.z - s.lure.z) < s.lure.r) S.prompt = [s.lure.verb, () => { S.lured = true; say(s.lure.say); battle.lure(s.lure.x, s.lure.z); S.alarm = 8 }];
+  if (S.alarm > 0) { const was = S.alarm; S.alarm -= dt; if ((was * 2 | 0) !== (S.alarm * 2 | 0)) beep() }
+  // A car that will not go far.
+  if (s.lame && !hub.walker && !hub.craft && !aboard()) { hub.speed *= 1 - min(1, dt * 1.6); S.note = s.lame }
+  const chased = s.clear && !!hunt?.near(70);
   const lost = follow();
   if (lost && mission.fail.includes('vehicleDestroyed')) return fail(lost);
   if (car && car.hp <= 0) return fail('wreck');
@@ -608,18 +873,33 @@ function play(dt) {
   const stars = hub.police.stars;
   switch (s.type) {
     case 'talk': if (!lines.length && !spoken) next(); break;
-    case 'goto': if (there(s)) next(); break;
+    case 'goto': {
+      const stuck = s.drag && hub.walker && drag(dt);
+      if (chased && there(s)) S.note = 'No puedes parar con ellos detrás: piérdelos';
+      else if (!stuck && there(s)) next(); break
+    }
+    case 'fight':
+      if (won) next(); else if (s.escape && there({on: 'any', ...s.escape})) next(s.escape);
+      else if (s.seconds !== undefined) S.left = battle.left;
+      break;
+    case 'jobs': {
+      const i = J.todo.find(i => there({on: 'foot', r: 6, ...J.list[i]}));
+      if (i !== undefined) { J.j = i; J.i = 0; enter() }
+      break
+    }
+    case 'carry': case 'catch': case 'hand': case 'still': case 'errand': case 'board': case 'gates': case 'unarm': chore(s, dt); break;
+    case 'ride': S.left ??= s.seconds; if (!hub.walker && abs(hub.speed) > 3 && (S.left -= dt) <= 0) next(); break;
     case 'enter': if (!hub.walker && S.t > .3) next(); break;
     case 'steal': {
       const p = hub.walker || hub;
       if (!car && hypot(p.x - s.vehicle.x, p.z - s.vehicle.z) < s.spawnAt) { place(s.vehicle); aim(true) }
-      if (aboard()) next();
+      if (aboard()) next(battle?.alarmed ? {tag: 'ruido'} : undefined);
       break
     }
     case 'drive':
       if (s.block) control(s, dt);
       if (s.drop && car && hub.walker && hypot(hub.walker.x - car.x, hub.walker.z - car.z) > 55) { say(s.drop.say); return next(s.drop) }
-      if (aboard() && there(s)) next(); break;
+      if (aboard() && there(s)) { if (chased) S.note = 'No puedes parar con ellos detrás: piérdelos'; else next() } break;
     case 'exit': if (hub.walker && !hub.walker.task && (s.x === undefined || there(s))) next(); break;
     case 'dive': if (S.dived) next(); break;
     case 'wait': if (there(s) && (S.left -= dt) <= 0) next(); break;
@@ -634,7 +914,7 @@ function play(dt) {
     case 'branch': {
       const w = hub.walker;
       S.stay = w && !(w.speed > .4) && !lines.length && !spoken ? S.stay + dt : 0;
-      for (const o of s.options) if (o.stay ? S.stay > o.stay : there({...o, type: 'goto'})) {
+      for (const o of s.options) if (o.stay ? S.stay > o.stay : !(s.clear && hunt?.near(60)) && there({...o, type: 'goto'})) {
         // What was chosen: a scene, or lines acted out around the player.
         const own = scenes[mission.id], orders = own?.live?.[o.id];
         if (orders) live.push([orders, o.say]);
@@ -645,22 +925,26 @@ function play(dt) {
     }
     case 'choice':
       if (s.phone && !S.rung) { S.rung = 1; ring() }
-      if (S.t > (s.phone ? 2.4 : .2) && !lines.length && !spoken && !hub.mode) ask(s.small || '', s.title, s.about || '', s.options.map(o => [o.text, () => { say(o.say); next(o) }, o.note]));
+      if (S.t > (s.phone ? 2.4 : .2) && !lines.length && !spoken && !hub.mode) ask(s.small || '', s.title, s.about || '', s.options.map(o => [o.text, () => { if (s.first && !S.tried) { S.tried = 1; clink(.8); return say(s.first) } say(o.say); next(o) }, o.note]));
       break;
     case 'visit': {
       const i = S.todo.find(i => there({on: s.on, r: s.r || 7, ...s.spots[i]}));
       if (i === undefined) { S.left = null; break }
-      S.left = (S.left ?? s.seconds ?? 3) - dt;
-      if (S.left <= 0) { const q = s.spots[i]; S.left = null; S.todo.splice(S.todo.indexOf(i), 1); say(q.say); if (q.cash) hub.action.cash += q.cash; if (!S.todo.length) next(); else aim(true) }
+      const q = s.spots[i], verb = q.verb || s.verb;
+      // Something to do there, and not only be there.
+      if (!verb && q.start && S.met !== i) { S.met = i; say(q.start) }
+      if (verb && S.work !== i) { S.left = null; if (!hub.walker?.task) S.prompt = [verb, () => { S.work = i; S.left = null; say(q.start) }]; break }
+      if (verb) { hub.keys = {}; S.note = q.doing || s.doing || verb; if ((S.beat = (S.beat || 0) - dt) <= 0) { S.beat = .55; clink(.25) } }
+      S.left = (S.left ?? q.seconds ?? s.seconds ?? 3) - dt;
+      if (S.left > 0 || verb && (lines.length || spoken)) break;
+      const end = () => { S.work = S.left = null; S.todo.splice(S.todo.indexOf(i), 1); say(q.say); if (q.cash) hub.action.cash += q.cash; if (!S.todo.length) next(); else aim(true) };
+      if (q.ask) ask(q.ask.small || '', q.ask.title, q.ask.about || '', q.ask.options.map(o => [o.text, () => { say(o.say); if (o.cash) hub.action.cash += o.cash; if (o.tag) deed.tags[o.tag] = 1; end() }]));
+      else end()
       break
     }
     case 'cut': if (!S.cut && !lines.length && !spoken) { S.cut = true; blackout(s.title || '', s.below || '', () => {
       if (s.hour !== undefined) hub.setHour(s.hour, true);
-      if (s.x !== undefined) {
-        if (!hub.walker) hub.toggleVehicle();
-        const w = hub.walker;
-        if (w) { hub.teleport({x: s.x, z: s.z}); w.task = null; w.air = false; if (s.y !== undefined) { w.y = w.lastY = w.drawY = s.y; w.lastX = s.x; w.lastZ = s.z; w.vx = w.vz = 0; w.water = null; w.placed = true } if (s.a !== undefined) w.yaw = w.heading = s.a }
-      }
+      if (s.x !== undefined) stand(s)
     }, () => next()) } break;
     case 'watch': watch(s, dt); break;
     case 'tail': tail(s, dt); break;
@@ -668,23 +952,29 @@ function play(dt) {
       const p = hub.walker || hub, rate = hub.walker ? eyes.look(p) : 1.5 * (S.t > 4 && hypot(p.x - s.x, p.z - s.z) < 260);
       if (flock.step(dt, p, !p.crouch && (p.speed ?? 9) > 3)) { deed.seen += .34; if (!S.scared) { S.scared = true; say(s.scare) } }
       deed.seen = max(0, deed.seen + (rate || -.12) * dt);
-      if (deed.seen >= 1) return fail('seen');
-      if (there({...s, on: 'foot'})) next()
+      if (deed.seen >= 1) { if (!s.soft) return fail(s.why || 'seen'); if (!S.caught) { S.caught = true; deed.tags[s.soft] = 1; say(s.seen) } deed.seen = .99 }
+      if (there({on: 'foot', ...s})) next()
     }
   }
 }
 hub.on('swim', e => {
   const s = mission?.steps[step];
-  if (s?.type === 'dive' && e.state === 'dive' && hypot(e.x - s.x, e.z - s.z) < s.r) S.dived = true
+  if (s?.type === 'dive' && S.t > .3 && e.state === 'dive' && hypot(e.x - s.x, e.z - s.z) < s.r) S.dived = true
 });
 
 // ---- where to: lights, chart and route ----
-let goals = [], way = [], wayFor = '', wayT = 0;
+let dots = 0, goals = [], way = [], wayFor = '', wayT = 0;
 function aims() {
   if (!mission && hub.waypoint) return [{...hub.waypoint, r: 5, mark: true}];
   if (!mission) return open().length && !hub.police.stars ? [{...missionStart(), start: true}] : [];
-  const s = mission.steps[step];
-  if (car && !aboard() && mission.fail.includes('vehicleDestroyed') && ['steal', 'drive', 'hold', 'lose'].includes(s.type)) return [{x: car.x, z: car.z, r: 3, over: 2.7}];
+  const s = cur();
+  if (s.type === 'jobs') return J.todo.map(i => ({r: 6, ...J.list[i]}));
+  if (s.type === 'catch') return S.toy ? [{x: S.toy.x, z: S.toy.z, r: 2, over: s.toy === 'can' ? .8 : 3.6}] : [{x: s.path[0][0], z: s.path[0][1], r: 2, over: 3}];
+  if (s.type === 'gates') return S.boat ? [{x: S.boat.x, z: S.boat.z, r: 4, over: 2.6}] : [{r: 14, y: 0, ...s.spots[min(S.gate, s.spots.length - 1)]}];
+  if (s.type === 'fight') return s.escape ? [{r: 6, ...s.escape}] : s.x !== undefined && hypot((hub.walker || hub).x - s.x, (hub.walker || hub).z - s.z) > (s.r || 40) ? [{x: s.x, z: s.z, r: 5}] : [];
+  if (s.type === 'board' && !(s.car && !aboard())) { const n = actors.find(n => n.who === s.who[0]); return n ? [{x: n.x, z: n.z, r: 3, over: 1.95}] : [] }
+  if (['hand', 'still', 'errand', 'unarm'].includes(s.type)) return [];
+  if (car && !aboard() && mission.fail.includes('vehicleDestroyed') && ['steal', 'drive', 'hold', 'lose', 'board'].includes(s.type)) return [{x: car.x, z: car.z, r: 3, over: 2.7}];
   if (s.type === 'steal') return [{x: s.vehicle.x, z: s.vehicle.z, r: 6}];
   if (s.type === 'branch') return s.options.filter(o => o.x !== undefined);
   if (s.type === 'visit') return S.todo.map(i => ({r: s.r || 7, ...s.spots[i]}));
@@ -742,6 +1032,10 @@ function chart(c, scale, big, px, pz) {
       c.stroke()
     }
   }
+  // Whoever is after the player, once they have shown themselves.
+  c.fillStyle = '#e2442f'; c.strokeStyle = '#0c2a31'; c.lineWidth = 3 / scale;
+  for (const n of battle?.men || []) if (n.state !== 'idle' || n.out) { c.beginPath(); c.arc(n.x, n.z, (big ? 6 : 8) / scale, 0, 7); c.fill(); c.stroke() }
+  for (const o of hunt?.cars || []) { const r = (big ? 7 : 9) / scale; c.fillRect(o.x - r, o.z - r, r * 2, r * 2); c.strokeRect(o.x - r, o.z - r, r * 2, r * 2) }
   for (const g of goals) {
     let {x, z} = g;
     const d = hypot(x - px, z - pz), edge = 176 / scale;
@@ -759,6 +1053,11 @@ let ringing = 0;
 function offer(dt) {
   const list = open(), p = hub.walker || hub;
   if (!list.length || handover || veil) return;
+  // Somebody closed the game in the middle of a mission.
+  if (!offered && !hub.mode && !lines.length && !spoken && !hub.walker?.task) {
+    offered = true; const h = halfway();
+    if (h) { hello = true; return ask('A medias', h.m.title, h.from.step ? '' : 'Esta misión ha cambiado desde la última vez: empieza desde el principio.', [[h.from.step ? 'Seguir donde lo dejaste' : 'Empezarla', () => again(h.m, h.from)], ['Dejarlo para otro momento', () => { delete saved.k; hub.saveRun?.() }, 'Podrás empezarla de nuevo en ' + (h.m.start.place || 'el mismo sitio')]]) }
+  }
   if (!hello && !lines.length && !spoken && !outro) {
     // The first call of a fresh run. Browsers keep silent until the first key
     // or click, so it waits for that, though not for long.
@@ -787,7 +1086,7 @@ function tick(dt) {
     if (ending.t <= 0) { const go = ending.go; ending = null; go() }
   } else if (veil) draw(dt);
   else if (mission) play(dt);
-  else offer(dt);
+  else { offer(dt); if (gear.list?.length && hypot(gear.list[0][1] - (hub.walker || hub).x, gear.list[0][2] - (hub.walker || hub).z) > 90) gear.clear() }
   speak(dt);
   if (outro && !lines.length && !spoken) { const show = outro; outro = null; show(); actors.length = 0 }
   if (handover && !outro && !lines.length && !spoken && stampT <= 0 && !veil) change();
@@ -795,12 +1094,14 @@ function tick(dt) {
   cans.step(dt);
   wayT -= dt;
   if (wayT <= 0) { wayT = .5; aim(false) }
+  // The dots of the small map move even if the player does not.
+  if ((battle?.alarmed || hunt?.cars.length) && time > dots) { dots = time + .25; hub.miniX = undefined }
   shine(goals);
   // Objective, ten times a second.
   slow -= dt;
   if (slow <= 0) {
     slow = .1;
-    const s = mission?.steps[step];
+    const s = cur();
     job.classList.toggle('on', !!s && !ending);
     if (s) {
       put(jobName, mission.title);
@@ -808,16 +1109,18 @@ function tick(dt) {
       if (s.type === 'hold' && !S.far) text = 'Aléjate más de El Rinconcillo';
       if (car && !aboard() && ['drive', 'hold', 'lose'].includes(s.type) && mission.fail.includes('vehicleDestroyed')) text = s.drop ? 'Vuelve a la furgoneta, o aléjate para abandonarla' : 'Vuelve al coche';
       else if (S.note) text = S.note;
+      if (s.type === 'jobs') text += ' (' + (s.jobs.length - J.todo.length) + '/' + s.jobs.length + ')';
+      if (battle && !battle.over && battle.alarmed && s.type !== 'hand') { const k = battle.men.length; if (k) text += ' · Quedan ' + k }
       if (s.type === 'visit') text += ' (' + (s.spots.length - S.todo.length) + '/' + s.spots.length + ')';
       if (s.type === 'branch') text += ': ' + s.options.map(o => o.text.charAt(0).toLowerCase() + o.text.slice(1)).join(', o ');
       put(jobText, text);
-      const t = S.limit ?? S.clock ?? (s.type === 'hold' || s.type === 'wait' ? S.left : null);
+      const t = S.limit ?? S.clock ?? (s.type === 'hold' || s.type === 'wait' || s.type === 'fight' && s.timer && (s.timer === true || deed.tags[s.timer]) ? S.left : null);
       jobTime.hidden = t === null || s.type === 'wait' && !there(s);
       if (t !== null) { put(jobTime, clockText(max(0, Math.ceil(t)))); jobTime.classList.toggle('short', S.limit !== null && t < 30) }
-      const sly = s.type === 'sneak' || s.type === 'tail';
-      jobBar.hidden = !(sly || car && aboard() && mission.fail.includes('vehicleDestroyed'));
-      jobBar.classList.toggle('risk', sly);
-      jobBar.style.setProperty('--k', sly ? min(1, deed.seen) : max(0, mission.cargo ? 1 - deed.shake : (car?.hp ?? 100) / 100))
+      const sly = s.type === 'sneak' || s.type === 'tail' || s.type === 'still' || s.type === 'carry', ward = hub.gunmen.wards[0];
+      jobBar.hidden = !(sly || ward || car && aboard() && mission.fail.includes('vehicleDestroyed'));
+      jobBar.classList.toggle('risk', sly || ward?.hits > 1);
+      jobBar.style.setProperty('--k', sly ? min(1, s.type === 'carry' ? S.tip || 0 : deed.seen) : ward ? 1 - ward.hits / 3 : max(0, mission.cargo ? 1 - deed.shake : (car?.hp ?? 100) / 100))
     }
   }
   const p = hub.walker || hub;
@@ -835,7 +1138,7 @@ new MutationObserver(() => {
   quit.hidden = !mission;
   note.textContent = '';
   const add = (b, t) => { const x = document.createElement('b'); x.textContent = b; note.append(x, t) };
-  if (mission) add(mission.title, ' · ' + (mission.steps[step].text || ''));
+  if (mission) add(mission.title, ' · ' + (cur().text || ''));
   else if (open().length) add('Historia', ' · Te esperan en: ' + missionStart().place);
   else add('Historia', ' · Acto I terminado');
   const marks = Object.keys(WORDS).filter(k => saved[k[0]]).map(k => WORDS[k] + ' ' + saved[k[0]]);
@@ -845,8 +1148,11 @@ new MutationObserver(() => {
 // How the police chase ended (play/police.js calls onEnd; action.js too).
 hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
-hub.story = {ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), fail, saved, open, say,
-  get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S },
+hub.story = {ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), again: (id, from) => again(byId[id], from || {step: 0, ...byId[id].start}), halfway, fail, saved, open, say,
+  get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S }, get battle() { return battle }, get hunt() { return hunt }, get job() { return J }, get cur() { return cur() }, next,
+  // Only the men of a mission shoot: the law has not noticed, or is on its way.
+  get armed() { return !!battle && !battle.over || !!hunt && !hunt.gone }, get quiet() { return !!battle && !battle.over || !!hunt && !hunt.gone },
+  badge() { if (mission) fail('badge') },
   dim() { for (const l of lights) l.g.visible = false; for (const m of eyes.fans) m.visible = false },
   reroute() { wayFor = ''; aim(true) },
   get talking() { return !!(spoken || lines.length) }, get goals() { return goals }, get way() { return way }, get panel() { return panelOpen }, get check() { return check }};

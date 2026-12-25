@@ -45,7 +45,7 @@ En los cortes finales, la recortada alcanzó un pico de 0,293 y un centroide esp
 
 La música de partida es original y se programa por adelantado en el reloj de Web Audio. La persecución gana velocidad y capas con las estrellas. Hay bases para combate, misión y sigilo, y frases breves para punto de control, éxito y fallo. El control Música se comparte entre inicio y pausa. En un coche se puede elegir Dársena Baja, Luz del Patio o silencio desde los controles de conducción. La cookie de opciones conserva la emisora. La música de juego, las conversaciones de historia, las cinemáticas y la llamada de Tánger tienen prioridad sobre la radio.
 
-El único recurso sonoro nuevo es ambiente-murmullo.mp3, 95 448 bytes. Para reproducirlo, ejecutar `python tools/crowd.py` en el entorno local de voces. Usa exclusivamente recortes de 85 a 190 ms de calle-*.mp3, con inversión parcial, fundidos, variación de velocidad, superposición y filtrado. Son 19 s de fondo. Cambia de nivel según el lugar, la hora y la gente cercana. La radio reutiliza dos saludos del mismo banco sintético, calle-hombre-pass-2 y calle-maestro-buy-1. Quedan pendientes las cuñas propias de cada locutor. El generador de voces estaba ocupado por otra rama.
+El único recurso sonoro nuevo es ambiente-murmullo.mp3, 95 448 bytes. Para reproducirlo, ejecutar `python tools/crowd.py` en el entorno local de voces. Usa exclusivamente recortes de 85 a 190 ms de calle-*.mp3, con inversión parcial, fundidos, variación de velocidad, superposición y filtrado. Son 19 s de fondo. Cambia de nivel según el lugar, la hora y la gente cercana. La radio tiene un locutor por emisora, con cuatro saludos cada uno (src/story/radio.js), leídos con tools/voices.py.
 
 Las fuentes de barcos, ferris, patrulleras, aviones, helicópteros, trenes y blindados se agrupan en tres canales móviles con Doppler. Se liberan al quedarse sin fuente. El tren añade juntas, tracción y frenado al pitido que ya existía. Hay campanas de barrera ferroviaria y del aeropuerto. Los sonidos breves y las notas nuevas tienen un cupo común de 40 capas. Los detalles normales ceden sitio a partir de 24 y las alertas tienen prioridad.
 
@@ -65,7 +65,7 @@ En Tánger, seis alminares se sitúan en las coordenadas de medina.js y tanger.j
 
 ### Interacciones y misiones (43–46)
 
-Las salas tienen puertas, café, moneda, vela, turno, teléfono, colchón, papeles y taquilla. Hay sonidos de verja, entrada en casa, taller, ruta, llegada, viaje y cámara. No se avisa de cada guardado automático. Para integrar las acciones de la otra rama, interactions.js exporta loadBox, handLeaflet, inflateBalloon, tieKnot, sweepFloor, rollCan y openBackpack. Cada función acepta una posición opcional con x y z. No se ha fusionado esa rama.
+Las salas tienen puertas, café, moneda, vela, turno, teléfono, colchón, papeles y taquilla. Hay sonidos de verja, entrada en casa, taller, ruta, llegada, viaje y cámara. No se avisa de cada guardado automático. Las misiones usan loadBox e inflateBalloon con el evento chore; folletos, barrer, fregar y la guantera suenan por su rótulo. Quedan sin uso tieKnot, rollCan y openBackpack.
 
 ### Muestras y prueba
 

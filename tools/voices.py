@@ -37,7 +37,12 @@ CAST = {
     'Grillo': ('Young man of 19, cheeky and restless. High, nasal, lively male voice, talks very fast without pausing.', 'ochenta pavos por tomar el sol y ni un fallo que el jefe quiere saber quién eres'),
     'Chano': ('Man of 49, small-time boss and watch seller. Smooth, measured baritone voice, precise, polite and faintly threatening.', 'Media razón, media paga. Yo pago como las relojerías: por piezas.'),
     'Quini': ('Man of 35, crooked errand man. Thin, scratchy male voice, low and confidential, almost whispering.', 'Chano está viejo. Lo que no le cuentas no le duele.'),
-    'Comprador': ('Man of 45, nervous buyer. Medium male voice, uneasy and suspicious.', 'Tenga cuidado. ¿Y si se entera el jefe de todo esto?'),
+    'Cotán': ('Man of 50, second-hand car dealer and crime boss. Soft-spoken, velvety, low male voice, very polite, slow and calm, almost kind, which makes it worse.', 'Qué bonito que se conserve esto. Entonces cuídelo, Encarna, que hace frío.', (85, 140)),
+    'Matón': ('Man of 38, hired thug. Very deep, low-pitched, rough and hoarse bass male voice, blunt and threatening, never shouting.', 'El chico. Queremos hablar con el chico. Vosotros dos, cerradle por detrás.', (75, 150)),
+    'Recadero': ('Man of 28, errand man of a gang. Nasal, tense tenor male voice, dry and jittery, never shouting.', 'Subid por detrás, por las piedras. Yo no me quedo aquí. Déjalo y corre.', (105, 190)),
+    'Vigilante': ('Man of 55, private security guard. Tired, thick, low-pitched male voice, more bored than angry.', 'Eh. Ahí no se puede estar. ¿Y esa alarma? Ve tú a mirar.', (95, 170)),
+    'Tendero': ('Man of 61, greengrocer at a market stall. Loud, chesty, warm male voice of a street seller, haggling with good humour.', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.', (90, 165)),
+    'Radio': ('Woman of 35, local radio announcer reading the weather forecast. Clear, bright, even and professional female voice.', 'Poniente flojo en el Estrecho. Buen día para salir a la mar.', (165, 250)),
     'Agente': ('Man of 38, Civil Guard officer. Loud, firm and commanding male voice, official tone.', '¡Alto, Guardia Civil! Pare el motor y ponga las manos donde pueda verlas.'),
     # The street (src/story/street.js): passers-by, police and the keepers of the gun shops.
     'Señora': ('Woman of 66, neighbour who says what she thinks. Mature, slightly raspy, chesty female voice, brisk and scolding with affection.', 'Yo a este barrio lo quiero mucho, pero hay días que se merece una regañina.', (150, 225)),
@@ -50,6 +55,9 @@ CAST = {
     'Armera': ('Woman of 41, owner of a gun shop. Warm, husky contralto female voice, self-assured, slow and amused.', 'Aquí se viene con calma. Las prisas, en la tienda de enfrente.', (145, 215)),
     'Maestro': ('Man of 68, old gunsmith. Low, hoarse, grumbling male voice, very slow and unhurried, short of words.', 'Esto lo arreglo yo, pero mañana. Hoy ya lo he arreglado todo.', (75, 145)),
     'Cazador': ('Man of 52, burly hunter and shopkeeper. Very deep, low-pitched, warm and round baritone male voice, relaxed, unhurried and good-humoured, never shouting.', 'Pasa y siéntate, que te cuento cómo se me escapó el jabalí más grande del monte.', (85, 155)),
+    # The car radio (src/story/radio.js).
+    'Locutor': ('Man of 44, late-night radio host. Deep, velvety, close-miked low male voice, relaxed, dry and complicit.', 'Buenas noches a los que trabajan y a los que hacen como que duermen. Seguimos.', (75, 135)),
+    'Locutora': ('Woman of 48, morning radio host. Warm, sunny, smiling, slightly husky female voice, close and familiar.', 'Buenos días, vida. El café está puesto y aquí hay música para todo el patio.', (155, 235)),
 }
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 # More threads than this are no faster: they wait for the memory, and for each other.
@@ -82,7 +90,7 @@ limit = lambda text: min(700, 60 + 3 * len(text))
 def best(ear, text, path, read, tone_range=None, first=None):
     """Read a line up to three times; keep the take that is understood best.
     `first` is a take already read. With a range of pitch, up to eight, and those outside it count less."""
-    top = -1
+    top = float('-inf')
     for seed in range(7, 15 if tone_range else 10):
         if first:
             wavs, sr, first = *first, None

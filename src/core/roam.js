@@ -173,6 +173,21 @@ function insideBuilding(X, Z, y) {
   return false
 }
 
+// How high whatever stops a bullet reaches at a point: buildings to their very
+// top, and the low things marked hard (a boat ashore, a stack of pallets).
+function shieldTop(X, Z) {
+  const list = solids.get(key(X, Z, obstacleCell));
+  let top = -Infinity;
+  if (list) for (const obj of list) {
+    if (obj.type === 'building' ? obj.fill : !obj.hard) continue;
+    if (X < obj.left || X > obj.right || Z < obj.top || Z > obj.bottom) continue;
+    const h = obj.hard ? elevation(X, Z) + obj.height : roofOf(obj);
+    if (h > top && insideRing(X, Z, obj.p)) top = h
+  }
+  return top
+}
+const stopsShot = (X, Z, y) => shieldTop(X, Z) > y;
+
 // Whether a walker with feet at y would be inside a solid building (not under
 // a raised plaza floor, which people may walk beneath).
 function insideSolid(X, Z, y) {
@@ -329,4 +344,4 @@ function freeSpot(X, Z, a, walking = false, track = null) {
   return null
 }
 
-export { insideWorld, solids, borderBands, obstacleCell, insideRing, insideTown, localObstacle, solidBox, solidCircle, noObstacles, cameraClearance, resolveMove, freeSpot, standHeight, overWater, insideBuilding, insideSolid, roofOf, walkTop, rampObstacle, floorObstacle, floorAt };
+export { insideWorld, solids, borderBands, obstacleCell, insideRing, insideTown, localObstacle, solidBox, solidCircle, noObstacles, cameraClearance, resolveMove, freeSpot, standHeight, overWater, insideBuilding, insideSolid, shieldTop, stopsShot, roofOf, walkTop, rampObstacle, floorObstacle, floorAt };

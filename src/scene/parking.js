@@ -221,7 +221,7 @@ function wearSkin(kind,paint) {
   if (kind.helmet && hub.view>1) hub.view=0;
   hub.car.userData.slim=kind.helmet ? kind : null;
   if (hub.carSkin) hub.car.remove(hub.carSkin);
-  hub.carSkin=makeSkin(kind,hub.passenger && kind.body.seats.length>1 ? [hero(),hub.passenger] : [hero()]);
+  hub.carSkin=makeSkin(kind,[hero(),...[].concat(hub.passenger || []).slice(0,kind.body.seats.length-1)]);
   hub.car.add(hub.carSkin);
   hub.carSkin.userData.paint.set(paint)
 }

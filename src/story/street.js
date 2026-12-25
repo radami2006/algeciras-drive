@@ -74,6 +74,25 @@ export const street = {
     lost: ['Nada. Como si se lo hubiera llevado el viento.', 'Sin contacto visual. Peinad la zona.'],
     arrest: ['Ya está. Despacio y al coche.', 'Fin del paseo. Las manos a la espalda.']
   },
+  // Cotán's men, in a gunfight.
+  'Matón': {
+    spot: ['¡Ahí está! ¡Ahí!', '¡Lo tengo! ¡Detrás de eso!'],
+    flank: ['¡Rodea, rodea por el lado!', '¡Voy por el otro lado!'],
+    reload: ['¡Cargando!', '¡Cubridme, que recargo!'],
+    hit: ['¡Me ha dado! ¡Me ha dado!', '¡Ah! ¡La pierna!'],
+    rout: ['¡Vámonos! ¡Vámonos de aquí!', '¡Que le den al jefe! ¡Al coche!'],
+    yield: ['¡Vale, vale! ¡Ya está! ¡Para ti!'],
+    seek: ['¿Dónde se ha metido?', 'Mira tú por ahí. Con cuidado.']
+  },
+  'Recadero': {
+    spot: ['¡Aquí! ¡Está aquí!', '¡Lo veo! ¡Lo veo!'],
+    flank: ['¡Yo por la derecha!', '¡Entretenlo, que voy!'],
+    reload: ['¡Espera, que no me quedan!', '¡Recargo!'],
+    hit: ['¡Que me han dado!', '¡Esto no venía en el trato!'],
+    rout: ['¡Yo me voy! ¡Yo a esto no vengo!', '¡Corre! ¡Déjalo y corre!'],
+    yield: ['¡No tires! ¡No tires, que lo suelto!'],
+    seek: ['No está. Aquí no hay nadie.', '¿Tú oyes algo?']
+  },
   // El Levantazo, Tío Curro and La Perdiz.
   'Armera': {
     hello: ['Buenas. Toca lo que quieras, pero sin apuntar.', '¿Qué, ha saltado el levante? Pasa, pasa.', 'Lo que cuelga de la pared está a la venta.'],
