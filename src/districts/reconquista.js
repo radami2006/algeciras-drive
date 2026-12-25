@@ -987,7 +987,17 @@ const reconquista = (() => {
     for (const e of edges(annex)) {
       footing(e, 0, e.d, F, 0x7e7a73);
       face(e, 0, e.d, F, F + 4, 0xe3e1da);
-      ledge(e, 0, e.d, F + 4, .14, .08, 0xcfccc4)
+      ledge(e, 0, e.d, F + 4, .14, .08, 0xcfccc4);
+      // Storeroom lights under the roof, joints and downpipes break the long wall.
+      if (e.d < 5) continue;
+      const bays = max(1, Math.round(e.d / 4.2)), w = e.d / bays;
+      for (let k = 0; k < bays; k++) {
+        const m = (k + .5) * w;
+        face(e, m - 1.3, m + 1.3, F + 2.3, F + 3.35, 0x8d9594, .03);
+        panel(e.pt(m - 1.2, F + 2.4, .05), e.pt(m + 1.2, F + 2.4, .05), e.pt(m + 1.2, F + 3.25, .05), e.pt(m - 1.2, F + 3.25, .05), 34, 1, 1, e.light, e.flip, [.82, .9, 1]);
+        face(e, k * w - .05 + (k ? 0 : .1), k * w + .05 + (k ? 0 : .1), F - .1, F + 4, k % 2 ? 0xbdb9ae : 0x9aa09c, k % 2 ? .02 : .1)
+      }
+      face(e, 0, e.d, F - .1, F + .35, 0x9c978b, .04)
     }
     flat(annex, F + 4.12, 0xe9e8e2);
     const hut = ring(FOOT.cassinoHut);

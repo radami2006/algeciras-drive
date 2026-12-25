@@ -122,14 +122,16 @@ function classify() {
       const port = max(ramp(.1, .26, sheds[i]), X > -430 && Z > -1750 && Z < 1050 && h < 7 && L[i] > 74 ? ramp(.34, .1, near[i] * .5) : 0);
       const flat = 1 - ramp(.13, .24, fall);
       const dense = ramp(.5, .64, near[i] + .22 * streets[i]) * (.35 + .65 * flat);
-      const hard = max(dense, port * flat);
+      // The courts and corners of the old town are paved or cemented, never lawn.
+      const casco = X > -965 && X < -492 && Z > -290 && Z < 325;
+      const hard = max(dense, port * flat, casco ? .92 : 0);
       const garden = ramp(.07, .2, near[i]) * (1 - hard);
       const wood = 1 - ramp(68, 112, L[i]);
       // Pale neutral ground and plots inside the town are earth and gravel.
       const earth = max(ramp(140, 178, L[i]) * ramp(21, 9, T[i]), ramp(.05, .16, town[i]) * ramp(112, 150, L[i]) * .85) * (1 - ramp(.2, .34, fall));
       const o = i * 4;
       mask[o] = 255 * hard;
-      mask[o + 1] = 255 * max(garden, port > dense * .5 ? port : 0);
+      mask[o + 1] = 255 * max(garden, port > dense * .5 ? port : 0, casco ? ramp(.6, .3, dense) : 0);
       mask[o + 2] = 255 * max(0, min(1, .5 - .5 * wood + .5 * earth));
       mask[o + 3] = uses[o + 1]
     }

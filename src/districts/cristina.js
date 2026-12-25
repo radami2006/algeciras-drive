@@ -900,7 +900,7 @@ const cristina = (() => {
           const a = k * bay, b = a + bay, g = min(ground(a), ground(b)) + .32;
           const shop = !court && (k + e.i) % 5 !== 2;
           const id = shop ? 24 + (k * 3 + e.i) % 8 : 16 + (k + e.i) % 8;
-          front(pt(a, g), pt(b, g), pt(b, PM_GF), pt(a, PM_GF), id, 1, 1, light, true);
+          front(pt(a, g), pt(b, g), pt(b, PM_GF), pt(a, PM_GF), id, 1, 1, light, court);
           if (detail && shop && (k + e.i) % 3 === 0) {
             const Y = PM_GF - .7;
             quad(pt(a + .15, Y), pt(b - .15, Y), pt(b - .15, Y - .3, .9), pt(a + .15, Y - .3, .9),
@@ -913,7 +913,7 @@ const cristina = (() => {
         quad(pt(0, PM_GF), pt(d, PM_GF), pt(d, PM_GF, .45), pt(0, PM_GF, .45), 0xa9a090, .7);
         // Seven residential floors in the shared facade atlas.
         front(pt(0, PM_GF + .38), pt(d, PM_GF + .38), pt(d, PM_TOP - 1.05), pt(0, PM_TOP - 1.05), court ? 2 : 13, cols, 7,
-          light, true);
+          light, court);
         // Brick piers every third bay and at the corners.
         for (let k = 0; k <= cols; k += 3) {
           const t = min(d - .35, max(.35, k * bay));

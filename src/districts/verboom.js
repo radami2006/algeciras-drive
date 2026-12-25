@@ -73,7 +73,7 @@ const verboom = (() => {
 
   // Outline of the deck, up to the faces of the three blocks around it.
   const DECK = [[-725.9, -526.1], [-633.5, -573.8], [-634.8, -571.7], [-629.1, -522.3], [-626.4, -520.8],
-    [-624.3, -515.1], [-648, -505.3], [-668, -497.8], [-680.1, -492.1], [-678.5, -488.3], [-682, -485.3],
+    [-624.3, -515.1], [-648, -505.3], [-660, -499.9], [-668, -496.4], [-680.1, -492.1], [-678.5, -488.3], [-682, -485.3],
     [-688.2, -481.6], [-692.1, -483.8], [-697.9, -521.9], [-722.8, -508.3], [-724.8, -518.2]];
   const DECK_FLAT = DECK.flat();
   const inDeck = (x, z) => insideRing(x, z, DECK_FLAT);
@@ -87,6 +87,12 @@ const verboom = (() => {
   })();
   // Collision: the deck is a floor at D that walkers and cars stand on.
   floorObstacle(DECK_FLAT, D);
+  // A parapet stops whoever stands on the deck, or below it at the foot of the
+  // wall. Its crest is measured from the deck, not from the ground beneath.
+  const parapet = (a, b) => { localObstacle([...a, ...b]).crest = D + .95 };
+  // Pedestrians do not know the stairs. They walk at ground level, so a plain
+  // low wall at the head turns them back and the player passes over it.
+  const headOfStairs = (a, b) => localObstacle([...a, ...b]);
 
   // Car ramp beside the west block and the stairs that climb next to it.
   const RAMP = [[-688.2, -481.6], [-682, -485.3], [-673.2, -469.7], [-679.6, -464.9]];
@@ -138,7 +144,7 @@ const verboom = (() => {
   const shadeLines = [];
   for (let i = 0; i < DECK.length; i++) {
     // Walls of the blocks; the open east side and the west arm have none.
-    if ([1, 2, 3, 14, 15].includes(i)) continue;
+    if ([1, 2, 3, 15, 16].includes(i)) continue;
     shadeLines.push([DECK[i], DECK[(i + 1) % DECK.length]])
   }
   function shadeBox(t, s, w, d, a = A) {
@@ -528,6 +534,11 @@ const verboom = (() => {
           0xc3bfb5, 1.05)
       }
     });
+    // The step up from the pavement, on foot only.
+    {
+      const p = [a[0] + nx * .75, a[1] + nz * .75], q = [b[0] + nx * .75, b[1] + nz * .75], o = [m[0] + nx * .75, m[1] + nz * .75];
+      rampObstacle([...a, ...b, ...q, ...p], {x0: o[0], z0: o[1], x1: m[0], z1: m[1], y0: min(D, G(...o)), y1: D})
+    }
     for (let t = .7; t < d; t += 1.55) {
       const x = a[0] + u * t - nx * .35, z = a[1] + v * t - nz * .35;
       site(x, z, () => bollard(x, z, D));
@@ -636,9 +647,13 @@ const verboom = (() => {
           }
         }
       });
-      const c = at((t0 + t1) / 2, .2 + (n - 1) * tread / 2);
-      solidBox(c[0], c[1], t1 - t0, (n - 1) * tread, atan2(v, u))
-    }
+      const end = .2 + (n - 1) * tread, top = at((t0 + t1) / 2, .2), low0 = at((t0 + t1) / 2, end);
+      rampObstacle([...at(t0, 0), ...at(t1, 0), ...at(t1, end), ...at(t0, end)],
+        {x0: low0[0], z0: low0[1], x1: top[0], z1: top[1], y0: foot, y1: D});
+      headOfStairs(at(t0, .1), at(t1, .1));
+      parapet(at(0), at(t0));
+      parapet(at(t1), at(d))
+    } else parapet(a, b)
   }
 
   // Pavement below the wall: bollards along the kerb, two benches, a tall
@@ -710,7 +725,8 @@ const verboom = (() => {
       }
     });
     // The stairs climb from the street at STAIR[2] up to the deck at STAIR[1].
-    rampObstacle(STAIR.flat(), {x0: STAIR[2][0], z0: STAIR[2][1], x1: STAIR[1][0], z1: STAIR[1][1], y0: foot, y1: D})
+    rampObstacle(STAIR.flat(), {x0: STAIR[2][0], z0: STAIR[2][1], x1: STAIR[1][0], z1: STAIR[1][1], y0: foot, y1: D});
+    headOfStairs(STAIR[0], STAIR[1])
   }
   // The open ramp down into the block, walled and gated at the street.
   {
@@ -741,7 +757,13 @@ const verboom = (() => {
       railing(e, f, G(...e) + .05, G(...f) + .05, .8);
       for (const m of [c, d]) cylinder(m[0], m[1], G(...m) - .3, .16, 1.75, 0x4a4f52, 8)
     });
-    localObstacle(RAMP.flat())
+    localObstacle(RAMP.flat()).crest = D + .95;
+    // Corners of the deck with a drop and no building against them.
+    const gaps = [[[-633.5, -573.8], EAST[0]], [RAMP[0], [-692.1, -483.8]]];
+    for (const [p, q] of gaps) {
+      parapet(p, q);
+      site(...lerp(p, q, .5), () => railing(p, q, D + .02, D + .02))
+    }
   }
 
   // ================================================= car park entrance ==
@@ -838,8 +860,12 @@ const verboom = (() => {
           last = y
         }
       });
-      const m = lerp(a, b, .5);
-      solidBox(m[0], m[1], d + .3, 2.4, atan2(v, u))
+      const side = (t, s) => [a[0] + u * t + nx * s, a[1] + v * t + nz * s];
+      rampObstacle([...side(-.15, -1), ...side(d + .15, -1), ...side(d + .15, 1), ...side(-.15, 1)],
+        {x0: a[0], z0: a[1], x1: b[0], z1: b[1], y0: ga, y1: gb});
+      // The low walls either side leave the turn between both flights open.
+      const t0 = i ? 1.5 : .1, t1 = i ? d - .1 : d - 1.5;
+      for (const e of [-1, 1]) localObstacle([...side(t0, e), ...side(t1, e)])
     }
   }
 
@@ -1039,8 +1065,6 @@ const verboom = (() => {
   // Keep the mapped street trees off the deck.
   const planted = cristina.planted;
   cristina.planted = (x, z) => planted(x, z) || inDeck(x, z);
-
-  localObstacle(DECK_FLAT);
 
   return { D, DECK, inDeck }
 })();

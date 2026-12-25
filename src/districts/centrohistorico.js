@@ -1625,12 +1625,16 @@ const centro = (() => {
     const t = PI / 8 + k * PI / 4;
     BENCHES.push([15 * cos(t), 21.5 * sin(t)])
   }
-  const PALMS = [[-9, -30, 'w'], [9, -30, 'w'], [-9, 30, 'w'], [9, 30, 'w'], [19.5, -11, 'p'], [19.5, 11, 'p'],
-    [-20, -11, 'p'], [-20, 11, 'p'], [-31, -24, 'w'], [-31, 24, 'w']];
-  const TILED = [[-17, -33.6, 0], [17, -33.6, 0], [-17, 32.7, PI], [17, 32.7, PI], [22.6, -16, PI / 2], [21.4, 16, PI / 2]];
+  const PALMS = [[-9, -26, 'w'], [9, -26, 'w'], [-9, 25.2, 'w'], [9, 25.2, 'w'], [17.6, -11, 'p'], [17, 11, 'p'],
+    [-20, -8.5, 'p'], [-20, 11, 'p'], [-23.6, -25.6, 'w'], [-23.6, 24.6, 'w']];
+  // The balustrade leaves a lane all round, wide enough for a car, between it
+  // and the frontages (at v = -36 and 36.5) or the edge of the carriageway.
+  // The side of the church stays open.
+  const RAIL_N = -29.2, RAIL_S = 28.2, RAIL_E0 = 20.9, RAIL_E1 = 19.1, RAIL_W = -26;
+  const TILED = [[-17, RAIL_N + 1.7, 0], [17, RAIL_N + 1.7, 0], [-17, RAIL_S - 1.7, PI], [16.4, RAIL_S - 1.7, PI], [19, -16, PI / 2], [18, 16, PI / 2]];
   // Balustrade runs (local), with openings at the corners and mid-sides.
-  const BAL = [[[-30, -35.3], [24.2, -35.3]], [[24.2, -35.3], [21.7, 34.4]], [[21.7, 34.4], [-30, 34.4]]];
-  const OPEN = [[0, -35.3, 2.6], [23, 0, 2.6], [0, 34.4, 2.6], [24.2, -35.3, 3.2], [21.7, 34.4, 3.2]];
+  const BAL = [[[RAIL_W, RAIL_N], [RAIL_E0, RAIL_N]], [[RAIL_E0, RAIL_N], [RAIL_E1, RAIL_S]], [[RAIL_E1, RAIL_S], [RAIL_W, RAIL_S]]];
+  const OPEN = [[0, RAIL_N, 2.6], [20, 0, 2.6], [0, RAIL_S, 2.6], [RAIL_E0, RAIL_N, 3.2], [RAIL_E1, RAIL_S, 3.2]];
   const opening = (u, v) => OPEN.some(([a, b, r]) => hypot(u - a, v - b) < r);
 
   function paintPlaza(c, detail) {
@@ -1638,16 +1642,48 @@ const centro = (() => {
     c.beginPath();
     for (const [x, z] of PLAZA) c.lineTo(x, z);
     c.closePath();
-    c.fillStyle = '#cfa98d';
+    // Granite slabs in the lane round the square, brick inside.
+    c.fillStyle = '#c6bfb1';
     c.fill();
     c.clip();
     c.translate(...PA);
     c.rotate(PA_A);
+    if (detail) {
+      c.strokeStyle = '#aea69780';
+      c.lineWidth = .05;
+      c.beginPath();
+      for (let u = -40; u < 30; u += .9) {
+        c.moveTo(u, -40);
+        c.lineTo(u, 40)
+      }
+      for (let v = -40; v < 40; v += .9) {
+        c.moveTo(-40, v);
+        c.lineTo(30, v)
+      }
+      c.stroke()
+    }
+    const inner = () => {
+      c.beginPath();
+      c.moveTo(RAIL_W, RAIL_N);
+      c.lineTo(RAIL_E0, RAIL_N);
+      c.lineTo(RAIL_E1, RAIL_S);
+      c.lineTo(RAIL_W, RAIL_S);
+      c.closePath()
+    };
+    inner();
+    c.fillStyle = '#cfa98d';
+    c.fill();
+    c.strokeStyle = '#a59c8c';
+    c.lineWidth = 1.1;
+    c.stroke();
     // Atrium of La Palma in pale stone.
     c.fillStyle = '#d9cfbd';
     c.fillRect(-60, -40, 33.5, 80);
     c.fillStyle = '#efe7d6';
     c.fillRect(-26.9, -40, .9, 80);
+    c.save();
+    inner();
+    c.clip();
     if (detail) {
       c.strokeStyle = '#b8907480';
       c.lineWidth = .04;
@@ -1660,20 +1696,13 @@ const centro = (() => {
         c.moveTo(-26, v);
         c.lineTo(30, v)
       }
-      c.stroke();
-      c.strokeStyle = '#bfb39e';
-      c.beginPath();
-      for (let u = -60; u < -27; u += 1.2) {
-        c.moveTo(u, -40);
-        c.lineTo(u, 40)
-      }
       c.stroke()
     }
     // Eight radial bands of white stone from the fountain to the openings.
     c.strokeStyle = '#eadfca';
     c.lineWidth = 1.5;
     c.beginPath();
-    for (const [u, v] of [[0, -36], [24, 0], [0, 36], [24, -36], [22, 35], [-26, 0], [-26, -36], [-26, 36]]) {
+    for (const [u, v] of [[0, RAIL_N], [21, 0], [0, RAIL_S], [RAIL_E0, RAIL_N], [RAIL_E1, RAIL_S], [RAIL_W, 0], [RAIL_W, RAIL_N], [RAIL_W, RAIL_S]]) {
       c.moveTo(0, 0);
       c.lineTo(u, v)
     }
@@ -1682,10 +1711,10 @@ const centro = (() => {
     c.strokeStyle = '#a9826b';
     c.lineWidth = 1.1;
     c.beginPath();
-    c.moveTo(-26, -34.2);
-    c.lineTo(23, -34.2);
-    c.lineTo(20.6, 33.3);
-    c.lineTo(-26, 33.3);
+    c.moveTo(RAIL_W, RAIL_N + 1.1);
+    c.lineTo(RAIL_E0 - 1.2, RAIL_N + 1.1);
+    c.lineTo(RAIL_E1 - 1.1, RAIL_S - 1.1);
+    c.lineTo(RAIL_W, RAIL_S - 1.1);
     c.stroke();
     for (const [r, col] of [[9, '#eadfca'], [8.1, '#b58c73'], [7.3, '#d9cbb3']]) {
       c.fillStyle = col;
@@ -1709,6 +1738,7 @@ const centro = (() => {
       c.arc(u, v, .9, 0, PI * 2);
       c.fill()
     }
+    c.restore();
     c.restore()
   }
   // Ground paint for the centre: plazas and the pavement of the pedestrian streets.
