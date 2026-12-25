@@ -4,6 +4,7 @@ import { streetKinds } from '../vehicle/kinds.js';
 import { archetypes } from '../scene/people.js';
 import { street } from '../story/street.js';
 import { load, speaking } from './voices.js';
+import { carry, send } from '../scene/acoustics.js';
 
 // What passers-by, police and shopkeepers say (story/street.js), heard from
 // where they stand. The game says what has happened, hub.street.say(who, when),
@@ -12,30 +13,31 @@ import { load, speaking } from './voices.js';
 // these short. The rest of the sound is not turned down for them.
 const {hypot, sin, cos, max, min, random} = Math;
 const VOICES = 2, KEPT = 24, TANGIER = 10200;
-// far: metres at which it is still said; near: up to which it is at full level;
+// far: metres at which it is still said; near: up to which it is at full level,
+// and from there half each time the distance doubles (scene/acoustics.js);
 // rest: seconds before anybody says something of the kind again; rank: who gives way.
 const RULES = {
-  pass: {far: 6, near: 3, rest: 30, own: 120, rank: 0},
-  shove: {far: 4, near: 3, rest: 5, own: 12, rank: 2},
-  horn: {far: 26, near: 9, rest: 8, own: 15, rank: 1, odds: .8},
-  dodge: {far: 30, near: 9, rest: 6, own: 12, rank: 2},
-  gun: {far: 15, near: 5, rest: 7, own: 14, rank: 3},
-  shots: {far: 32, near: 9, rest: 5, own: 12, rank: 2, wait: .3},
-  stolen: {far: 15, near: 9, rest: 3, own: 5, rank: 3, wait: .35},
-  halt: {far: 45, near: 12, rest: 9, rank: 5},
-  drop: {far: 60, near: 14, rest: 4, rank: 5},
-  aim: {far: 18, near: 9, rest: 10, rank: 4},
-  foot: {far: 38, near: 11, rest: 10, rank: 4},
-  drive: {far: 48, near: 14, rest: 13, rank: 4},
-  sea: {far: 140, near: 30, rest: 15, rank: 4},
-  backup: {far: 50, near: 10, rest: 25, rank: 3},
-  lost: {far: 80, near: 14, rest: 15, rank: 3},
-  arrest: {far: 16, near: 9, rest: 15, rank: 6},
-  hello: {far: 30, near: 9, rest: 0, own: 0, rank: 5},
-  buy: {far: 30, near: 9, rest: 9, own: 2, rank: 5},
-  poor: {far: 30, near: 9, rest: 7, own: 2, rank: 5},
-  idle: {far: 30, near: 9, rest: 20, rank: 5},
-  bye: {far: 8, near: 6, rest: 0, own: 0, rank: 5}
+  pass: {far: 6, near: 1.6, rest: 30, own: 120, rank: 0},
+  shove: {far: 4, near: 1.6, rest: 5, own: 12, rank: 2},
+  horn: {far: 26, near: 3.5, rest: 8, own: 15, rank: 1, odds: .8},
+  dodge: {far: 30, near: 3.5, rest: 6, own: 12, rank: 2},
+  gun: {far: 15, near: 2.2, rest: 7, own: 14, rank: 3},
+  shots: {far: 32, near: 4, rest: 5, own: 12, rank: 2, wait: .3},
+  stolen: {far: 15, near: 4, rest: 3, own: 5, rank: 3, wait: .35},
+  halt: {far: 45, near: 5, rest: 9, rank: 5},
+  drop: {far: 60, near: 5, rest: 4, rank: 5},
+  aim: {far: 18, near: 4, rest: 10, rank: 4},
+  foot: {far: 38, near: 4.5, rest: 10, rank: 4},
+  drive: {far: 48, near: 7, rest: 13, rank: 4},
+  sea: {far: 140, near: 14, rest: 15, rank: 4},
+  backup: {far: 50, near: 3.5, rest: 25, rank: 3},
+  lost: {far: 80, near: 5, rest: 15, rank: 3},
+  arrest: {far: 16, near: 3, rest: 15, rank: 6},
+  hello: {far: 30, near: 2.2, rest: 0, own: 0, rank: 5},
+  buy: {far: 30, near: 2.2, rest: 9, own: 2, rank: 5},
+  poor: {far: 30, near: 2.2, rest: 7, own: 2, rank: 5},
+  idle: {far: 30, near: 2.2, rest: 20, rank: 5},
+  bye: {far: 8, near: 2.2, rest: 0, own: 0, rank: 5}
 };
 const heard = new Set(), rest = {}, own = new WeakMap(), before = {}, traits = new WeakMap(), kept = new Map();
 let bus, lastText = '', lastT = -99;
@@ -118,7 +120,8 @@ function sound(o, R, voice, text, asked, when) {
     // Too late to be an answer to anything.
     if (!buffer || time() - asked > 1.5 || barred(o.keeper) || gone(mine)) return heard.delete(mine);
     if (!bus) { bus = ac.createGain(); bus.gain.value = 0; bus.connect(ac.destination) }
-    const s = ac.createBufferSource(), g = ac.createGain(), pan = ac.createStereoPanner();
+    const s = ac.createBufferSource(), g = ac.createGain(), pan = ac.createStereoPanner(), air = ac.createBiquadFilter(), wet = ac.createGain();
+    air.type = 'lowpass'; air.Q.value = .5;
     s.buffer = buffer;
     let last = s;
     // From a vehicle it comes over the loudhailer.
@@ -127,24 +130,26 @@ function sound(o, R, voice, text, asked, when) {
       low.type = 'highpass'; low.frequency.value = 480; high.type = 'lowpass'; high.frequency.value = 2900; high.Q.value = 2;
       last = s.connect(low).connect(high)
     }
-    last.connect(g).connect(pan).connect(bus);
-    Object.assign(mine, {s, g, pan, ac});
+    last.connect(air).connect(g).connect(pan).connect(bus);
+    air.connect(wet).connect(send(ac));
+    Object.assign(mine, {s, g, pan, air, wet, ac});
     place(mine, true);
-    s.onended = () => { heard.delete(mine); g.disconnect(); pan.disconnect() };
+    s.onended = () => { heard.delete(mine); g.disconnect(); pan.disconnect(); wet.disconnect() };
     s.start(ac.currentTime + (R.wait || 0))
   })
 }
 function place(h, now) {
   const t = h.ac.currentTime, p = ears(), dx = h.o.x - p.x, dz = h.o.z - p.z, d = hypot(dx, dz), {near, far} = h.R;
-  const level = .85 * min(1, near / max(near, d)) * max(0, min(1, (far * 1.6 - d) / (far * .5))), side = (dx * cos(p.a) + dz * sin(p.a)) / max(3, d) * .7;
+  const c = carry(d, near, far * 1.6), side = (dx * cos(p.a) + dz * sin(p.a)) / max(3, d) * .7;
   const set = (param, v) => now ? param.setValueAtTime(v, t) : param.setTargetAtTime(v, t, .06);
-  set(h.g.gain, level); set(h.pan.pan, side); set(bus.gain, hub.volume * hub.voiceVolume)
+  const volume = hub.volume * hub.voiceVolume;
+  set(h.g.gain, c.level); set(h.wet.gain, c.wet * volume); set(h.air.frequency, c.air); set(h.pan.pan, side); set(bus.gain, volume)
 }
 function cut(h) {
   heard.delete(h);
   if (!h.s) return;
   const t = h.ac.currentTime;
-  h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, .015); h.s.stop(t + .08)
+  h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(0, t, .015); h.wet.gain.cancelScheduledValues(t); h.wet.gain.setTargetAtTime(0, t, .015); h.s.stop(t + .08)
 }
 function hush() { for (const h of [...heard]) cut(h) }
 
