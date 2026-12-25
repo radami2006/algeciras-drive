@@ -299,6 +299,8 @@ for (const [hedge,p] of urbanData.rows) {
     for (const side of s.w > 8 ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
       if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : .56)) continue;
       const p = kerb(s, side, t, .88, .86);
+      // North of the centre a person still has to pass behind the car.
+      if (p && north(p.x, p.z) && blockedAt(p.x + p.nx * 1.7, p.z + p.nz * 1.7, .5)) continue;
       if (!p || !p.home || abs(elevation(p.x + s.dx * 2, p.z + s.dz * 2) - elevation(p.x - s.dx * 2, p.z - s.dz * 2)) > .7) continue;
       if (blockedAt(p.x + s.dx * 1.9, p.z + s.dz * 1.9, .86) || blockedAt(p.x - s.dx * 1.9, p.z - s.dz * 1.9, .86) || !clear(p.x + s.dx * 2, p.z + s.dz * 2, 1) || !clear(p.x - s.dx * 2, p.z - s.dz * 2, 1)) continue;
       const count = parkedCars.length, shade = luck(p.x, p.z);

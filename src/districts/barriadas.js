@@ -9,7 +9,7 @@ import { landAt } from '../scene/landcover.js';
 import { roadWidth } from '../scene/markings.js';
 import { ID, barrios, planOf, sheet } from '../scene/barrios.js';
 import { urbanData } from '../data/urban.js';
-import { luck, open, paint, pathOf, roadGap, site, tree } from './campo.js';
+import { luck, open, paint, pathOf, roadGap, site, tables, tree } from './campo.js';
 import { models, panel, raiseSheet, sheet as canvasSheet } from './campohitos.js';
 register({ get barriadas() { return barriadas } });
 
@@ -26,7 +26,11 @@ const barriadas = (() => {
   // italia.js, mirador.js and the car park of Las Palomas.
   const made = (x, z) => x > -935 && z < -2480 || x > -800 && z > -2190 && z < -1330 || x > -1140 && x < -930 && z > -1015 ||
     x > -2070 && x < -1700 && z > -1640 && z < -1330 || !!hub.principe?.inZone?.(x, z);
-  const mine = (x, z) => inNorth(x, z) && !made(x, z) && !hub.keepClear?.(x, z);
+  // Plots kept free for the sports hall, the football ground and the buildings
+  // that the cadastre leaves out.
+  const KEPT = [[-1062, -1455, -930, -1316], [-1982, -2032, -1884, -1944], [-1302, -2670, -1246, -2619], [-1468, -2886, -1401, -2838], [-1192, -1872, -1116, -1815], [-2276, -1391, -2204, -1278], [-2395, -1503, -2353, -1462], [-918, -2819, -860, -2764]];
+  const kept = (x, z) => KEPT.some(b => x > b[0] && z > b[1] && x < b[2] && z < b[3]);
+  const mine = (x, z) => inNorth(x, z) && !made(x, z) && !kept(x, z) && !hub.keepClear?.(x, z);
   const pick = (r, list) => list[min(list.length - 1, floor(r * list.length))];
   const off = (x, z, ax, az, bx, bz) => {
     const u = bx - ax, v = bz - az, t = max(0, min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v || 1)));
@@ -46,6 +50,14 @@ const barriadas = (() => {
     const a = floor(x / CELL), b = floor(z / CELL);
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) yield* map.get((a + i) * 10000 + b + j) || []
   };
+  // The walls and paths do not change any more: keep the nine cells joined.
+  const joined = new Map([[walls, new Map()]]);
+  const beside = (map, x, z) => {
+    const memo = joined.get(map), k = floor(x / CELL) * 10000 + floor(z / CELL);
+    let list = memo.get(k);
+    if (!list) memo.set(k, list = [...new Set(around(map, x, z))]);
+    return list
+  };
   for (const [h, p, style] of buildings) {
     if (!inNorth(p[0], p[1])) continue;
     let x = Infinity, z = Infinity, X = -Infinity, Z = -Infinity;
@@ -60,9 +72,10 @@ const barriadas = (() => {
     return null
   };
   const legs = new Map();
+  joined.set(legs, new Map());
   for (const [, p] of urbanData.paths) for (let i = 2; i < p.length; i += 2)
     if (inNorth(p[i], p[i + 1])) file(legs, min(p[i], p[i - 2]), min(p[i + 1], p[i - 1]), max(p[i], p[i - 2]), max(p[i + 1], p[i - 1]), [p[i - 2], p[i - 1], p[i], p[i + 1]]);
-  const wayGap = (x, z) => { let best = 20; for (const l of around(legs, x, z)) best = min(best, off(x, z, ...l)); return best };
+  const wayGap = (x, z) => { let best = 20; for (const l of beside(legs, x, z)) best = min(best, off(x, z, ...l)); return best };
   const greens = areas.filter(([k, p]) => /^(park|pitch|garden|beach|scrub)$/.test(k) && inNorth(p[0], p[1])).map(([, p]) => p);
   const inGreen = (x, z) => greens.some(p => insideRing(x, z, p));
 
@@ -84,18 +97,19 @@ const barriadas = (() => {
   for (const b of homes) {
     const x = (b.x + b.X) / 2, z = (b.z + b.Z) / 2;
     if (made(x, z) || !b.tall && !b.home) continue;
-    const w = b.tall ? 5.4 : 1.3, path = pathOf(b.p), n = quarter(x, z);
+    const w = b.tall ? 6.6 : 1.3, path = pathOf(b.p), n = quarter(x, z);
     paint([b.x - w, b.z - w, b.X + w, b.Z + w], b.tall ? 1.1 : 1.2, c => { c.strokeStyle = b.tall ? tileInk(c, n) : PAVING[n][0]; c.lineJoin = 'round'; c.lineWidth = w * 2; c.stroke(path) })
   }
 
   // ----------------------------------------------------------------- pockets
-  const counts = { squares: 0, courts: 0, corners: 0, banks: 0, walls: 0, signs: 0 };
+  const t0 = performance.now(), places = [], lap = [];
+  const counts = { squares: 0, courts: 0, corners: 0, banks: 0, walls: 0, signs: 0, terraces: 0 };
   const ring = (P, l, w) => [P(-l, -w), P(l, -w), P(l, w), P(-l, w)].flat();
   const bounds = p => { let b = [Infinity, Infinity, -Infinity, -Infinity]; for (let i = 0; i < p.length; i += 2) b = [min(b[0], p[i]), min(b[1], p[i + 1]), max(b[2], p[i]), max(b[3], p[i + 1])]; return b };
   const patch = (p, order, ink, border, w = .3) => { const path = pathOf(p); paint(bounds(p), order, c => { c.fillStyle = typeof ink === 'number' ? tileInk(c, ink) : ink; c.fill(path); if (border) { c.strokeStyle = border; c.lineWidth = w; c.stroke(path) } }) };
   const well = (x, z, a) => patch(ring((s, t) => [x + cos(a) * s - sin(a) * t, z + sin(a) * s + cos(a) * t], .62, .62), 5, '#6f5a43', '#8f887b', .16);
   const cast = (x, z, w, d, a) => paint([x - 2, z - 2, x + 2, z + 2], 5.2, c => { c.save(); c.translate(x, z); c.rotate(a); c.fillStyle = '#6f675b55'; c.fillRect(-w / 2, -d / 2, w, d); c.restore() });
-  const fits = (x, z, r, gap = 1.7) => open(x, z, r, gap) && wayGap(x, z) > r + 1.2;
+  const fits = (x, z, r, gap = 2.8) => open(x, z, r, gap) && wayGap(x, z) > r + 1.2;
   const planted = (x, z, kind, a) => { if (!fits(x, z, .7)) return false; well(x, z, a); tree(x, z, kind, luck(x, z)); return true };
 
   // Slatted bench on two concrete feet.
@@ -187,7 +201,7 @@ const barriadas = (() => {
     }
     if (c >= 10 && fall < .09) {
       const L = min(14, c * .82), W = min(11, c * .66);
-      counts.squares++;
+      counts.squares++; places.push([x, z, c, a]);
       patch(ring(P, L, W), 3, n, PAVING[n][1], .5); patch(ring(P, L - 1.2, W - 1.2), 3.1, '#00000000', PAVING[n][1], .22);
       const play = q < .62;
       if (play) playground((s, t) => P(s - L * .38, t), a, floor(q * 97)); else bed((s, t) => P(s - L * .42, t), L * .4, W * .42, a, sort, q);
@@ -198,7 +212,7 @@ const barriadas = (() => {
       return
     }
     if (c >= 5.4) {
-      counts.courts++;
+      counts.courts++; if (c > 7) places.push([x, z, c, a]);
       const L = c * .72, W = c * .42; bed(P, L, W, a, sort, q);
       bench(...P(-L * .4, W + .9), a, wood); if (q < .6) bench(...P(L * .4, -W - .9), a + PI, wood); lamp(...P(L * .1, W + 1)); if (q > .5) bin(...P(-L * .4 - 1.5, W + .9));
       return
@@ -215,24 +229,29 @@ const barriadas = (() => {
     for (const [x, z] of spots) {
       const k = x * 10000 + z; if (seen.has(k)) continue; seen.add(k);
       if (!mine(x, z) || homeAt(x, z) || elevation(x, z) < 1) continue;
-      let c = min(18, roadGap(x, z) - 1.6), tall = 99, a = 0, near = 99;
-      if (c < 2.6) continue;
-      for (const w of around(walls, x, z)) { const d = off(x, z, w[0], w[1], w[2], w[3]); if (d < near) { near = d; a = atan2(w[3] - w[1], w[2] - w[0]) } if (w[4].tall) tall = min(tall, d) }
-      c = min(c, near - 1.7, wayGap(x, z) + 1);
-      if (c < 2.4 || tall > 16 || blockedAt(x, z, 1) || inGreen(x, z)) continue;
+      let c = 18, tall = 99, a = 0, near = 99;
+      for (const w of beside(walls, x, z)) { const d = off(x, z, w[0], w[1], w[2], w[3]); if (d < near) { near = d; a = atan2(w[3] - w[1], w[2] - w[0]) } if (w[4].tall) tall = min(tall, d) }
+      c = min(c, near - 1.7);
+      if (c < 2.4 || tall > 16) continue;
+      c = min(c, roadGap(x, z) - 2.7, wayGap(x, z) + 1);
+      if (c < 2.4 || blockedAt(x, z, 1) || inGreen(x, z)) continue;
       found.push([c, x, z, a])
     }
     found.sort((p, q) => q[0] - p[0] || p[1] - q[1]);
-    const kept = new Map();
-    for (const [c, x, z, a] of found) {
+    const chosen = new Map();
+    for (let [c, x, z, a] of found) {
       let free = true;
-      for (const [X, Z, C] of around(kept, x, z)) if (hypot(X - x, Z - z) < C + min(c, 6) + (c < 5.4 ? 2.5 : .5)) { free = false; break }
+      for (const [X, Z, C] of around(chosen, x, z)) if (hypot(X - x, Z - z) < C + min(c, 6) + (c < 5.4 ? 2.5 : .5)) { free = false; break }
       if (!free) continue;
-      const r = min(c, 14); file(kept, x - r, z - r, x + r, z + r, [x, z, r]);
+      // Courts, fences and parks within the circle make the place smaller.
+      const clash = R => { for (let i = 0; i < 8; i++) { const X = x + R * cos(i * PI / 4), Z = z + R * sin(i * PI / 4); if (blockedAt(X, Z, .8) || inGreen(X, Z) || kept(X, Z)) return true } return false };
+      while (c > 4 && (clash(c * .85) || clash(c * .45))) c *= .72;
+      const r = min(c, 14); file(chosen, x - r, z - r, x + r, z + r, [x, z, r]);
       pocket(x, z, c, a)
     }
   }
 
+  lap.push(performance.now() - t0);
   // ------------------------------------------------------------ garden walls
   // The streets of houses had no plots: a wall on the building line, with a
   // gate to each home, a railing or a hedge according to its owner.
@@ -274,14 +293,16 @@ const barriadas = (() => {
     const laid = new Map(), claimed = (x, z) => { for (const [X, Z] of around(laid, x, z)) if (hypot(X - x, Z - z) < 1.4) return true; return false };
     for (const s of segments) {
       if (s.d < 5 || s.w < 3.5 || s.w > 10.5 || s.route.structure || s.route.highwayRef || s.route.ring || !mine(s.x, s.z)) continue;
-      const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, o = roadWidth(s) / 2 + 2.15;
+      const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, o = roadWidth(s) / 2 + 3.3;
       for (const side of [-1, 1]) {
         const nx = -v * side, nz = u * side, n = max(2, Math.round(s.d / 1.5));
         let line = [];
         const flush = () => {
-          for (let i = 0; i < line.length - 2;) {
+          for (let i = 0; line.length > 5 && i < line.length - 2;) {
             const A = line[i], r = luck(floor(A[0] / 9), floor(A[1] / 9) + side), left = line.length - 1 - i, take = left < 11 ? left : 6 + floor(r * 4), q = luck(A[1], A[0]);
             const style = quarter(...A) === 1 ? pick(r, [0, 1, 1, 4]) : pick(r, [0, 0, 1, 2, 3, 1, 4]), E = line[i + take];
+            // The pavement goes on to the foot of the wall.
+            { const f = e => [e[0] - nx * 1.2, e[1] - nz * 1.2], [a, b] = [f(A), f(E)], n = quarter(...A); paint([min(a[0], b[0]) - 2, min(a[1], b[1]) - 2, max(a[0], b[0]) + 2, max(a[1], b[1]) + 2], 1.3, c => { c.strokeStyle = PAVING[n][0]; c.lineCap = 'butt'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke() }) }
             // Gate for the car on some plots, for people on the rest.
             const g = q < .5 && take > 4 ? 2 : 1, at = 1 + floor(q * 37 % 1 * max(1, take - g - 1)), G = line[min(i + take, i + at)], K = line[min(i + take, i + at + g)];
             run(A, G, style, r); if (K !== G) gate(G, K, g > 1, q); run(K, E, style, r);
@@ -292,16 +313,18 @@ const barriadas = (() => {
         };
         for (let i = 0; i <= n; i++) {
           const t = s.d * i / n, x = s.x + u * t + nx * o, z = s.z + v * t + nz * o;
-          let ok = mine(x, z) && !blockedAt(x, z, .45) && roadGap(x, z) > 1.7 && wayGap(x, z) > 2 && elevation(x, z) > 1 && !claimed(x, z) && !inGreen(x, z);
-          if (ok) { let home = null; for (const k of [2.5, 4.5, 7, 10, 13.5, 17]) if (home = homeAt(x + nx * k, z + nz * k)) break; ok = !!home && home.home }
+          let ok = mine(x, z) && elevation(x, z) > 1;
+          if (ok) { let home = null; for (const k of [2, 4, 6.5, 9.5, 13, 16.5]) if (home = homeAt(x + nx * k, z + nz * k)) break; ok = !!home && home.home }
           // Not against a front that stands on the building line.
-          if (ok) for (const w of around(walls, x, z)) if (off(x, z, w[0], w[1], w[2], w[3]) < 1.3) { ok = false; break }
+          if (ok) for (const w of beside(walls, x, z)) if (off(x, z, w[0], w[1], w[2], w[3]) < 1.3) { ok = false; break }
+          ok &&= !claimed(x, z) && !blockedAt(x, z, .45) && wayGap(x, z) > 2 && roadGap(x, z) > 1.7 && !inGreen(x, z);
           if (ok) line.push([x, z]); else flush()
         }
         flush()
       }
     }
   }
+  lap.push(performance.now() - t0);
   // Fruit trees and palms in the plots behind them.
   for (const b of homes) {
     if (!b.home) continue;
@@ -310,17 +333,19 @@ const barriadas = (() => {
     tree(X, Z, q < .1 ? 'palm' : q < .16 ? 'pine' : q < .34 ? 'orange' : 'plane', q * 2)
   }
 
+  lap.push(performance.now() - t0);
   // ------------------------------------------------------------------- banks
   // Dwarf palm, oleander and agave on the open slopes beside the streets.
   for (let x = -3190, i = 0; x < 0; x += lite ? 19 : 12) for (let z = -4100; z < -950; z += lite ? 19 : 12, i++) {
     const q = luck(x, z), X = x + q * 9, Z = z + luck(z, x) * 9; if (q > .62 || !mine(X, Z)) continue;
-    const gap = roadGap(X, Z); if (gap < 3 || gap > 48) continue;
-    const land = landAt(X, Z); if (land.hard > .3 || land.garden > .4 || !fits(X, Z, 1.2, 2.4) || inGreen(X, Z)) continue;
+    const land = landAt(X, Z); if (land.hard > .3 || land.garden > .4) continue;
+    const gap = roadGap(X, Z); if (gap < 3 || gap > 48 || !fits(X, Z, 1.2, 2.4) || inGreen(X, Z)) continue;
     const fall = hypot(elevation(X + 5, Z) - elevation(X - 5, Z), elevation(X, Z + 5) - elevation(X, Z - 5)) / 10; if (fall < .1 && q > .2) continue;
-    let near = 99; for (const w of around(walls, X, Z)) near = min(near, off(X, Z, w[0], w[1], w[2], w[3])); if (near < 7) continue;
+    let near = 99; for (const w of beside(walls, X, Z)) near = min(near, off(X, Z, w[0], w[1], w[2], w[3])); if (near < 7) continue;
     site(X, Z, detail => { for (let k = 0; k < (detail && !low ? 3 : 2); k++) { const e = [X + 1.7 * cos(q * 40 + k * 2.2) * k, Z + 1.7 * sin(q * 40 + k * 2.2) * k], y = elevation(...e), t = q * 31 % 1; t < .45 ? palmetto(e[0], y, e[1], 1 + .5 * luck(k, X), detail) : t < .8 ? shrub(e[0], y, e[1], .9 + .4 * luck(k, Z), .9, detail) : t < .92 || k ? oleander(e[0], e[1], 1 + .4 * q, y, detail) : agave(e[0], y, e[1], 1.1, detail) } })
   }
 
+  lap.push(performance.now() - t0);
   // ------------------------------------------------------------------ fronts
   const NAMES = ['ULTRAMARINOS PEPI', 'PANADERÍA LA ESPIGA', 'PELUQUERÍA ROCÍO', 'BAR LOS PRIMOS', 'FRUTERÍA EL HUERTO', 'FERRETERÍA TORNILLO', 'CARNICERÍA CURRO', 'CAFETERÍA AMANECER', 'MERCERÍA HILOS', 'BAZAR LUNA', 'PESCADERÍA LA BARQUILLA', 'CHURRERÍA MANOLI',
     'PAPELERÍA EL TINTERO', 'AUTOESCUELA GLORIETA', 'DROGUERÍA ANTONIA', 'BAR LA PEÑA', 'ZAPATERO · LLAVES', 'FLORES AZAHAR', 'CLÍNICA DENTAL NÁCAR', 'POLLOS EL CORRAL', 'BICIS LA CUESTA', 'KIOSCO SOLETE', 'ELECTRICIDAD CHISPA', 'ACADEMIA PIZARRA', 'LAVANDERÍA ESPUMA', 'ESTANCO · PRENSA', 'COSTURAS LOLI', 'TALLER HNOS. RUBIO'];
@@ -340,8 +365,8 @@ const barriadas = (() => {
   const raised = new Map();
   function raise(p, plan) {
     if (raised.has(p)) return raised.get(p);
-    let k = 0; const e = plan.main;
-    if (e && COMMON[plan.family]) { const s = (elevation(e.x, e.z) + elevation(e.X, e.Z)) / 2 - plan.level; if (s > .4) k = min(2.4, s) }
+    let k = 0;
+    if (COMMON[plan.family]) for (const e of plan.edges) if (e === plan.main || e.kind === 'front' && e.d > 4) { const s = (elevation(e.x, e.z) + elevation(e.X, e.Z)) / 2 - plan.level; if (s > .4) k = max(k, min(2.4, s)) }
     raised.set(p, k);
     if (k) { plan.level += k; for (const e of plan.edges) if (e.from > -1e9) { e.from -= k; if (e.kind === 'hidden') e.kind = 'party' } }
     return k
@@ -361,7 +386,12 @@ const barriadas = (() => {
         const flip = (B[0] - A[0]) * -e.nz + (B[2] - A[2]) * e.nx > 0, L = flip ? B : A, R = flip ? A : B, V = 1 - (row + 1) / NAMES.length, W = 1 - row / NAMES.length;
         points.push(L[0], y - .6, L[2], R[0], y - .6, R[2], R[0], y - .06, R[2], L[0], y - .6, L[2], R[0], y - .06, R[2], L[0], y - .06, L[2]);
         uvs.push(0, V, 1, V, 1, W, 0, V, 1, W, 0, W);
-        counts.signs++
+        counts.signs++;
+        // Tables outside the bars, where the pavement is wide.
+        if (/BAR|CAFETER|CHURRER/.test(NAMES[row]) && e.gap > 6.5) {
+          const t = (i + .5) * w, X = e.x + e.u * t + e.nx * 3, Z = e.z + e.v * t + e.nz * 3;
+          if ([-2, 0, 2].every(k => fits(X + e.u * k, Z + e.v * k, 1.4))) { tables(X, Z, atan2(e.v, e.u), [0xa8452f, 0x2f6b4a, 0xe9e2cc, 0x1f5a68][row % 4]); counts.terraces++ }
+        }
       }
     }
   }
@@ -412,7 +442,8 @@ const barriadas = (() => {
     for (let i = start + 1; i < pos.length; i += 3) pos[i] += k;
     for (let i = first + 1; i < hub.fronts.length; i += 3) hub.fronts[i] += k
   };
-  return { counts, raised, made }
+  counts.ms = performance.now() - t0; counts.lap = lap;
+  return { counts, raised, made, places }
 })();
 
 export { barriadas };
