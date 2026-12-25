@@ -158,7 +158,7 @@ const vecindario = (() => {
       tri([x, y + .34, z], [X + .1 * Math.sin(a), y + .34 + H, Z - .1 * Math.cos(a)], [X - .1 * Math.sin(a), y + .3 + H * .7, Z + .1 * Math.cos(a)], i === 2 && q * 7 % 1 < .6 ? 0xc5473f : g, 1)
     }
   }
-  return { tune, inZone }
+  return { tune, inZone, dress }
 })();
 
 export { vecindario };

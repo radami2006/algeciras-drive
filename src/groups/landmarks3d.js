@@ -18,6 +18,8 @@ import '../districts/getares.js';
 import '../districts/trucha.js';
 import '../districts/taller.js';
 import '../districts/vecindario.js';
+import '../districts/ladera.js';
+import '../districts/plazuelas.js';
 import '../districts/playa.js';
 import '../play/action.js';
 import '../districts/reinacristina.js';
