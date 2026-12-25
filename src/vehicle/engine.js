@@ -82,7 +82,8 @@ function engineAudio(ctx) {
   limiter.attack.value = .002; limiter.release.value = .16;
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = Float32Array.from({length: 1025}, (_, i) => .94 * Math.tanh((i - 512) / 480));
-  hub.master.connect(limiter).connect(ceiling).connect(ctx.destination);
+  hub.muffle=ctx.createBiquadFilter(); hub.muffle.frequency.value=21000; hub.muffle.Q.value=-3;
+  hub.master.connect(hub.muffle).connect(limiter).connect(ceiling).connect(ctx.destination);
   hub.fxWet = ctx.createGain();
   hub.fxWet.gain.value = hub.master.gain.value;
   hub.fxWet.connect(send(ctx));

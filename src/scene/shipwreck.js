@@ -69,6 +69,7 @@ function founder(s, dt, far) {
   }
   if (!s.wreck) { if (s.life < TOUGH[s.type] * .6 && far < 4000) { smoke(s, dt, 2.4); return true } return false }
   const w = s.wreck, k = s.hull;
+  if (far<420 && Math.floor(w.t/3)!==Math.floor((w.t+dt)/3)) hub.emit('shipwreck',s);
   w.t += dt; w.next -= dt;
   if (w.blasts && w.next <= 0) {
     // Set off down the ship; they hurt whoever is aboard.

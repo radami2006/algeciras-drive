@@ -1,3 +1,4 @@
+import { motion } from './motionAudio.js';
 import { danger } from './danger.js';
 import { driving } from './drivingAudio.js';
 import { murmur, transport } from './transportAudio.js';
@@ -148,6 +149,7 @@ export function environment(ctx, step, swim) {
       next=t+3+Math.random()*(site==='playa' ? 3 : 9)
     }
   }
+  motion(ctx);
   danger();
   driving();
   transport(ctx,!!room.position);

@@ -622,12 +622,13 @@ function hangStep(p,dt) {
 
 // ---- swimming ----
 function enterWater(p,water) {
+  const speed=max(0,-p.vj);
   p.water=water;
   p.vj=max(-4.5,p.vj*.35);
   p.air=p.crouch=p.jumped=false; p.roll=null; p.landing=0;
   p.y=min(p.y,water-.5);
   p.vx*=.4; p.vz*=.4;
-  hub.emit?.('swim',{state:'enter',x:p.x,z:p.z})
+  hub.emit?.('swim',{state:'enter',speed,x:p.x,z:p.z})
 }
 function leaveWater(p) {
   p.water=null; p.vj=0;

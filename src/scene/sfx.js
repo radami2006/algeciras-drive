@@ -273,7 +273,7 @@ function door() {
   tone(ac,t,134,48,.26,.23,'triangle',.18);
   burst(ac,t,.07,'bandpass',1600,.18,.21)
 }
-on('enter',door); on('exit',door); on('swim',swim);
+on('enter',door); on('exit',door);
 on('landing',v=>step(hub.groundSound,v));
 setInterval(()=>{
   if (hub.sound && !hub.mode && hub.audio?.state==='running') score(hub.audio);

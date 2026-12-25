@@ -591,7 +591,7 @@ function vertical(dt,grade) {
   if (water) {
     // Into the sea: the car goes down and stays there until R recovers it.
     vy=speed=0;
-    if (!sunk) teleportNotice('El coche se ha hundido');
+    if (!sunk) { hub.emit('sinkCar'); teleportNotice('El coche se ha hundido') }
     sunk=true;
     return
   }
