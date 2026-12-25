@@ -24,6 +24,7 @@ from qwen_tts import Qwen3TTSModel
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, REFS = os.path.join(ROOT, 'public', 'voces'), os.path.join(ROOT, 'tools', 'voces')
+BATCH = 7
 SPAIN = ' Native speaker of European Spanish from Spain, natural conversational acting, not a narrator.'
 # description, what the voice says when it is made, and its range of pitch in Hz
 CAST = {
@@ -75,13 +76,19 @@ def pitch(path):
     return float(np.nanmedian(librosa.pyin(wav, fmin=60, fmax=450, sr=sr)[0]))
 
 
-def best(ear, text, path, read, tone_range=None):
+limit = lambda text: min(700, 60 + 3 * len(text))
+
+
+def best(ear, text, path, read, tone_range=None, first=None):
     """Read a line up to three times; keep the take that is understood best.
-    With a range of pitch, up to eight, and those outside it count less."""
+    `first` is a take already read. With a range of pitch, up to eight, and those outside it count less."""
     top = -1
     for seed in range(7, 15 if tone_range else 10):
-        torch.manual_seed(seed)
-        wavs, sr = read(text, min(700, 60 + 3 * len(text)))
+        if first:
+            wavs, sr, first = *first, None
+        else:
+            torch.manual_seed(seed)
+            wavs, sr = read(text, limit(text))
         take = path + '.wav'
         sf.write(take, wavs[0], sr)
         long = len(wavs[0]) / sr
@@ -125,13 +132,24 @@ def main(every, stage, cast_only):
         todo = [line for line in lines if (every or not os.path.exists(os.path.join(OUT, line['id'] + '.mp3'))) and (stage == OUT or not os.path.exists(os.path.join(stage, line['id'] + '.mp3')))]
         if todo:
             reader = load('Base')
-            prompts = {}
-            for i, line in enumerate(todo):
-                who, start = line['who'], time.time()
-                prompt = prompts.get(who) or prompts.setdefault(who, reader.create_voice_clone_prompt(ref_audio=ref[who], ref_text=CAST[who][1]))
-                text = line['text'] if line['text'][-1] in '.?!…' else line['text'] + '.'
-                score, said, long = best(ear, text, os.path.join(stage, line['id'] + '.mp3'), lambda t, n: reader.generate_voice_clone(text=t, language='Spanish', voice_clone_prompt=prompt, max_new_tokens=n))
-                print(f"{i + 1}/{len(todo)} {'' if score > .75 else 'REVISAR '}{line['id']} {score:.2f} {long:.1f}s en {time.time() - start:.0f}s | {text} | {said}", flush=True)
+            # Lines of one voice and about the same length are read together, which
+            # takes little longer than one of them; what fails is read again alone.
+            todo.sort(key=lambda line: (list(CAST).index(line['who']), len(line['text'])))
+            done, who = 0, None
+            while done < len(todo):
+                if todo[done]['who'] != who:
+                    who = todo[done]['who']
+                    prompt = reader.create_voice_clone_prompt(ref_audio=ref[who], ref_text=CAST[who][1])
+                read = lambda t, n: reader.generate_voice_clone(text=t, language='Spanish', voice_clone_prompt=prompt, max_new_tokens=n)
+                some, start = [line for line in todo[done:done + BATCH] if line['who'] == who], time.time()
+                texts = [line['text'] if line['text'][-1] in '.?!…' else line['text'] + '.' for line in some]
+                torch.manual_seed(7)
+                wavs, sr = read(texts, max(map(limit, texts)))
+                for line, text, wav in zip(some, texts, wavs):
+                    score, said, long = best(ear, text, os.path.join(stage, line['id'] + '.mp3'), read, first=([wav], sr))
+                    done += 1
+                    print(f"{done}/{len(todo)} {'' if score > .75 else 'REVISAR '}{line['id']} {score:.2f} {long:.1f}s | {text} | {said}", flush=True)
+                print(f'  {len(some)} en {time.time() - start:.0f}s', flush=True)
     if stage != OUT:
         for line in lines:
             new = os.path.join(stage, line['id'] + '.mp3')

@@ -32,8 +32,8 @@ const RULES = {
   lost: {far: 80, near: 14, rest: 15, rank: 3},
   arrest: {far: 16, near: 9, rest: 15, rank: 6},
   hello: {far: 30, near: 9, rest: 0, own: 0, rank: 5},
-  buy: {far: 30, near: 9, rest: 9, rank: 5},
-  poor: {far: 30, near: 9, rest: 7, rank: 5},
+  buy: {far: 30, near: 9, rest: 9, own: 2, rank: 5},
+  poor: {far: 30, near: 9, rest: 7, own: 2, rank: 5},
   idle: {far: 30, near: 9, rest: 20, rank: 5},
   bye: {far: 8, near: 6, rest: 0, own: 0, rank: 5}
 };
