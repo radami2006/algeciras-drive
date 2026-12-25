@@ -1,3 +1,4 @@
+import { environment } from './soundscape.js';
 import { spatial } from './acoustics.js';
 import { on } from '../core/events.js';
 import { hub } from '../core/hub.js';
@@ -236,10 +237,40 @@ function horn() {
   for (const hz of ([8, 15, 16].includes(hub.carKind) ? [275, 341] : [392, 493])) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz * .93, t); o.frequency.setTargetAtTime(hz, t, .009); o.frequency.setTargetAtTime(hz * .96, t + .31, .038); o.connect(f); o.start(t); o.stop(t + .4) }
   f.connect(g); g.connect((hub.master || ac.destination))
 }
-function step() {
+const soles = {
+  paving: [215,2100,.11], road: [155,1280,.15], earth: [106,650,.26],
+  sand: [80,3200,.34], wood: [280,710,.18], metal: [370,2600,.29]
+};
+function step(surface='paving', speed=2) {
   const ac = sfxContext(); if (!ac) return;
-  burst(ac, ac.currentTime, .04, 'bandpass', 900 + Math.random() * 300, .035, 0, 1)
+  const [base, grit, life]=soles[surface], t=ac.currentTime, j=.87+.26*Math.random();
+  const g=(.073+.016*Math.min(speed,7))*j;
+  tone(ac,t,base*j,62,life*.73,g*(surface==='sand' ? .23 : .78));
+  burst(ac,t,life,'bandpass',grit*j,g,0,.85);
+  burst(ac,t,life*.8,'lowpass',grit*.7,g*.71,.047);
+  if (surface==='metal' || surface==='wood') tone(ac,t,base*3.1,base*2.9,life,g*.35,'triangle',.012)
 }
+function swim() {
+  const ac=sfxContext(); if (!ac) return;
+  const t=ac.currentTime;
+  burst(ac,t,.52,'bandpass',1200,.21,0,.63);
+  burst(ac,t,.41,'highpass',2600,.055,.092);
+  for (let i=0;i<4;i++) tone(ac,t,220+Math.random()*180,790,.11,.036,'sine',Math.random()*.32)
+}
+function door() {
+  const ac=sfxContext(); if (!ac || hub.craft) return;
+  const t=ac.currentTime;
+  burst(ac,t,.09,'bandpass',2150,.16);
+  burst(ac,t,.26,'lowpass',620,.36,.19);
+  tone(ac,t,134,48,.26,.23,'triangle',.18);
+  burst(ac,t,.07,'bandpass',1600,.18,.21)
+}
+on('enter',door); on('exit',door); on('swim',swim);
+on('landing',v=>step(hub.groundSound,v));
+setInterval(()=>{
+  if (hub.sound && !hub.mode && !document.hidden && hub.audio?.state==='running') environment(hub.audio,step,swim)
+},90);
+
 function punch() {
   const ac = sfxContext(); if (!ac) return;
   const t = ac.currentTime;

@@ -125,7 +125,7 @@ function engineAudio(ctx) {
   tread.type='bandpass'; roll.gain.value=0;
   noise.connect(tread).connect(roll).connect(output);
   noise.start();
-  return {drive,tread,roll:roll.gain,squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain}
+  return {noiseBuffer:buffer,drive,tread,roll:roll.gain,squeal:squeal.gain,squealFilter,output:output.gain,exhaust,intake,wind,road:road.gain}
 }
 
 // Crank ratio, exhaust cutoff, transmission harmonic and engine body.

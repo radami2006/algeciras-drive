@@ -532,6 +532,7 @@ function shift(p,dt,cars) {
 }
 
 function land(p) {
+  if (p.vj < -3) hub.emit?.('landing', -p.vj);
   const v=-p.vj, moving=hypot(p.vx,p.vz)>1.8;
   p.air=p.jumped=false; p.vj=0;
   if (p.roll) return;

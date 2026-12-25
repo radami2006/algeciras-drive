@@ -5,7 +5,7 @@ import { floorAt, insideBuilding, overWater, resolveMove } from '../core/roam.js
 import { deckHeight } from '../core/roadworks.js';
 import { lite, low } from '../core/graphics.js';
 import { scene } from './world.js';
-import { cry, thud, crash, step, horn } from './sfx.js';
+import { cry, thud, crash, located, step, horn } from './sfx.js';
 import { aiming, aimCross, carArmed, fx, gunHud, shotLit } from './gunplay.js';
 import { Crowd, archetypes, cycleLength, dress } from './people.js';
 import { transport } from '../data/transport.js';
@@ -482,7 +482,7 @@ function live(n, i, d, w, P, dt) {
   }
   const before = n.phase;
   n.phase = (n.phase + n.v * dt / (cycleLength(n.v / n.tall) * n.tall)) % 1;
-  if (n.st === 2 && d < 25 && (before < .5) !== (n.phase < .5)) step()
+  if (n.st === 2 && d < 25 && (before < .5) !== (n.phase < .5)) located(n, step, 3, 25, d)
 }
 function draw(n, d) {
   const f = n.fall;
