@@ -1,70 +1,131 @@
-"""Synthesise the story's lines with Piper: python tools/voices.py MODELS [--all]
+"""Synthesise the story's lines with Qwen3-TTS: python tools/voices.py [--all] [--stage DIR]
 
-MODELS holds es_ES-davefx-medium.onnx and es_ES-sharvard-medium.onnx (with their
-.json) from https://huggingface.co/rhasspy/piper-voices. Needs piper-tts,
-ffmpeg and node. Writes public/voces/<id>.mp3, src/story/voices.js (which file
-belongs to which line) and docs/GUION.md (the script to record from).
+Needs qwen-tts, faster-whisper, imageio-ffmpeg (Python 3.12) and node. The
+models (Apache 2.0, about 9 GB) are fetched from https://huggingface.co/Qwen the
+first time. It runs on the processor: about five seconds per second of speech.
 
-A file that is already there stays as it is unless --all is given, so that a
-real recording saved under the same name is never overwritten. When a line's
-text changes, delete its file and run this again.
+Every character has an invented voice, made once from the description in CAST
+and kept in tools/voces/<who>.mp3, from which all of its lines are then read.
+Each reading is transcribed and repeated when the words do not match.
+
+Writes public/voces/<id>.mp3, src/story/voices.js (which file belongs to which
+line) and docs/GUION.md (the script to record from). A file that is already
+there stays as it is unless --all is given, so that a real recording saved under
+the same name is never overwritten. When a line's text changes, delete its file
+and run this again. To change a voice, delete its file in tools/voces too.
+With --stage, new readings wait in DIR and move to the game when all are done.
 """
-import json, os, subprocess, sys, tempfile, wave
-from concurrent.futures import ThreadPoolExecutor
-from piper_tts import PiperVoice, SynthesisConfig
+import argparse, difflib, gc, json, os, re, shutil, subprocess, sys, time, unicodedata
+import imageio_ffmpeg, librosa, soundfile as sf, torch
+from faster_whisper import WhisperModel
+from qwen_tts import Qwen3TTSModel
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'public', 'voces')
-# model, speaker, pitch, length (above 1, slower)
+OUT, REFS = os.path.join(ROOT, 'public', 'voces'), os.path.join(ROOT, 'tools', 'voces')
+SPAIN = ' Native speaker of European Spanish from Spain, natural conversational acting, not a narrator.'
+# description, what the voice says when it is made
 CAST = {
-    'Nerea': ('sharvard', 1, 1.0, 1.0), 'Encarna': ('sharvard', 1, .88, 1.12), 'Toñi': ('sharvard', 1, .94, .9), 'Bea': ('sharvard', 1, 1.07, .95),
-    'Saúl': ('sharvard', 0, 1.06, 1.0), 'Curro': ('davefx', None, .86, 1.12), 'Chano': ('davefx', None, .95, 1.08), 'Grillo': ('davefx', None, 1.13, .84),
-    'Quini': ('sharvard', 0, .92, .95), 'Comprador': ('davefx', None, 1.02, .95), 'Agente': ('sharvard', 0, .88, .92),
+    'Encarna': ('Woman of 64, retired school cook, warm but stern mother. Low, slightly husky voice, unhurried, dry humour.', 'Nerea, hija. La cama de Saúl está hecha. Y ese niño no ha hecho una cama en su vida.'),
+    'Nerea': ('Woman of 27, boat mechanic. Clear, firm medium voice, direct and quick, a touch ironic.', 'En una hora no sales tú, que te mata mi madre. Sube.'),
+    'Saúl': ('Young man of 22, thin, quiet and thoughtful. Light, soft male voice, speaks little and low.', 'Mira la bandera. En una hora no sale ni un ferri.'),
+    'Curro': ('Man of 57, fisherman. Deep, rough, weathered male voice, tired and slow, proud.', 'Este barco es mío y aquí no hay nadie más. ¿Me oye? Nadie más.'),
+    'Toñi': ('Woman of 44, dock worker. Strong, slightly hoarse female voice, brisk, sarcastic and sure of herself.', 'Desde abajo no vas a ver nada. Desde la grúa se ve hasta la conciencia.'),
+    'Bea': ('Woman of 31, local police officer. Bright, calm and friendly female voice with a teasing edge.', 'Ha aparecido un coche nuestro bien aparcado y con el asiento adelantado. Tú eres bajita, ¿no, Nerea?'),
+    'Grillo': ('Young man of 19, cheeky and restless. High, nasal, lively male voice, talks very fast without pausing.', 'ochenta pavos por tomar el sol y ni un fallo que el jefe quiere saber quién eres'),
+    'Chano': ('Man of 49, small-time boss and watch seller. Smooth, measured baritone voice, precise, polite and faintly threatening.', 'Media razón, media paga. Yo pago como las relojerías: por piezas.'),
+    'Quini': ('Man of 35, crooked errand man. Thin, scratchy male voice, low and confidential, almost whispering.', 'Chano está viejo. Lo que no le cuentas no le duele.'),
+    'Comprador': ('Man of 45, nervous buyer. Medium male voice, uneasy and suspicious.', 'Tenga cuidado. ¿Y si se entera el jefe de todo esto?'),
+    'Agente': ('Man of 38, Civil Guard officer. Loud, firm and commanding male voice, official tone.', '¡Alto, Guardia Civil! Pare el motor y ponga las manos donde pueda verlas.'),
 }
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 
-def seconds(path):
-    r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, check=True)
-    return round(float(r.stdout), 2)
+def load(name):
+    return Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-' + name, device_map='cpu', dtype=torch.float32, attn_implementation='sdpa')
 
 
-def main(models, every):
-    os.makedirs(OUT, exist_ok=True)
-    lines = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'lines.mjs')], capture_output=True, text=True, check=True).stdout)
-    voices = {}
-    with tempfile.TemporaryDirectory() as tmp:
-        jobs = []
-        for line in lines:
-            path = os.path.join(OUT, line['id'] + '.mp3')
-            if os.path.exists(path) and not every:
-                continue
-            model, speaker, pitch, length = CAST[line['who']]
-            voice = voices.get(model) or voices.setdefault(model, PiperVoice.load(os.path.join(models, f'es_ES-{model}-medium.onnx')))
-            # A couple of words on their own come out in a rush.
-            length *= 1.18 if len(line['text']) < 26 else 1
-            raw = os.path.join(tmp, line['id'] + '.wav')
-            text = line['text'] if line['text'][-1] in '.?!…' else line['text'] + '.'
-            with wave.open(raw, 'wb') as w:
-                # The pitch is raised by playing faster, so the reading is slowed to match.
-                voice.synthesize_wav(text, w, syn_config=SynthesisConfig(speaker_id=speaker, length_scale=length * pitch))
+def plain(text):
+    text = unicodedata.normalize('NFD', text.lower())
+    return re.sub(r'[^a-z0-9 ]', '', ''.join(c for c in text if not unicodedata.combining(c)))
+
+
+def heard(ear, path, text):
+    said = ' '.join(s.text for s in ear.transcribe(librosa.load(path, sr=16000)[0], language='es', beam_size=3)[0])
+    return difflib.SequenceMatcher(None, plain(text).replace(' ', ''), plain(said).replace(' ', '')).ratio(), said.strip()
+
+
+def best(ear, text, path, read):
+    """Read a line up to three times; keep the take that is understood best."""
+    top = -1
+    for seed in (7, 8, 9):
+        torch.manual_seed(seed)
+        wavs, sr = read(text, min(700, 60 + 3 * len(text)))
+        take = path + '.wav'
+        sf.write(take, wavs[0], sr)
+        long = len(wavs[0]) / sr
+        score, said = heard(ear, take, text)
+        # Far too long for its words: it has rambled or left a silence.
+        if long > 2.5 + len(text) * .13:
+            score -= .3
+        if score > top:
+            top, words, length = score, said, long
             trim = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03'
-            tone = f'asetrate={round(22050 * pitch)},aresample=22050,highpass=f=70,{trim},areverse,{trim},areverse,loudnorm=I=-18:TP=-2:LRA=7,aresample=22050'
-            jobs.append(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', tone, '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '40k', '-map_metadata', '-1', path])
-        with ThreadPoolExecutor() as pool:
-            list(pool.map(lambda job: subprocess.run(job, check=True), jobs))
+            tone = f'highpass=f=70,{trim},areverse,{trim},areverse,loudnorm=I=-18:TP=-2:LRA=7,aresample=24000'
+            subprocess.run([FFMPEG, '-v', 'error', '-y', '-i', take, '-af', tone, '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '48k', '-map_metadata', '-1', path], check=True)
+        os.remove(take)
+        if score > .85:
+            break
+    return top, words, length
+
+
+def main(every, stage):
+    os.makedirs(OUT, exist_ok=True); os.makedirs(REFS, exist_ok=True)
+    stage = stage or OUT
+    os.makedirs(stage, exist_ok=True)
+    lines = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'lines.mjs')], capture_output=True, encoding='utf-8', check=True).stdout)
+    ear = WhisperModel('small', device='cpu', compute_type='int8')
+    ref = {who: os.path.join(REFS, unicodedata.normalize('NFD', who.lower()).encode('ascii', 'ignore').decode() + '.mp3') for who in CAST}
+    missing = [who for who in CAST if not os.path.exists(ref[who])]
+    with torch.inference_mode():
+        if missing:
+            maker = load('VoiceDesign')
+            for who in missing:
+                look, text = CAST[who]
+                result = best(ear, text, ref[who], lambda t, n: maker.generate_voice_design(text=t, language='Spanish', instruct=look + SPAIN, max_new_tokens=n))
+                print('voz', who, result, flush=True)
+            del maker; gc.collect()
+        todo = [line for line in lines if (every or not os.path.exists(os.path.join(OUT, line['id'] + '.mp3'))) and (stage == OUT or not os.path.exists(os.path.join(stage, line['id'] + '.mp3')))]
+        if todo:
+            reader = load('Base')
+            prompts = {}
+            for i, line in enumerate(todo):
+                who, start = line['who'], time.time()
+                prompt = prompts.get(who) or prompts.setdefault(who, reader.create_voice_clone_prompt(ref_audio=ref[who], ref_text=CAST[who][1]))
+                text = line['text'] if line['text'][-1] in '.?!…' else line['text'] + '.'
+                score, said, long = best(ear, text, os.path.join(stage, line['id'] + '.mp3'), lambda t, n: reader.generate_voice_clone(text=t, language='Spanish', voice_clone_prompt=prompt, max_new_tokens=n))
+                print(f"{i + 1}/{len(todo)} {'' if score > .75 else 'REVISAR '}{line['id']} {score:.2f} {long:.1f}s en {time.time() - start:.0f}s | {text} | {said}", flush=True)
+    if stage != OUT:
+        for line in lines:
+            new = os.path.join(stage, line['id'] + '.mp3')
+            if os.path.exists(new):
+                shutil.copy(new, OUT)
     for old in set(os.listdir(OUT)) - {line['id'] + '.mp3' for line in lines}:
         print('sin uso:', old)
-    with open(os.path.join(ROOT, 'src', 'story', 'voices.js'), 'w') as f:
+    with open(os.path.join(ROOT, 'src', 'story', 'voices.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('// Written by tools/voices.py: line key -> file in public/voces.\nexport const voices = {\n')
         f.write(',\n'.join(f"  '{line['key']}': '{line['id']}'" for line in lines) + '\n};\n')
-    with open(os.path.join(ROOT, 'docs', 'GUION.md'), 'w') as f:
+    with open(os.path.join(ROOT, 'docs', 'GUION.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('# Guion para grabar\n\nLo escribe `tools/voices.py`. Cada frase tiene su archivo en `public/voces/`. Para cambiar la voz sintética por una '
                 'grabación, se guarda en MP3 (mono) con ese mismo nombre; el código no cambia. Solo voces de quien haya dado permiso: la web es pública.\n')
         for who in dict.fromkeys(line['who'] for line in lines):
             own = [line for line in lines if line['who'] == who]
             f.write(f'\n## {who} ({len(own)})\n\n| Archivo | Frase |\n|---|---|\n' + ''.join(f"| `{line['id']}.mp3` | {line['text']} |\n" for line in own))
     files = [os.path.join(OUT, line['id'] + '.mp3') for line in lines]
-    print(len(lines), 'frases,', len(jobs), 'nuevas,', round(sum(map(seconds, files))), 's,', sum(map(os.path.getsize, files)) // 1024, 'KB')
+    print(len(lines), 'frases,', len(todo), 'nuevas,', sum(map(os.path.getsize, files)) // 1024, 'KB')
 
 
-main(sys.argv[1], '--all' in sys.argv)
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('--all', action='store_true'); p.add_argument('--stage')
+    a = p.parse_args()
+    main(a.all, a.stage)

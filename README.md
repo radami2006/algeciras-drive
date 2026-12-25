@@ -154,7 +154,7 @@ The tests need Python, Playwright and Google Chrome. Run `npm run build`, then `
 
 ## Credits
 
-The spoken lines are synthesised with [Piper](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_ES) by `tools/voices.py`. Voices: `davefx` (CC0) and `sharvard`, trained on the [Sharvard Corpus](https://datashare.ed.ac.uk/handle/10283/574) by Aubanel, García Lecumberri and Cooke (CC BY 3.0). To use a real recording, save it over the file of the same name in `public/voces` (the script is in `docs/GUION.md`).
+The spoken lines are synthesised with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) by `tools/voices.py`. The voices are invented from descriptions and belong to nobody. To use a real recording, save it over the file of the same name in `public/voces` (the script is in `docs/GUION.md`).
 
 The street cars, their liveries and the people inside are built in code (`src/scene/carbodies.js`, `liveries.js`, `crew.js`). Each spawn puts you in a random everyday model and paint. On foot, F or Enter next to a street car puts you at the wheel of that model and leaves your previous car parked there.
 
