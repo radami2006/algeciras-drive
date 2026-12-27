@@ -108,6 +108,8 @@ parados), `cans` (latas), `home`, `eve` y `hail` (al cambiar de personaje) y
 Además:
 
 - `hail`: llamada que se oye unos segundos (`wait`, 9) después de acabar la misión anterior, o al empezar la partida. Dice dónde ir. También se dice al cambiar de personaje, tras `eve` (rótulo) en `home`.
+- `cast` con `follow: true` va al lado del jugador; con `follow: [derecha, detrás]`, en metros, varios lo acompañan sin pisarse.
+- `steal` con `inside: true`: el jugador empieza ya al volante, porque la escena de antes lo dejó dentro.
 - `drive` y `steal`: `back` es el aviso para volver al volante; en `watch`, `verb` es lo que hace la tecla.
 - `fail('texto')` y los motivos de `WHY` en `play/story.js` valen para fallar una misión.
 - Embestir a la Guardia Civil o disparar a un agente falla la misión.
