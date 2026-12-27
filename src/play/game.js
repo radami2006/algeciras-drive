@@ -266,9 +266,12 @@ document.addEventListener('pointerlockerror',()=>{
 });
 // The mouse is captured by default. Browsers need a user gesture, so any
 // key press asks again until the player releases it with Esc.
+// Not in a browser driven by a script: it would take the pointer away from
+// whoever is using the computer.
+const mayLock=!navigator.webdriver;
 let wantLock=true, autoTry=false;
 function autoLock() {
-  if (!wantLock || hub.admin?.open || !playing() || opening || document.hidden || document.pointerLockElement) return;
+  if (!mayLock || !wantLock || hub.admin?.open || !playing() || opening || document.hidden || document.pointerLockElement) return;
   const canvas=$('game');
   if (!canvas.requestPointerLock) return;
   autoTry=true;
@@ -320,7 +323,7 @@ document.addEventListener('wheel',e=>{
     dragY=e.clientY
   };
   canvas.onpointerup = async e => {
-    if (clickOrigin?.pointerId!==e.pointerId || drag===null || !canvas.requestPointerLock) return;
+    if (clickOrigin?.pointerId!==e.pointerId || drag===null || !mayLock || !canvas.requestPointerLock) return;
     clickOrigin=null;
     try { await canvas.requestPointerLock() }
     catch { /* pointerlockerror provides the fallback hint */ }
