@@ -10,6 +10,7 @@ import { archetypes, createHero, cycleLength, dutyOf, legIK, BONE, HIP, ANKLE, W
 import { utter, prepare, silence } from './voices.js';
 import { person, painted, sendOff, COLOURS } from './staging.js';
 import { openSet, inSolid, interior } from './rooms.js';
+import * as sfx from '../scene/sfx.js';
 import { craftModel } from '../scene/craftmodels.js';
 
 // Plays the scenes of src/story/scenes.js in the world of the game: shots,
@@ -345,6 +346,7 @@ function cut(i) {
   for (const [id, o] of Object.entries(s.boats || {})) film.boats.get(id)?.order(o);
   for (const [id, o] of Object.entries(s.things || {})) Object.assign(film.things.get(id).o, {held: undefined}, o);
   if (s.stage) dressSet(s.stage);
+  if (s.weather || s.sound) happen({weather: s.weather, now: s.now, sound: s.sound});
   for (const p of film.cast.values()) p.step(.001, near);
   for (const o of film.things.values()) lay(o);
   focus(s);
@@ -461,7 +463,8 @@ function happen(o) {
   for (const [id, q] of Object.entries(o.boats || {})) film.boats.get(id)?.order(q);
   for (const [id, q] of Object.entries(o.things || {})) Object.assign(film.things.get(id).o, {held: undefined}, q);
   if (o.stage) dressSet(o.stage);
-  o.sound?.()
+  if (o.weather) hub.setWeather(o.weather, !!o.now);
+  if (typeof o.sound === 'string') sfx[o.sound]?.(); else o.sound?.()
 }
 function pace(dt) {
   for (const b of film.boats.values()) { b.step(dt); if (b.real?.model) b.real.model.visible = false }
@@ -540,7 +543,7 @@ function restore() {
   silence(); sub.hidden = true; card.style.opacity = 0;
   if (f.set) { const c = f.set.camera; f.set.t.cast = null; f.set.stage?.({}); if (c.zoom !== 1) { c.zoom = 1; c.updateProjectionMatrix() } if (interior.room) interior.room.t?.enter(); f.set = null }
   else hub.walker = f.real;
-  if (f.sc.weather && f.sc.weather !== f.weather) hub.setWeather(f.weather, true);
+  if (hub.weather.kind !== f.weather) hub.setWeather(f.weather, true);
   hub.clock.rate = f.rate;
   if (hub.clock.hour !== f.hour) hub.setHour(f.hour, true);
   hub.police.god = f.god; hub.car.visible = f.carSeen;

@@ -149,7 +149,7 @@ Un paso `talk` con escena en `at` es una cinemática a mitad de misión. Una mis
 
 ### Diálogos largos
 
-- `acts: {n: {...}}` en la escena: lo que pasa al empezar la línea `n`. `do: {quién: {pose, eyes, face, walk, x, z, a}}`, `things`, `cars`, `boats`, `stage` y `wait` (segundos de silencio antes de decirla). Es la manera de poner las acotaciones del guion sin cortar el plano.
+- `acts: {n: {...}}` en la escena: lo que pasa al empezar la línea `n`. `do: {quién: {pose, eyes, face, walk, x, z, a}}`, `things`, `cars`, `boats`, `stage`, `weather` (entra poco a poco; con `now: true`, de golpe), `sound` (un ruido de `scene/sfx.js`: `'ring'`, `'thud'`, `'clink'`…) y `wait` (segundos de silencio antes de decirla). `weather` y `sound` valen también en un plano. Es la manera de poner las acotaciones del guion sin cortar el plano.
 - `{each: cara('Saúl', 'Curro'), first: 2, last: 9}`: de la línea 2 a la 8, un plano para quien hable, alternando los suyos. Se mezcla con planos escritos a mano (`say: [0, 1]`) para que no sea siempre lo mismo.
 - Con tres o más: `each: {Curro: [plano, plano], Saúl: plano, else: plano general}`.
 
