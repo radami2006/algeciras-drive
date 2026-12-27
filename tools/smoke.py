@@ -12,6 +12,9 @@ from serve import ROOT, serve
 with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     page = browser.new_page(viewport={"width":1280,"height":720})
+    # The game leaves the pointer alone when a script drives the browser; here,
+    # without a window, capturing it is part of what is checked.
+    page.add_init_script("Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false})")
     errors = []
     page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
