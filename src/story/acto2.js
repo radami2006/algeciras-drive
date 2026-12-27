@@ -5,6 +5,31 @@ import {SITIOS, cara} from './comun.js';
 const S = 'Saúl', G = 'Grillo', C = 'Curro', N = 'Nerea', E = 'Encarna', H = 'Chano', A = 'Cotán', Q = 'Quiroga', R = 'Rovira', {PI} = Math;
 const NEGRO = 0x15181c, GRIS = 0x4a4f55, BLANCO = 0xf2f2ef;
 
+// Los coches en venta de Cortijo Real, por filas: `fila(i, j)` es el hueco i de la
+// fila j, contando desde la calle de la Unión y desde la nave. Entre fila y fila
+// (j + .5) hay un pasillo. `puerta(d, f)`: d metros al este de la puerta de la
+// oficina y f hacia fuera.
+const redondo = v => Math.round(v * 100) / 100;
+const fila = (i, j) => ({x: redondo(-2704 + 2.985 * i + 3.64 * j), z: redondo(1790 - 1.629 * i + 6.673 * j)});
+const sitio = (i, j) => Object.values(fila(i, j)), filaCam = (i, j, y) => { const p = fila(i, j); return [p.x, y, p.z] };
+const puerta = (d, f) => ({x: redondo(-2690 + .878 * d + .479 * f), z: redondo(1772 - .479 * d + .878 * f)}), puertaCam = (d, f, y) => { const p = puerta(d, f); return [p.x, y, p.z] };
+// Tipo, color, x, z, rumbo y precio.
+export const LOTE = [
+  ['compact', 0xf2f2ef, ...sitio(0, 0), -.5, '2.900 €'], ['pickup', 0xb3191f, ...sitio(1, 0), 2.64, '6.200 €'], ['hatchback', 0xd8a62a, ...sitio(2, 0), 2.64, '3.450 €'],
+  ['crossover', 0x1f4e9a, ...sitio(3, 0), 2.64, '8.900 €'], ['hatchback', 0x4a4f55, ...sitio(5, 0), -.5, '1.800 €'], ['saloon', 0x2b3036, ...sitio(6, 0), 2.64, '4.700 €'],
+  ['saloon', 0x3a5068, ...sitio(7, 0), 2.64, '5.300 €'], ['hatchback', 0x8d939a, ...sitio(8, 0), 2.64, '2.250 €'], ['crossover', 0x59624a, ...sitio(9, 0), 2.64, '7.400 €'],
+  ['saloon', 0x4a4f55, ...sitio(10, 0), -.5, '9.950 €'], ['compact', 0x2b3036, ...sitio(11, 0), 2.64, '3.900 €'],
+  ['compact', 0xd8a62a, ...sitio(1, 1), 2.64, '4.100 €'], ['pickup', 0x1f4e9a, ...sitio(2, 1), 2.64, '1.950 €'], ['hatchback', 0x8a8472, ...sitio(3, 1), 2.64, '6.800 €'],
+  ['van', 0x2b3036, ...sitio(5, 1), 2.64, '2.900 €'], ['hatchback', 0x3a5068, ...sitio(6, 1), 2.64, '6.200 €'], ['saloon', 0x8d939a, ...sitio(7, 1), 2.64, '3.450 €'],
+  ['saloon', 0x59624a, ...sitio(8, 1), 2.64, '8.900 €'], ['crossover', 0x1f4e9a, ...sitio(10, 1), 2.64, '1.800 €'], ['saloon', 0x8a8472, ...sitio(11, 1), 2.64, '4.700 €'],
+  ['saloon', 0xd8a62a, ...sitio(0, 2), 2.64, '5.300 €'], ['compact', 0x1f4e9a, ...sitio(1, 2), 2.64, '2.250 €'], ['pickup', 0x4a4f55, ...sitio(3, 2), -.5, '7.400 €'],
+  ['crossover', 0x8a8472, ...sitio(5, 2), 2.64, '9.950 €'], ['van', 0xf2f2ef, ...sitio(6, 2), 2.64, '3.900 €'], ['hatchback', 0xb3191f, ...sitio(7, 2), 2.64, '4.100 €'],
+  ['saloon', 0x8d939a, ...sitio(9, 2), 2.64, '1.950 €'], ['hatchback', 0x59624a, ...sitio(10, 2), 2.64, '6.800 €'], ['crossover', 0x4a4f55, ...sitio(11, 2), 2.64, '2.900 €'],
+  ['crossover', 0x8d939a, ...sitio(0, 3), 2.64, '6.200 €'], ['saloon', 0x59624a, ...sitio(1, 3), 2.64, '3.450 €'], ['compact', 0x4a4f55, ...sitio(2, 3), -.5, '8.900 €'],
+  ['compact', 0x2b3036, ...sitio(3, 3), 2.64, '1.800 €'], ['hatchback', 0xf2f2ef, ...sitio(5, 3), 2.64, '4.700 €'], ['van', 0x3a5068, ...sitio(7, 3), -.5, '5.300 €'],
+  ['hatchback', 0x8d939a, ...sitio(8, 3), 2.64, '2.250 €'], ['saloon', 0x59624a, ...sitio(9, 3), 2.64, '7.400 €']
+];
+
 export const missions = [
   // --------------------------------------------- H08. Líquido inflamable --
   {
@@ -275,7 +300,7 @@ export const missions = [
   // ------------------------------------------------------------ H11. Latas --
   {
     id: 'H11', title: 'Latas', player: 'saul', giver: E, via: 'llamada',
-    hail: [[E, 'Saúl, que mañana es Reyes. A las cinco, en mi portal. Tengo tus latas.'], [S, 'Encarna, tengo veintitrés años.'], [E, 'Y los Reyes, dos mil. A las cinco.']],
+    hail: [[E, 'Saúl, que mañana es Reyes. A las cinco, en mi portal. Tengo tus latas.'], [S, 'Encarna, tengo veintidós años.'], [E, 'Y los Reyes, dos mil. A las cinco.']],
     start: {x: -603, z: -78, r: 9, place: 'Portal de Encarna'},
     hour: 17, rate: .1, weather: 'poniente', fail: [],
     intro: [
@@ -345,6 +370,104 @@ export const missions = [
       [H, '¿Dónde?']
     ],
     reward: {casa: 1}, sets: ['cita_con_cotan']
+  },
+  // ------------------------------------------------ H12. Coches de ocasión --
+  {
+    id: 'H12', title: 'Coches de ocasión', player: 'saul', giver: H, via: 'llamada',
+    hail: [[H, 'Hoy es viernes. Vente a Cortijo Real, a la calle de la Unión, y deja el coche lejos.'], [S, '¿Vamos a hablar con él?'], [H, 'Vamos a ir. Lo que pase después lo dirá él.']],
+    start: {x: -2762, z: 1718, r: 12, place: 'Polígono Cortijo Real'},
+    hour: 21.67, rate: .1, weather: 'poniente', fail: ['vehicleDestroyed'],
+    intro: [
+      [H, 'Nadie tira si no tiran ellos. Quiero hablar con él.'],
+      [G, '¿Usted viene, don Chano? ¿Con la rodilla?'],
+      [H, 'Llevo once años esperando, Nicolás. La rodilla puede esperar otra hora.'],
+      [S, 'Me dijo que fuera sin armas. Que él no iba a correr.'],
+      [H, '¿Y te lo crees?'],
+      [S, 'No lo sé. Estaba… no parecía que estuviera mintiendo.'],
+      [H, 'Abelardo nunca parece que esté mintiendo. Así dejó a tu hermano. Hablándole bien.'],
+      [H, 'Mírame. Vas a entrar, te vas a sentar con él y en cuanto te descuides te mete en un maletero para negociar conmigo. Es lo que haría yo. ¿Quieres quedarte aquí?'],
+      [S, 'No.'],
+      [H, 'Pues detrás de mí.'],
+      [G, 'Cuando acabe esto, lo de la hamburguesa. En serio. Yo pongo la plancha, tú pones la cara.'],
+      [S, 'En serio.']
+    ],
+    props: [
+      {kind: 'van', paint: BLANCO, x: -2756.4, z: 1735, a: 2.64, from: 'entra', to: 'coge'},
+      ...LOTE.map(([kind, paint, x, z, a]) => ({kind, paint, x, z, a, from: 'entra', to: 'coge'}))
+    ],
+    cast: [
+      {who: H, x: -2752, z: 1741, a: 2.64, follow: [.9, -2.6], from: 'entra', to: 'entra'},
+      {who: G, x: -2757, z: 1740, a: 2.64, follow: [-1.6, .6], from: 'entra', to: 'entra'},
+      {who: 'Lolo', x: -2754, z: 1744, a: 2.64, follow: [2.4, .4], from: 'entra', to: 'entra'},
+      {who: 'Chema', x: -2758, z: 1736, a: 2.64, follow: [-.8, 2.6], from: 'entra', to: 'entra'},
+      {who: 'Paco', x: -2759, z: 1734, a: 2.64, follow: [1.2, 2.8], from: 'entra', to: 'entra'},
+      {who: 'Nando', x: -2760, z: 1732, a: 2.64, follow: [2.9, 3.4], from: 'entra', to: 'entra'},
+      ...[[H, -1.5, 3.1], [G, -1.4, 2.1], ['Lolo', -1.6, 1.2], ['Chema', -1.3, .1], ['Paco', -2.4, 2.6], ['Nando', -2.3, .7]].map(([who, i, j]) => ({who, ...fila(i, j), a: 1.07, from: 'patio', to: 'naves'})),
+      {who: H, ...fila(3.4, 2.5), a: 0, from: 'coge', to: 'coge'}, {who: G, ...fila(2.2, 2.5), a: 0, from: 'coge', to: 'coge'}, {who: 'Paco', ...fila(4.4, 1.5), a: 0, from: 'coge', to: 'coge'}
+    ],
+    steps: [
+      {id: 'entra', type: 'goto', on: 'foot', x: -2716, z: 1801, r: 6, text: 'Entra en el polígono con Chano',
+        say: [[H, 'Por la acera. Sin correr y sin hablar.'], [G, '¿Y si nos ve alguien?'], [H, 'Un viernes a las diez aquí no hay nadie, Nicolás.']],
+        chat: [[15, [[S, 'Hay luz en la oficina.'], [H, 'La deja siempre encendida. No le gusta lo oscuro.']]], [26, [[G, 'Los coches tienen el precio puesto. Dos mil novecientos.'], [H, 'Nicolás.'], [G, 'Ya. Sin hablar.']]]]},
+      {id: 'oficina', type: 'talk', text: 'La oficina de Cotán', say: [
+        ['Matón', 'Abelardo. Hay una furgoneta en la calle, con las luces apagadas. Vienen siete.'],
+        [A, 'Viene uno. He quedado con él.'],
+        ['Matón', 'El chico viene detrás de Chano.'],
+        [A, 'Que no tire nadie. ¿Me has oído? Nadie.']]},
+      {id: 'patio', type: 'asalto', save: true, ammo: 90, text: 'Abre paso entre los coches', allies: [[H, ...sitio(-1.5, 3.1)], [G, ...sitio(-1.4, 2.1)], ['Lolo', ...sitio(-1.6, 1.2)], ['Chema', ...sitio(-1.3, .1)], ['Paco', ...sitio(-2.4, 2.6)], ['Nando', ...sitio(-2.3, .7)]],
+        say: [['Matón', '¡Están aquí! ¡Están en la calle!'], [H, '¡Abelardo! ¡Que quiero hablar!'], ['Matón', '¡Fuego!'], [G, '¡Al suelo, Saúl, al suelo!']],
+        chat: [[24, [[G, '¡Le han dado al de seis mil doscientos!'], [S, '¡Agáchate, Grillo!']]]],
+        fight: {max: 4, gap: 3, waves: [
+          {foes: [{...fila(6, 2.5), arm: 'pistol', here: true}, {...fila(7, 1.5), arm: 'pistol', here: true}, {...fila(5.4, .5), arm: 'pistol', here: true}, {...fila(8, 3.4), arm: 'smg', here: true, hp: 55}]},
+          {foes: [{...fila(9, 2.5), arm: 'pistol', hp: 55}, {...fila(10, 1.5), arm: 'smg', hp: 55}, {...fila(9, .5), arm: 'pistol', hp: 55}, {...fila(8, 3.4), arm: 'shotgun', hp: 70}, {...fila(11, 2.5), arm: 'pistol', hp: 55}], say: [[S, '¡Salen más de la nave!'], [H, '¡No los dejéis dar la vuelta!']]}]}},
+      {id: 'naves', type: 'asalto', save: true, ammo: 90, text: 'Llega hasta la oficina', allies: [[H, ...sitio(2.6, 3.5)], [G, ...sitio(2.4, 2.5)], ['Lolo', ...sitio(3.6, 1.5)], ['Chema', ...sitio(2.8, .5)], ['Paco', ...sitio(1.4, 2.5)], ['Nando', ...sitio(1.6, 1.5)]],
+        say: [[H, 'Adelante. De fila en fila, y sin quedarse en medio.'], [S, '¡Usted ha dicho que venía a hablar!'], [H, '¡Y a eso vengo! ¡Que me dejen!']],
+        chat: [[38, [[G, 'Quini hacía esto mejor que yo.'], [S, 'Quini no hacía esto.'], [G, 'Pues eso digo.']]]],
+        fight: {max: 5, gap: 2, waves: [
+          {car: {kind: 'crossover', paint: GRIS, path: [[-2655, 1916], [-2675.5, 1878], [-2701, 1831]], v: 15}, foes: [{arm: 'smg', hp: 55}, {arm: 'pistol', hp: 55}, {arm: 'pistol'}, {arm: 'shotgun', hp: 60}], say: [[G, '¡Un coche! ¡Por detrás, por la calle!']]},
+          {at: 14, foes: [{...fila(8, .5), arm: 'pistol', hp: 55}, {...fila(9.5, 1.5), arm: 'carbine', hp: 55}, {...fila(9, 3.4), arm: 'pistol', hp: 55}]},
+          {foes: [{...fila(11, .5), arm: 'rifle', role: 'far', brave: true, hp: 60}, {...fila(9, 2.5), arm: 'smg', brave: true, hp: 70}, {...fila(8.4, 1.5), arm: 'shotgun', brave: true, hp: 85}, {...fila(10, 3.4), arm: 'carbine', brave: true, hp: 65}, {...fila(7.6, .5), arm: 'pistol', brave: true, hp: 60}], say: [['Matón', '¡A la puerta! ¡Que no lleguen a la puerta!'], [H, 'Estos son los últimos.']]}]}},
+      {id: 'herido', type: 'talk', text: 'La puerta de la oficina', say: [
+        ['Matón', '¡Al coche, Abelardo! ¡Vete!'],
+        [G, '¡Le han dado! ¡Va solo, va solo!'],
+        [H, '¡Saúl! Yo no llego. Cógelo tú.']]},
+      {id: 'coge', type: 'steal', save: true, vehicle: {kind: 'sports', paint: 0xb3191f, ...fila(2.4, 3.9), a: 1.07 + PI}, spawnAt: 200, text: 'Coge el deportivo de la entrada', back: 'Coge el deportivo de la entrada',
+        say: [[G, '¡El rojo! ¡El rojo tiene las llaves puestas!']]},
+      {id: 'huida', type: 'persigue', save: true, spawnAt: 900, text: 'Sigue al coche negro', lose: 330, wrecked: 'Cotán no ha llegado a decir nada',
+        cars: [{kind: 'saloon', paint: NEGRO, x: -2690, z: 1852, path: [[-2428, 2346], [-2423, 2361], [-1916, 2647], [-1678, 2339], [-1605, 2334], [-1204, 2789], [-1033, 3087], [-1011, 3105], [-613, 3400], [-544, 3724], [-522, 3738]], tail: [[-508, 3756], [-450, 3765], [-400, 3765], [-330, 3765], [-286, 3765]], v: 25, arm: null, hp: 400}],
+        chase: {wait: 16, cars: [{kind: 'crossover', paint: GRIS, arm: 'pistol'}], say: [[S, 'Llevo uno detrás.']], off: {x: -1204, z: 2789, r: 220, say: [[S, 'Se han quedado. Ya solo está él.']]}},
+        say: [[H, 'No me cuelgues. Déjalo abierto, que yo te oiga.'], [S, 'Lo tengo delante. Va haciendo eses.']],
+        hurt: [[[S, '¡Pare! ¡Pare el coche!']], [[S, '¡Que pare!']]],
+        chat: [[34, [[H, '¿Va solo?'], [S, 'Solo. Lleva una mano fuera del volante.'], [H, 'Entonces no va lejos.']]], [72, [[H, '¿Por dónde va?'], [S, 'Por la carretera de Getares.'], [H, '¿Por dónde?'], [S, 'Getares, don Chano. Va a la playa.'], [H, 'Voy para allá. No hables con él hasta que yo llegue.']]], [122, [[S, 'A esa playa le lleva Nerea las flores a mi hermano.'], [H, 'Mira la carretera, Saúl.']]]]},
+      {id: 'arena', type: 'a_solas', on: 'foot', save: true, chase: false, x: -293, z: 3770.5, r: 6, text: 'Acércate al coche negro',
+        say: [[S, 'Se ha salido. Está en la arena, con los faros encendidos.'], [H, 'Espérame, Saúl.'], [S, 'No se mueve.']]}
+    ],
+    outro: [
+      [A, 'Se lo dijiste.'],
+      [S, 'Me metió a mi padre en la cárcel.'],
+      [A, 'Que no fui yo, criatura.'],
+      [A, 'Había hecho café. ¿Lo has visto? Dos cafés.'],
+      [S, 'Dígame la otra mitad.'],
+      [A, 'Ahora tienes prisa.'],
+      [A, 'Fue ahí enfrente. Yo llevaba la lancha, eso es verdad. Lo digo todas las noches, para que no se me olvide. Pero yo llevaba la lancha, Saúl. ¿Tú sabes lo que es llevar? Llevar es que otro te dice adónde.'],
+      [S, 'Chano estaba en tierra.'],
+      [A, 'Chano iba a mi lado. Con el reloj en la mano. Tu hermano nos pasó la carga con el agua por las rodillas, y cuando fue a subir, él le dijo que no cabía. Que pesábamos mucho. Que apagara el motor y las luces, que venía la patrulla. Y le dijo… lo tengo aquí metido… miró la hora y le dijo: «En una hora volvemos».'],
+      [S, 'Mentira.'],
+      [A, 'Y tu hermano le dijo: «Vale». Le dijo «vale», y nos dio las gracias.'],
+      [A, 'No me creas a mí. Pregúntale a él. Pregúntale qué hizo con la…'],
+      [H, 'Iba a sacar algo.'],
+      [S, 'No. No iba a sacar nada.'],
+      [H, 'Está oscuro.'],
+      [H, 'No quería que lo llevaras tú encima. Con uno que cargue es bastante. Ya está, hijo. Ya está. Se acabó.'],
+      [S, 'Ha dicho que usted iba en la lancha.'],
+      [H, 'Ya.'],
+      [S, 'Que fue usted.'],
+      [H, '¿Y tú qué crees?'],
+      [S, 'Que habría dicho cualquier cosa.'],
+      [H, 'Eso creo yo también.'],
+      [H, 'Vámonos a casa.']
+    ],
+    reward: {nombre: 2, casa: -1, rastro: 1}, sets: ['cotan_muerto']
   }
 ];
 
@@ -674,8 +797,92 @@ export const scenes = {
         {on: S, from: [-12, 1, .02], lens: 48, say: [3]},
         {cam: [-.1, 1.25, .1], look: [6.6, .55, -2.6], lens: 50, do: {Nerea: {pose: 'wave'}, Encarna: {pose: 'overhead'}}, t: 2.2},
         {on: S, from: [8, .95, 0], lens: 50, lensTo: 60, say: [4], hold: 2, fade: 1.2}]}
+  },
+  H12: {
+    open: {set: 'furgon', hour: 21.67,
+      people: {
+        Chano: {x: -.66, z: -1.05, a: PI / 2, pose: 'sit', eyes: S}, Lolo: {x: -.66, z: -1.75, a: PI / 2, pose: 'sit', eyes: H}, Chema: {x: -.66, z: -2.45, a: PI / 2, pose: 'sit', eyes: [.6, .9, -2.2]}, Nando: {x: -.66, z: -.35, a: PI / 2, pose: 'sit', eyes: H},
+        Saúl: {x: .66, z: -1.05, a: -PI / 2, pose: 'sit', eyes: [-.2, .5, -1.1]}, Grillo: {x: .66, z: -1.75, a: -PI / 2, pose: 'sit', eyes: H}, Paco: {x: .66, z: -2.45, a: -PI / 2, pose: 'sit', eyes: H}},
+      things: {g1: {kind: 'guantes', held: H}, g2: {kind: 'guantes', held: G, hide: true}},
+      acts: {
+        1: {do: {Grillo: {eyes: H}, Chano: {eyes: G}}}, 2: {wait: .5, do: {Chano: {eyes: G}}}, 3: {wait: .8, do: {Saúl: {eyes: H}, Chano: {eyes: S}}}, 5: {do: {Saúl: {eyes: [-.3, .6, -1.2]}}},
+        6: {do: {Chano: {eyes: S}, Saúl: {eyes: H}}}, 7: {wait: .7, do: {Saúl: {eyes: H}, Grillo: {eyes: S}}}, 9: {wait: .4, do: {Chano: {x: -.66, z: -1.05, a: PI / 2, pose: 'sit', eyes: [0, 1.2, 0]}}}, 10: {wait: .8, do: {Saúl: {eyes: G}}}},
+      shots: [
+        {cam: [0, 1.42, -.1], look: [0, 1.02, -2], lens: 23, move: [0, -.08, .3], t: 4.2, title: true, do: {Chano: {pose: 'sitGive'}, Nando: {eyes: [.2, .6, -1]}}},
+        {cam: [.5, 1.3, -.35], look: [-.55, .95, -1.5], lens: 30, set: {Chano: {pose: 'sitGive', x: -.5, z: -1.05, a: PI / 2 + -.5, eyes: G}, Grillo: {pose: 'sitGive', eyes: H}}, say: [0], hand: .2},
+        {on: G, from: [22, 1.05, .03], lens: 40, set: {Grillo: {pose: 'sit'}, Chano: {x: -.66, z: -1.05, a: PI / 2, pose: 'sit'}}, things: {g1: {hide: true}, g2: {held: G, hide: false}}, say: [1]},
+        {on: H, from: [-20, 1, .02], lens: 42, say: [2], hand: .2},
+        {on: S, from: [16, 1, .02], lens: 42, say: [3]},
+        {on: H, from: [16, .95, .02], lens: 48, say: [4]},
+        {on: S, from: [-26, .95, .02], lens: 46, say: [5], hand: .2},
+        {on: H, from: [12, .95, 0], lens: 44, lensTo: 50, say: [6]},
+        {cam: [-.05, 1.22, -.22], look: [.2, .94, -1.1], lens: 30, set: {Chano: {x: -.18, z: -1.0, a: PI / 2, pose: 'sitChin', eyes: S}, Saúl: {eyes: H}}, say: [7], hand: .3, move: [0, 0, .12]},
+        {on: S, from: [-8, .9, .02], lens: 50, set: {Chano: {x: -.5, z: -1.05, a: PI / 2, pose: 'sit', eyes: S}}, say: [8]},
+        {cam: [.1, 1.4, -2.9], look: [-.25, 1.1, -.9], lens: 30, say: [9]},
+        {cam: [-.42, 1.2, -1.3], look: [.62, 1.12, -1.45], lens: 32, set: {Grillo: {pose: 'sitGive', a: -PI / 2 + .9, eyes: S}, Saúl: {eyes: G}, Chano: {x: -.66, z: -.7, a: PI / 2}}, say: [10], hand: .2},
+        {on: S, from: [18, .95, .02], lens: 46, say: [11], hold: .8, fade: .8}]},
+    at: {
+      oficina: {set: 'compraventa', hour: 21.75, stage: {tiros: false},
+        people: {Cotán: {x: -.6, z: -3.25, a: PI, pose: 'sitTable', eyes: [-.6, .8, -2.15]}, Matón: {x: 1.5, z: -.7, a: -.6, eyes: A}},
+        things: {c1: {kind: 'cafe', x: -.6, y: .76, z: -2.75}, c2: {kind: 'cafe', x: -.6, y: .76, z: -2.15}},
+        acts: {1: {wait: .6, do: {Cotán: {eyes: [-.6, .8, -2.15]}}}, 2: {do: {Matón: {eyes: [-2.6, 1.4, -2]}}}, 3: {wait: .9, do: {Cotán: {eyes: 'Matón'}}}},
+        shots: [
+          {cam: [-.1, 1.12, -1.35], look: [-.6, .96, -2.6], lens: 28, move: [-.1, .05, .2], t: 3.2},
+          {on: A, from: [-22, 1.6, .05], lens: 44, t: 2, hand: .2},
+          {cam: [-1.7, 1.45, -3.7], look: [1.2, 1.3, -.8], lens: 30, say: [0], hand: .3},
+          {on: A, from: [16, 1.4, .02], lens: 50, say: [1]},
+          {on: 'Matón', from: [-20, 1.5, .02], lens: 46, say: [2], hand: .3},
+          {cam: [.7, 1.4, -1.1], look: [-.6, 1.1, -3.1], lens: 38, say: [3], move: [0, 0, .25]},
+          {cam: [-.25, 1.02, -1.62], look: [-.6, .8, -2.25], lens: 46, t: 2.2, fade: .5}]},
+      herido: {at: {x: -2690, z: 1776}, noCar: true, crowd: false,
+        people: {Cotán: {...puerta(0, .6), a: 2.64, pose: 'wound', eyes: [-2694, 1, 1786]}, Matón: {...puerta(3.2, 1.6), a: 2.3, pose: 'aim'}, Grillo: {...fila(3, 1.5), a: .2, pose: 'crouch', eyes: A}, Chano: {...fila(3.6, 2.5), a: -1.9, pose: 'rest', eyes: S}, Saúl: {...fila(2.5, 2.5), a: .3, pose: 'aim', eyes: A}},
+        cars: {negro: {kind: 'saloon', paint: NEGRO, ...puerta(-4, 5.2), a: 1.07 + PI}},
+        things: {p1: {kind: 'pistola', held: 'Matón'}, p2: {kind: 'pistola', held: S}, p3: {kind: 'pistola', held: H}},
+        acts: {0: {do: {Cotán: {walk: [Object.values(puerta(-3.4, 3.9))], v: 1.5}}}, 1: {do: {Grillo: {pose: 'point', face: A}}}, 2: {wait: .5, do: {Chano: {face: S, eyes: S, pose: 'point'}, Saúl: {pose: 'rest', eyes: H}}}},
+        shots: [
+          {cam: puertaCam(2.2, 7.5, 1.5), look: A, follow: A, lens: 38, say: [0], hand: .7, t: 3.6},
+          {cam: filaCam(1.6, 1.2, 1.6), look: G, lens: 40, say: [1], hand: .6},
+          {cam: puertaCam(3.5, 5.8, 1.5), look: 'negro', follow: 'negro', lens: 30, set: {Cotán: {hide: true}}, cars: {negro: {path: [Object.values(puerta(-24, 5.6)), [-2722, 1796], [-2712, 1812]], v: 11}}, t: 2.6, hand: .7},
+          {on: H, from: [-16, 1.5, .02], lens: 46, say: [2], hand: .5}]}
+    },
+    close: {at: {x: -290, z: 3768}, noCar: true, hour: 22.4, crowd: false,
+      people: {Cotán: {x: -287.6, z: 3766.25, a: PI, pose: 'sitWound', eyes: [-284, 1, 3785]}, Saúl: {x: -299, z: 3774.5, a: 1, pose: 'rest', eyes: A}, Chano: {x: -318, z: 3784, a: 1.1, hide: true}},
+      cars: {negro: {kind: 'saloon', paint: NEGRO, x: -286, z: 3765, a: PI / 2}},
+      things: {arma: {kind: 'pistola', held: S}, suya: {kind: 'pistola', held: H, hide: true}, tiro: {kind: 'fogonazo', held: H, hide: true}},
+      acts: {
+        0: {wait: .8, do: {Cotán: {eyes: S}}}, 1: {do: {Saúl: {pose: 'aim', eyes: A, face: A}}}, 3: {wait: 1.8, do: {Cotán: {eyes: S}}}, 4: {wait: 1.2, do: {Saúl: {pose: 'rest', eyes: A}}}, 5: {wait: .7},
+        6: {wait: 1.6, do: {Cotán: {eyes: [-262, .5, 3772]}, Saúl: {eyes: [-262, .5, 3772]}}}, 7: {do: {Saúl: {eyes: A}}}, 8: {wait: .6, do: {Cotán: {eyes: S}}}, 9: {wait: 1.2}, 10: {wait: 1}, 11: {wait: 2.2, do: {Cotán: {eyes: S}}},
+        12: {wait: 1.2, do: {Chano: {pose: 'rest'}}}, 13: {wait: 1, do: {Saúl: {eyes: A}}}, 14: {wait: 1.2, do: {Chano: {eyes: S, face: S}}}, 15: {wait: 1.6, do: {Chano: {pose: 'rest', eyes: S}, Saúl: {pose: 'rest', eyes: H}}, things: {arma: {held: H}, suya: {hide: true}}},
+        16: {wait: 1.8, do: {Saúl: {eyes: A}}}, 17: {wait: 1}, 18: {wait: 1, do: {Saúl: {eyes: H}}}, 19: {wait: 2.4, things: {arma: {hide: true}}}, 20: {wait: 1.4, do: {Saúl: {eyes: [-262, .5, 3772]}}}, 21: {wait: 1, do: {Chano: {eyes: S}}}, 22: {wait: 1.4, do: {Saúl: {eyes: H, face: H}}}},
+      shots: [
+        {cam: [-303, 2.2, 3757], look: [-284, .9, 3767], lens: 28, move: [.6, -.3, 1.6], t: 4.4, do: {Saúl: {walk: [[-289.6, 3769.6]], v: 1.5}}},
+        {cam: [-289.8, .95, 3769], look: [-287.6, .75, 3766.4], lens: 40, t: 2.6, hand: .3},
+        {on: A, from: [-18, 1.5, .1], lens: 46, set: {Saúl: {x: -289, z: 3769.5, a: .4, eyes: A}}, say: [0], hand: .3},
+        {on: S, from: [18, 1.5, -.05], lens: 46, say: [1], hand: .4},
+        {on: A, from: [22, 1.4, .05], lens: 50, say: [2, 3], hand: .3},
+        {on: S, from: [-20, 1.3, 0], lens: 50, say: [4], hand: .3},
+        {cam: [-290.6, 1.5, 3771.6], look: [-287.6, .8, 3766.4], lens: 40, say: [5]},
+        {on: A, from: [-30, 1.4, .05], lens: 48, lensTo: 56, say: [6], hand: .2},
+        {on: S, from: [26, 1.3, 0], lens: 52, say: [7], hand: .3},
+        {on: A, from: [6, 1.35, .08], lens: 46, lensTo: 60, say: [8], hand: .2},
+        {on: S, from: [-10, 1.1, 0], lens: 56, say: [9], hand: .4},
+        {on: A, from: [-14, 1.2, .05], lens: 56, say: [10], hold: .8},
+        {cam: [-290.4, 1.25, 3770.6], look: [-287.7, .75, 3766.4], lens: 48, say: [11], hand: .3},
+        {on: S, from: [-14, 1.5, 0], lens: 48, set: {Chano: {x: -293.6, z: 3773.4, a: .95, pose: 'aim', eyes: A, hide: false}, Cotán: {pose: 'sitFallen', eyes: [-287.6, .1, 3767.4]}}, things: {suya: {held: H, hide: false}, tiro: {hide: false}}, t: 1.6, hand: 1.2},
+        {cam: [-288.4, .5, 3768.2], look: [-287.3, .28, 3766.9], lens: 44, things: {tiro: {hide: true}}, t: 2.6},
+        {cam: [-287.8, 1.5, 3767.6], look: [-291.4, 1.4, 3771.6], lens: 34, do: {Chano: {walk: [[-290.6, 3770.9]], v: .8}}, say: [12], hand: .3},
+        {on: S, from: [22, 1.3, 0], lens: 50, say: [13], hand: .4},
+        {cam: [-288.2, 1.5, 3772.2], look: [-289.8, 1.3, 3770], lens: 40, set: {Chano: {x: -289.9, z: 3770.6, a: .7, eyes: S}}, say: [14]},
+        {on: H, over: S, side: 1, lens: 46, set: {Saúl: {face: H}}, say: [15], hand: .2, alt: [{from: [-24, 1.4, .02]}]},
+        {on: S, from: [-24, 1.3, 0], lens: 52, say: [16], hand: .3},
+        {on: H, from: [14, 1.2, .02], lens: 52, say: [17]},
+        {on: S, from: [10, 1.1, 0], lens: 56, say: [18]},
+        {cam: [-294.6, 1.3, 3773.4], look: [-288.6, .8, 3768.6], lens: 34, set: {Chano: {x: -290.4, z: 3770.6, a: 1.3, pose: 'sitFloor', eyes: S}}, say: [19], hold: .8},
+        {cam: [-284.2, 1.3, 3773.6], look: [-289.6, 1.05, 3769.8], lens: 38, set: {Saúl: {eyes: [-262, .5, 3772]}}, t: 3.4, move: [0, 0, .5]},
+        {on: S, from: [-16, 1.1, 0], lens: 54, set: {Saúl: {eyes: [-289, .9, 3769]}}, say: [20], hand: .3},
+        {on: H, from: [-20, 1.2, .1], lens: 50, say: [21]},
+        {cam: [-287, 1.1, 3772.2], look: [-289.95, .92, 3770.1], lens: 40, set: {Chano: {x: -290.45, z: 3770.65, y: .8, a: .79, pose: 'sitGive', eyes: S}, Saúl: {x: -289.55, z: 3769.75, a: 3.93, pose: 'rest', eyes: H}}, say: [22], t: 3},
+        {cam: [-288.5, .95, 3771.7], look: [-290, .82, 3770.2], lens: 42, set: {Saúl: {x: -289.78, z: 3769.98, a: 3.93, pose: 'reach', eyes: H}}, t: 2.8},
+        {cam: [-304, 2.2, 3775], look: [-283, .9, 3767], lens: 34, set: {Chano: {x: -290.6, z: 3770.7, a: 1.2, pose: 'rest', y: 1.28, eyes: null}, Saúl: {x: -290, z: 3769.9, a: 1.4, pose: 'hold', eyes: null}}, move: [0, .5, -1.5], t: 4.6, fade: 1.6}]}
   }
 };
-
-// Los coches en venta de Cortijo Real: tipo, color, x, z, rumbo y precio.
-export const LOTE = [];

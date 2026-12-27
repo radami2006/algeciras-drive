@@ -2,13 +2,24 @@
 // props (addThings) and the looks of its people (addLooks). Its data is in
 // story/acto2.js. No other act touches this file.
 import { addLooks } from '../staging.js';
+import { POSES } from '../cinema.js';
 import { addThings } from '../platos/util.js';
 import './acto2-locutorio.js';
 import './acto2-oficina.js';
+import './acto2-furgon.js';
+import './acto2-playa.js';
 import { leave, board } from './acto2-pasos.js';
 import { LOTE } from '../../story/acto2.js';
 
 const { PI, sin, cos } = Math;
+
+// A hand to the side, standing and on the ground; folded over; a hand to somebody's
+// chin from the seat in front. In the order of cinema.js.
+Object.assign(POSES, {
+  wound: [[.42, -.3, 1.75, 0], [.2, .12, .5, .5], -.34, -.12],
+  sitWound: [[.42, -.32, 1.8, 0], [.3, .3, .35, 0], -.04, -.05, .78], sitFallen: [[.62, .3, .12, 0], [.4, .22, .3, 0], -.62, -.5, .78],
+  sitChin: [[1.32, -.02, .28, 0], [.62, -.05, 1.0, 0], -.1, 0, .43]
+});
 
 addLooks({
   // Chano's four, and the officer behind Curro in the visiting room.
@@ -47,6 +58,8 @@ addThings({
   cinta: () => [...[-4, 0, 4].flatMap(x => [[x, .5, 0, .05, 1, .05, 0x59646a], [x, .02, 0, .3, .04, .3, 0x3b4448]]), ...Array.from({ length: 16 }, (_, i) => [-3.75 + i * .5, .93, 0, .5, .09, .012, i % 2 ? 0xf2efe6 : 0x2f7a4a])],
   escoba: () => [[0, .75, 0, .025, 1.4, .025, 0xb98d56], [0, .06, 0, .32, .14, .06, 0xc9a24a]],
   guantes: () => [[-.03, .02, 0, .08, .025, .18, 0x23262d], [.035, .035, .01, .08, .025, .18, 0x2b3036]],
+  // Only a mark: acto2-playa.js fires the shot when it appears.
+  fogonazo: () => [[0, 0, 0, .001, .001, .001, 0x000000]],
   vidrios: () => Array.from({ length: 16 }, (_, i) => [.7 * sin(i * 2.4) * (i / 16), .006, .5 * cos(i * 2.4) * (i / 16), .04 + .02 * (i % 3), .006, .03, 0xcfe6ea])
 });
 

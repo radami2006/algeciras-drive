@@ -106,10 +106,10 @@ addStep('susto', {
 const colour = h => new THREE.Color(h);
 const rider = seat => ({ seat, skin: colour(some([0xd9a07c, 0xc98e68, 0xa9704c])), hair: colour(some([0x1b1512, 0x2c1d15])), shirt: colour(some([0x22252b, 0x3a3d42, 0x2b3036])), long: false, size: 1, turn: 0 });
 addStep('persigue', {
-  // Ramming them is the point: it wears the car half as much.
-  enter(s, S, api) { const c = api.car(); if (c) S.hp = c.hp = max(c.hp, 70) },
   play(s, S, dt, api) {
-    const p = me(), mine = api.car(); if (mine) S.hp = mine.hp = S.hp - max(0, S.hp - mine.hp) / 2;
+    const p = me(), mine = api.car();
+    // Ramming them is the point: it wears the car half as much. After a retry the car comes a moment later.
+    if (mine) { S.hp ??= max(mine.hp ?? 100, 70); S.hp = mine.hp = S.hp - max(0, S.hp - (mine.hp ?? 100)) / 2 }
     if (!S.cars) {
       const v = s.cars[0]; if (hypot(p.x - v.x, p.z - v.z) > (s.spawnAt ?? 200)) return;
       S.cars = s.cars.map(v => {
@@ -141,6 +141,8 @@ addStep('persigue', {
     }
     S.note = s.catch && s.cars.length > 1 ? s.text + ' (' + stopped + '/' + s.catch + ')' : null;
     if (s.catch && stopped >= s.catch) { S.end = (S.end || 0) + dt; if (S.end > 1.6) return api.next({ tag: 'alcanzado' }); return }
+    // Whoever was only to be followed has to get there.
+    if (!s.catch && stopped) return api.fail(s.wrecked || 'lost');
     if (S.cars.some(c => c.home)) return api.next({ tag: s.catch ? 'perdido' : 'llegado' });
     if (go && S.t > 6) {
       if (nearest_ > (s.lose ?? 260)) { S.note = 'Se te escapa'; S.lost = (S.lost || 0) + dt } else S.lost = 0;
@@ -154,6 +156,15 @@ function halt(c, s, S, api) {
   const a = c.a; c.vx = sin(a) * c.v * .8; c.vz = -cos(a) * c.v * .8; c.v = 0; crash(.6);
   api.say(s.stopped?.[S.halts = (S.halts ?? -1) + 1])
 }
+// ---- on foot to {x, z, r}, and nobody comes ----
+// As goto, but whoever saw the driving before it does not bring the police here.
+addStep('a_solas', {
+  play(s, S, dt, api) {
+    if (hub.police.stars || hub.police.call) hub.police.clear('');
+    if (!hub.walker) S.note = 'Baja del coche'; else if (api.there(s)) api.next()
+  },
+  aims: s => [s]
+});
 // The one beside the driver, leaning out.
 function shoot(c, p) {
   const w = WEAPONS.find(w => w.id === c.arm) || WEAPONS[1], n = c.shots = (c.shots || 0) + 1;
@@ -231,6 +242,8 @@ addStep('latas', {
 // [[who, x, z], …]); the player does the rest. Ends with the fight.
 const ALLY = [[1.45, -.05, .08, 0], [1.4, -.2, .3, 0]];
 addStep('asalto', {
+  // s.ammo: rounds for the pistol, handed out before it starts.
+  enter(s) { if (s.ammo) { hub.armoury.give(1, s.ammo); hub.selectWeapon(1) } },
   play(s, S, dt, api) {
     const b = hub.story.battle; if (!b) return api.next();
     S.t2 ??= s.allies.map(() => 1.5 + random() * 2);
@@ -241,9 +254,9 @@ addStep('asalto', {
       if (!foe) return;
       n.h = atan2(foe.x - n.x, foe.z - n.z); n.armR = [...ALLY[0]]; n.armL = [...ALLY[1]]; n.gait[1] = 0;
       if ((S.t2[i] -= dt) > 0) return;
-      S.t2[i] = random() < .6 ? .5 : 2.2 + random() * 2.5;
+      S.t2[i] = random() < .5 ? .5 : 4 + random() * 4;
       const near = far(foe, me()) < 7 ? 2.5 : .8, to = { x: foe.x + (random() - .5) * near, y: foe.y + .5 + random(), z: foe.z + (random() - .5) * near };
-      hub.shotFx({ x: n.x + sin(n.h) * .7, y: n.y + 1.4, z: n.z + cos(n.h) * .7 }, to, 'pistol', .4); foe.shy = max(foe.shy || 0, .7)
+      hub.shotFx({ x: n.x + sin(n.h) * .7, y: n.y + 1.4, z: n.z + cos(n.h) * .7 }, to, 'pistol', .4); if (random() < .35) foe.shy = max(foe.shy || 0, .4)
     });
     if (b.over) api.next()
   },
@@ -261,7 +274,9 @@ function make(o) {
   else {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256 * o.h / o.w | 0; o.paint(c.getContext('2d'), c.width, c.height);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); m.rotation.x = o.tilt; g.add(m)
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), new THREE.MeshBasicMaterial({ map: t })); m.rotation.x = o.tilt; g.add(m);
+    // The back of the card, plain.
+    const b = new THREE.Mesh(m.geometry, painted(0xd8d2c0)); b.rotation.set(-o.tilt, PI, 0); g.add(b)
   }
   if (o.solid) {
     // [width, length, height] of what stops whoever walks into it.
