@@ -379,6 +379,8 @@ function follow() {
   const p = hub.walker || hub;
   if (hypot(p.x - car.x, p.z - car.z) > 270 && car.mine !== undefined && !car.v.loose) return 'far'
 }
+// The player, at the wheel of it.
+function wheel() { hub.board({src: 'traffic', car: car.body}); hub.walker = null; hub.camAngle = hub.angle; hub.speed = 0; hub.updateControls(); follow() }
 function dropCar() {
   if (car?.body) { const i = trafficCars.indexOf(car.body); if (i >= 0) trafficCars.splice(i, 1) }
   car = null
@@ -426,7 +428,7 @@ function begin(m, from = null) {
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
-  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); aim(true) }
+  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (got.inside && !from.w && !c && car) wheel(); aim(true) }
   // Whoever was coming behind at that point comes again.
   if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
@@ -904,7 +906,7 @@ function play(dt) {
       const p = hub.walker || hub;
       if (!car && hypot(p.x - s.vehicle.x, p.z - s.vehicle.z) < s.spawnAt) { place(s.vehicle); aim(true) }
       // The scene before left them in it: at the wheel already.
-      if (s.inside && car?.body && !hub.walker?.task) { hub.board({src: 'traffic', car: car.body}); hub.walker = null; hub.camAngle = hub.angle; hub.speed = 0; hub.updateControls(); follow() }
+      if (s.inside && car?.body && !hub.walker?.task) wheel();
       if (aboard()) next(battle?.alarmed ? {tag: 'ruido'} : undefined);
       break
     }
