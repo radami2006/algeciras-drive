@@ -5,7 +5,8 @@ import { elevation } from '../../core/terrain.js';
 import { nearest } from '../../core/network.js';
 import { localObstacle } from '../../core/roam.js';
 import { scene } from '../../scene/world.js';
-import { trafficCars } from '../../scene/traffic.js';
+import { abandon, trafficCars } from '../../scene/traffic.js';
+import { rider as seated } from '../../scene/crew.js';
 import { clink, crash, tone } from '../../scene/sfx.js';
 import { sfxContext } from '../../vehicle/engine.js';
 import { addStep } from '../pasos.js';
@@ -103,8 +104,7 @@ addStep('susto', {
 // driver hit, the engine smoking or three good knocks); without it, the step ends
 // when the first gets where it was going. lose: metres at which it is lost; soft:
 // losing it is no failure, only the tag 'perdido'. hurt: lines as it takes damage.
-const colour = h => new THREE.Color(h);
-const rider = seat => ({ seat, skin: colour(some([0xd9a07c, 0xc98e68, 0xa9704c])), hair: colour(some([0x1b1512, 0x2c1d15])), shirt: colour(some([0x22252b, 0x3a3d42, 0x2b3036])), long: false, size: 1, turn: 0 });
+const rider = seat => { const n = seated(seat, 'jacket'); n.look = { ...n.look, top: some([0x22252b, 0x3a3d42, 0x2b3036]) }; return n };
 addStep('persigue', {
   play(s, S, dt, api) {
     const p = me(), mine = api.car();
@@ -152,7 +152,7 @@ addStep('persigue', {
   aims(s, S) { const c = S.cars?.filter(c => !c.stopped) || []; return c.length ? c.map(c => ({ x: c.x, z: c.z, r: 3, over: 2.9 })) : [{ x: s.cars[0].x, z: s.cars[0].z, r: 6 }] }
 });
 function halt(c, s, S, api) {
-  c.stopped = true; c.guide = null; c.loose = true; c.knocked = 1e9; c.crew = null;
+  c.stopped = true; c.guide = null; c.loose = true; c.knocked = 1e9; abandon(c);
   const a = c.a; c.vx = sin(a) * c.v * .8; c.vz = -cos(a) * c.v * .8; c.v = 0; crash(.6);
   api.say(s.stopped?.[S.halts = (S.halts ?? -1) + 1])
 }
