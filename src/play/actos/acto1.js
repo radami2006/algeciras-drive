@@ -8,6 +8,7 @@ import './acto1-pasos.js';
 import './acto1-mar.js';
 import './acto1-tierra.js';
 import './acto1-rescate.js';
+import './acto1-marisma.js';
 
 addThings({
   // Breakfast, a life jacket, field glasses, and what there is on a quay with a bar.
@@ -44,6 +45,7 @@ addLooks({
   Señora: {kind: 'office', skin: 0xd3a07c, top: 0xa8566a, bottom: 0x39435a, hair: 0xc9a27a, face: 3, tall: .92, wide: 1.1, idle: true},
   Hombre: {colour: '#b8c4c9', kind: 'jacket', skin: 0xb97f58, top: 0x2f5f7a, bottom: 0x3a3d42, hair: 0x5a5048, face: 7, tall: 1.03, wide: 1.16, idle: true},
   Peón4: {kind: 'dockworker', skin: 0xc88d68, top: 0x3a4a5c, bottom: 0x3a3d42, hair: 0x241813, face: 6, tall: 1, wide: 1.02},
+  Peón6: {kind: 'jacket', skin: 0xc88d68, top: 0x23272b, bottom: 0x2b3036, hair: 0x15110f, face: 5, tall: 1.04, wide: 1.1},
   Peón5: {kind: 'flatcap', skin: 0xb97f58, top: 0x5a4a3a, bottom: 0x2f3a4a, hair: 0x8a857c, face: 2, tall: .97, wide: 1.06}
 });
 // The people round the list, twelve of them drawn more than once.

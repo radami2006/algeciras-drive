@@ -2,7 +2,7 @@
 // formato en docs/FORMATO_MISIONES.md. Sin importaciones ni efectos, salvo comun.js.
 import {SITIOS, cara} from './comun.js';
 
-const {PI} = Math, S = 'Saúl', C = 'Curro', N = 'Nerea', G = 'Grillo', T = 'Toñi', CH = 'Chano', E = 'Encarna';
+const {PI} = Math, S = 'Saúl', C = 'Curro', N = 'Nerea', G = 'Grillo', T = 'Toñi', CH = 'Chano', E = 'Encarna', K = 'Cotán';
 
 export const missions = [
   {
@@ -534,6 +534,86 @@ export const missions = [
       [S, 'Ya. Pero se lo dije yo.']
     ],
     reward: {}, sets: []
+  },
+  {
+    id: 'H06', title: 'Aguas arriba', player: 'saul', giver: CH, via: 'persona',
+    start: {x: 560, z: -5180, r: 10, place: 'Palmones'}, hour: 20.5, weather: 'despejado', rate: .1,
+    hail: [[C, '¿Se lo has devuelto?'], [S, 'Cuando paguemos lo del banco, lo dejo. Te lo prometo.'], [C, 'No me prometas cosas, Saúl.'], [CH, 'Saúl. El sábado, al anochecer, te necesito en Palmones. A la orilla del río. Pásate antes por la tienda.']],
+    intro: [
+      [CH, 'Llevas doce días seguidos acertando. ¿Has hablado con tu padre?'],
+      [S, '¿Por qué lo dice?'],
+      [CH, 'Porque hoy no me miras.'],
+      [S, 'No le gusta que trabaje para usted.'],
+      [CH, 'A mí tampoco me gustaría, si fuera él. ¿Te ha dicho por qué?'],
+      [S, 'No.'],
+      [CH, 'Bueno. Los padres tienen derecho a no explicarse. Quiero pedirte otra cosa. No es del tiempo, así que me puedes decir que no. En el último mes me han esperado tres veces donde no me tenían que esperar. No era la Guardia Civil. Era alguien que sabía la hora. Mi hora la sabemos cinco.'],
+      [S, 'Y uno la está contando.'],
+      [CH, 'Creo que es Quini. Lleva conmigo nueve años, estuve en su boda. Quiero que me digan que no es él. Pero a mis hombres los conoce a todos, y a ti no.'],
+      [S, '¿Solo seguirlo?'],
+      [CH, 'Solo mirar. Que es lo que tú sabes hacer. Y si lo ves hablar con alguien, me dices con quién. Mil euros.'],
+      [S, '¿Qué le va a pasar si es él?'],
+      [CH, 'Que tendré una conversación muy triste.']
+    ],
+    fail: [],
+    atrezo: [
+      {que: 'junco', x: -786, z: -5104, a: .4, from: 'marisma', to: 'huida'}, {que: 'junco', x: -790.4, z: -5102.6, a: 1.4, from: 'marisma', to: 'huida'}, {que: 'junco', x: -784, z: -5108.6, a: 2.2, from: 'marisma', to: 'huida'},
+      {que: 'junco', x: -745, z: -5126, a: .9, from: 'marisma', to: 'huida'}, {que: 'junco', x: -702, z: -5147, a: 2.1, from: 'marisma', to: 'huida'}, {que: 'junco', x: -668, z: -5190, a: .2, from: 'marisma', to: 'huida'},
+      {que: 'junco', x: -612, z: -5226, a: 1.2, from: 'marisma', to: 'huida'}, {que: 'junco', x: -560, z: -5240, a: 2.7, from: 'marisma', to: 'huida'}, {que: 'junco', x: -512, z: -5280, a: .5, from: 'marisma', to: 'huida'}
+    ],
+    steps: [
+      {id: 'espera', type: 'goto', on: 'car', x: 440, z: -6890, r: 34, text: 'Ve río arriba, a la carretera de la depuradora: la furgoneta de Quini sale de ahí', chat: [
+        [8, [[CH, 'Una furgoneta blanca. Él conduce mal, con una mano. No te hará falta mirar la matrícula.']]],
+        [40, [[S, 'Nueve años. Fue a su boda. ¿Qué se le regala a uno que luego te cuenta la hora?']]],
+        [68, [[G, 'Primo, ¿te vienes a ver el partido?'], [S, 'Estoy trabajando.'], [G, '¿De noche? Pero si de noche no hay nubes.']]]
+      ]},
+      {id: 'quini', type: 'tail', save: true, text: 'Sigue a la furgoneta de Quini sin acercarte ni perderla', spawnAt: 150, near: 20, far: 170, speed: 16,
+        vehicle: {kind: 'van', paint: 0xf2f2ef, x: 422, z: -6960}, path: [[581, -6852], [-397, -5337]], go: [[S, 'Con una mano. Es él.']],
+        feint: {path: [[650, -6794]], seconds: 6, say: [[S, 'Se para. ¿Por qué se para, si ahí no hay nada?']], back: [[S, 'Vuelve. Viene hacia mí. Soy un coche aparcado. Un coche aparcado.']]},
+        chat: [[62, [[S, 'Mira mucho por el espejo. O sabe que voy, o hace siempre esto. No sé qué es peor.']]], [108, [[S, 'Que vaya a cenar. Que vaya a ver a su hermana. Que sea una tontería.']]]]},
+      {id: 'aparcar', type: 'goto', on: 'any', save: true, x: -400, z: -5345, r: 45, text: 'Acércate a donde ha parado', say: [[S, 'Ha dejado la furgoneta y se ha metido por la marisma. A pie. A cenar no va.']]},
+      {id: 'bajar', type: 'exit', text: 'Baja del coche: por la marisma se sigue a pie'},
+      {id: 'marisma', type: 'sneak', save: true, x: -789, z: -5106, r: 9, text: 'Cruza la marisma agachado (Z) y sin espantar a los flamencos', why: 'Te han visto en la marisma',
+        birds: [[-520, -5215], [-655, -5175], [-760, -5150]], scare: [[S, 'Los flamencos. Muy bien, Saúl. Quédate quieto.']],
+        say: [[S, 'Hay dos vigilando. Agachado y por fuera del foco.']], chat: [[24, [[S, 'Papá decía que el flamenco duerme con un ojo. Yo también, desde hace dos semanas.']]], [52, [[S, 'Hay una luz ahí delante. Un coche.']]]]},
+      {id: 'escucha', type: 'talk', hour: 20.9, text: 'Escucha desde los juncos', say: [
+        ['Quini', 'El jueves no sale. El jueves que viene, a las cuatro. Pero esta es la última, Abelardo, te lo digo en serio.'],
+        [K, 'Eso me dijiste la otra vez.'],
+        ['Quini', 'Es que tiene uno nuevo. Un chaval que le dice el viento. No falla. Se ha puesto muy puntual todo, me van a pillar.'],
+        [K, '¿Qué chaval?'],
+        ['Quini', 'Uno de Algeciras. El hijo de un pescador, Barea.'],
+        [K, 'Repite eso.'],
+        ['Quini', 'Barea. Saúl, creo.'],
+        [K, 'El pequeño. Será hijo de puta. Ha cogido al pequeño.']
+      ]},
+      {id: 'huida', type: 'huida', save: true, x: -412, z: -5342, r: 8, text: 'Corre hacia la carretera. Agachado entre los juncos te pierden', why: 'Te han cogido en la marisma',
+        men: [[-801, -5120], [-812, -5088], [-776, -5080]], say: [['Matón', '¡Ahí! ¡En los juncos!'], [S, 'Un pájaro. Me ha vendido un pájaro.']],
+        shout: [['Matón', '¡Lo tengo! ¡Por aquí!'], ['Matón', '¡Corre hacia la carretera!'], ['Matón', '¡Tú, quieto!']], lost: [['Matón', '¿Dónde está?'], ['Matón', 'Alumbra por ahí. No puede ir lejos.'], ['Matón', 'Que no se mueva nadie. Escuchad.']]},
+      {id: 'carretera', type: 'talk', hour: 20.98, text: 'El coche negro', say: [
+        [K, 'Soltadlo. Que lo soltéis. Tienes los ojos de tu madre. Tu hermano los tenía igual.'],
+        [S, '¿Quién es usted?'],
+        [K, 'Abelardo Cotán. ¿No te ha hablado de mí?'],
+        [S, '¿Quién?'],
+        [K, 'Ninguno de los dos, entonces. Ni tu padre ni el otro. ¿Tú sabes para quién trabajas?'],
+        [S, 'Para quien me paga.'],
+        [K, 'Eso decía yo a tu edad. Escúchame, y luego haz lo que quieras. Vete a tu casa. Hoy. Dile a tu padre que Abelardo Cotán pregunta por él, y que te cuente lo que le quise contar yo hace once años en la puerta de su casa, y me la cerró.'],
+        [S, 'Cuéntemelo usted.'],
+        [K, 'No me vas a creer. A mí no.'],
+        [K, 'Siempre a su hora. Cógelo, anda, que se enfada. Y ten cuidado con las curvas.'],
+        [CH, '¿Era él?'],
+        [S, '…Sí. Era Quini. Hablaba con un tal Cotán.'],
+        [CH, '¿Has hablado tú con Cotán?'],
+        [S, 'No. No me ha visto nadie.']
+      ]},
+      {id: 'domingo', type: 'cut', title: 'Al día siguiente', below: 'Hospital Punta de Europa', hour: 11.4, x: -424, z: 2162.5},
+      {id: 'hospital', type: 'talk', text: 'Mira', say: []}
+    ],
+    cast: [
+      {who: 'Quini', x: -809.88, z: -5091.82, a: -.59, from: 'marisma', to: 'marisma'},
+      {who: 'Peón6', x: -590, z: -5196, a: 1.4, from: 'marisma', to: 'marisma', eye: {reach: 24, sweep: 1.1}}, {who: 'Peón5', x: -715, z: -5158, a: 1.7, from: 'marisma', to: 'marisma', eye: {reach: 22, sweep: 1}}
+    ],
+    props: [{kind: 'crossover', paint: 0x15181c, x: -811, z: -5093, a: .5, from: 'marisma', to: 'huida'}],
+    outro: [],
+    reward: {cash: 1000}, sets: []
   }
 ];
 
@@ -595,12 +675,12 @@ export const scenes = {
         at: {x: -48, z: -315}, noCar: true, hour: 6.35,
         people: {
           Toñi: {x: -48, z: -315.6, a: PI, pose: 'notes', eyes: [-48, 1, -315]}, Saúl: {x: -47.7, z: -314, a: 0, eyes: 'Toñi'},
-          Peón: {x: -51.5, z: -313.2, a: PI * .75, pose: 'pockets'}, Peón2: {x: -52.4, z: -314.2, a: PI * .3, pose: 'crossed'}, Peón3: {x: -44.6, z: -317.5, a: .7, pose: 'pockets'}, Peón4: {x: -45.4, z: -318.9, a: .7}, Peón5: {x: -53, z: -319, a: -.6, pose: 'rest'}
+          Peón: {x: -51.5, z: -313.2, a: PI * .75, pose: 'pockets'}, Peón5: {x: -52.4, z: -314.2, a: PI * .3, pose: 'crossed'}, Peón3: {x: -44.6, z: -317.5, a: .7, pose: 'pockets'}, Peón4: {x: -45.4, z: -318.9, a: .7}, Peón5: {x: -53, z: -319, a: -.6, pose: 'rest'}
         },
         things: {carpeta: {kind: 'carpeta', held: 'Toñi', x: 0, z: 0}},
         acts: {
           0: {do: {Toñi: {pose: 'crossed', eyes: S}, Peón4: {walk: [[-38, -332]]}, Peón3: {walk: [[-37, -330]]}}, wait: .6},
-          3: {do: {Peón: {walk: [[-60, -300]]}, Peón2: {walk: [[-62, -301]]}}},
+          3: {do: {Peón: {walk: [[-60, -300]]}, Peón5: {walk: [[-62, -301]]}}},
           6: {wait: .5},
           8: {do: {Toñi: {pose: 'notes', eyes: [-48, 1, -314.6]}}, wait: .5},
           9: {do: {Toñi: {eyes: S}}},
@@ -708,12 +788,12 @@ export const scenes = {
     at: {
       grillo: {
         at: {x: -184, z: 3617}, noCar: true, crowd: false,
-        people: {Saúl: {x: -186.4, z: 3616.2, y: -1.36, a: PI / 2, eyes: 'otra'}, GrilloMar: {on: 'otra', x: 0, z: 1.15, y: .5, a: 0, pose: 'steer'}, Peón2: {on: 'otra', x: -.5, z: 2.6, y: .5, a: PI / 2, pose: 'stoop'}, Peón3: {on: 'otra', x: .45, z: 3.4, y: .5, a: -.4, pose: 'hips'}},
+        people: {Saúl: {x: -186.4, z: 3616.2, y: -1.36, a: PI / 2, eyes: 'otra'}, GrilloMar: {on: 'otra', x: 0, z: 1.15, y: .5, a: 0, pose: 'steer'}, Peón5: {on: 'otra', x: -.5, z: 2.6, y: .5, a: PI / 2, pose: 'stoop'}, Peón3: {on: 'otra', x: .45, z: 3.4, y: .5, a: -.4, pose: 'hips'}},
         boats: {otra: {kind: 'semirrigida', paint: 0x23272b, x: -163, z: 3601, a: 1.9, sea: .7}},
         things: {bidon: {kind: 'bidon', on: 'otra', x: 0, z: 2.9, y: .5}},
         shots: [
           {on: S, from: [-24, 1.7, .05], lens: 40, t: 2.6, hand: .4},
-          {cam: [-181.6, .55, 3611.4, 1], look: [-163, 1.3, 3601, 1], lens: 50, t: 2.6, hand: .5, do: {Peón2: {pose: 'rest'}}},
+          {cam: [-181.6, .55, 3611.4, 1], look: [-163, 1.3, 3601, 1], lens: 50, t: 2.6, hand: .5, do: {Peón5: {pose: 'rest'}}},
           {boat: 'otra', cam: [-2.6, 1.9, -1.9], look: [0, 1.75, 1.15], lens: 48, t: 2.4, do: {GrilloMar: {eyes: [-220, 3, 3640, 1], pose: 'rest'}}, hand: .3},
           {on: S, from: [10, 1.3, .04], lens: 55, lensTo: 74, t: 2.8, hand: .3},
           {cam: [-190.4, 1.0, 3619.2, 1], look: [-150, .9, 3602, 1], lens: 38, t: 4, boats: {otra: {path: [[-120, 3640], [200, 3700]], v: 13}}, do: {GrilloMar: {pose: 'steer', eyes: null}}, fade: .5}
@@ -1104,6 +1184,137 @@ export const scenes = {
         {boat: 'remedios', cam: [.2, 2.1, -1.55], look: [.72, 1.98, .5], lens: 52, lensTo: 64, say: [15], hand: .5},
         {boat: 'remedios', cam: [1.9, 2.1, .9], look: [.1, 1.75, -1.2], lens: 36, t: 3.6, hand: .5, set: {Saúl: {x: .5, z: -.95, y: .5, a: 0, pose: 'rest', eyes: [-200, 2, 1190, 1]}, Curro: {x: 0, z: -1.3, y: .5, a: .25, pose: 'give', eyes: S}}},
         {boat: 'remedios', cam: [-2.6, 3.2, 7.5], look: [0, 1.8, -8], lens: 28, t: 4.6, move: [0, .8, -.6], fade: 1.4}
+      ]
+    }
+  },
+  H06: {
+    open: {
+      set: 'relojeria', hour: 18.2, stage: {llave: true},
+      people: {Chano: {x: -1.55, z: -7.5, a: -.4, pose: 'give', eyes: [-1.9, 1.5, -8.1]}, Saúl: {x: .15, z: -5.75, a: -.35, pose: 'pockets', eyes: [.4, .8, -6.8]}},
+      things: {pipas: {kind: 'pipas', held: CH, x: 0, z: 0}, vaso: {kind: 'taza', x: .28, z: -6.62, y: .76}},
+      acts: {
+        0: {do: {Chano: {pose: 'give', eyes: [-1.9, 1.5, -8.1]}}, wait: .5},
+        1: {do: {Saúl: {eyes: CH}}},
+        2: {do: {Chano: {eyes: S}, Saúl: {eyes: [.4, .8, -6.8]}}},
+        4: {do: {Chano: {pose: 'rest'}}},
+        5: {do: {Saúl: {eyes: CH}}, wait: .3},
+        6: {wait: .8, sound: 'clink'},
+        8: {do: {Chano: {eyes: [0, .8, -6.7]}}, wait: .5},
+        10: {do: {Chano: {eyes: S}}},
+        11: {wait: .7},
+        12: {do: {Chano: {eyes: [0, .8, -6.7]}}, wait: 1}
+      },
+      shots: [
+        {cam: [-.95, 1.62, -8.2], look: [-1.8, 1.5, -8.02], lens: 34, t: 3.2, move: [.12, 0, 0], title: true},
+        {cam: [1.7, 1.95, -5.0], look: [-1.0, 1.15, -7.4], lens: 24, t: 2.6, move: [-.3, 0, .1]},
+        {cam: [-.45, 1.58, -6.5], look: [-1.5, 1.45, -7.5], lens: 36, say: [0]},
+        {on: S, from: [16, 1.4, .02], lens: 52, say: [1]},
+        {on: CH, over: S, side: 1, lens: 48, say: [2], do: {Chano: {face: S}}, alt: [{from: [-20, 1.5, .02]}]},
+        {on: S, from: [-14, 1.35, .02], lens: 58, say: [3]},
+        {on: CH, from: [18, 1.4, .02], lens: 54, say: [4]},
+        {on: S, from: [8, 1.3, .02], lens: 60, say: [5]},
+        {cam: [-1.2, 1.55, -7.2], look: [-1.9, 1.5, -8.1], lens: 46, t: 1.6, sound: 'clink', do: {Chano: {pose: 'reach', face: [-1.9, 1.5, -8.1], eyes: [-1.9, 1.5, -8.1]}}},
+        {cam: [1.7, 1.75, -7.9], look: [-.5, .5, -6.6], lens: 27, say: [6], set: {Chano: {x: -.75, z: -6.7, a: PI / 2, pose: 'sitTable', eyes: S}, Saúl: {x: .75, z: -6.7, a: -PI / 2, pose: 'sitTable', eyes: CH}}, things: {pipas: {x: -.2, z: -6.85, y: .76}}},
+        {on: S, from: [18, 1.3, .03], lens: 54, say: [7]},
+        {on: CH, from: [-14, 1.3, .03], lens: 50, lensTo: 62, say: [8]},
+        {on: S, over: CH, side: -1, lens: 50, say: [9], alt: [{from: [-16, 1.3, .03]}]},
+        {on: CH, from: [20, 1.3, .03], lens: 54, say: [10]},
+        {on: S, from: [-8, 1.25, .03], lens: 62, say: [11]},
+        {on: CH, from: [6, 1.25, .03], lens: 62, lensTo: 74, say: [12], hold: .8},
+        {cam: [-2.15, 1.75, -7.0], look: [.1, 1.05, -6.6], lens: 26, t: 2.6, move: [0, 0, -.1], sound: 'tick', fade: .8}
+      ]
+    },
+    at: {
+      escucha: {
+        at: {x: -800, z: -5100}, hour: 20.9, weather: 'despejado', noCar: true, crowd: false,
+        cars: {negro: {kind: 'crossover', paint: 0x15181c, x: -811, z: -5093, a: .5}},
+        people: {Quini: {x: -809.88, z: -5091.82, a: -.59, pose: 'pockets', eyes: K}, Cotán: {x: -810.62, z: -5092.92, y: 1.32, a: 1.5, pose: 'sitEat', eyes: 'naranja'}, Matón: {x: -812.8, z: -5096.8, a: 2.2, pose: 'crossed'}, Saúl: {x: -789, z: -5106, a: -1.1, pose: 'crouch', eyes: 'Quini'}},
+        things: {naranja: {kind: 'naranja', held: K, x: 0, z: 0}, luz: {kind: 'farol', x: -811, z: -5093, y: 1.58}, j1: {kind: 'junco', x: -790.7, z: -5104.2, a: .6}, j2: {kind: 'junco', x: -790.2, z: -5103.1, a: 2.1}, j3: {kind: 'junco', x: -791.6, z: -5107.4, a: 1.1}, garza: {kind: 'garza', x: -787.4, z: -5104.2, y: .1, a: 1.2, hide: true}},
+        acts: {
+          0: {do: {Quini: {eyes: K}}},
+          1: {do: {Cotán: {eyes: 'naranja'}}, wait: .4},
+          3: {do: {Cotán: {eyes: 'naranja'}}},
+          5: {do: {Cotán: {pose: 'sit', eyes: 'Quini'}}, wait: 1.2},
+          7: {do: {Cotán: {eyes: [-830, 2, -5110, 1]}}, wait: .8}
+        },
+        shots: [
+          {cam: [-786.6, 1.5, -5107.9], look: [-806, 1.1, -5095], lens: 34, t: 3.6, move: [.3, 0, 0]},
+          {cam: [-807.3, 1.75, -5092.6], look: [-810.3, 1.25, -5092.5], lens: 32, say: [0]},
+          {cam: [-809.0, 1.5, -5095.2], look: [-810.55, 1.2, -5092.9], lens: 44, say: [1]},
+          {cam: [-808.2, 1.6, -5094.0], look: [-809.8, 1.45, -5091.9], lens: 52, say: [2]},
+          {on: S, from: [-20, 1.5, .1], lens: 48, t: 2.2, do: {Saúl: {eyes: 'Quini'}}},
+          {cam: [-808.75, 1.45, -5092.5], look: [-810.55, 1.2, -5092.92], lens: 44, say: [3]},
+          {cam: [-808.0, 1.65, -5093.0], look: [-809.85, 1.5, -5091.85], lens: 56, say: [4]},
+          {cam: [-809.0, 1.45, -5095.2], look: [-810.6, 1.22, -5092.92], lens: 66, lensTo: 76, say: [5]},
+          {cam: [-808.2, 1.6, -5094.0], look: [-809.88, 1.52, -5091.85], lens: 66, say: [6]},
+          {cam: [-808.75, 1.45, -5092.5], look: [-810.6, 1.22, -5092.92], lens: 54, lensTo: 66, say: [7]},
+          {on: S, from: [10, 1.3, .1], lens: 56, t: 1.8},
+          {cam: [-783.6, 1.1, -5101.4], look: [-787.6, 1.5, -5104.6], lens: 30, t: 2, sound: 'whoosh', things: {garza: {hide: false}}, do: {Saúl: {eyes: 'garza'}}},
+          {cam: [-800.5, 1.8, -5098.2], look: [-810, 1.3, -5093.4], lens: 34, t: 2.4, sound: 'thud', do: {Quini: {face: S, eyes: S, pose: 'rest'}, Cotán: {eyes: S}, Matón: {face: S, eyes: S, pose: 'point'}}, fade: .4}
+        ]
+      },
+      carretera: {
+        at: {x: -412, z: -5340}, hour: 20.98, weather: 'despejado', noCar: true, crowd: false,
+        cars: {negro: {kind: 'crossover', paint: 0x15181c, x: -401.5, z: -5347, a: -2.14}},
+        people: {Saúl: {x: -410, z: -5341.5, a: 1, pose: 'cuffed', eyes: [-403, 2.9, -5346, 1]}, Matón: {x: -409.75, z: -5340.85, a: 1.35, pose: 'reach'}, Peón6: {x: -410.55, z: -5342.0, a: .65, pose: 'reach'}, Cotán: {x: -404.6, z: -5347.2, a: -2.14, pose: 'work', eyes: S}},
+        things: {faros: {kind: 'faros', x: -401.5, z: -5347}, panuelo: {kind: 'panuelo', held: K, x: 0, z: 0}, movil: {kind: 'movil', x: -409.62, z: -5341.75, y: 1.22, a: 1, hide: true}},
+        acts: {
+          0: {do: {Cotán: {pose: 'point', eyes: 'Matón'}, Matón: {eyes: K}}, wait: .8},
+          1: {do: {Saúl: {pose: 'rest', eyes: K}}, wait: .4},
+          2: {do: {Cotán: {pose: 'pockets', eyes: S}}},
+          4: {wait: .5},
+          6: {do: {Cotán: {pose: 'rest'}}},
+          8: {do: {Cotán: {eyes: [-404, 1.2, -5338]}}, wait: .6},
+          9: {do: {Cotán: {eyes: 'movil'}}},
+          11: {do: {Saúl: {eyes: [-384, 2.6, -5309, 1]}}, wait: 1.6},
+          12: {wait: 2.2},
+          13: {do: {Saúl: {eyes: [-404, .4, -5338]}}, wait: .7}
+        },
+        shots: [
+          {cam: [-411.6, 1.75, -5339.9], look: [-403.6, 1.15, -5346], lens: 28, t: 2.6, sound: 'whoosh'},
+          {on: S, from: [0, 1.6, .02], lens: 40, t: 2.2, hand: .9},
+          {cam: [-407.6, 1.5, -5340.4], look: [-404.4, 1.4, -5346.6], lens: 34, t: 3.2, do: {Cotán: {walk: [[-408.15, -5342.75]], v: 1.1}}},
+          {on: K, from: [18, 1.3, .02], lens: 50, t: 2.4, set: {Cotán: {x: -408.15, z: -5342.75, a: -2.14, pose: 'work', eyes: S}}},
+          {cam: [-405.4, 1.6, -5342.0], look: [-409.7, 1.3, -5341.6], lens: 34, say: [0]},
+          {on: S, over: K, side: 1, lens: 44, say: [1], set: {Matón: {x: -410.6, z: -5339.7, a: 1.6, pose: 'crossed', eyes: S}, Peón6: {x: -411.7, z: -5342.4, a: .8, pose: 'rest', eyes: K}}, things: {panuelo: {hide: true}}, alt: [{from: [16, 1.4, .02]}]},
+          {on: K, from: [-16, 1.35, .02], lens: 52, say: [2]},
+          {on: S, from: [14, 1.3, .02], lens: 56, say: [3]},
+          {on: K, over: S, side: -1, lens: 46, say: [4], alt: [{from: [20, 1.4, .02]}]},
+          {on: S, from: [-10, 1.25, .02], lens: 60, say: [5]},
+          {on: K, from: [10, 1.3, .03], lens: 48, lensTo: 66, say: [6]},
+          {on: S, from: [18, 1.25, .02], lens: 60, say: [7]},
+          {on: K, from: [-22, 1.3, .02], lens: 60, say: [8]},
+          {cam: [-409.86, 1.62, -5341.6], look: [-409.62, 1.22, -5341.75], lens: 44, t: 2.6, sound: 'ring', things: {movil: {hide: false}}, do: {Saúl: {eyes: 'movil', pose: 'give'}}},
+          {on: K, from: [8, 1.3, .02], lens: 52, say: [9], things: {movil: {hide: true}}, sound: 'ring'},
+          {cam: [-413.2, 1.9, -5338.6], look: [-400, 1.3, -5342], lens: 30, t: 4, sound: 'thud', set: {Cotán: {hide: true}, Matón: {hide: true}, Peón6: {hide: true}, Saúl: {x: -410, z: -5341.5, a: 1.4, pose: 'hold', eyes: [-390, 2.6, -5325, 1]}}, cars: {negro: {x: -403.6, z: -5343, a: 2.6, path: [[-399.1, -5335.5], [-392.5, -5328.4], [-388.4, -5316.5], [-382.8, -5306.8], [-374, -5290]], v: 9}}},
+          {on: S, from: [24, 1.35, .02], lens: 50, say: [10], do: {Saúl: {pose: 'phone', eyes: [-384, 2.6, -5309, 1]}}},
+          {on: S, from: [-20, 1.3, .02], lens: 54, lensTo: 64, say: [11]},
+          {cam: [-411.2, 1.7, -5343], look: [-396, 1.5, -5333], lens: 32, say: [12]},
+          {on: S, from: [6, 1.2, .02], lens: 60, lensTo: 74, say: [13], hold: 1},
+          {cam: [-419, 3.4, -5350], look: [-408, 1.2, -5340], lens: 28, t: 4, move: [0, .8, -.8], do: {Saúl: {pose: 'rest', eyes: [-404, .2, -5338]}}, fade: 1}
+        ]
+      },
+      hospital: {
+        at: {x: -424, z: 2162.5}, hour: 11.4, weather: 'despejado', noCar: true, crowd: false,
+        people: {Quini: {x: -413.6, z: 2150.4, a: PI, pose: 'steer', eyes: [-414, 44, 2175, 1]}},
+        things: {vendaD: {kind: 'vendas', held: 'Quini', x: 0, z: 0}, vendaI: {kind: 'vendas', x: -413.6, z: 2150.4, y: 1}},
+        acts: {},
+        shots: [
+          {cam: [-427, 2.2, 2174], look: [-413.6, 1.7, 2152], lens: 40, t: 4.2, move: [.4, 0, 0], do: {Quini: {walk: [[-414, 2160]], v: .8}}},
+          {cam: [-412.6, 1.55, 2164.6], look: [-414, 1.25, 2159], lens: 44, t: 2.8, set: {Quini: {x: -413.9, z: 2157.4, a: PI, pose: 'steer', eyes: 'vendaD'}}, do: {Quini: {walk: [[-414, 2160]], v: .7}}},
+          {cam: [-413.3, 1.6, 2161.5], look: [-414, 1.02, 2160.35], lens: 36, t: 2.6, set: {Quini: {x: -414, z: 2160, a: PI, pose: 'steer', eyes: 'vendaD'}}},
+          {cam: [-415.6, 1.6, 2163.4], look: [-414, 1.5, 2160], lens: 52, lensTo: 66, t: 3.4, do: {Quini: {eyes: [-424, 44.8, 2168, 1]}}}
+        ]
+      }
+    },
+    close: {
+      set: 'cabina', hour: 11.45, stage: {fuera: 'calle'},
+      people: {Saúl: {x: -.4, z: 0, a: 0, pose: 'sitDrive', eyes: [-6, 1.4, -9]}},
+      acts: {},
+      shots: [
+        {on: S, from: [-24, 1.2, .02], lens: 40, lensTo: 52, t: 4.4},
+        {on: S, from: [32, 1.2, .02], lens: 50, t: 3, do: {Saúl: {eyes: [-.4, .9, -.6]}}},
+        {on: S, from: [-8, 1.1, .02], lens: 58, t: 4, do: {Saúl: {eyes: [0, 1.3, -12]}}, sound: 'thud', fade: 1.6}
       ]
     }
   }
