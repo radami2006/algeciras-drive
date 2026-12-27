@@ -38,13 +38,13 @@ addSet({
     t.box('liso', 0, 0, 0, W * 2, .8, .1, 0xc6cabb); t.solid(0, 0, W * 2, .12, 0, .8); t.box('liso', 0, 2.1, 0, W * 2, H - 2.1, .12, 0xc6cabb, { skip: '' }); t.solid(0, 0, W * 2, .12, 2.1, H - 2.1);
     for (const s of [-1, 1]) t.box('liso', s * (W - .15), 0, 0, .3, H, .12, 0xc6cabb);
     t.box('madera', 0, .78, 0, W * 2 - .6, .04, .72, 0xa08a66, { skip: '' }); t.box('metal', 0, .775, .365, W * 2 - .6, .05, .015, steel, { skip: '' }); t.box('metal', 0, .775, -.365, W * 2 - .6, .05, .015, steel, { skip: '' });
-    t.quad('cristal', [-W + .3, .82, 0], [W - .3, .82, 0], [W - .3, 2.1, 0], [-W + .3, 2.1, 0], 0xcfe4e2);
+    t.quad('cristal', [-W + .3, .82, 0], [W - .3, .82, 0], [W - .3, 2.1, 0], [-W + .3, 2.1, 0], 0x7f9896);
     for (const y of [.82, 2.06]) t.box('metal', 0, y, 0, W * 2 - .6, .04, .07, steel, { skip: '' });
     // Booths a metre and a half apart: posts in the glass and low screens.
     const at = [-2.35, -.78, .78, 2.35];
     for (const x of at) { t.box('metal', x, .82, 0, .05, 1.28, .07, steel); for (const s of [-1, 1]) { t.box('liso', x, .82, s * .2, .03, .62, .36, 0xb7bdb0, { skip: '' }); t.box('metal', x, 1.44, s * .2, .035, .02, .37, steel, { skip: '' }) } }
     // Wire in the glass, hardly seen, and what the hands of years have left on it.
-    for (let i = 0; i < 3; i++) t.quad('cristal', [-.62 + i * .02, .95 + i * .06, .004 * (i + 1)], [.6 - i * .05, .95 + i * .04, .004 * (i + 1)], [.5 - i * .1, 1.32 - i * .05, .004 * (i + 1)], [-.5 + i * .1, 1.36 - i * .04, .004 * (i + 1)], 0xf2f6f2);
+    for (let i = 0; i < 1; i++) t.quad('cristal', [-.62 + i * .02, .95 + i * .06, .004 * (i + 1)], [.6 - i * .05, .95 + i * .04, .004 * (i + 1)], [.5 - i * .1, 1.32 - i * .05, .004 * (i + 1)], [-.5 + i * .1, 1.36 - i * .04, .004 * (i + 1)], 0x9fb0ac);
     // The telephones: box and hook on the right of whoever sits, one on each side.
     const seat = (x, s) => {
       const z = s * .82; t.lathe('metal', x, 0, z + s * .02, [[.17, 0], [.03, .03], [.03, .4], [.17, .42]], steel, 14); t.lathe('liso', x, .42, z + s * .02, [[.18, 0], [.185, .035], [0, .045]], 0x3f5a52, 16);

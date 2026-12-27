@@ -106,8 +106,10 @@ addStep('susto', {
 const colour = h => new THREE.Color(h);
 const rider = seat => ({ seat, skin: colour(some([0xd9a07c, 0xc98e68, 0xa9704c])), hair: colour(some([0x1b1512, 0x2c1d15])), shirt: colour(some([0x22252b, 0x3a3d42, 0x2b3036])), long: false, size: 1, turn: 0 });
 addStep('persigue', {
+  // Ramming them is the point: it wears the car half as much.
+  enter(s, S, api) { const c = api.car(); if (c) S.hp = c.hp = max(c.hp, 70) },
   play(s, S, dt, api) {
-    const p = me();
+    const p = me(), mine = api.car(); if (mine) S.hp = mine.hp = S.hp - max(0, S.hp - mine.hp) / 2;
     if (!S.cars) {
       const v = s.cars[0]; if (hypot(p.x - v.x, p.z - v.z) > (s.spawnAt ?? 200)) return;
       S.cars = s.cars.map(v => {

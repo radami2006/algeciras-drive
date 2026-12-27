@@ -12,15 +12,15 @@ const { PI, sin, cos } = Math;
 
 addLooks({
   // Chano's four, and the officer behind Curro in the visiting room.
-  Lolo: { kind: 'jacket', skin: 0xb97f58, top: 0x2f3b46, bottom: 0x23262d, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.1 },
-  Chema: { kind: 'jacket', skin: 0xcb9068, top: 0x4b4238, bottom: 0x2b3036, hair: 0x241813, face: 6, tall: .98, wide: 1.02 },
-  Paco: { kind: 'flatcap', skin: 0xbf8259, top: 0x3a4a3e, bottom: 0x2d3138, hair: 0x8a857c, face: 7, tall: .99, wide: 1.08 },
-  Nando: { kind: 'jacket', skin: 0xa9704c, top: 0x33363c, bottom: 0x3a4658, hair: 0x15110f, face: 1, tall: 1.05, wide: 1 },
-  Funcionario: { colour: '#b8b0a0', kind: 'policia', skin: 0xc88d68, top: 0x5a7a94, bottom: 0x23304a, hair: 0x241813, face: 6, tall: 1.01, wide: 1.06, idle: true },
-  Señora: { kind: 'office', skin: 0xc88d68, top: 0x7a3a34, bottom: 0x2b3036, hair: 0x6b655c, face: 3, tall: .94, wide: 1.12, idle: true },
+  Lolo: {kind: 'jacket', skin: 0xb97f58, top: 0x2f3b46, bottom: 0x23262d, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.1},
+  Chema: {kind: 'jacket', skin: 0xcb9068, top: 0x4b4238, bottom: 0x2b3036, hair: 0x241813, face: 6, tall: .98, wide: 1.02},
+  Paco: {kind: 'flatcap', skin: 0xbf8259, top: 0x3a4a3e, bottom: 0x2d3138, hair: 0x8a857c, face: 7, tall: .99, wide: 1.08},
+  Nando: {kind: 'jacket', skin: 0xa9704c, top: 0x33363c, bottom: 0x3a4658, hair: 0x15110f, face: 1, tall: 1.05, wide: 1},
+  Funcionario: {colour: '#b8b0a0', kind: 'policia', skin: 0xc88d68, top: 0x5a7a94, bottom: 0x23304a, hair: 0x241813, face: 6, tall: 1.01, wide: 1.06, idle: true},
+  Señora: {kind: 'office', skin: 0xc88d68, top: 0x7a3a34, bottom: 0x2b3036, hair: 0x6b655c, face: 3, tall: .94, wide: 1.12, idle: true},
   // Neighbours Encarna greets on the way.
-  Vecina: { kind: 'office', skin: 0xcf9470, top: 0x9a4a5a, bottom: 0x2f4a70, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true },
-  Vecino: { kind: 'elder', skin: 0xd3a07c, top: 0x6d6a5a, bottom: 0x3a3d42, hair: 0xb8b4ad, face: 7, tall: .96, wide: 1.05, idle: true }
+  Vecina: {kind: 'office', skin: 0xcf9470, top: 0x9a4a5a, bottom: 0x2f4a70, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
+  Vecino: {kind: 'elder', skin: 0xd3a07c, top: 0x6d6a5a, bottom: 0x3a3d42, hair: 0xb8b4ad, face: 7, tall: .96, wide: 1.05, idle: true}
 });
 
 const string = (n, k) => Array.from({ length: n }, (_, i) => [((i * 7) % 3 - 1) * .035, -.1 - i * .085, ((i * 5) % 3 - 1) * .03, .075, .1, .075, k[i % k.length]]);
@@ -37,7 +37,7 @@ addThings({
   churros: () => [[0, .07, 0, .2, .16, .13, 0xe9e2cf], [-.05, .17, 0, .03, .1, .03, 0xc98a3a], [.0, .18, .02, .03, .12, .03, 0xd29a48], [.05, .165, -.02, .03, .09, .03, 0xc08034], [0, .05, .066, .14, .06, .003, 0xd9c79a]],
   cafe: () => [[0, .055, 0, .07, .11, .07, 0xf2efe6], [0, .115, 0, .076, .012, .076, 0x5a3820]],
   caldo: () => [[0, .008, 0, .24, .016, .24, 0xf2efe6], [0, .05, 0, .16, .07, .16, 0xf2efe6], [0, .087, 0, .14, .004, .14, 0xc9983a], [.14, .02, .02, .025, .008, .17, 0xb8bec4]],
-  auricular: () => [[0, .02, 0, .045, .21, .04, 0x1d2226], [0, .115, -.03, .055, .05, .05, 0x1d2226], [0, -.075, -.03, .055, .05, .05, 0x1d2226]],
+  auricular: () => [[0, .02, 0, .034, .17, .03, 0x1d2226], [0, .095, -.022, .04, .036, .04, 0x1d2226], [0, -.055, -.022, .04, .036, .04, 0x1d2226]],
   telefono: () => [[0, 0, 0, .072, .145, .01, 0x15181b], [0, 0, .006, .064, .128, .002, 0x8fc0d8]],
   latas: () => [[0, -.05, 0, .008, .12, .008, 0xd9cfb8], ...string(8, [0xb8bec4, 0xc0392b, 0xd8a62a, 0xb8bec4, 0x2f7d6b])],
   bombo: () => [[0, 0, 0, .62, .44, .34, 0xb23a2c], [0, .235, 0, .46, .05, .34, 0xb23a2c], [0, -.235, 0, .46, .05, .34, 0xb23a2c], [0, 0, .18, .56, .4, .02, 0xefe8d4], [0, 0, -.18, .56, .4, .02, 0xefe8d4], [0, .28, 0, .04, .16, .3, 0x4a2c1a]],
