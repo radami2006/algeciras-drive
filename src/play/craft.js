@@ -31,6 +31,7 @@ hub.cutterModel = () => craftModel('patrullera', { crew: 0x24402f });
 const KINDS = {
   semirrigida: { name: 'Semirrígida', boat: true, length: 9.4, wide: 2.9, top: 46, pull: 7.5, turn: .95, cam: [11.5, 4.3], seat: [0, 1.02, .98] },
   lancha: { name: 'Lancha', boat: true, length: 6.8, wide: 2.4, top: 32, pull: 5.2, turn: 1.15, cam: [9.5, 3.7], seat: [.45, .7, .14] },
+  pesquero: { name: 'Remedios', boat: true, length: 10.6, wide: 3.5, top: 11, pull: 1.7, turn: .55, cam: [15, 6], seat: [0, 1.12, -1.3] },
   motoagua: { name: 'Moto de agua', boat: true, length: 3.4, wide: 1.2, closed: true, top: 29, pull: 8.5, turn: 1.75, lean: 1, cam: [6.8, 2.7], seat: [0, .88, .3] },
   velero: { name: 'Velero', boat: true, sail: true, length: 11.2, wide: 3.3, top: 9.5, pull: 1.6, turn: .62, cam: [19, 8], seat: [0, .88, 4.35] },
   patrullera: { name: 'Patrullera', boat: true, length: 14.4, wide: 4, top: 40, pull: 5.4, turn: .72, cam: [18, 7.5], seat: [.4, 3.37, .28], guard: 3 },
@@ -96,7 +97,7 @@ const STANDS = [
   ['semirrigida', 'Llano Amarillo', -330, -300], ['lancha', 'El Saladillo', -330, 1230], ['lancha', 'Getares', -330, 3560],
   ['lancha', 'El Rinconcillo', -120, -3500], ['semirrigida', 'La Atunara', 9330, -4650], ['lancha', 'Gibraltar', 7560, -1500],
   ['semirrigida', 'Tánger', 1850, 15850], ['lancha', 'Playa de Tánger', 2700, 16750], ['lancha', 'Malabata', 6050, 16100],
-  ['motoagua', 'El Rinconcillo', -120, -3380], ['motoagua', 'Getares', -330, 3440], ['motoagua', 'Playa de Tánger', 2820, 16750],
+  ['pesquero', 'El Saladillo', -285, 1185, 6.5], ['motoagua', 'El Rinconcillo', -120, -3380], ['motoagua', 'Getares', -330, 3440], ['motoagua', 'Playa de Tánger', 2820, 16750],
   ['velero', 'El Saladillo', -300, 1330, 6], ['velero', 'Gibraltar', 7500, -1420, 6], ['patrullera', 'Puerto de Algeciras', -230, -420, 7],
   // The rescue helicopter at the hospital; the air force detachment at the
   // north-east corner of the apron of Gibraltar (invented). Taking anything

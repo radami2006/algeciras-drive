@@ -12,13 +12,14 @@ import { cycleLength } from '../scene/people.js';
 import { route } from './police.js';
 import { onRun, run, getOption } from '../core/save.js';
 import { sfxContext } from '../vehicle/engine.js';
-import { FORMAT, missions, byId, hint } from '../story/missions.js';
+import { FORMAT, missions, byId } from '../story/missions.js';
 import { utter, prepare, silence } from './voices.js';
 import { beep, clink, crash, ring } from '../scene/sfx.js';
 import { Eyes, Flock, Cans, Toy, sendOff, painted, person, COLOURS } from './staging.js';
 import { Battle, Hunt, Gear, crumb } from './battle.js';
 import { play as playScene, stop as cutFilm, Player, at } from './cinema.js';
 import { scenes } from '../story/scenes.js';
+import { steps as extra } from './pasos.js';
 
 // Plays the missions of src/story/missions.js (the format is explained there):
 // where they start, the objective in hand, what people say, how a mission
@@ -26,7 +27,7 @@ import { scenes } from '../story/scenes.js';
 const {hypot, sin, cos, PI, min, max, abs} = Math;
 const RATE = 1 / 60, WORDS = {casa: 'Casa', nombre: 'Nombre', rastro: 'Rastro'};
 const WHY = {dead: 'No has salido de esta', arrest: 'Te han detenido', time: 'Has llegado tarde', wreck: 'El coche ha quedado para el desguace', far: 'Has dejado el coche atrás', quit: 'Misión abandonada',
-  seen: 'Te han visto', bad: 'Demasiados avisos falsos', cargo: 'La carga se ha derramado', lost: 'Has perdido la furgoneta', close: 'La furgoneta se ha dado cuenta', fell: 'Has dejado la azotea',
+  seen: 'Te han visto', bad: 'Demasiados avisos falsos', cargo: 'La carga se ha derramado', lost: 'Se te ha escapado', close: 'Se han dado cuenta de que los sigues', fell: 'Has dejado tu puesto',
   ward: 'Le han dado demasiadas veces', holes: 'Han agujereado la carga', caught: 'Te han cortado el paso y se han llevado el cabo', badge: 'Has disparado a un agente'};
 
 // ---- saved progress ----
@@ -38,14 +39,17 @@ for (const m of missions) {
 const sceneOf = (part, i = step) => { const o = scenes[mission.id]?.[part], s = mission.steps[i]; return o?.[s.id] ?? o?.[i] };
 const saved = run.s ??= {};
 saved.d ??= []; saved.f ??= [];
+// What was saved of the story before this one is no use: it starts from the beginning.
+function renew() { if (saved.v !== FORMAT) { for (const k in saved) delete saved[k]; Object.assign(saved, {v: FORMAT, d: [], f: []}) } }
+renew();
 const done = id => saved.d.includes(id);
 // Who the player is: whoever the next mission is about; Saúl once all are done.
 onRun(() => {
   if (mission) { hush(); dropCar(); leave() }
-  offered = false;
+  offered = hello = false; calling = 0;
   for (const k in saved) delete saved[k];
   Object.assign(saved, {d: [], f: []}, run.s);
-  run.s = saved; hub.hero = lead(); hub.rewear?.()
+  run.s = saved; renew(); hub.hero = lead(); hub.rewear?.()
 });
 const lead = () => (missions.find(m => !done(m.id)) || {player: 'saul'}).player;
 hub.hero = lead();
@@ -61,6 +65,7 @@ let car = null;                              // the mission's own vehicle
 let deed = null;                             // what the player has done: tags, gains, suspicion, shaking
 let veil = null;                             // a cut to black in progress
 let check = null;                            // where a retry starts from
+let calling = 0;                             // seconds until the call for the next mission
 let armed = true, panelOpen = false, hello = false, outro = null, ending = null;
 const lines = [];                            // what is still to be said
 let spoken = null;
@@ -406,7 +411,7 @@ function begin(m, from = null) {
   hub.setHour(from ? from.hour : m.hour, true);
   hub.setWeather(m.weather, true);
   check = from; hub.gunmen.mercy = (from?.falls || 0) > 1 ? 1.18 : 1;
-  const small = m.giver === m.player || m.giver === 'Nerea' ? '' : 'Encargo de ' + m.giver, name = () => title(small, m.title, '', 4.2);
+  const small = !m.giver || m.giver === {saul: 'Saúl', nerea: 'Nerea'}[m.player] ? '' : 'Encargo de ' + m.giver, name = () => title(small, m.title, '', 4.2);
   let opening = false;
   if (!from) {
     check = {step: 0, x: m.start.x, z: m.start.z, hour: m.hour, g: hub.armoury.pack(), falls: check?.falls || 0}; delete saved.k;
@@ -423,6 +428,8 @@ function begin(m, from = null) {
   // Whoever was coming behind at that point comes again.
   if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
+// What the steps of play/pasos.js may use.
+const api = {next: g => next(g), fail: w => fail(w), say, hub, there: s => there(s), aboard: () => aboard(), prop, sendOff, route: (a, b) => route(a, b, 60000, true) || [b], aim: () => aim(true), car: () => car, talking: () => !!(spoken || lines.length), get deed() { return deed }, get actors() { return actors }};
 function enter() {
   const s = cur(), first = s.ifs?.find(([k]) => k === '*' || (k.startsWith('tag:') ? deed.tags[k.slice(4)] : saved.f.includes(k)))?.[1];
   S = {t: 0, left: s.seconds ?? null, limit: s.limit ?? null, dived: false, stay: 0, talks: s.chat ? [...s.chat] : null};
@@ -438,6 +445,7 @@ function enter() {
   if (s.gale !== undefined) gale = s.gale;
   if (s.ring) ring();
   toy.show(null);
+  extra[s.type]?.enter?.(s, S, api);
   // Whoever shoots, and whoever comes behind; both go on until told otherwise.
   if (battle && !s.fight && !s.keepFight) { battle.close(); battle = null }
   if (s.fight) { battle?.close(); battle = new Battle({...s.fight, keep: s.fight.keep ? {own: true, includes: c => c === car?.body} : null}, say) }
@@ -506,7 +514,7 @@ function finish() {
   if (r.cash) hub.action.cash += r.cash;
   const last = end?.outro || m.outro, close = scenes[m.id]?.close, tag = close && (typeof close === 'function' ? close(end?.sets?.[0], deed.tags) : close);
   leave();
-  if (lead() !== hub.hero) handover = true;
+  if (lead() !== hub.hero) handover = true; else if (open()[0]?.hail) calling = open()[0].wait ?? 9;
   hub.saveRun?.();
   const bits = [r.cash && '+' + r.cash + ' €', ...Object.keys(WORDS).map(k => r[k] && WORDS[k] + ' ' + (r[k] > 0 ? '+' : '−') + abs(r[k]))].filter(Boolean);
   outro = () => title(m.closing || 'Misión cumplida', m.title, bits.join('   '), 5.5);
@@ -554,12 +562,12 @@ function fail(why) {
   ending = {t: why === 'quit' ? 0 : 1.4, go() {
     dropCar(); leave(); actors.length = 0;
     if (why === 'quit') { delete saved.k; return title('', WHY.quit, '', 3) }
-    ask('Misión fallida', m.title, WHY[why] + '.', [
+    ask('Misión fallida', m.title, (WHY[why] || why) + '.', [
       ['Volver a intentarlo', () => { again(m, from) }],
       ['Dejarlo para otro momento', () => { delete saved.k; hub.saveRun?.() }, 'Podrás empezarla de nuevo en ' + (m.start.place || 'el mismo sitio')]
     ])
   }};
-  if (why !== 'quit') title('Misión fallida', WHY[why], '', 1.4)
+  if (why !== 'quit') title('Misión fallida', WHY[why] || why, '', 1.4)
 }
 function again(m, from) {
   hub.police.clear('');
@@ -648,7 +656,7 @@ function watch(s, dt) {
     else if (c.came && !c.told && d(c) > s.reach + 12 && s.law.includes(name(c))) { c.told = true; S.missed++; say([some(s.missed)]) }
   }
   S.out = S.out.filter(c => !c.away);
-  S.prompt = ['Avisar a Grillo', () => {
+  S.prompt = [s.verb || 'Avisar', () => {
     const c = trafficCars.filter(c => !c.told && s.law.includes(name(c)) && d(c) < s.reach).sort((a, b) => d(a) - d(b))[0];
     hush();
     const odd = trafficCars.find(c => c.odd && !c.told && d(c) < s.reach);
@@ -953,8 +961,10 @@ function play(dt) {
       if (flock.step(dt, p, !p.crouch && (p.speed ?? 9) > 3)) { deed.seen += .34; if (!S.scared) { S.scared = true; say(s.scare) } }
       deed.seen = max(0, deed.seen + (rate || -.12) * dt);
       if (deed.seen >= 1) { if (!s.soft) return fail(s.why || 'seen'); if (!S.caught) { S.caught = true; deed.tags[s.soft] = 1; say(s.seen) } deed.seen = .99 }
-      if (there({on: 'foot', ...s})) next()
+      if (there({on: 'foot', ...s})) next();
+      break
     }
+    default: extra[s.type]?.play(s, S, dt, api)
   }
 }
 hub.on('swim', e => {
@@ -968,6 +978,7 @@ function aims() {
   if (!mission && hub.waypoint) return [{...hub.waypoint, r: 5, mark: true}];
   if (!mission) return open().length && !hub.police.stars ? [{...missionStart(), start: true}] : [];
   const s = cur();
+  if (extra[s.type]) return extra[s.type].aims?.(s, S, api) || [];
   if (s.type === 'jobs') return J.todo.map(i => ({r: 6, ...J.list[i]}));
   if (s.type === 'catch') return S.toy ? [{x: S.toy.x, z: S.toy.z, r: 2, over: s.toy === 'can' ? .8 : 3.6}] : [{x: s.path[0][0], z: s.path[0][1], r: 2, over: 3}];
   if (s.type === 'gates') return S.boat ? [{x: S.boat.x, z: S.boat.z, r: 4, over: 2.6}] : [{r: 14, y: 0, ...s.spots[min(S.gate, s.spots.length - 1)]}];
@@ -1063,8 +1074,10 @@ function offer(dt) {
     // or click, so it waits for that, though not for long.
     if (!sfxContext() && getOption('sound') !== 'off' && (ringing += dt) < 9) return;
     hello = true;
-    if (!saved.d.length) say([hint])
+    if (list[0].hail && !saved.d.length) say(list[0].hail)
   }
+  // The call for the next one, a while after the last.
+  if (calling > 0 && !lines.length && !spoken && !outro && !hub.police.stars && (calling -= dt) <= 0) { ring(); say(list[0].hail) }
   const at = missionStart(), d = hypot(p.x - at.x, p.z - at.z);
   if (d > at.r + 14) armed = true;
   if (!armed || d > at.r || hub.police.stars || !hub.walker && abs(hub.speed) > 3 || hub.walker?.task || lines.length && saved.d.length || outro) return;
@@ -1106,8 +1119,8 @@ function tick(dt) {
     if (s) {
       put(jobName, mission.title);
       let text = s.text || '';
-      if (s.type === 'hold' && !S.far) text = 'Aléjate más de El Rinconcillo';
-      if (car && !aboard() && ['drive', 'hold', 'lose'].includes(s.type) && mission.fail.includes('vehicleDestroyed')) text = s.drop ? 'Vuelve a la furgoneta, o aléjate para abandonarla' : 'Vuelve al coche';
+      if (s.type === 'hold' && !S.far) text = s.farther || 'Aléjate más';
+      if (car && !aboard() && ['drive', 'hold', 'lose'].includes(s.type) && mission.fail.includes('vehicleDestroyed')) text = s.back || (s.drop ? 'Vuelve al volante, o aléjate para abandonar la carga' : 'Vuelve al volante');
       else if (S.note) text = S.note;
       if (s.type === 'jobs') text += ' (' + (s.jobs.length - J.todo.length) + '/' + s.jobs.length + ')';
       if (battle && !battle.over && battle.alarmed && s.type !== 'hand') { const k = battle.men.length; if (k) text += ' · Quedan ' + k }
@@ -1140,7 +1153,7 @@ new MutationObserver(() => {
   const add = (b, t) => { const x = document.createElement('b'); x.textContent = b; note.append(x, t) };
   if (mission) add(mission.title, ' · ' + (cur().text || ''));
   else if (open().length) add('Historia', ' · Te esperan en: ' + missionStart().place);
-  else add('Historia', ' · Acto I terminado');
+  else add('Historia', missions.length ? ' · Fin del acto ' + ['', 'I', 'II', 'III', 'IV'][missions.at(-1).act] + '. Continuará' : ' · Pronto');
   const marks = Object.keys(WORDS).filter(k => saved[k[0]]).map(k => WORDS[k] + ' ' + saved[k[0]]);
   if (marks.length) note.append(document.createElement('br'), marks.join(' · '))
 }).observe($('overlay'), {attributes: true, attributeFilter: ['hidden']});
@@ -1148,7 +1161,16 @@ new MutationObserver(() => {
 // How the police chase ended (play/police.js calls onEnd; action.js too).
 hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
-hub.story = {ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), again: (id, from) => again(byId[id], from || {step: 0, ...byId[id].start}), halfway, fail, saved, open, say,
+// A scene by itself, to look at it: tools/film.py. part: open, close, or the id of
+// a step or an option.
+function show(id, part = 'open', end = 0) {
+  const m = byId[id], sc = scenes[id] || {}, own = [...m.steps, ...m.steps.flatMap(s => s.options || [])].find(s => s.id === part), e = m.ends?.[end];
+  const what = part === 'open' ? sc.open : part === 'close' ? typeof sc.close === 'function' ? sc.close(e?.sets?.[0], {}) : sc.close : sc.at?.[part] || sc.option?.[part];
+  if (sc.at?.[part]?.hour === undefined) hub.setHour(own?.hour ?? m.hour, true);
+  return !!what && playScene(what, {lines: part === 'open' ? m.intro : part === 'close' ? e?.outro || m.outro : own.say || [], title: part === 'open' ? m.title : ''})
+}
+const partsOf = id => { const sc = scenes[id] || {}; return [sc.open && 'open', ...Object.keys(sc.at || {}), ...Object.keys(sc.option || {}), sc.close && 'close'].filter(Boolean) };
+hub.story = {show, parts: partsOf, ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), again: (id, from) => again(byId[id], from || {step: 0, ...byId[id].start}), halfway, fail, saved, open, say,
   get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S }, get battle() { return battle }, get hunt() { return hunt }, get job() { return J }, get cur() { return cur() }, next,
   // Only the men of a mission shoot: the law has not noticed, or is on its way.
   get armed() { return !!battle && !battle.over || !!hunt && !hunt.gone }, get quiet() { return !!battle && !battle.over || !!hunt && !hunt.gone },

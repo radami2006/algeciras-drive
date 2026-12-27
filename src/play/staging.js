@@ -203,17 +203,18 @@ function sendOff(c, path, v, done) {
 }
 
 // ---- the people of the story ----
-const COLOURS = {Nerea: '#e6a92f', Saúl: '#8fd0b4', Encarna: '#e9a08a', Curro: '#9cc6e0', Toñi: '#d6b3e0', Bea: '#a9b8ff', Grillo: '#c9dd6b', Chano: '#e3c39a', Agente: '#b9c7a0', Cotán: '#e58f8f', Matón: '#d9a59a', Recadero: '#c7a9a0', Vigilante: '#b8bfc6', Tendero: '#d8c48a', Señora: '#d8b8c8', Radio: '#a8c8c8'};
+const COLOURS = {Nerea: '#e6a92f', Saúl: '#8fd0b4', Encarna: '#e9a08a', Curro: '#9cc6e0', Toñi: '#d6b3e0', Grillo: '#c9dd6b', Chano: '#e3c39a', Cotán: '#e58f8f', Medrano: '#e0b8c8', Rovira: '#a9b8ff', Quiroga: '#a8d8a0', 'Quiroga joven': '#a8d8a0', Samira: '#f0c987', Tessa: '#b0d4e8', Quini: '#c7a9a0', Dani: '#7fd8e0', Loli: '#f0b8b0',
+  Patrón: '#b8b0a0', 'El de la lancha': '#b8b0a0', Agente: '#b9c7a0', Matón: '#d9a59a', Recadero: '#c7a9a0', Vigilante: '#b8b0a0', Tendero: '#c9b38a', Radio: '#cfd8d6', Señora: '#d8b8c8'};
 const LOOKS = {
   // Saúl: green windbreaker, dark curls and a backpack. Curro: cap and stoop.
   'Saúl': {kind: 'student', skin: 0xd49a72, top: 0x3f7a52, bottom: 0x23262d, hair: 0x1d1512, face: 1, tall: 1.02, wide: .97, idle: true},
   Curro: {kind: 'flatcap', skin: 0xbf8259, top: 0x3e4f5c, bottom: 0x3d5a3e, hair: 0xb8b4ad, face: 2, tall: .97, wide: 1.05},
   Nerea: {kind: 'nerea', skin: 0xcf9470, top: 0xdba32c, bottom: 0x1d5968, hair: 0x2b1a15, face: 0, tall: .97, wide: .95, idle: true},
-  Encarna: {kind: 'trolley', skin: 0xd3a07c, top: 0x7a5c86, bottom: 0x39435a, hair: 0x9b958d, face: 3, tall: .93, wide: 1.06},
+  Encarna: {kind: 'office', skin: 0xd3a07c, top: 0x7a5c86, bottom: 0x39435a, hair: 0x9b958d, face: 3, tall: .93, wide: 1.08, idle: true},
   Toñi: {kind: 'dockworker', skin: 0xc88d68, top: 0x3c5a78, bottom: 0x27384e, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
   Grillo: {kind: 'jacket', skin: 0xcb9068, top: 0x6a2f2c, bottom: 0x23262d, hair: 0x241813, face: 6, tall: .95, wide: .93, idle: true},
   Quini: {kind: 'jacket', skin: 0xb97f58, top: 0x2b3036, bottom: 0x4b4a48, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.06},
-  // Cotán, who sells cars: fifty, a dark jacket and good shoes. And his men.
+  // Cotán, who sells used cars: fifty, a dark coat and good shoes. And his men.
   Cotán: {kind: 'jacket', skin: 0xd3a07c, top: 0x23272f, bottom: 0x2d3138, hair: 0x8a857c, face: 7, tall: .99, wide: 1.08, idle: true},
   Matón: {kind: 'jacket', skin: 0xb97f58, top: 0x2b3036, bottom: 0x23262d, hair: 0x15110f, face: 5, tall: 1.04, wide: 1.08},
   Recadero: {kind: 'jacket', skin: 0xcb9068, top: 0x4a4238, bottom: 0x2f3a4a, hair: 0x241813, face: 1, tall: .98, wide: .98},
@@ -222,13 +223,27 @@ const LOOKS = {
   Vigilante: {kind: 'jacket', skin: 0xc88d68, top: 0x2f3d56, bottom: 0x23262d, hair: 0x241813, face: 6, tall: 1, wide: 1.06},
   Vigía: {kind: 'jacket', skin: 0xb97f58, top: 0x33475c, bottom: 0x23262d, hair: 0x15110f, face: 1, tall: 1, wide: 1.02},
   Vigía2: {kind: 'jacket', skin: 0xcb9068, top: 0x54604a, bottom: 0x2f4a70, hair: 0x241813, face: 7, tall: .98, wide: 1.05},
-  Bea: {kind: 'policia', skin: 0xcf9470, top: 0x24314f, bottom: 0x182036, hair: 0x241813, face: 0, tall: .97, wide: .95, idle: true},
+  // Medrano, hotels: linen jacket. Rovira, plain clothes. Quiroga, Civil Guard.
+  Medrano: {kind: 'jacket', skin: 0xd8a680, top: 0xc9b896, bottom: 0x3a4658, hair: 0x5a4a3a, face: 7, tall: 1.01, wide: 1.12, idle: true},
+  Rovira: {kind: 'jacket', skin: 0xc88d68, top: 0x5a5148, bottom: 0x2f3138, hair: 0x8a857c, face: 5, tall: 1.02, wide: 1.06, idle: true},
+  Quiroga: {kind: 'agente', skin: 0xcf9470, top: 0x55613f, bottom: 0x3f4a30, hair: 0x3a241a, face: 0, tall: .97, wide: .97, idle: true},
+  Samira: {kind: 'office', skin: 0xb98560, top: 0x2f5f6a, bottom: 0x2b3036, hair: 0x1d1512, face: 4, tall: .97, wide: 1, idle: true},
+  Tessa: {kind: 'office', skin: 0xe0b594, top: 0xd8d4c8, bottom: 0x23262d, hair: 0x8a4a2a, face: 0, tall: .98, wide: .94, idle: true},
+  Loli: {kind: 'trolley', skin: 0xcf9470, top: 0x3a3d42, bottom: 0x23262d, hair: 0x5b3522, face: 3, tall: .92, wide: 1.1, idle: true},
+  Dani: {kind: 'student', skin: 0xcb8f68, top: 0xc8542f, bottom: 0x2f4a70, hair: 0x1d1512, face: 1, tall: 1.04, wide: 1, idle: true},
+  Patrón: {kind: 'jacket', skin: 0xb97f58, top: 0x33475c, bottom: 0x3a3d42, hair: 0x15110f, face: 5, tall: 1.02, wide: 1.08},
+  Patrón2: {kind: 'jacket', skin: 0xcb9068, top: 0x54604a, bottom: 0x23262d, hair: 0x241813, face: 7, tall: .98, wide: 1.04},
+  'El de la lancha': {kind: 'jacket', skin: 0xb97f58, top: 0x2b3036, bottom: 0x4b4a48, hair: 0x15110f, face: 5, tall: 1.05, wide: 1.1},
+  Tendero: {kind: 'flatcap', skin: 0xc88d68, top: 0x6d5640, bottom: 0x3d4a3e, hair: 0xb8b4ad, face: 7, tall: .98, wide: 1.12},
   // Men and women of the docks who wait for a name on a list.
   Peón: {kind: 'dockworker', skin: 0xb97f58, top: 0xa8552f, bottom: 0x3a3d42, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.05},
   Peón2: {kind: 'dockworker', skin: 0xd3a07c, top: 0x4b5a4a, bottom: 0x27384e, hair: 0x8a857c, face: 7, tall: .98, wide: 1.06},
   Peón3: {kind: 'jacket', skin: 0xc88d68, top: 0x4a4238, bottom: 0x2f4a70, hair: 0x241813, face: 1, tall: 1, wide: 1},
-  Chano: {kind: 'jacket', skin: 0xc88d68, top: 0x2b2f38, bottom: 0x23262d, hair: 0x9b958d, face: 7, tall: .98, wide: 1.02}
+  // The watchmaker: sixty, a good jumper, always on time.
+  Chano: {kind: 'jacket', skin: 0xc88d68, top: 0x5a3f4a, bottom: 0x3a3d42, hair: 0xc4beb4, face: 2, tall: .98, wide: 1.03, idle: true}
 };
+// People of one act only: addLooks({Paco: {colour: '#c9b38a', kind: 'flatcap', skin, top, bottom, hair, face, tall, wide}}).
+function addLooks(list) { for (const [who, {colour, ...look}] of Object.entries(list)) { if (LOOKS[who]) throw Error('look already there: ' + who); LOOKS[who] = look; if (colour) COLOURS[who] = colour } }
 // Someone of the story, dressed: a figure of the crowd (scene/people.js).
 function person(who) {
   const o = LOOKS[who], n = {who, x: 0, z: 0, y: 0, h: 0, v: 0, fall: 0, air: 0, phase: 0};
@@ -263,4 +278,4 @@ class Toy {
   show(kind) { if (kind === this.on) return; hub.toting = kind === 'crates'; if (this.on) this.made[this.on].visible = false; this.on = kind; if (kind) (this.made[kind] ??= this.build(kind)).visible = true }
   put(x, y, z, a = 0, lean = 0, roll = 0) { const g = this.made[this.on]; g.position.set(x, y, z); g.rotation.set(roll, a, lean, 'YXZ') }
 }
-export { Eyes, Flock, Cans, Toy, sendOff, painted, person, COLOURS };
+export { Eyes, Flock, Cans, Toy, sendOff, painted, person, addLooks, COLOURS };

@@ -1,6 +1,6 @@
 import { hub } from '../../core/hub.js';
 import { T } from '../../scene/world.js';
-import { Crowd, archetypes, cycleLength, dress } from '../../scene/people.js';
+import { Crowd, archetypes, cycleLength, dress, roomLight } from '../../scene/people.js';
 
 // Common pieces of the walk-in interiors (play/rooms.js). A workshop gathers
 // everything drawn with the same material into one mesh, so that a room costs
@@ -91,7 +91,7 @@ const blob = () => textures.blob ||= canvas(64, 64, g => {
 
 // ---- people: one small crowd for every room, lit by the room and not by the sun of the city ----
 let crowd = null;
-const folk = { value: new T.Color(1, 1, 1) }, side = { value: new T.Vector3(.3, .8, .5).normalize() };
+const { folk, side } = roomLight;
 function people() {
   if (crowd) return crowd;
   crowd = new Crowd(new T.Scene(), new T.PerspectiveCamera(), 24);
@@ -372,8 +372,10 @@ export function workshop(kit, { rumbo = 0, night = .55, sky = 0xbfdcf2, warm = 0
   };
   const m4 = new T.Matrix4(), q4 = new T.Quaternion(), s3 = new T.Vector3(), up = new T.Vector3(0, 1, 0);
   let time = 0;
+  // Actors of a scene shown in here (play/cinema.js), drawn with the others.
+  t.cast = null;
   t.enter = () => {
-    if (!t.folk.length) return;
+    if (!t.folk.length && !t.cast) return;
     const c = people();
     for (const b of c.batches) kit.scene.add(b);
     t.light(true)
@@ -381,9 +383,11 @@ export function workshop(kit, { rumbo = 0, night = .55, sky = 0xbfdcf2, warm = 0
   t.tick = (dt, pos) => {
     time += dt; t.light(false);
     for (const f of t.animate) f(dt, time, pos);
-    if (!t.folk.length) return false;
+    if (!t.folk.length && !t.cast) return false;
     const c = people(); c.begin();
+    for (const n of t.cast?.() || []) c.put(n, m4.compose(v3.set(n.x, n.y, n.z), q4.setFromAxisAngle(up, n.h + PI), s3.set(n.tall * n.wide, n.tall, n.tall * n.wide)), false, false);
     for (const n of t.folk) {
+      if (n.hidden) continue;
       let v = 0;
       if (n.walk) {
         if (n.wait > 0) n.wait -= dt;

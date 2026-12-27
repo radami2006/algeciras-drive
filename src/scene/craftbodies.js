@@ -226,6 +226,7 @@ const SHEETS = {
     type(g, '47-12', 768, 70, 116, '#24292c', 480); type(g, 'EJÉRCITO DEL AIRE', 768, 196, 60, '#24292c', 500)
   }),
   velero: () => canvasOf(512, 128, g => { g.clearRect(0, 0, 512, 128); type(g, 'LUZ DE LEVANTE', 256, 66, 62, '#22384a', 496) }),
+  remedios: () => canvasOf(512, 256, g => { g.clearRect(0, 0, 512, 256); type(g, 'REMEDIOS', 256, 66, 104, '#1f4f66', 496, 800); type(g, '3ª AL-2-1163', 256, 196, 84, '#1b3340', 470) }),
   matricula: () => canvasOf(512, 128, g => { g.clearRect(0, 0, 512, 128); type(g, '7ª AL 4-118-26', 256, 68, 84, '#1b3340', 490) })
 };
 const MARK_VERTEX = 'varying vec2 vuv; varying vec3 vN,vWorld; void main(){ vuv=uv; vN=mat3(modelMatrix)*normal; vec4 w=modelMatrix*vec4(position,1.); vWorld=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
@@ -379,6 +380,74 @@ const BUILD = {
     // Registration on the bow.
     for (const s of [-1, 1]) W.mark([.19, .47].map(f => [0, .12, .25, .37, .5, .62, .75, .87, 1].map(t => { const z = s < 0 ? lerp(-2.35, -1.25, t) : lerp(-1.25, -2.35, t); let i = 1; while (S[i][0] < z) i++; const a = S[i - 1], b = S[i], q = (z - a[0]) / (b[0] - a[0]); return topside(a.map((v, k) => lerp(v, b[k], q)), f, s) })), [0, 0, 1, 1], [s, .1, 0]);
     return { body: W.finish(), marks: 'matricula', engines: [{ at: [0, .62, 2.93], geometry: outboard(1.02, FULL, STEEL) }], paint: 0x24707a, cowl: 0x25292c }
+  },
+
+  // The Remedios: a wooden boat of ten metres and a half that fishes close to
+  // the shore. Wheelhouse forward, open behind; the working deck is aft, clear
+  // enough for the people of the story to stand on it (floor at .5).
+  pesquero() {
+    const W = workshop(), BLUE = hex(0x1f5f7a), DECK = hex(0x8d7350), HOUSE = hex(0xf0ede2), NET = hex(0x2f7d6b), RUST = hex(0x8a4a2f);
+    const S = smooth([[-5.3, -4.5, .4, .02, .62, .03, 2.0], [-4.9, -4.1, -.3, .24, .46, .66, 1.88], [-3.8, -3.5, -.68, .78, .2, 1.24, 1.66], [-2, -2, -.84, 1.22, .05, 1.6, 1.42], [1, 1, -.88, 1.36, 0, 1.72, 1.28], [4.9, 4.9, -.7, 1.2, .1, 1.5, 1.36]], 3);
+    boatHull(W, S, { side: WHITE, bottom: FOUL, rub: BLUE, rubR: .055 });
+    const G = z => { let i = 1; while (i < S.length - 1 && S[i][0] < z) i++; const a = S[i - 1], b = S[i], t = (z - a[0]) / (b[0] - a[0]); return [lerp(a[5], b[5], t), lerp(a[6], b[6], t)] };
+    const floor = .5, z0 = -2.75, z1 = 4.72, side = z => G(z)[0] - .13;
+    // Foredeck, with its low toe rail.
+    const fore = S.filter(s => s[0] < z0 - .05).map(s => s[0]).concat(z0), X = [-1, -.6, 0, .6, 1];
+    W.sheet(fore.map(z => X.map(x => { const [w, y] = G(z); return [x * w * .97, y - .12 + (1 - x * x) * .05, z] })), DECK, TRIM, [0, 1, 0]);
+    // Bulwarks: their cap, the inside and the deck in planks.
+    const zs = [z0, -1.5, 0, 1.5, 3, z1];
+    for (const s of [-1, 1]) {
+      W.sheet(S.map(p => { const [w, y] = [p[5], p[6]]; return [[s * (w + .02), y + .015, p[0]], [s * max(0, w - .14), y + .015, p[0]]] }), BLUE, TRIM, [0, 1, 0]);
+      W.sheet(zs.map(z => [[s * side(z), G(z)[1] + .01, z], [s * (side(z) - .05), floor, z]]), HOUSE, TRIM, [-s, 0, 0]);
+      W.sheet(fore.map(z => { const [w, y] = G(z); return [[s * max(.01, w - .13), y + .01, z], [s * max(.01, w - .13), y - .13, z]] }), HOUSE, TRIM, [-s, 0, 0]);
+      cleat(W, s * 1.4, 1.36, 3.9); cleat(W, s * 1.05, 1.58, -3.6);
+      // Tyres over the side.
+      for (const z of [-1.2, 1.4, 3.6]) W.tube(Array.from({ length: 10 }, (_, i) => [s * (G(z)[0] + .1), .78 + .27 * sin(i * PI / 5), z + .27 * cos(i * PI / 5)]), .075, BLACK, TRIM, 6, 0, true)
+    }
+    for (let i = 0; i < 12; i++) { const w = 1.27, a = -w + 2 * w * i / 12, b = a + 2 * w / 12; W.quad([a, floor, z0], [b - .012, floor, z0], [b - .012, floor, z1], [a, floor, z1], i % 2 ? DECK : DECK.map(v => v * .88), TRIM, [0, 1, 0]) }
+    W.quad([-1.27, floor - .01, z0], [1.27, floor - .01, z0], [1.27, floor - .01, z1], [-1.27, floor - .01, z1], BLACK, TRIM, [0, 1, 0]);
+    { const w = side(z0), y = G(z0)[1] - .1; W.quad([-w, floor, z0], [w, floor, z0], [w, y, z0], [-w, y, z0], HOUSE, TRIM, [0, 0, 1]) }
+    { const w = side(z1), y = G(z1)[1]; W.quad([-w, floor, z1], [w, floor, z1], [w, y, z1], [-w, y, z1], HOUSE, TRIM, [0, 0, -1]); W.block(-w - .12, w + .12, y - .02, y + .02, z1, 4.93, BLUE) }
+    // Wheelhouse: front, sides with a window each, open towards the deck.
+    const a = -.92, b = .92, f = -2.7, r = -.95, sill = 1.72, top = 2.5, roof = 2.72;
+    W.block(a, b, floor, sill, f, f + .07, HOUSE); W.block(a, b, top, roof, f, f + .07, HOUSE);
+    for (const x of [a, -.32, .25, b - .07]) W.block(x, x + .07, sill, top, f, f + .07, HOUSE);
+    for (const [p, q] of [[a + .07, -.32], [-.25, .25], [.32, b - .07]]) { W.quad([p, sill, f + .03], [q, sill, f + .03], [q, top, f + .03], [p, top, f + .03], GLASS, TRIM, [0, 0, -1], 'glass'); W.quad([p, sill, f + .04], [q, sill, f + .04], [q, top, f + .04], [p, top, f + .04], GLASS, TRIM, [0, 0, 1], 'glass') }
+    for (const s of [-1, 1]) {
+      const p = s < 0 ? a : b - .07, q = p + .07, o = s < 0 ? a : b, i = s < 0 ? q : p;
+      W.block(p, q, floor, sill, f, r, HOUSE); W.block(p, q, top, roof, f, r, HOUSE);
+      for (const z of [f, -1.75, r - .1]) W.block(p, q, sill, top, z, z + .1, HOUSE);
+      for (const [u, v] of [[f + .1, -1.75], [-1.65, r - .1]]) { W.quad([o - s * .03, sill, u], [o - s * .03, sill, v], [o - s * .03, top, v], [o - s * .03, top, u], GLASS, TRIM, [s, 0, 0], 'glass'); W.quad([i + s * .02, sill, u], [i + s * .02, sill, v], [i + s * .02, top, v], [i + s * .02, top, u], GLASS, TRIM, [-s, 0, 0], 'glass') }
+      W.block(min(o, o + s * .012), max(o, o + s * .012), 1.42, 1.54, f + .02, r, BLUE)
+    }
+    W.block(a - .1, b + .1, roof, roof + .07, f - .16, r + .22, BLUE); W.block(a, b, roof - .02, roof, f, r, HOUSE);
+    // Helm: a shelf under the glass with wheel, throttle, compass, radio and dials.
+    W.block(a + .07, b - .07, 1.38, 1.44, f + .07, f + .5, TEAK); W.block(-.3, .3, floor, 1.38, f + .07, f + .36, TEAK);
+    W.helm(0, 1.42, f + .62, .25, .25); W.tube([[0, 1.42, f + .62], [0, 1.4, f + .4]], .025, STEEL, TRIM, 6);
+    W.tube([[-.05, 1.46, f + .24], [-.05, 1.53, f + .24]], .08, DARK, TRIM, 10); W.tube([[-.05, 1.53, f + .24], [-.05, 1.535, f + .24]], .06, LAMP, TRIM, 10);
+    W.block(.42, .74, 1.44, 1.6, f + .1, f + .34, DARK); W.block(.46, .62, 1.49, 1.56, f + .34, f + .345, LAMP); W.tube([[.38, 1.4, f + .5], [.38, 1.58, f + .44]], .018, STEEL, TRIM, 5); W.tube([[.38, 1.58, f + .44], [.38, 1.62, f + .43]], .035, RED, TRIM, 6);
+    W.block(-.72, -.5, 1.44, 1.62, f + .14, f + .32, hex(0x31424c));
+    // A stool, and the hatch of the engine, in the middle of the deck.
+    W.tube([[0, floor, -1.32], [0, 1.02, -1.32]], .035, STEEL, TRIM, 6); W.stack([[1.02, .36, .32, -1.32, .8], [1.08, .38, .34, -1.32, .8]], hex(0x4a3524));
+    W.block(-.55, .55, floor, .66, -.35, .75, HOUSE); W.block(-.58, .58, .66, .7, -.38, .78, DECK); W.tube([[-.1, .73, .2], [.1, .73, .2]], .014, STEEL, TRIM, 5);
+    // Mast on the roof with a boom, stays, lights; a hauler to starboard.
+    W.tube([[0, roof, -1.1], [0, 5.3, -1.1]], [.06, .035], hex(0xb98d56), TRIM, 7);
+    W.tube([[0, 3.3, -1.05], [0, 4.4, 2.4]], [.045, .03], hex(0xb98d56), TRIM, 6);
+    for (const q of [[[0, 5.2, -1.1], [0, 1.98, -5.2]], [[0, 5.2, -1.1], [0, 4.4, 2.4]], [[0, 5.0, -1.1], [-1.5, 1.38, 1]], [[0, 5.0, -1.1], [1.5, 1.38, 1]], [[0, 4.4, 2.4], [0, 1.2, 2.4]]]) W.tube(q, .009, DARK, TRIM, 4, 0);
+    W.tube([[0, 5.3, -1.1], [0, 5.42, -1.1]], .045, LAMP, HEAD, 7); W.block(-.09, .09, roof + .07, roof + .2, r + .02, r + .16, LAMP, HEAD);
+    for (const [s, c, w] of [[-1, RED, TAIL], [1, hex(0x1fae5a), GREEN]]) W.block(min(s * .94, s * 1.02), max(s * .94, s * 1.02), roof + .08, roof + .18, f + .1, f + .24, c, w);
+    W.stack([[floor, .34, .34, 1.7, .4, 1.15], [1.25, .28, .28, 1.7, .4, 1.15]], BLUE); W.tube([[1.05, 1.42, 1.7], [1.42, 1.42, 1.7]], [.2, .14, .2], STEEL, TRIM, 12);
+    // Nets in a heap to port, their floats, crates, a coil and two buoys.
+    W.stack([[floor, 1.1, 1.5, 3.55, .8, -.72], [.78, 1.0, 1.35, 3.55, .8, -.72], [.98, .6, .8, 3.6, .9, -.7], [1.04, .2, .3, 3.6, 1, -.7]], (i, j) => (i + j) % 3 ? NET : NET.map(v => v * .8));
+    for (let i = 0; i < 7; i++) { const q = i * .9, x = -.72 + .47 * cos(q), z = 3.55 + .62 * sin(q); W.tube([[x - .05, .82, z], [x + .05, .82, z]], [.05, .06], hex(0xd9702e), TRIM, 6) }
+    for (const [x, y, c] of [[.85, floor, 0x2f7f8f], [.85, floor + .24, 0xd9b23a]]) { W.block(x - .3, x + .3, y, y + .03, 3.5, 3.95, hex(c)); for (const s of [0, 1]) { W.block(x - .3 + s * .57, x - .27 + s * .57, y, y + .22, 3.5, 3.95, hex(c)); W.block(x - .3, x + .3, y, y + .22, 3.5 + s * .42, 3.53 + s * .42, hex(c)) } }
+    W.tube(Array.from({ length: 26 }, (_, i) => [.72 + (.2 - i * .002) * cos(i * .75), floor + .03 + i * .003, 2.75 + (.2 - i * .002) * sin(i * .75)]), .026, CREAM, TRIM, 5);
+    for (const x of [-.4, .1]) W.tube([[x, 1.6, -4.1 + x * .2], [x, 1.7, -4.1 + x * .2], [x, 1.95, -4.1 + x * .2], [x, 2.02, -4.1 + x * .2]], [.05, .2, .2, .04], hex(0xe2602a), TRIM, 9);
+    W.tube([[0, 1.9, -4.95], [0, 1.95, -5.45]], .04, STEEL, TRIM, 6); W.tube([[0, 1.85, -5.2], [0, 1.4, -5.3], [0, 1.2, -5.15]], .025, RUST, TRIM, 5);
+    // The name on both bows, and the registration below it.
+    for (const s of [-1, 1]) for (const [q, uv] of [[[.56, .84], [0, .5, 1, 1]], [[.36, .52], [0, 0, 1, .5]]]) W.mark(q.map(v => Array.from({ length: 10 }, (_, k) => { const t = k / 9, e = uv[1] ? [-4.3, -2.1] : [-3.9, -2.4], z = s < 0 ? lerp(e[1], e[0], 1 - t) : lerp(e[1], e[0], t); let i = 1; while (S[i][0] < z) i++; const A = S[i - 1], B = S[i], u = (z - A[0]) / (B[0] - A[0]); return topside(A.map((m, j) => lerp(m, B[j], u)), v, s) })), uv, [s, .15, 0]);
+    flag(W, 0, 1.36, 4.75, .8);
+    return { body: W.finish(), marks: 'remedios', paint: 0x1f5f7a }
   },
 
   // The long inflatable of the smugglers: dark collar, four big outboards,

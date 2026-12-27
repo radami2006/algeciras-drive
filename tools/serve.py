@@ -18,6 +18,7 @@ class Quiet(SimpleHTTPRequestHandler):
 def serve(directory=DIST):
     if not (Path(directory) / "index.html").exists():
         raise SystemExit("Run `npm run build` first.")
+    ThreadingHTTPServer.request_queue_size = 64
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(directory)))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()

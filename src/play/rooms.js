@@ -31,6 +31,10 @@ import { T } from '../scene/world.js';
 //   wall(x, z, w, d, y = 0, h = 3)                blocks the way, draws nothing
 //   spot(x, z, r, label, act)                     something to do; label may be
 //       a function, and an empty text hides it
+//
+// addSet(def) is the same without a door: a place only seen in the scenes of the
+// story (play/cinema.js), whose build leaves its workshop in this.t. Optional
+// stage(options): dresses it for a scene, from the `stage` of the scene.
 const RADIUS = .24, STEP = .4, HEAD = 1.7;
 const rooms = [];
 let here = null, pos = null, armed = true, last = null, going = null;
@@ -51,6 +55,23 @@ export function addRoom(def) {
   rooms.push(room);
   return room
 }
+const sets = [];
+export function addSet(def) {
+  const room = { floor: () => 0, name: def.id, start: { x: 0, z: 0 }, tick(dt, pos) { return this.t.tick(dt, pos) }, ...def, solids: [], spots: [], scene: null };
+  sets.push(room);
+  return room
+}
+// A room or a set by its name, built and ready to be filmed.
+export function openSet(id) {
+  const room = sets.find(r => r.id === id) || rooms.find(r => r.id === id);
+  if (!room) throw Error('no set ' + id);
+  if (!room.scene) build(room);
+  if (!room.t) throw Error('set without workshop ' + id);
+  return room
+}
+// Whether a point is inside something solid of a room: they are kept wider, for
+// whoever walks; a camera only has to stay out of the thing itself.
+export const inSolid = (room, x, y, z) => room.solids.some(([a, b, w, d, lo, hi]) => y > lo && y < hi && Math.abs(x - a) < w - RADIUS + .04 && Math.abs(z - b) < d - RADIUS + .04);
 function build(room) {
   const scene = room.scene = new T.Scene(), items = [];
   room.camera = new T.PerspectiveCamera(70, 1, .035, 80);

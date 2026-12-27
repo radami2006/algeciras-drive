@@ -10,7 +10,8 @@ abierta, pocos polígonos, texturas pequeñas, coches que se pueden coger.
 - No se usan nombres, personajes, misiones, diálogos, mapas, bandas, marcas,
   logotipos, tipografías, música, sonidos ni composición de HUD de ningún
   juego existente. Tampoco variaciones reconocibles de ellos.
-- Protagonista: **Nerea Luque**, 27 años, mecánica de barcos de El Saladillo.
+- Se juega con **Saúl Barea**, 22 años (cortavientos verde, rizos oscuros), y en dos
+  misiones con **Nerea Luque**, 30 años, mecánica de barcos de El Saladillo.
   Mono de trabajo azul petróleo anudado a la cintura, camiseta mostaza,
   trenza oscura, botas claras.
 - Negocios, emisoras, rótulos, bandas y personajes: todos inventados.
@@ -94,16 +95,14 @@ Nombres: `steal`, `enter`, `exit`, `climb`, `swim`, `crime`, `money`, `zone`.
   de línea parados los presta `airfield.js` (`standing`, `release`). `guard` es el nivel
   de búsqueda al robarlo. `hub.summonCraft` los hace aparecer desde F2, con un tope de 8.
   Las motos y el quad son coches de calle (`heavies.js`).
-- Misiones: `src/play/story.js` interpreta los datos de `src/story/missions.js`
-  (el formato está explicado allí) y corre dentro de `hub.action.tick`. P01 a P06
-  y M07 a M12 se juegan; de M13 en adelante solo existe el guion. El avance va en la cookie de
+- Misiones: `src/play/story.js` interpreta los datos de `src/story/actoN.js`
+  (formato en `docs/FORMATO_MISIONES.md`) y corre dentro de `hub.action.tick`. El avance va en la cookie de
   la partida (`run.s`: `d` terminadas, `f` marcas, `c`/`n`/`r` Casa, Nombre y
   Rastro). `save: true` en un paso es punto de reintento. Con una misión en
   marcha no hay viaje rápido ni cámara libre.
-  `hub.story` permite probar desde la consola: `begin('P03')`, `fail('quit')`.
-- La historia está en `docs/HISTORIA.md` y `docs/MISIONES.md`: Saúl Barea, «Cabo»,
-  asciende a capo; Nerea juega el prólogo. Las dos protagonistas son una propuesta
-  sin confirmar por el usuario.
+  `hub.story` permite probar desde la consola: `begin('H03')`, `fail('quit')`.
+- La historia, aprobada, está en `docs/HISTORIA.md` y, acto a acto, en
+  `docs/historia/`: 25 misiones, H01 a H25. Los diálogos se respetan.
 - En el tráfico siempre va alguien dentro; los coches aparcados están vacíos.
 - Mar: `patrullera` en `police.js` persigue a quien va en barco o nadando; la
   semirrígida está prohibida y una patrullera de ronda la persigue si la ve 5 s.

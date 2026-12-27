@@ -3,6 +3,7 @@ import { home, shops } from '../districts/nucleo.js';
 import { interior, roomPrompt, tickRooms } from './rooms.js';
 import * as police from './police.js';
 import './admin.js';
+import './actos/index.js';
 import './story.js';
 import './street.js';
 import './gunshops.js';

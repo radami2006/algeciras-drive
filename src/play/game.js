@@ -611,7 +611,8 @@ const settling = () => abs(body.vr)+abs(body.vp)+abs(body.vh)>.004 || kick>0;
 
 function render() {
   if (hub.lost) return;
-  if (hub.action?.interior.position) return hub.action.interior.render();
+  if (hub.cinema?.set) return hub.cinema.render();
+  if (hub.action?.interior.position && !hub.cinema?.covers) return hub.action.interior.render();
   const px=hub.walker?.x ?? x, pz=hub.walker?.z ?? z;
   hub.refresh(px,pz);
   const altitude=cy ?? deckHeight(x,z,hub.carPassage), groundHeight=hub.walker ? deckHeight(px,pz,hub.walker.track) : altitude;

@@ -431,6 +431,8 @@ function saulGeometry() {
 }
 const HEROES = {nerea: [nereaGeometry, nereaTexture], saul: [saulGeometry, saulTexture]};
 
+// Inside a room (play/rooms.js) the sun of the city does not count: its own light does.
+const roomLight = {folk: {value: new THREE.Color(1, 1, 1)}, side: {value: new THREE.Vector3(.3, .8, .5).normalize()}};
 // Light shared by the player and the crowd.
 const SHADE = `
   vec3 litPerson(vec3 t,vec3 N,vec3 world,float ao){
@@ -449,7 +451,7 @@ const SHADE = `
 
 function heroMaterial(texture) {
   return new THREE.ShaderMaterial({
-    uniforms: {...sunUniforms, map: {value: texture}, blink: {value: 0}},
+    uniforms: {...sunUniforms, ...roomLight, map: {value: texture}, blink: {value: 0}, indoor: {value: 0}},
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
@@ -470,7 +472,8 @@ function heroMaterial(texture) {
       }`,
     fragmentShader: lightGLSL + SHADE + `
       uniform sampler2D map;
-      uniform float blink;
+      uniform float blink,indoor;
+      uniform vec3 folk,side;
       varying vec3 vN,vWorld,vCol;
       varying vec2 vUv;
       void main(){
@@ -479,7 +482,8 @@ function heroMaterial(texture) {
         float line=1.;
         if(blink>.5 && uv.x<.36 && uv.y>.142 && uv.y<.175){ line=uv.y>.166 && abs(abs(uv.x-.1875)-.071)<.032 ? .35 : .93; uv.y-=.062; uv.x=.1875; }
         vec3 t=texture2D(map,uv).rgb*vCol*line;
-        gl_FragColor=vec4(litPerson(t,normalize(vN),vWorld,1.),1.);
+        vec3 N=normalize(vN);
+        gl_FragColor=vec4(indoor>.5 ? t*folk*(.62+.25*N.y+.38*max(0.,dot(N,side))) : litPerson(t,N,vWorld,1.),1.);
         #include <colorspace_fragment>
       }`
   })
@@ -876,6 +880,8 @@ const VERTEX = `
     drop=iGait.z+go*mix(.030+.014*cos(2.*TAU*iGait.x),.062+.034*cos(2.*TAU*(iGait.x-duty*.5)),run);
     legR=leg(fract(iGait.x));
     legL=leg(fract(iGait.x+.5));
+    // A speed below zero is somebody seated: thighs level, shins upright.
+    if(iGait.y<-.5)legR=legL=vec3(1.5,-1.5,0.);
     vec3 p=position,n=normal,q=position,m=normal;
     pose(rig.x,p,n);
     if(rig.z>0.){pose(rig.y,q,m);p=mix(p,q,rig.z);n=mix(n,m,rig.z);}
@@ -987,4 +993,4 @@ function dress(n, kind) {
   n.gait = [0, 0, 0, n.look.face]; n.armR = [...a.arms[0]]; n.armL = [...a.arms[1]]; n.head = [0, 0, -(a.stoop || 0), 0]
 }
 
-export { SHADE, BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createHero, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };
+export { SHADE, roomLight, BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createHero, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };
