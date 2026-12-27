@@ -6,8 +6,17 @@ import { addThings } from '../platos/util.js';
 import './acto1-casa.js';
 import './acto1-pasos.js';
 import './acto1-mar.js';
+import './acto1-tierra.js';
 
 addThings({
+  // Breakfast, a life jacket, field glasses, and what there is on a quay with a bar.
+  churro: () => [[0, .02, 0, .024, .024, .15, 0xd69a4a], [0, .027, 0, .014, .006, .14, 0xf0dcb0]],
+  churros: () => [[0, .05, 0, .13, .1, .2, 0xe9e2cf], [-.03, .11, -.03, .035, .1, .035, 0xd69a4a], [.03, .12, .02, .035, .12, .035, 0xc98a3a], [0, .1, .06, .035, .08, .035, 0xd69a4a]],
+  chaleco: () => [[-.12, -.14, 0, .2, .52, .07, 0xe2602a], [.12, -.14, 0, .2, .52, .07, 0xe2602a], [0, -.17, .02, .06, .44, .03, 0x23262d], [0, -.12, -.038, .45, .045, .008, 0xe9e2cf], [0, -.28, -.038, .45, .045, .008, 0xe9e2cf], [-.12, .14, .01, .08, .06, .07, 0xe2602a], [.12, .14, .01, .08, .06, .07, 0xe2602a]],
+  prismaticos: () => [[-.035, .03, 0, .05, .05, .15, 0x1d2226], [.035, .03, 0, .05, .05, .15, 0x1d2226], [0, .035, .01, .04, .03, .05, 0x2b3036]],
+  sombrilla: () => [[0, 1.1, 0, .05, 2.2, .05, 0xe8e4da], [0, .05, 0, .5, .1, .5, 0x8d8f88], [0, 2.08, 0, 2.1, .07, 2.1, 0xc8502f], [0, 2.17, 0, 1.4, .12, 1.4, 0xe9e2cf], [0, 2.28, 0, .7, .12, .7, 0xc8502f]],
+  mesita: () => [[0, .71, 0, .72, .04, .72, 0xe8e4da], [0, .36, 0, .06, .7, .06, 0x9aa0a4], [0, .02, 0, .44, .04, .44, 0x9aa0a4]],
+  noray: () => [[0, .2, 0, .36, .4, .36, 0x23272b], [0, .44, 0, .52, .1, .52, 0x2b3036]],
   // A coil of rope, its turns drawn as short pieces.
   cabo: () => [0, 1, 2].flatMap(k => Array.from({length: 14}, (_, i) => { const a = i * Math.PI / 7 + k * .2, r = .17 - k * .025; return [r * Math.cos(a), .02 + k * .035, r * Math.sin(a), .075, .035, .075, i % 2 ? 0xc9b27e : 0xb99f69] })),
   // An open-ended spanner, and the goggles.
