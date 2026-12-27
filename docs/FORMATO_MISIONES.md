@@ -21,7 +21,7 @@ MISIÓN
   giver          quién la encarga; `via`: 'llamada' o 'persona'
   start          {x, z, r, place}: dónde se activa y nombre del sitio
   requires       ids que deben estar terminadas; sin él, la misión anterior
-  hour, weather  se fijan al empezar (hub.setHour, hub.setWeather)
+  hour, weather  se fijan al empezar. weather: 'despejado', 'levante', 'poniente' o 'lluvia'
   rate           factor sobre el ritmo normal del reloj durante la misión.
                  Una hora dura 60 s: sin frenar el reloj (hub.clock.rate), una
                  misión de madrugada acabaría a mediodía. Restaurar al salir
