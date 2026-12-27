@@ -428,7 +428,7 @@ function begin(m, from = null) {
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
-  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (got.inside && !from.w && !c && car) wheel(); aim(true) }
+  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
   // Whoever was coming behind at that point comes again.
   if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
