@@ -153,6 +153,8 @@ const swims = w => !!w && w.water !== null && w.water !== undefined;
 addStep('embarcar', {
   play(s, S, dt, api) {
     S.boat ??= (hub.fleet || []).filter(c => c.kind.boat && SEATS[c.type] && c.type !== 'pesquero').sort((a, b) => hypot(a.x - s.boat[0], a.z - s.boat[1]) - hypot(b.x - s.boat[0], b.z - s.boat[1]))[0];
+    // After a night that went wrong the boat is wherever it was left: it is brought to its berth.
+    if (!S.near) { S.near = true; const b = S.boat; if (b && hub.walker && hypot(b.x - s.boat[0], b.z - s.boat[1]) > 80) { if (hub.craft === b) hub.shedCraft(); hub.leaveCraft(b, null) } }
     if (!hub.walker && hub.craft?.kind.boat) return SEATS[hub.craft.type] ? api.next() : (S.note = 'Ese no: coge la lancha');
     if (hub.walker && S.boat && near(S.boat)) S.prompt = ['Subir a la lancha', () => climb(S.boat)]
   },

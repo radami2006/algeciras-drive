@@ -56,12 +56,14 @@ addStep('lista', {
   aims: (s, S) => S.call >= 0 ? [] : [{ x: s.x, z: s.z, r: s.r }]
 });
 
+// The van of the mission or, with `own`, whatever car the player came in.
+const van = (s, api) => s.own ? { x: hub.x, z: hub.z } : s.car || s.type === 'fragil' ? api.car() : null, within = (s, api) => s.own ? !hub.walker && !hub.craft : api.aboard();
 // ---- a load that stands up by itself ----
 // {type: 'fragil', x, z, r, name, warn, fall, up, say}: drive there with something tall behind. Every
 // fast bend or hard stop leans it; when it falls the van has to stop to put it up. The third time, fails with `lose`.
 addStep('fragil', {
   play(s, S, dt, api) {
-    if (!api.aboard()) { S.v = null; S.note = 'Vuelve al volante'; if (!S.down || !hub.walker) return }
+    if (!within(s, api)) { S.v = null; S.note = 'Vuelve al volante'; if (!S.down || !hub.walker) return }
     if (S.down) {
       S.note = s.name + ' se ha caído: para la furgoneta';
       if (hub.walker || abs(hub.speed) < .5) { S.note = 'Pon de pie ' + s.name.charAt(0).toLowerCase() + s.name.slice(1); S.prompt = ['Ponerlo de pie', () => { S.down = false; S.lean = 0; thud(); api.say(s.up) }] }
@@ -75,21 +77,21 @@ addStep('fragil', {
     if (S.lean >= 1) { S.down = true; S.falls = (S.falls || 0) + 1; crash(.8); if (S.falls >= 3) return api.fail(s.lose); return api.say([s.fall[S.falls - 1]]) }
     if (api.there({ ...s, on: 'car' })) api.next()
   },
-  aims: (s, S, api) => !api.aboard() && api.car() ? [{ x: api.car().x, z: api.car().z, r: 3, over: 2.7 }] : [{ x: s.x, z: s.z, r: s.r }]
+  aims: (s, S, api) => !within(s, api) && van(s, api) ? [{ x: van(s, api).x, z: van(s, api).z, r: 3, over: 2.7 }] : [{ x: s.x, z: s.z, r: s.r }]
 });
 // {type: 'llevar', what, x, z, r | car: true, oops}: push something tall on foot to a place, or to the van.
 addStep('llevar', {
   enter(s, S) { bare(); const g = object(s.what); g.visible = true; lend(S, () => { g.visible = false; hub.toting = false }) },
   play(s, S, dt, api) {
     const w = hub.walker, g = object(s.what); g.visible = hub.toting = !!w; if (!w) { S.note = 'Eso va a pie'; return }
-    const v = w.speed || 0, a = w.heading ?? w.yaw, c = s.car && api.car(), to = c || s; w.crouch = false;
+    const v = w.speed || 0, a = w.heading ?? w.yaw, c = van(s, api), to = c || s; w.crouch = false;
     S.tip = max(0, (S.tip || 0) + (w.air ? 2 : v > 3 ? .6 : -.5) * dt);
     g.position.set(w.x + sin(a) * .62, (w.drawY ?? w.y) + .16, w.z - cos(a) * .62); g.rotation.set(-.1 - S.tip * .5, -a, sin(S.t * 8) * .05 * S.tip, 'YXZ');
     if (S.tip > .3) S.note = 'Más despacio, que se te va';
     if (S.tip >= 1) { S.tip = 0; crash(.4); api.say([some(s.oops)]) }
     if (gap(to) < (c ? 3.6 : s.r)) S.prompt = [s.verb, () => { thud(); api.next() }]
   },
-  aims: (s, S, api) => { const c = s.car && api.car(); return [c ? { x: c.x, z: c.z, r: 3, over: 2.7 } : { x: s.x, z: s.z, r: s.r }] }
+  aims: (s, S, api) => { const c = van(s, api); return [c ? { x: c.x, z: c.z, r: 3, over: 2.7 } : { x: s.x, z: s.z, r: s.r }] }
 });
 // {type: 'escalera', x, z, floors, floor: [[lines], ...], slip}: up the stairs of a block, one flight at a time.
 // Pushing again without getting one's breath back loses half a floor.
