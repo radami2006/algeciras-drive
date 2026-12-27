@@ -3,6 +3,7 @@ import { hub } from '../../core/hub.js';
 import { WEAPONS } from '../../core/weapons.js';
 import { elevation } from '../../core/terrain.js';
 import { nearest } from '../../core/network.js';
+import { localObstacle } from '../../core/roam.js';
 import { scene } from '../../scene/world.js';
 import { trafficCars } from '../../scene/traffic.js';
 import { clink, crash, tone } from '../../scene/sfx.js';
@@ -112,7 +113,8 @@ addStep('persigue', {
       S.cars = s.cars.map(v => {
         const road = [{ x: v.x, z: v.z }]; for (const [x, z] of v.path) road.push(...(v.straight ? [{ x, z }] : api.route(road.at(-1), { x, z })));
         for (const [x, z] of v.tail || []) road.push({ x, z });
-        const c = api.prop(v.kind, v.x, v.z, atan2(road[1].x - v.x, -(road[1].z - v.z)), v.paint);
+        // One that was already there, parked, or a new one.
+        const old = trafficCars.find(c => c.loose && !c.foe && hypot(c.x - v.x, c.z - v.z) < 3), a = atan2(road[1].x - v.x, -(road[1].z - v.z)), c = old || api.prop(v.kind, v.x, v.z, a, v.paint);
         Object.assign(c, { foe: true, crew: v.arm === null ? [rider(0)] : [rider(0), rider(1)], hp: v.hp ?? 100, arm: v.arm, aimT: 3 + random() * 2, cap: 0, wait: v.wait ?? 0, knocks: 0, road, top: v.v });
         return c
       });
@@ -159,13 +161,13 @@ function shoot(c, p) {
 }
 
 // ---- a cut to black that keeps the car ----
-// {x, z, a, title, below}: some minutes of road nobody needs to drive.
+// {x, z, a, title, below, clock}: some minutes of road nobody needs to drive.
 addStep('salto', {
   play(s, S, dt, api) {
     const c = document.getElementById('curtain'); hub.keys = {}; hub.speed *= .96;
     if (!S.on) { if (api.talking() && S.t < 9) return; S.on = true; S.k = 0; c.children[0].textContent = s.title || ''; c.children[1].textContent = s.below || ''; c.classList.add('on') }
     S.k += dt;
-    if (S.k > .9 && !S.moved) { S.moved = true; if (hub.walker) hub.teleport({ x: s.x, z: s.z }); else hub.spawn(s.x, s.z, s.a, undefined, true); hub.invalidate() }
+    if (S.k > .9 && !S.moved) { S.moved = true; if (s.clock !== undefined) hub.setHour(s.clock, true); hub.spawn(s.x, s.z, s.a, undefined, true); hub.invalidate() }
     if (S.k > 2.9) { c.classList.remove('on'); api.next() }
   },
   aims: () => []
@@ -219,7 +221,7 @@ addStep('asalto', {
 // ---- things a mission leaves in the street ----
 // Built from boxes the first time, shown while the mission `when` is played.
 const extras = [];
-export function leave(when, x, z, a, list, y = 0) { extras.push({ when, x, z, a, list, y }) }
+export function leave(when, x, z, a, list, solid) { extras.push({ when, x, z, a, list, y: 0, solid }) }
 export function board(when, x, z, a, w, h, y, paint, tilt = 0) { extras.push({ when, x, z, a, w, h, y, paint, tilt }) }
 function make(o) {
   const g = new THREE.Group();
@@ -229,11 +231,15 @@ function make(o) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); m.rotation.x = o.tilt; g.add(m)
   }
+  if (o.solid) {
+    // [width, length, height] of what stops whoever walks into it.
+    const [w, l, h] = o.solid; o.wall = localObstacle([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([u, v]) => [o.x + .5 * (u * w * cos(o.a) - v * l * sin(o.a)), o.z + .5 * (u * w * sin(o.a) + v * l * cos(o.a))]), 'wall'); o.wall.height = h
+  }
   g.position.set(o.x, hub.standHeight(o.x, o.z, elevation(o.x, o.z)) + o.y, o.z); g.rotation.y = PI - o.a; return g
 }
 // A scene looked at by itself (tools/film.py) counts as its mission.
 const owner = sc => Object.keys(scenes).find(id => { const o = scenes[id]; return o.open === sc || o.close === sc || Object.values(o.at || {}).includes(sc) });
 setInterval(() => {
   const on = hub.story?.mission?.id || hub.cinema?.film && owner(hub.cinema.film.sc);
-  for (const o of extras) { const yes = !!on && o.when === on && hypot(me().x - o.x, me().z - o.z) < 420; if (yes && !o.g) scene.add(o.g = make(o)); if (o.g) o.g.visible = yes }
+  for (const o of extras) { if (o.wall) o.wall.disabled = !o.g.visible; const yes = !!on && o.when === on && hypot(me().x - o.x, me().z - o.z) < 420; if (yes && !o.g) scene.add(o.g = make(o)); if (o.g) o.g.visible = yes }
 }, 300);
