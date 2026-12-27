@@ -134,6 +134,25 @@ addStep('manguito', {
   },
   aims: s => [{ x: s.x, z: s.z, r: 1.6 }]
 });
+// ---- the time of the wind, told by telephone ----
+// {type: 'parte', title, about, options: [[label, lines]], good, why}: one answer is right; with any other the mission is lost.
+addStep('parte', {
+  enter(s, S) { bare(); S.said = null; S.asked = false },
+  play(s, S, dt, api) {
+    if (api.talking()) return;
+    if (S.said !== null) return S.said === s.good ? api.next() : api.fail(s.why);
+    if (!S.asked) { S.asked = true; hub.story.ask('Llamada a Chano', s.title, s.about, s.options.map(([t, lines], i) => [t, () => { S.said = i; api.say(lines) }])) }
+  },
+  aims: () => []
+});
+// `traer: {at, x, z, a}` in a mission: after that step the player's own car, left far away, stands there.
+let fetched = null;
+function fetch_() {
+  const m = hub.story.mission, q = m?.traer; if (!q) { fetched = null; return }
+  if (fetched === m || hub.story.step <= m.steps.findIndex(s => s.id === q.at) || !hub.walker || hub.craft) return;
+  fetched = m; if (hypot(hub.x - q.x, hub.z - q.z) < 400) return;
+  hub.x = q.x; hub.z = q.z; hub.angle = q.a || 0; hub.speed = 0; hub.cy = null; hub.lastChunk = null
+}
 // `atrezo: [{que, x, z, y, a, from, to}]` in a mission: things that stand in the street, and `barcos`, boats that lie there.
 const placed = new Map();
 function dressing() {
@@ -148,5 +167,5 @@ function dressing() {
     const q = placed.get(o); if (q?.g) q.g.visible = !hub.cinema?.on
   }
 }
-{ const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was?.apply(this, a); dressing() } }
+{ const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was?.apply(this, a); dressing(); fetch_() } }
 export { lensOn, off, sky };

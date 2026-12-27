@@ -2,7 +2,7 @@
 // formato en docs/FORMATO_MISIONES.md. Sin importaciones ni efectos, salvo comun.js.
 import {SITIOS, cara} from './comun.js';
 
-const {PI} = Math, S = 'Saúl', C = 'Curro', N = 'Nerea', G = 'Grillo', T = 'Toñi';
+const {PI} = Math, S = 'Saúl', C = 'Curro', N = 'Nerea', G = 'Grillo', T = 'Toñi', CH = 'Chano', E = 'Encarna';
 
 export const missions = [
   {
@@ -307,6 +307,95 @@ export const missions = [
       [G, 'Sí… Sí, soy yo… No, el motor estaba bien, es que… Es mi jefe. El jefe de mi jefe. Quiere saber quién es el de la nube.']
     ],
     reward: {cash: 80}, sets: []
+  },
+  {
+    id: 'H04', title: 'El parte', player: 'saul', giver: CH, via: 'persona',
+    start: {x: 8190, z: -4000, r: 8, place: 'La Línea'}, hour: 16, weather: 'despejado', rate: .1,
+    hail: [[G, 'Saúl. El jefe de mi jefe, que te quiere ver. A las cuatro, en La Línea, en una relojería.'], [S, '¿En una relojería?'], [G, 'Tú llega puntual. Ni antes ni después. Y no toques nada, que allí todo hace tictac.']],
+    intro: [
+      [CH, 'Las cuatro. Siéntate, que en un minuto estoy contigo.'],
+      [S, '¿Esto también es un reloj?'],
+      [CH, 'Eso es una llave. De un barco que tuve.'],
+      [S, '¿Lo vendió?'],
+      [CH, 'Se me perdió. Bueno. Así que tú eres el de la nube.'],
+      [S, 'Me dijo Grillo que quería verme.'],
+      [CH, 'Quería ver si venías a la hora. La gente que sabe mucho suele llegar tarde. ¿Un café?'],
+      [S, 'No, gracias.'],
+      [CH, 'Cógelo, que es bueno. El otro día me ahorraste dos hombres y una lancha. Un café es lo mínimo. ¿Cómo lo haces?'],
+      [S, 'Miro.'],
+      [CH, 'Todos miramos.'],
+      [S, 'Hay una nube que se pone en el Peñón. Pero la nube sola no vale, hay que ver la bandera del Llano, y cómo huele el agua en Getares. Y luego está lo que pasó otros años el mismo día. Lo tengo apuntado.'],
+      [CH, '¿Apuntado dónde?'],
+      [CH, 'Esto son años.'],
+      [S, 'Once. Casi todos los días.'],
+      [CH, 'Aquí la letra es de niño.'],
+      [S, 'Es que era un niño.'],
+      [CH, '¿Y qué niño hace esto, en vez de jugar a la pelota?'],
+      [S, 'Mi hermano salió una noche y le entró el levante. Yo pensaba que si alguien lo hubiera sabido… Nada. Cosas de crío.'],
+      [CH, '¿Cómo te llamas? Grillo te llama de seis maneras.'],
+      [S, 'Saúl. Saúl Barea.'],
+      [CH, '¿De los Barea del Remedios?'],
+      [S, '¿Conoce a mi padre?'],
+      [CH, 'De vista. Le compré pescado alguna vez. Mira, Saúl. Yo tengo gente en el agua. La radio me dice una cosa, el teléfono me dice otra y la gente se me moja. Si tú eres capaz de decirme a qué hora entra el viento, con los minutos, te pago mejor que a los que lo cruzan. Hoy. A ver si fue suerte.'],
+      [S, '¿Y si fallo?'],
+      [CH, 'Si fallas, te has tomado un café.']
+    ],
+    fail: [],
+    cielo: [['vuelta', {nube: .85, giro: 1}], ['parte', {nube: 1, giro: 1}]],
+    traer: {at: 'vuelta', x: -391, z: -397, a: 0},
+    steps: [
+      {id: 'vuelta', type: 'cut', title: 'De vuelta en Algeciras', below: 'Las cinco y cuarto', hour: 17.25, x: -386.5, z: -392, a: PI / 2},
+      {id: 'senales', type: 'jobs', save: true, text: 'Reúne las tres señales del viento, en el orden que quieras', say: [[S, 'Agua, nube y bandera. En el orden que sea, pero las tres.']], jobs: [
+        {x: -391, z: -397, r: 12, name: 'La bandera del Llano', steps: [
+          {type: 'mirar', lentes: true, x: -391, z: -397, r: 60, text: 'Mira cómo se mueve la bandera (prismáticos: botón derecho o L)', back: 'Vuelve al Llano', say: [[S, 'A ver si se para en algún lado.']], list: [{at: 'bandera', name: 'la bandera, en lo alto del mástil', doing: 'Cuenta las vueltas', wide: .14, seconds: 9, say: [[S, 'Una vuelta. Otra. Y otra. No se para en ningún lado.'], [S, 'Si se parara, media hora más. Así, un minuto. Lo apunté con catorce años y no ha fallado.']]}]}
+        ], done: [[S, 'Bandera: un minuto de propina.']]},
+        {x: -290, z: 3612, r: 14, name: 'El agua en Getares', steps: [
+          {type: 'visit', on: 'foot', text: 'Baja a la orilla y lee el agua', verb: 'Mirar el agua', seconds: 2.4, r: 2.6, say: [[S, 'La orilla de Getares, la de siempre. Aquí el agua no miente.']], spots: [
+            {x: -235.8, z: 3580, verb: 'Mirar hasta la punta', doing: 'Mira hasta la punta', start: [[S, 'Lisa. Y al fondo, oscura, como si allí ya fuera de noche.']]},
+            {x: -239, z: 3590, verb: 'Olerla', doing: 'Huele el agua', start: [[S, 'Alga y hierro. En junio puse: «huele a moneda». Pues hoy huele a moneda.']]},
+            {x: -241, z: 3600, verb: 'Meter la mano', doing: 'Mete la mano en el agua', start: [[S, 'Fría. Ha cambiado por debajo. Con el agua así no ha entrado nunca antes de las ocho.']]}
+          ]}
+        ], done: [[S, 'Agua: después de las ocho, seguro.']]},
+        {x: -2283, z: -810, r: 14, name: 'La nube, desde El Cobre', steps: [
+          {type: 'mirar', lentes: true, x: -2283, z: -810, r: 26, text: 'Mira la nube del Peñón (prismáticos: botón derecho o L)', back: 'Vuelve al alto de El Cobre', say: [[S, 'Desde aquí arriba se ve entera. Y se ve lo que tapa.']], list: [{at: 'nube', name: 'la nube, al este, al otro lado de la bahía', doing: 'Mira qué parte de la cresta tapa', wide: .07, seconds: 5, say: [[S, 'La cresta entera. A las cinco y diez todavía se veían las antenas.'], [S, 'Desde que la tapa entera, tres horas justas. Cinco y diez, y tres.']]}]}
+        ], done: [[S, 'Nube: tres horas desde las cinco y diez.']]}
+      ], chat: [
+        [25, [['Grillo', '¿Te ha dado café? A mí nunca me ha dado café.'], [S, 'Estoy trabajando, Grillo.'], ['Grillo', '¿Trabajando? ¡Si estás mirando una bandera!']]],
+        [120, [[N, 'Dice tu madre que si cenas.'], [S, 'Dile que sí. Que tarde.'], [N, '¿Y dónde estás?'], [S, 'Mirando el agua.'], [N, 'Eso ya lo sabía, Saúl. Te preguntaba en qué playa.']]]
+      ]},
+      {id: 'parte', type: 'parte', save: true, hour: 19.2, text: 'Llama a Chano y dale la hora', title: '¿A qué hora entra el viento?', about: 'La libreta dice: con el agua así, nunca antes de las ocho. La nube tapó la cresta a las cinco y diez, y desde ahí son tres horas justas. Si la bandera se para, media hora más; si no se para, un minuto.', good: 2,
+        say: [[CH, 'Dime, Saúl. Y con los minutos.']],
+        options: [
+          ['Las siete y cuarenta', [[S, 'Las siete y cuarenta.'], [CH, 'Las siete y cuarenta. Apuntado queda.']]],
+          ['Las ocho en punto', [[S, 'Las ocho. En punto.'], [CH, 'En punto no llega nada en esta bahía. Pero apuntado queda.']]],
+          ['Las ocho y once', [[S, 'Las ocho y once.'], [CH, 'Las ocho y once. No y diez, ni y cuarto.'], [S, 'Y once.'], [CH, 'Estoy en el faro de Punta Carnero. Ven, que esto hay que verlo de pie.']]],
+          ['Las nueve menos veinte', [[S, 'Las nueve menos veinte.'], [CH, 'Las nueve menos veinte. Apuntado queda.']]]
+        ], why: 'El viento no entró a esa hora. Te has tomado un café'},
+      {id: 'faro', type: 'goto', on: 'any', save: true, hour: 19.35, x: 1212, z: 5856, r: 16, limit: 440, text: 'Llega al faro de Punta Carnero antes que el viento', say: [[S, 'Ocho y once. Lo he dicho. Ya está dicho.']], chat: [
+        [22, [[S, '¿Y si la bandera era otra cosa? No. La bandera era la bandera.']]],
+        [70, [[G, 'Me han dicho que le has dado una hora. ¡Con minutos! Yo a ese hombre no le doy ni los buenos días sin pensarlo.'], [S, 'No me pongas más nervioso.'], [G, 'No, si yo estoy tranquilo. Yo estoy en mi casa.']]],
+        [150, [['Radio', 'Buenas tardes, bahía. Cielo despejado y mar en calma para toda la noche. Una noche estupenda para cenar fuera.'], [S, 'Para cenar fuera. Madre mía.']]],
+        [230, [[S, 'Todavía no se mueve ni una hoja. Vale. Todavía no tiene que moverse.']]]
+      ]},
+      {id: 'murete', type: 'goto', on: 'foot', x: 1238, z: 5885, r: 4, limit: 150, text: 'Busca a Chano en el murete, detrás del faro', say: [[CH, 'Por aquí, Saúl. Deja el coche, que no se lo va a llevar el viento. Todavía.']]}
+    ],
+    cast: [{who: CH, x: 1246.2, z: 5887.7, a: 2.55, from: 'faro'}],
+    outro: [
+      [CH, 'Faltan dos minutos.'],
+      [S, 'Ya.'],
+      [CH, '¿Estás nervioso?'],
+      [S, 'No.'],
+      [CH, 'Llevas un rato haciéndole un nudo a la chaqueta.'],
+      [S, 'Mi hermano me llamaba Cabo. Porque nunca me salía ninguno.'],
+      [CH, '¿Lo echas de menos?'],
+      [S, 'Tenía once años. A veces no sé si me acuerdo de él o de las fotos.'],
+      [CH, '¡Las ocho y once! ¡La madre que te parió! ¡Las ocho y once!'],
+      [S, 'Aquí hay mucho.'],
+      [CH, 'Hay lo que vale. Tú nunca has cobrado lo que vales, por eso te parece mucho. Vete a casa, que te vas a quedar helado. Y mañana me llamas y me dices qué hace el viento. Todos los días, a las ocho. ¿Te viene bien?'],
+      [S, 'Sí, señor.'],
+      [CH, 'Chano. Don Chano, si te da vergüenza.']
+    ],
+    reward: {cash: 3000}, sets: []
   }
 ];
 
@@ -656,6 +745,107 @@ export const scenes = {
         {cam: [0, 1.32, .8], look: [.1, 1.05, -2], lens: 26, t: 1.8, sound: 'ring', hand: 1.2, do: {Grillo: {eyes: [.4, .6, -.3]}}},
         {cam: [.12, 1.3, -1.5], look: [.42, 1.17, .02], lens: 38, lensTo: 46, say: [3], hand: 1},
         {cam: [.9, 1.22, -1.15], look: [-.4, 1.17, .02], lens: 40, lensTo: 50, t: 3, hand: 1, do: {Saúl: {eyes: G}}, fade: .9}
+      ]
+    }
+  },
+  H04: {
+    open: {
+      set: 'relojeria', hour: 16, stage: {llave: true},
+      people: {Chano: {x: -.3, z: -3.45, y: .16, a: PI, pose: 'sitTable', eyes: [-.3, 1.0, -2.55]}, Saúl: {x: .1, z: -.55, a: 0, eyes: CH}},
+      things: {lupa: {kind: 'lupa', x: -.62, z: -2.6, y: 1.02}, mec: {kind: 'maquina', x: -.3, z: -2.5, y: 1.022}, cafe: {kind: 'taza', x: -1.2, z: -2.3, y: 1.0, hide: true}, libreta: {kind: 'libreta', held: S, x: 0, z: 0, hide: true}, abierta: {kind: 'abierta', x: -.28, z: -2.68, y: 1.022, a: PI, hide: true}},
+      acts: {
+        0: {wait: .4},
+        2: {do: {Chano: {eyes: S}}},
+        3: {do: {Saúl: {face: CH, eyes: CH}}},
+        4: {do: {Chano: {eyes: [-.3, 1.0, -2.55]}}, sound: 'clink'},
+        5: {do: {Chano: {eyes: S}}},
+        6: {do: {Saúl: {walk: [[.1, -1.72]], face: CH}}},
+        8: {do: {Chano: {pose: 'sitGive'}}, things: {cafe: {hide: false, x: -.05, z: -2.25}}, sound: 'clink'},
+        9: {do: {Chano: {pose: 'sitTable'}}, wait: .5},
+        11: {do: {Saúl: {eyes: [1.9, 1.7, -4.4]}}},
+        12: {do: {Saúl: {eyes: CH}}},
+        13: {wait: 1.2},
+        14: {do: {Saúl: {eyes: 'libreta'}}},
+        17: {do: {Chano: {eyes: S}}},
+        18: {do: {Saúl: {eyes: [-.2, 1.0, -2.4]}}},
+        19: {do: {Chano: {eyes: S}}, wait: .6},
+        20: {do: {Saúl: {eyes: CH}}},
+        22: {do: {Saúl: {eyes: CH}}},
+        24: {do: {Saúl: {pose: 'pockets'}}}
+      },
+      shots: [
+        {cam: [2.05, 1.95, -.4], look: [-.5, 1.25, -3.2], lens: 22, t: 4.4, title: true, move: [-.35, -.1, .1], sound: 'tick', do: {Saúl: {walk: [[.1, -1.5]], v: .8}}},
+        {cam: [-1.35, 1.95, -2.5], look: [-2.4, 1.95, -2.1], lens: 34, t: 2.2, move: [.5, 0, 0], sound: 'tick'},
+        {on: CH, from: [16, 1.35, .03], lens: 56, say: [0]},
+        {cam: [1.75, 1.5, -3.6], look: [.75, 1.3, -1.6], lens: 30, t: 2.4, do: {Saúl: {walk: [[1.1, -1.65]], v: .9, eyes: [1.15, 1.1, -2.45]}}},
+        {cam: [1.3, 1.62, -1.98], look: [1.15, 1.08, -2.5], lens: 48, lensTo: 60, t: 3, say: [1], set: {Saúl: {x: 1.1, z: -1.62, a: 0, eyes: [1.15, 1.1, -2.45]}}},
+        {on: CH, from: [-26, 1.3, .06], lens: 56, say: [2]},
+        {cam: [.35, 1.55, -3.0], look: [1.08, 1.5, -1.62], lens: 46, say: [3]},
+        {cam: [1.7, 1.6, -1.25], look: [-.3, 1.22, -3.4], lens: 40, say: [4], things: {lupa: {x: -.05, z: -2.62}}},
+        {on: S, from: [14, 1.4, .02], lens: 54, say: [5]},
+        {cam: [-2.0, 1.75, -1.0], look: [.2, 1.2, -2.7], lens: 27, say: [6, 7], move: [.3, 0, .2]},
+        {cam: [.62, 1.5, -2.0], look: [-.12, 1.06, -2.42], lens: 40, t: 1.8, say: [8]},
+        {on: S, over: CH, side: 1, lens: 50, say: [9], alt: [{from: [18, 1.4, .02]}]},
+        {on: CH, from: [10, 1.3, .03], lens: 60, say: [10]},
+        {on: S, from: [-20, 1.45, .02], lens: 48, lensTo: 62, say: [11]},
+        {on: CH, over: S, side: -1, lens: 50, say: [12], alt: [{from: [-14, 1.35, .03]}]},
+        {on: S, from: [26, 1.3, -.1], lens: 44, t: 2.6, do: {Saúl: {pose: 'notes', eyes: 'libreta'}}, things: {libreta: {held: S, hide: false}}},
+        {cam: [1.5, 1.7, -1.5], look: [-.25, 1.15, -2.95], lens: 34, t: 3, do: {Chano: {pose: 'sitTable', eyes: [-.3, .95, -2.7]}, Saúl: {pose: 'give', eyes: CH}}},
+        {cam: [-.95, 1.7, -2.55], look: [-.28, 1.03, -2.62], lens: 44, t: 2.6, say: [13], do: {Saúl: {pose: 'rest'}, Chano: {eyes: [-.28, 1.0, -2.65]}}, things: {libreta: {held: undefined, x: -.28, z: -2.68, y: 1.025, a: PI, hide: true}, abierta: {hide: false}}},
+        {on: S, from: [16, 1.4, .02], lens: 56, say: [14]},
+        {on: CH, from: [-18, 1.25, .02], lens: 56, say: [15]},
+        {on: S, over: CH, side: -1, lens: 52, say: [16], alt: [{from: [-16, 1.4, .02]}]},
+        {on: CH, from: [12, 1.3, .02], lens: 60, say: [17]},
+        {on: S, from: [-10, 1.35, .02], lens: 52, lensTo: 70, say: [18]},
+        {on: CH, from: [6, 1.25, .02], lens: 60, lensTo: 72, t: 2.8, do: {Chano: {eyes: [-.28, 1.0, -2.65]}}},
+        {cam: [1.4, 1.65, -1.6], look: [-.2, 1.15, -2.9], lens: 36, t: 2, do: {Chano: {pose: 'sitGive', eyes: S}, Saúl: {pose: 'give', eyes: CH}}, things: {abierta: {hide: true}, libreta: {held: S, hide: false}}, say: [19]},
+        {on: S, from: [18, 1.4, .02], lens: 56, say: [20], do: {Saúl: {pose: 'rest'}}},
+        {cam: [-1.1, 2.0, -3.3], look: [-2.4, 1.9, -3.0], lens: 40, t: 2, move: [0, 0, .25], sound: 'tick'},
+        {cam: [1.1, 2.1, -3.2], look: [.6, 2.0, -4.6], lens: 36, t: 2, move: [-.4, 0, 0], sound: 'tick'},
+        {on: CH, from: [0, 1.2, .02], lens: 62, lensTo: 76, t: 3, sound: 'tick', do: {Chano: {pose: 'sitTable', eyes: [.4, 1.1, -1.8]}}},
+        {on: CH, from: [-14, 1.25, .02], lens: 60, say: [21], do: {Chano: {eyes: S}}},
+        {on: S, from: [12, 1.35, .02], lens: 58, say: [22]},
+        {cam: [1.9, 1.7, -2.0], look: [-1.0, 1.4, -3.9], lens: 30, lensTo: 38, say: [23], set: {Chano: {x: -.5, z: -3.35, y: 0, a: -PI * .8, pose: 'rest', eyes: [-1, 1.75, -4.5]}}, do: {Chano: {walk: [[-1.0, -3.55]], v: .7, pose: 'rest', eyes: [-1.2, 1.8, -4.5]}}},
+        {on: S, from: [-16, 1.4, .02], lens: 54, say: [24], set: {Chano: {x: -.5, z: -3.05, y: 0, a: PI * .92, pose: 'rest', eyes: S}}},
+        {cam: [.75, 1.6, -1.15], look: [-.5, 1.5, -3.05], lens: 38, lensTo: 48, say: [25], hold: 1, fade: .8}
+      ]
+    },
+    close: {
+      at: {x: 1244, z: 5886}, hour: 20.15, weather: 'despejado', noCar: true, crowd: false,
+      people: {Chano: {x: 1246.22, z: 5887.69, a: 2.55, pose: 'rail', eyes: [1290, 12, 5960, 1]}, Saúl: {x: 1245.3, z: 5888.3, a: 2.55, pose: 'hold', eyes: [1290, 12, 5960, 1]}},
+      things: {reloj: {kind: 'reloj', held: CH, x: 0, z: 0}, sobre: {kind: 'sobre', held: CH, x: 0, z: 0, hide: true}},
+      acts: {
+        0: {do: {Chano: {eyes: 'reloj'}}},
+        2: {do: {Chano: {eyes: S}}},
+        4: {do: {Chano: {eyes: S, pose: 'rest', face: S}}},
+        5: {do: {Saúl: {pose: 'rest'}}},
+        6: {do: {Chano: {eyes: S}}},
+        7: {wait: .5},
+        10: {do: {Chano: {pose: 'give', eyes: S}}},
+        11: {do: {Chano: {pose: 'rest'}}},
+        12: {wait: .3}
+      },
+      shots: [
+        {cam: [1239.6, 1.9, 5882.6], look: [1248.4, 1.2, 5890.4], lens: 26, t: 4, move: [.5, 0, .5]},
+        {on: CH, from: [-34, 1.35, .02], lens: 52, say: [0]},
+        {on: S, from: [26, 1.35, .02], lens: 56, say: [1]},
+        {cam: [1243.2, 1.6, 5889.3], look: [1246, 1.35, 5887.9], lens: 38, say: [2, 3], move: [.2, 0, 0]},
+        {on: CH, over: S, side: 1, lens: 50, say: [4], alt: [{from: [24, 1.4, .02]}]},
+        {on: S, from: [22, 1.0, -.38], lens: 52, t: 2, do: {Saúl: {eyes: [1245.7, 24.6, 5889, 1]}}},
+        {on: S, from: [-18, 1.4, .02], lens: 52, lensTo: 62, say: [5], do: {Saúl: {eyes: [1290, 12, 5960, 1]}}},
+        {on: CH, from: [20, 1.35, .02], lens: 58, say: [6]},
+        {on: S, from: [12, 1.3, .02], lens: 58, lensTo: 68, say: [7]},
+        {cam: [1245.2, 2.3, 5887.4], look: [1290, -8, 5950], lens: 24, t: 4, weather: 'levante', move: [0, .2, .3], do: {Chano: {face: [1290, 20, 5950, 1], eyes: [1290, 12, 5950, 1]}}},
+        {cam: [1241.4, 1.7, 5885.2], look: [1247.4, 1.25, 5889.4], lens: 30, t: 3, weather: 'levante', now: true, hand: 1.2, sound: 'whoosh', do: {Saúl: {pose: 'brow'}, Chano: {pose: 'rest'}}},
+        {on: CH, from: [16, 1.2, -.1], lens: 50, t: 1.8, hand: .8, do: {Chano: {pose: 'hold', eyes: 'reloj'}}},
+        {on: CH, from: [-22, 1.5, .02], lens: 42, say: [8], hand: .9, do: {Chano: {eyes: S, face: S, pose: 'rest'}}},
+        {on: S, from: [14, 1.35, .02], lens: 54, t: 1.8, hand: .7, do: {Saúl: {pose: 'rest', eyes: CH, face: CH}}},
+        {cam: [1244.0, 1.45, 5886.3], look: [1245.8, 1.2, 5888.1], lens: 38, say: [9], hand: .7, things: {reloj: {hide: true}, sobre: {held: CH, hide: false}}, do: {Chano: {pose: 'give'}}},
+        {on: CH, over: S, side: -1, lens: 46, say: [10], hand: .6, things: {sobre: {held: S}}, alt: [{from: [-24, 1.5, .02]}]},
+        {on: S, from: [-14, 1.35, .02], lens: 56, say: [11], hand: .6},
+        {on: CH, from: [18, 1.4, .02], lens: 54, say: [12], hand: .6},
+        {cam: [1247.0, 1.9, 5889.0], look: [1238, 1.0, 5881], lens: 28, t: 3.4, hand: .8, things: {sobre: {hide: true}}, do: {Saúl: {walk: [[1234, 5882.6]], v: 2.1, eyes: null}, Chano: {eyes: [1236, 25, 5883, 1]}}},
+        {on: CH, from: [24, 1.7, .04], lens: 42, lensTo: 60, t: 5, hand: .6, set: {Chano: {x: 1246.22, z: 5887.69, a: 2.75, pose: 'rail', eyes: [1240, 20, 6400, 1]}, Saúl: {hide: true}}, hold: .8, fade: 1.2}
       ]
     }
   }
