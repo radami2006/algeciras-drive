@@ -28,7 +28,7 @@ BATCH = 7
 SPAIN = ' Native speaker of European Spanish from Spain, natural conversational acting, not a narrator.'
 # description, what the voice says when it is made, and its range of pitch in Hz
 CAST = {
-    'Saúl': ('Young man of 22, from a fishing family. Light, soft tenor male voice, quiet and thoughtful, speaks low and a little guarded, dry humour, never theatrical.', 'Mira el Peñón. A las ocho tienes aquí un levante que no vas a poder ni atracar.', (105, 165)),
+    'Saúl': ('Hombre joven madrileño de 23 años, voz de hombre adulto, tono bajo, natural y cercana, conversación cotidiana, un poco tímido. Español peninsular nativo, sin acento extranjero.', 'Llevo once años apuntando el viento en una libreta. No sé, me gusta. Mañana por la tarde entra levante, aunque la radio diga que no.', (90, 150)),
     'Nerea': ('Woman of 30, boat mechanic. Clear, firm medium female voice, direct, quick and ironic, warm underneath.', 'Fue el primero que monté yo sola. Tenía diecinueve años y sonaba como una moto.', (175, 245)),
     'Curro': ('Man of 57, fisherman. Deep, rough, weathered male voice, tired, slow and proud, short of words.', 'Un barco es un barco. Lo pagó tu madre fregando portales, y lo sé mejor que tú.', (75, 130)),
     'Grillo': ('Young man of 22, cheeky, big-hearted and restless. Bright, high, lively male voice, talks fast, always about to laugh.', '¿Cómo que qué hamburguesa? ¡Mi furgoneta! Te lo he contado veinte veces.', (130, 215)),
