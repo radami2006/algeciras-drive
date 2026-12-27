@@ -433,8 +433,21 @@ function build() {
 const HEROES = {Nerea: 'nerea', 'Saúl': 'saul'};
 const loaded = () => !!film.set || !hub.queue.some(q => q.distance < 170 ** 2);
 
+// A long line is read in parts, a few sentences at a time, so that it never
+// covers the face of whoever says it; the voice is still one.
+function pieces(text) {
+  if (text.length < 170) return [text];
+  const out = [''];
+  for (const s of text.match(/[^.?!…]+[.?!…»]*\s*/g)) if (out.at(-1) && (out.at(-1) + s).length > 125) out.push(s); else out[out.length - 1] += s;
+  return out
+}
 function speak(dt) {
-  if (film.line && (film.line.t -= dt) > 0) return true;
+  if (film.line && (film.line.t -= dt) > 0) {
+    const l = film.line; if (l.parts.length < 2) return true;
+    let at = (1 - l.t / l.all) * l.size, i = 0; while (i < l.parts.length - 1 && at > l.parts[i].length) at -= l.parts[i++].length;
+    if (sub.children[1].textContent !== l.parts[i]) sub.children[1].textContent = l.parts[i];
+    return true
+  }
   for (const p of film.cast.values()) p.talk = 0;
   // What happens as a line starts (`acts`): it may keep the line waiting.
   const now = film.sc.acts?.[film.order.get(film.queue[0])];
@@ -443,14 +456,14 @@ function speak(dt) {
   const next = film.queue.shift();
   film.line = null; sub.hidden = true;
   if (!next) return false;
-  const [who, text] = next, mine = film.line = {t: 1.4 + text.length * .056}, p = film.cast.get(who);
+  const [who, text] = next, long = 1.4 + text.length * .056, mine = film.line = {t: long, all: long, size: text.length, parts: pieces(text)}, p = film.cast.get(who);
   if (p) p.talk = 1;
   sub.children[0].textContent = who + ': '; sub.children[0].style.color = COLOURS[who] || '#e6a92f';
-  sub.children[1].textContent = text; sub.hidden = false;
+  sub.children[1].textContent = mine.parts[0]; sub.hidden = false;
   prepare(film.queue);
   // Over the telephone unless we are with whoever speaks.
   const line = !p || film.sc.phone && film.shot.on !== who;
-  utter(next, line ? {phone: true} : null, long => { if (film?.line === mine) mine.t = long + .4 });
+  utter(next, line ? {phone: true} : null, long => { if (film?.line === mine) mine.t = mine.all = long + .4 });
   return true
 }
 // What a scene does not say of its set stays as it was.
