@@ -242,9 +242,10 @@ function stage() {
     n.cue = a; n.trip = a.path ? {pts: a.path, v: a.v ?? 1.3, i: 0, loop: a.loop, stop: a.stop ?? 0, t: a.wait ?? 0} : null; n.hits = 0; n.down = n.duck = false;
     const p = hub.walker || hub;
     const by = a.follow || a.ride; n.under = null;
-    n.x = by ? p.x - cos(hub.angle) * 1.9 : a.x; n.z = by ? p.z - sin(hub.angle) * 1.9 : a.z; n.y = a.y ?? hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.h = PI - (a.a || 0); n.head[0] = 0;
+    const [side, back] = Array.isArray(a.follow) ? a.follow : [-1.9, 0];
+    n.x = by ? p.x + cos(hub.angle) * side - sin(hub.angle) * back : a.x; n.z = by ? p.z + sin(hub.angle) * side + cos(hub.angle) * back : a.z; n.y = a.y ?? hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.h = PI - (a.a || 0); n.head[0] = 0;
     if (!live.length) { n.acts = n.said = false; players.delete(n) }
-    n.eye = a.eye && {...a.eye, h: n.h, k: Math.random() * 6}; n.beside = !!a.follow; n.gait[1] = 0;
+    n.eye = a.eye && {...a.eye, h: n.h, k: Math.random() * 6}; n.beside = !!a.follow; n.side = Array.isArray(a.follow) ? a.follow : null; n.gait[1] = 0;
     actors.push(n)
   }
   const list = (mission?.cast || []).filter(a => a.ride && step >= a.from && step <= a.to && S?.outside !== a.who && !S?.boarding).map(a => a.who);
@@ -315,9 +316,10 @@ function cower(n, p, dt) {
   n.v = n.gait[1] = 0; n.duck = true; n.gait[2] += (.6 - n.gait[2]) * k; n.head[2] += (-.38 - n.head[2]) * k;
   for (let i = 0; i < 4; i++) { n.armR[i] += ([2.1, -.1, 1.7, 0][i] - n.armR[i]) * k; n.armL[i] += ([2.1, -.1, 1.7, 0][i] - n.armL[i]) * k }
 }
-// Walks with the player, a step behind and to one side.
+// Walks with the player, a step behind and to one side, or where `follow` says:
+// [metres to the right, metres behind].
 function beside(n, p, dt) {
-  const yaw = p.heading ?? p.yaw ?? hub.angle, tx = p.x - cos(yaw) * 1.3 - sin(yaw) * .7, tz = p.z - sin(yaw) * 1.3 + cos(yaw) * .7;
+  const yaw = p.heading ?? p.yaw ?? hub.angle, [side, back] = n.side || [-1.3, .7], tx = p.x + cos(yaw) * side - sin(yaw) * back, tz = p.z + sin(yaw) * side + cos(yaw) * back;
   let dx = tx - n.x, dz = tz - n.z, d = hypot(dx, dz);
   if (d > 40) { n.x = tx; n.z = tz; d = 0 }
   const v = n.v = max(0, min(6.2, (d - .35) * 2.4)); n.gait[2] = 0;
@@ -378,6 +380,8 @@ function follow() {
   const p = hub.walker || hub;
   if (hypot(p.x - car.x, p.z - car.z) > 270 && car.mine !== undefined && !car.v.loose) return 'far'
 }
+// The player, at the wheel of it.
+function wheel() { hub.board({src: 'traffic', car: car.body}); hub.walker = null; hub.camAngle = hub.angle; hub.speed = 0; hub.updateControls(); follow() }
 function dropCar() {
   if (car?.body) { const i = trafficCars.indexOf(car.body); if (i >= 0) trafficCars.splice(i, 1) }
   car = null
@@ -425,7 +429,7 @@ function begin(m, from = null) {
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
-  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); aim(true) }
+  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
   // Whoever was coming behind at that point comes again.
   if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
@@ -902,6 +906,8 @@ function play(dt) {
     case 'steal': {
       const p = hub.walker || hub;
       if (!car && hypot(p.x - s.vehicle.x, p.z - s.vehicle.z) < s.spawnAt) { place(s.vehicle); aim(true) }
+      // The scene before left them in it: at the wheel already.
+      if (s.inside && car?.body && !hub.walker?.task) wheel();
       if (aboard()) next(battle?.alarmed ? {tag: 'ruido'} : undefined);
       break
     }
