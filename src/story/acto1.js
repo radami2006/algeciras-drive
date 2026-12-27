@@ -121,6 +121,84 @@ export const missions = [
       [S, 'La radio no la apunta.']
     ],
     sets: []
+  },
+  {
+    id: 'H02', title: 'El motor de la lona', player: 'saul', giver: N, via: 'persona',
+    start: SITIOS.taller, hour: 9, weather: 'poniente', rate: .1,
+    hail: [[N, 'Saúl, que son las nueve y estoy debajo de un barco. Vente al taller, y tráete bañador.'], [S, 'Voy. ¿Agua fría?'], [N, 'Agua gratis.']],
+    intro: [
+      [N, 'Pásame la del trece.'],
+      [S, '¿Esta?'],
+      [N, 'Esa es una del quince.'],
+      [S, 'Pone trece.'],
+      [N, 'Pues te estaba probando.'],
+      [N, 'A ver. El temporal del viernes le soltó a tu padre la boya de las redes. Está en Getares, a cien metros de la orilla. Si la pierde, son cuatrocientos euros más que no tiene. Yo te llevo en la lancha, tú buceas, sueltas el cabo y lo traemos.'],
+      [S, '¿Y por qué no va él?'],
+      [N, 'Porque no puede con la espalda. Y porque no te lo va a decir. Otra vez os habláis por mí. Me voy a poner un quiosco.'],
+      [N, 'Ahí no.'],
+      [S, 'Perdona. No me he dado cuenta.'],
+      [N, 'No pasa nada.'],
+      [S, 'Es el del barco. El de esa noche.'],
+      [N, 'Tu padre me dijo que lo tirara.'],
+      [S, '¿Y por qué no lo has tirado?'],
+      [N, 'Porque pesa ochenta kilos.'],
+      [S, 'Nere.'],
+      [N, 'Fue el primero que monté yo sola. Tenía diecinueve años. Se lo enseñé a tu hermano arrancado, ahí mismo, y me dijo que sonaba como una moto. Estaba tan contento que fue a comprar cervezas.'],
+      [N, 'Tres días después salió con él. No lo he abierto nunca. Ya está. Coge las gafas.']
+    ],
+    fail: [],
+    buoy: {x: -170, z: 3600, to: 'recoger'}, tow: {what: 'buoy', from: 'vuelta', to: 'vuelta'},
+    steps: [
+      {id: 'sube', type: 'embarcar', boat: [-120, 1230], text: 'Sube a la lancha con Nerea', say: [[N, 'La lancha está en el pantalán. Llévala tú, que a mí me hacen falta las manos para señalar.']]},
+      {id: 'aprende', type: 'gates', save: true, boat: [-120, 1230], board: 'Vuelve a la lancha', text: 'Lleva la lancha entre las balizas',
+        say: [[N, 'Esto es como la furgoneta de tu padre, pero sin freno. Suelta gas antes, no cuando ya la tienes encima.']], spots: [
+          {x: -20, z: 1204, r: 16, say: [[N, 'Despacito aquí dentro, que hay gente durmiendo. Bien. Ahora, al hueco entre las dos piedras.']]},
+          {x: 200, z: 1204, r: 18, say: [[N, 'Gira antes de lo que crees. El culo va por su cuenta.'], [S, '¿El de la lancha?'], [N, 'El de la lancha, Saúl.']]},
+          {x: 290, z: 1260, r: 18, say: [[N, 'Eso es. Y ahora por la bocana, por el medio.']]},
+          {x: 445, z: 1246, r: 22, say: [[N, 'Ya estás fuera. Ahora sí: dale.'], [S, '¿Cuánto?'], [N, 'Hasta que me calle.']]},
+          {x: 600, z: 1830, r: 32, say: [[N, 'Coge la ola con la proa, un poco de lado. De frente te parte la espalda, y ya tenemos a uno.']]},
+          {x: 800, z: 2560, r: 34, say: [[S, '¿Y tú dónde aprendiste?'], [N, 'Con tu hermano. Me dejó el timón a los quince y se echó a dormir. Se lo hizo, eh. Tenía un ojo abierto.']]},
+          {x: 560, z: 2960, r: 34, say: [[N, 'Pasada la punta ya es Getares. Busca una cosa naranja que no sea una señora.']]}
+        ]},
+      {id: 'agua', type: 'tirarse', x: -160, z: 3591, r: 26, who: N, away: [[-60, 3560], [260, 3380], [760, 3060], [900, 2700]], v: 15, text: 'Acércate a la boya de tu padre',
+        chat: [[4, [[N, 'Allí. La naranja. Tu padre la pintó con lo que sobró de la barandilla.']]], [14, [[N, 'Yo te dejo en el agua y me voy detrás de la punta a probar el motor, que hace un ruido que no me gusta.'], [S, '¿Y si me pasa algo?'], [N, 'Pues gritas. Pero gritas flojo, que hay bañistas.']]]]},
+      {id: 'cabo', type: 'fondo', save: true, x: -170, z: 3600, r: 2.4, times: 3, verb: 'Soltar una vuelta del cabo', doing: 'Soltando la vuelta…', text: 'Bucea junto a la boya: abajo está el cabo de tu padre',
+        say: [[N, '¡Veinte minutos! ¡Y no me traigas un pulpo!'], [S, 'Coger aire arriba. Soltarlo abajo, despacio. Una vuelta cada vez.']], done: [
+          [[S, 'Una. Cómo aprieta este hombre.']], [[S, 'Dos. Esto lo ató de mal humor.']], [[S, 'Y tres. Suelto.']]]},
+      {id: 'bidon', type: 'fondo', x: -168, z: 3600.8, r: 2.2, times: 1, verb: 'Mirar qué es', doing: 'Mirando el bidón…', text: 'Hay otra cosa atada al cabo: mírala de cerca',
+        say: [[S, 'Aquí hay otro nudo. Este no es suyo.']], done: [[[S, 'Un bidón. Precintado. Mi padre no ha precintado nada en su vida.']]]},
+      {id: 'esconder', type: 'esconder', save: true, rock: [-184, 3613], come: [[170, 3440], [20, 3560], [-160, 3596]], leave: [[-60, 3680], [300, 3700], [900, 3600]], crew: ['GrilloMar', 'Peón2', 'Peón3'], stay: 26, text: 'Viene otra lancha',
+        air: [[S, 'Un motor. Ese no es el de Nerea.'], [S, 'Vienen derechos aquí. La roca.']], take: [['Hombre', '¡Arriba con él! ¡Y sin arañarlo!']]},
+      {id: 'grillo', type: 'talk', text: 'Mira quién la lleva', say: []},
+      {id: 'recoger', type: 'recoger', from: [50, 3540], who: N, text: 'Espera a que Nerea vuelva a por ti', say: [[S, 'No. No, no, no. Tú no.']]},
+      {id: 'vuelta', type: 'gates', boat: [-170, 3600], board: 'Vuelve a la lancha', text: 'Saca la lancha de Getares con la boya a remolque', say: [
+        [N, 'Vienes blanco. ¿Está fría?'], [S, 'Un poco.'], [N, 'Me he cruzado con una lancha que iba como si le debieran dinero. ¿La has visto?'], [S, 'De lejos. Vámonos, Nere.']], spots: [
+          {x: 60, z: 3470, r: 30, say: [[N, 'Suave, que llevamos la boya detrás y tu padre la quiere con el mismo color.']]},
+          {x: 420, z: 3110, r: 34, say: [[N, 'Estás muy callado.'], [S, 'Estoy conduciendo.'], [N, 'Has venido todo el camino hablando y conduciendo.']]}
+        ]},
+      {id: 'tarde', type: 'cut', title: 'Al atardecer', below: 'Muelle de El Saladillo', hour: 20.1, x: -134.4, z: 1188, a: PI / 2}
+    ],
+    cast: [
+      {who: N, x: -106, z: 1234.6, a: -PI / 2, from: 'sube'},
+      {who: N, ride: true, from: 'aprende', to: 'agua'},
+      {who: N, ride: true, from: 'vuelta'}
+    ],
+    outro: [
+      [C, 'Está entero. Está entero, mira. ¿Tú sabes lo que es esto?'],
+      [S, 'Cuatrocientos euros.'],
+      [C, 'Es un mes. Gracias, hijo.'],
+      [S, 'Papá, ¿a ti te suena que alguien use tu boya para dejar cosas?'],
+      [C, '¿Qué cosas?'],
+      [S, 'Un bidón. Se lo han llevado delante de mí.'],
+      [C, '¿Te han visto?'],
+      [S, 'No.'],
+      [C, 'Pues tú tampoco has visto nada. Mañana la cambio de sitio.'],
+      [S, 'Pero ¿quién…?'],
+      [C, 'Que mañana la cambio de sitio, Saúl.'],
+      [N, '¿Quién era?'],
+      [S, 'No lo sé. Estaba lejos.']
+    ],
+    reward: {cash: 60}, sets: []
   }
 ];
 
@@ -247,6 +325,103 @@ export const scenes = {
         {on: N, over: S, side: 1, lens: 52, say: [15], alt: [{from: [24, 1.3, 0]}]},
         {on: S, from: [-14, 1.4, .02], lens: 58, say: [16], hold: .9},
         {cam: [-375, 5.2, -391.2, 1], look: [-340, 5, -386, 1], lens: 28, t: 4, move: [0, 1.2, -1.2], fade: 1}
+      ]
+    }
+  },
+  H02: {
+    open: {
+      set: 'taller', hour: 9, stage: {motor: 'lona'},
+      people: {Nerea: {x: 1.6, z: -4.3, a: 0, pose: 'overhead', eyes: [1.6, 1.9, -4.7]}, Saúl: {x: -.35, z: -3.15, a: PI / 2, pose: 'pockets', eyes: N}},
+      things: {trece: {kind: 'fija', x: -1.02, z: -2.55, y: .77, a: .4}, gafas: {kind: 'gafas', x: -4.35, z: -3.1, y: .94, a: 1.2}},
+      acts: {
+        0: {do: {Nerea: {eyes: [1.6, 1.9, -4.7]}}},
+        1: {do: {Saúl: {pose: 'give', eyes: N}}},
+        2: {do: {Nerea: {eyes: 'trece'}}},
+        3: {do: {Saúl: {eyes: 'trece'}}},
+        4: {do: {Nerea: {pose: 'overhead'}, Saúl: {pose: 'rest'}}, things: {trece: {held: N}}},
+        6: {do: {Saúl: {eyes: N}}},
+        9: {do: {Saúl: {eyes: N}}, wait: .4},
+        12: {do: {Nerea: {eyes: [-2.9, .9, -7.6]}}, wait: .5},
+        14: {wait: .3},
+        15: {wait: .7},
+        16: {do: {Nerea: {eyes: [-2.9, .8, -7.6]}}, wait: .8},
+        17: {do: {Nerea: {eyes: [-2.6, .5, -7.2]}}, wait: 1.2}
+      },
+      shots: [
+        {cam: [4.6, 1.7, -.6], look: [-.6, 1.05, -4.6], lens: 22, t: 4.6, title: true, move: [-.7, -.1, .5]},
+        {cam: [-4.3, 1.5, -1.6], look: [-2.7, .75, -7.4], lens: 34, t: 2.6, move: [.4, 0, .5]},
+        {on: N, from: [28, 1.5, -.25], lens: 40, say: [0], alt: [{from: [-32, 1.5, -.2]}]},
+        {cam: [1.1, 1.45, -4.6], look: [-.4, 1.28, -3.0], lens: 32, say: [1], things: {trece: {held: S}}},
+        {cam: [-.95, 1.55, -2.45], look: [1.5, 1.25, -4.4], lens: 34, say: [2, 3]},
+        {on: N, over: S, side: 1, lens: 44, say: [4], alt: [{from: [30, 1.5, 0]}]},
+        {on: N, from: [-26, 1.5, .02], lens: 42, lensTo: 52, say: [5], set: {Nerea: {x: 1.1, z: -4.3, a: -PI / 2, pose: 'rest', eyes: S}}, do: {Saúl: {walk: [[-1.2, -4.5], [-1.95, -6.0]], v: .55}}, things: {trece: {held: N}}},
+        {cam: [-3.9, 1.6, -4.4], look: [-1.6, 1.15, -6.6], lens: 32, say: [6], set: {Saúl: {x: -1.7, z: -5.9, a: PI * .6, pose: 'rest', eyes: N}}},
+        {cam: [2.9, 1.65, -2.4], look: [-1.2, 1.1, -6.6], lens: 28, say: [7], set: {Saúl: {x: -1.95, z: -6.9, a: PI * .72, pose: 'crossed', eyes: N}}, do: {Nerea: {pose: 'overhead'}}},
+        {cam: [-4.1, 1.45, -5.4], look: [-2.5, .95, -7.4], lens: 30, t: 1.9, stage: {motor: 'resbala'}, sound: 'thud', do: {Saúl: {pose: 'rest', eyes: [-2.8, .9, -7.4]}}},
+        {on: N, from: [-20, 1.35, .02], lens: 60, say: [8], set: {Nerea: {x: 1.2, z: -3.7, a: -PI * .7, pose: 'rest', eyes: [-2.8, .9, -7.4]}}},
+        {cam: [-.4, 1.6, -4.0], look: [-2.8, .95, -7.4], lens: 30, t: 3.6, set: {Saúl: {x: -1.35, z: -6.5, a: -PI * .3, pose: 'rest'}, Nerea: {x: -.6, z: -5.4}}, do: {Nerea: {walk: [[-2.1, -6.35], [-2.9, -6.55]], v: 1.1}, Saúl: {walk: [[-.75, -6.4]], v: .8, eyes: N, face: N}}},
+        {cam: [-4.6, 1.55, -5.7], look: [-2.2, 1.15, -6.9], lens: 27, t: 2.4, set: {Nerea: {x: -2.9, z: -6.6, a: 0, pose: 'stoop', eyes: [-2.9, .8, -7.6]}}, say: [9]},
+        {cam: [-1.3, 1.6, -5.2], look: [-2.8, 1.1, -7.2], lens: 32, say: [10], stage: {motor: 'lona'}, do: {Nerea: {pose: 'reach'}}},
+        {on: S, from: [22, 1.45, .02], lens: 52, say: [11]},
+        {on: N, from: [34, 1.4, .02], lens: 50, say: [12], do: {Nerea: {pose: 'rest', eyes: [-2.9, .8, -7.6]}}},
+        {on: S, from: [-18, 1.4, .02], lens: 58, say: [13]},
+        {on: N, over: S, side: 1, lens: 46, say: [14], alt: [{from: [-34, 1.45, 0]}]},
+        {cam: [-3.1, 1.5, -4.0], look: [-1.8, 1.15, -6.7], lens: 38, say: [15], hold: .5},
+        {on: N, from: [26, 1.5, .02], lens: 46, lensTo: 66, say: [16]},
+        {cam: [-2.0, 1.25, -8.2], look: [-2.7, 1.3, -6.5], lens: 34, say: [17], alt: [{cam: [-4.2, 1.4, -7.4]}, {on: N, from: [-30, 1.4, 0]}]},
+        {on: S, from: [12, 1.35, .02], lens: 48, lensTo: 64, t: 3.2, things: {trece: {hide: true}}, do: {Nerea: {walk: [[-3.6, -4.8], [-4.0, -3.4]], v: 1}, Saúl: {eyes: N, face: N}}},
+        {cam: [-1.6, 1.6, -2.2], look: [-3.0, 1.1, -7.0], lens: 26, t: 2.6, set: {Nerea: {hide: true}}, do: {Saúl: {eyes: [-2.9, .8, -7.6], face: [-2.9, .8, -7.6]}}, fade: .7}
+      ]
+    },
+    at: {
+      grillo: {
+        at: {x: -184, z: 3617}, noCar: true, crowd: false,
+        people: {Saúl: {x: -186.4, z: 3616.2, y: -1.36, a: PI / 2, eyes: 'otra'}, GrilloMar: {on: 'otra', x: 0, z: 1.15, y: .5, a: 0, pose: 'steer'}, Peón2: {on: 'otra', x: -.5, z: 2.6, y: .5, a: PI / 2, pose: 'stoop'}, Peón3: {on: 'otra', x: .45, z: 3.4, y: .5, a: -.4, pose: 'hips'}},
+        boats: {otra: {kind: 'semirrigida', paint: 0x23272b, x: -163, z: 3601, a: 1.9, sea: .7}},
+        things: {bidon: {kind: 'bidon', on: 'otra', x: 0, z: 2.9, y: .5}},
+        shots: [
+          {on: S, from: [-24, 1.7, .05], lens: 40, t: 2.6, hand: .4},
+          {cam: [-181.6, .55, 3611.4, 1], look: [-163, 1.3, 3601, 1], lens: 50, t: 2.6, hand: .5, do: {Peón2: {pose: 'rest'}}},
+          {boat: 'otra', cam: [-2.6, 1.9, -1.9], look: [0, 1.75, 1.15], lens: 48, t: 2.4, do: {GrilloMar: {eyes: [-220, 3, 3640, 1], pose: 'rest'}}, hand: .3},
+          {on: S, from: [10, 1.3, .04], lens: 55, lensTo: 74, t: 2.8, hand: .3},
+          {cam: [-190.4, 1.0, 3619.2, 1], look: [-150, .9, 3602, 1], lens: 38, t: 4, boats: {otra: {path: [[-120, 3640], [200, 3700]], v: 13}}, do: {GrilloMar: {pose: 'steer', eyes: null}}, fade: .5}
+        ]
+      }
+    },
+    close: {
+      at: {x: -134, z: 1186}, hour: 20.1, weather: 'poniente', noCar: true, crowd: false,
+      boats: {remedios: {kind: 'pesquero', berth: true, sea: .3}},
+      people: {Curro: {x: -133.2, z: 1186.2, a: PI, pose: 'notes', eyes: 'cabo'}, Saúl: {x: -133.6, z: 1187.8, a: 0, eyes: 'cabo'}, Nerea: {x: -136.2, z: 1185.6, a: PI / 2, pose: 'crossed', eyes: C}},
+      things: {cabo: {kind: 'cabo', held: C, x: 0, z: 0}, boya: {kind: 'buoy', x: -132.6, z: 1184.6, a: .4}, radio: {kind: 'radio', x: -138.1, z: 1186.9, y: .46, a: 1.9}, cajon: {kind: 'caja', x: -138.1, z: 1186.9, a: .2}, libreta: {kind: 'libreta', held: S, x: 0, z: 0, hide: true}},
+      acts: {
+        1: {do: {Saúl: {eyes: C}, Curro: {eyes: S}}},
+        2: {do: {Curro: {pose: 'give', eyes: S}}, wait: .3},
+        3: {do: {Curro: {pose: 'point'}}},
+        4: {do: {Curro: {pose: 'give'}}, wait: .9},
+        6: {do: {Curro: {pose: 'rest'}}},
+        8: {do: {Curro: {eyes: 'boya'}}},
+        10: {do: {Curro: {eyes: S}}, wait: .3},
+        11: {do: {Saúl: {eyes: N}, Nerea: {eyes: S}}, wait: 1},
+        12: {do: {Saúl: {eyes: [-120, 2.4, 1190, 1]}}, wait: .8}
+      },
+      shots: [
+        {cam: [-141, 2.6, 1192.5], look: [-130, 1.2, 1184.5], lens: 28, t: 4, move: [1.2, -.2, 1.2], boats: {remedios: {x: -128.7, z: 1184.6, a: PI}}},
+        {cam: [-132.5, 1.45, 1187.2], look: [-133.2, 1.1, 1186.2], lens: 44, say: [0], move: [0, -.05, .1]},
+        {on: S, over: C, side: 1, lens: 46, say: [1]},
+        {on: C, from: [24, 1.5, .02], lens: 50, say: [2], things: {cabo: {x: -132.9, z: 1185.2, y: 0}}},
+        {on: S, from: [-22, 1.4, .02], lens: 54, say: [3]},
+        {cam: [-134.4, 1.75, 1188.6], look: [-133.4, 1.42, 1186.8], lens: 46, say: [4], alt: [{on: C, from: [30, 1.4, 0]}]},
+        {on: S, over: C, side: -1, lens: 50, say: [5]},
+        {on: C, from: [-16, 1.35, .02], lens: 60, say: [6]},
+        {on: S, from: [20, 1.4, .02], lens: 56, say: [7]},
+        {on: C, over: S, side: 1, lens: 48, say: [8]},
+        {cam: [-138.4, 1.6, 1183.2], look: [-133.2, 1.25, 1187], lens: 36, say: [9, 10]},
+        {cam: [-137.2, 1.9, 1190.2], look: [-131, 1.5, 1184.6], lens: 28, t: 3.4, do: {Curro: {walk: [[-132, 1185.4], [-131.4, 1184.6]], v: 1.1, eyes: null}, Saúl: {eyes: C}, Nerea: {eyes: C}}},
+        {on: N, from: [-20, 1.45, .02], lens: 50, say: [11], set: {Curro: {hide: true}, Saúl: {x: -133.8, z: 1187.4, a: -PI * .6}}},
+        {on: S, from: [20, 1.4, .02], lens: 54, say: [12], hold: .8, weather: 'levante'},
+        {cam: [-137.1, .95, 1187.9], look: [-138.2, .5, 1186.8], lens: 42, t: 2.4, sound: 'beep', move: [.1, 0, .15]},
+        {cam: [-135.3, 1.75, 1188.5], look: [-133.9, 1.3, 1187.4], lens: 40, t: 2.8, do: {Saúl: {pose: 'notes', eyes: 'libreta'}}, things: {libreta: {held: S, hide: false}}},
+        {cam: [-143, 3.2, 1194], look: [-126, 2, 1183], lens: 28, t: 4.2, move: [-1, .8, -1], fade: 1}
       ]
     }
   }

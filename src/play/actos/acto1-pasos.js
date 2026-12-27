@@ -25,15 +25,12 @@ const lend = (S, off) => loans.push({ S, off });
   }
 }
 // One of the things of the scenes, out in the street.
-const made = {};
-function object(kind) {
-  if (!made[kind]) {
-    const g = made[kind] = new T.Group();
-    for (const [x, y, z, w, h, d, c] of parts[kind]()) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), painted(c)); m.position.set(x, y, z); m.frustumCulled = false; g.add(m) }
-    g.visible = false; scene.add(g)
-  }
-  return made[kind]
-}
+const copy = kind => {
+  const g = new T.Group();
+  for (const [x, y, z, w, h, d, c] of parts[kind]()) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), painted(c)); m.position.set(x, y, z); m.frustumCulled = false; g.add(m) }
+  scene.add(g); return g
+};
+const made = {}, object = kind => { if (!made[kind]) { made[kind] = copy(kind); made[kind].visible = false } return made[kind] };
 
 // ---- the list ----
 // {type: 'lista', x, z, r, crew, out: [x, z], calls: [{go, say}]}: a ring of `crew` people round x, z.
@@ -110,4 +107,4 @@ addStep('escalera', {
     S.prompt = ['Subir un tramo', () => { S.bad = S.air < .42; S.air = max(0, S.air - .34); S.push = .7; thud() }]
   }
 });
-export { lend, bare, object, at, gap, wrap, some };
+export { lend, bare, object, copy, at, gap, wrap, some };

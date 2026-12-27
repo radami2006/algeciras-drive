@@ -5,12 +5,20 @@ import { addLooks } from '../staging.js';
 import { addThings } from '../platos/util.js';
 import './acto1-casa.js';
 import './acto1-pasos.js';
+import './acto1-mar.js';
 
 addThings({
+  // A coil of rope, its turns drawn as short pieces.
+  cabo: () => [0, 1, 2].flatMap(k => Array.from({length: 14}, (_, i) => { const a = i * Math.PI / 7 + k * .2, r = .17 - k * .025; return [r * Math.cos(a), .02 + k * .035, r * Math.sin(a), .075, .035, .075, i % 2 ? 0xc9b27e : 0xb99f69] })),
+  // An open-ended spanner, and the goggles.
+  fija: () => [[0, .01, 0, .022, .012, .2, 0xb8bec4], [.014, .01, -.115, .014, .013, .04, 0xb8bec4], [-.014, .01, -.115, .014, .013, .04, 0xb8bec4], [0, .01, .11, .04, .013, .04, 0xb8bec4]],
+  gafas: () => [[0, .03, 0, .16, .07, .05, 0x24313a], [-.04, .03, -.027, .06, .05, .004, 0x8fc4d0], [.04, .03, -.027, .06, .05, .004, 0x8fc4d0]],
   // A second-hand fridge, standing on its trolley.
   nevera: () => [[0, .84, 0, .58, 1.56, .56, 0xe9ebe6], [0, 1.18, -.285, .58, .012, .01, 0x9aa0a4], [-.22, 1.32, -.3, .025, .26, .03, 0x8d9392], [-.22, .9, -.3, .025, .4, .03, 0x8d9392], [0, .02, .05, .62, .04, .62, 0x59646a], [0, .7, .31, .5, 1.3, .03, 0x59646a], [0, .75, 0, .6, .05, .58, 0x2f5f7a]]
 });
 addLooks({
+  // Grillo seen from the water, in the shirt of the chirigota.
+  GrilloMar: {kind: 'jacket', skin: 0xcb9068, top: 0xb8c22e, bottom: 0x23262d, hair: 0x241813, face: 6, tall: .95, wide: .93},
   Señora: {kind: 'office', skin: 0xd3a07c, top: 0xa8566a, bottom: 0x39435a, hair: 0xc9a27a, face: 3, tall: .92, wide: 1.1, idle: true},
   Hombre: {colour: '#b8c4c9', kind: 'jacket', skin: 0xb97f58, top: 0x2f5f7a, bottom: 0x3a3d42, hair: 0x5a5048, face: 7, tall: 1.03, wide: 1.16, idle: true},
   Peón4: {kind: 'dockworker', skin: 0xc88d68, top: 0x3a4a5c, bottom: 0x3a3d42, hair: 0x241813, face: 6, tall: 1, wide: 1.02},
