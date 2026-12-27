@@ -133,7 +133,7 @@ function spawnCar(px, pz, rMin, fresh) {
   if (!a.deck && projectRoad(x, z, null, 2)) return null;
   const kind = pickKind(a, x, z), k = streetKinds[kind], c = body(kind);
   c.color.setHex(k.fixed ? k.coat : k.name === 'lorry' ? BOXES[Math.floor(Math.random() * BOXES.length)] : PAINTS[Math.floor(Math.random() * PAINTS.length)]);
-  c.crew = randomCrew(k);
+  c.crew = randomCrew(k, z > 10200);
   c.a = atan2(a.u, -a.v); c.x = x; c.z = z;
   if (c.heavy && cars.some(o => abs(o.x - x) < 18 && abs(o.z - z) < 18)) return null;
   path(c, a, t, a.off.indexOf(off));
@@ -168,7 +168,7 @@ function abandon(c) {
   drop(c);
   c.bail = 0; c.loose = true; c.knocked = 1e9;
   if (!c.crew) return;
-  for (const who of c.crew) if (!who.dead) { const side = who.seat % 2 ? 1.7 : -1.7; hub.ejectDriver?.(c.x + cos(c.a) * side, c.z + sin(c.a) * side) }
+  for (const who of c.crew) if (!who.dead) { const side = who.seat % 2 ? 1.7 : -1.7; hub.ejectDriver?.(c.x + cos(c.a) * side, c.z + sin(c.a) * side, who) }
   c.crew = c.crew.filter(who => who.dead);
   if (!c.crew.length) c.crew = null
 }

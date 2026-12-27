@@ -1,11 +1,11 @@
 import { hub, register } from '../core/hub.js';
 import { WEAPONS } from '../core/weapons.js';
-import { streetKinds } from './kinds.js';
 import { PI, abs, atan2, cos, hypot, max, min, sin } from '../core/network.js';
-import { T, blob, box, mesh, quad, scene } from '../scene/world.js';
+import { T, scene } from '../scene/world.js';
 import { gunMesh, setGun } from '../scene/gunmodels.js';
-import { ANKLE, BONE, HIP, HIPX, createHero, cycleLength, dutyOf, legIK } from '../scene/people.js';
-register({ get driver() { return driver }, set driver(v) { driver = v }, get makeDriver() { return makeDriver }, set makeDriver(v) { makeDriver = v }, get poseDriver() { return poseDriver }, set poseDriver(v) { poseDriver = v }, get aimWindowArm() { return aimWindowArm } });
+import { ANKLE, BONE, HIP, HIPX, SHOULDER, SHX, createHero, cycleLength, dutyOf, legIK, reachArm } from '../scene/people.js';
+import { hold as onWheel } from '../scene/crew.js';
+register({ get driver() { return driver }, set driver(v) { driver = v }, get makeDriver() { return makeDriver }, set makeDriver(v) { makeDriver = v }, get poseDriver() { return poseDriver }, set poseDriver(v) { poseDriver = v }, get aimFromSeat() { return aimFromSeat } });
 
 // The player on foot: Nerea Luque or Saúl Barea (hub.hero). Local -Z is forward. The figure is one
 // skinned mesh (scene/people.js) built when the outside walking camera is
@@ -281,10 +281,17 @@ function carry(ud,p,kind,act,dt) {
   }
 }
 
+// Whoever the player is now.
+function figureOf() {
+  const who=hub.hero || 'nerea';
+  if (driver && driver.userData.who!==who) { driver.removeFromParent(); driver=null }
+  if (!driver) { driver=makeDriver(); driver.userData.who=who }
+  return driver
+}
 function poseDriver(p,h,visible) {
   if (!visible) return;
-  if (driver && driver.userData.who!==(hub.hero || 'nerea')) { scene.remove(driver); driver=null }
-  if (!driver) { driver=makeDriver(); driver.userData.who=hub.hero || 'nerea' }
+  figureOf();
+  if (driver.parent!==scene) { scene.add(driver); driver.userData.bones[BONE.head].scale.setScalar(1); eyesOnly(driver.userData,false); driver.userData.bones[BONE.pelvis].rotation.set(0,0,0) }
   driver.visible=true;
   const ud=driver.userData, a=ud.anim, now=performance.now()/1000, dt=clamp(now-a.now,0,.1);
   a.now=now;
@@ -374,55 +381,91 @@ function apply(ud,o,p,act) {
   }
 }
 
-// Drive-by: the driver's forearm out of the window with the chosen weapon.
-// Its origin sits on the window sill and local -Z points along the aim.
-// Each gun is a few boxes (box spans y..y+h, centred on x and z).
-let windowArm;
-function makeWindowArm() {
-  const root=new T.Group(), sleeve=0xdba32c, skin=0xcf9470, metal=0x222428, wood=0x3a2a1c;
-  box(0,-.045,-.13,.075,.085,.36,skin);
-  blob(0,-.01,-.34,.045,.05,.055,skin,8);
-  root.add(mesh());
-  const held=gunMesh(1), muzzle=new T.Object3D();
-  held.position.set(0,-.012,-.355);
-  held.add(muzzle); root.add(held);
-  root.userData={held,muzzle};
-  root.rotation.order='YXZ';
-  root.visible=false;
-  hub.car.add(root);
-  // The upper arm, fixed across the window sill on each side: from the
-  // driver's shoulder out to the elbow, where the forearm turns to aim.
-  root.userData.sleeves=[-1,1].map(side=>{
-    box(0,-.05,0,.1,.11,.5,sleeve,PI/2);
-    const upper=mesh();
-    upper.position.set(side*.97,1.03,.05);
-    upper.visible=false;
-    hub.car.add(upper);
-    return upper
-  });
-  return root
-}
-// Show the arm at the window on the side of the aim, pointing along dir
-// (world space). With the fists, or no aim, it is put away.
-const armQ=new T.Quaternion(), armDir=new T.Vector3();
-function aimWindowArm(dir,weapon) {
-  if (!dir) {
-    if (windowArm) windowArm.visible=windowArm.userData.sleeves[0].visible=windowArm.userData.sleeves[1].visible=false;
-    return null
+// ---- at the wheel ----
+// The same figure, seated in whatever she drives. `place` comes from
+// vehicle/cabins.js: the seat, what the hands hold and how she sits. frame is
+// what moves with the body of the vehicle.
+const spot=[0,0,0], armOut=[0,0,0,0];
+// From her own eyes: the same figure without head, braid, neck or collar.
+function eyesOnly(ud,on) {
+  const f=ud.figure;
+  if (!ud.whole) {
+    const g=ud.whole=f.geometry, P=g.attributes.position, I=g.attributes.skinIndex, W=g.attributes.skinWeight, own=ud.headless=new T.BufferGeometry(), keep=[], n=g.index ? g.index.count : P.count;
+    const gone=i=>{ for (let k=0;k<4;k++) { const b=I.getComponent(i,k); if (W.getComponent(i,k)>0 && (b===BONE.head || b===BONE.braid1 || b===BONE.braid2)) return true } return P.getY(i)>SHOULDER-.06 && abs(P.getX(i))<SHX-.02 };
+    for (let i=0;i<n;i+=3) { const t=[0,1,2].map(k=>g.index ? g.index.getX(i+k) : i+k); if (!t.some(gone)) keep.push(...t) }
+    for (const k in g.attributes) own.setAttribute(k,g.attributes[k]);
+    own.setIndex(keep); own.boundingSphere=g.boundingSphere
   }
-  if (!windowArm) windowArm=makeWindowArm();
-  armDir.copy(dir).applyQuaternion(armQ.copy(hub.car.quaternion).invert());
-  const right=armDir.x>.2;
-  // On the sill of the front window of whatever she drives.
-  const kind=streetKinds[hub.carKind ?? 0], sill=kind.body.belt+.05, half=kind.wide/2, seat=kind.body.seats[0][2];
-  windowArm.position.set((right ? 1 : -1)*(half+.3),sill,seat-.12);
-  windowArm.userData.sleeves.forEach((s,i)=>s.position.set((i ? 1 : -1)*(half+.07),sill,seat-.12));
-  windowArm.userData.sleeves.forEach((s,i)=>s.visible=(i===1)===right);
-  const kick=hub.gunKick||0; windowArm.rotation.set(Math.asin(max(-1,min(1,armDir.y)))+.09*kick,atan2(-armDir.x,-armDir.z),0);
-  const info=setGun(windowArm.userData.held,weapon,hub.armoury.mods[weapon]);
-  windowArm.userData.muzzle.position.set(0,info.y,info.muzzle-.02);
-  windowArm.visible=true;
-  return windowArm.userData.muzzle
+  f.geometry=on ? ud.headless : ud.whole
+}
+function seatDriver(place,frame,first) {
+  if (place.unseen && !(first && place.grip)) { if (driver) driver.visible=false; return }
+  const ud=figureOf().userData, B=ud.bones, [x,y,z,floor]=place.seat, astride=place.pose==='astride', stand=place.pose==='stand';
+  if (driver.parent!==frame) frame.add(driver);
+  ud.anim.x=null; ud.anim.shown=null; ud.up=0;
+  driver.visible=true;
+  driver.position.set(x,y-.02-HIP,z); driver.rotation.y=0;
+  const turn=max(-1,min(1,hub.steer))*1.05, lean=astride ? -.2 : stand ? -.05 : 0, aim=shot && !hub.walker ? shot : null, side=aim ? aimSide : 0;
+  B[BONE.pelvis].position.set(0,HIP,0); B[BONE.pelvis].rotation.set(0,0,0);
+  B[BONE.chest].rotation.set(lean,aim ? clamp(-side*.3-aimYaw*.12,-.5,.5) : 0,0);
+  B[BONE.head].rotation.set(-lean*.8,aim ? clamp(aimYaw,-1.1,1.1)*.8 : -turn*.12,0,'YXZ');
+  // Seen from her own eyes there is no head in the way.
+  B[BONE.head].scale.setScalar(first ? .001 : 1); eyesOnly(ud,first);
+  B[BONE.braid1].rotation.set(-.1,0,0); B[BONE.braid2].rotation.set(-.05,0,0);
+  const down=y-.02-(floor ?? y-.35)-ANKLE;
+  for (let i=0;i<2;i++) {
+    const s=i ? -1 : 1, t=i ? BONE.thighL : BONE.thighR, u=i ? BONE.upperL : BONE.upperR;
+    // Feet on the pedals, the pegs or the deck.
+    if (stand) legIK(s*.07,min(down,HIP-ANKLE-.004),ik);
+    else if (astride) legIK(.1,down,ik);
+    else legIK(Math.sqrt(max(.04,mix(.76,.62,clamp((down-.2)/.25))**2-down*down)),down,ik);
+    B[t].rotation.set(ik.hip,0,s*(astride ? .3 : stand ? .06 : .05)); B[t+1].rotation.x=ik.knee; B[t+2].rotation.set(-ik.hip-ik.knee+(stand ? 0 : .12),0,0);
+    const G=place.grip;
+    if (G.stick) { const h=i ? G.lever : G.stick; spot[0]=h[0]; spot[1]=h[1]; spot[2]=h[2] } else onWheel(G,s,turn,spot);
+    reachArm(s,spot[0]-x,spot[1]-y+.02+HIP,spot[2]-z,armOut,lean);
+    B[u].rotation.set(armOut[0],0,s*armOut[1]); B[u+1].rotation.x=armOut[2]
+  }
+  ud.held.visible=!!aim;
+  if (aim) takeAim(ud,place,side)
+}
+// The weapon in the hand on the side of the aim. To the left it goes out of
+// the window beside her; to the right it is held across the cabin.
+let shot=null, aimSide=1, aimYaw=0;
+const shotDir=new T.Vector3(), turnBack=new T.Quaternion(), grasp=new T.Vector3(), poleOut=new T.Vector3();
+function takeAim(ud,place,side) {
+  const B=ud.bones, held=ud.held, [x,y,z]=place.seat, kick=hub.gunKick||0, info=setGun(held,shot.weapon,hub.armoury.mods[shot.weapon]), long=WEAPONS[shot.weapon].pose!=='pistol';
+  ud.muzzle.position.set(0,info.y,info.muzzle-.02);
+  for (const i of [BONE.pelvis,BONE.chest]) B[i].updateMatrix();
+  chestM.multiplyMatrices(B[BONE.pelvis].matrix,B[BONE.chest].matrix); chestI.copy(chestM).invert();
+  grasp.copy(B[side>0 ? BONE.upperR : BONE.upperL].position).applyMatrix4(chestM).addScaledVector(shotDir,.44-.07*kick);
+  const kind=place.kind, open=place.pose==='astride' || !kind;
+  if (!open) {
+    // Clear of the door: over the sill of the window and past the glass.
+    const sill=kind.body.belt+.13-(y-.02-HIP), out=kind.wide/2+.09;
+    if (side<0) {
+      // Between the two posts of the window.
+      const c=place.cab;
+      grasp.x=min(grasp.x,-out-x);
+      if (c?.post) grasp.z=max(c.gA+.45-z,min(grasp.z,c.post-.2-z))
+    }
+    grasp.y=max(grasp.y,side<0 ? sill : HIP+.36);
+    if (side>0) grasp.z=min(grasp.z,-.2)
+  }
+  held.position.copy(grasp);
+  held.quaternion.setFromUnitVectors(v4.set(0,0,-1),shotDir);
+  qB.setFromEuler(eul.set(Math.asin(clamp(shotDir.y,-1,1))+.1*kick,atan2(-shotDir.x,-shotDir.z),0)); held.quaternion.copy(qB);
+  reach(B,side>0 ? 0 : 1,v1.set(side*.032,-.05,.055).applyQuaternion(qB).add(grasp),poleOut.set(side*.6,-1,.2),1);
+  // Both hands on a long gun when it is held inside.
+  if (long && info.left && (open || side>0)) { v3.set(...info.left).applyQuaternion(qB).add(grasp); aimAt.copy(v3); reach(B,side>0 ? 1 : 0,aimAt,poleL,1) }
+}
+// Aim along dir (world space) with a weapon from the seat; without dir it is
+// put away. Returns the muzzle, which is where the shots leave from.
+function aimFromSeat(dir,weapon) {
+  if (!dir || !driver || driver.parent===scene) { shot=null; return null }
+  shotDir.copy(dir).applyQuaternion(turnBack.copy(hub.car.quaternion).invert()).normalize();
+  if (!shot) shot={};
+  shot.weapon=weapon; aimSide=shotDir.x>.2 ? 1 : -1; aimYaw=atan2(-shotDir.x,-shotDir.z);
+  return driver.visible ? driver.userData.muzzle : null
 }
 
-export { driver, makeDriver, poseDriver, windowArm, makeWindowArm, aimWindowArm };
+export { driver, makeDriver, poseDriver, seatDriver, aimFromSeat };

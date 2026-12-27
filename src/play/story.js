@@ -9,6 +9,7 @@ import { scene } from '../scene/world.js';
 import { streetKinds } from '../scene/streetcars.js';
 import { loosen, trafficCars } from '../scene/traffic.js';
 import { cycleLength } from '../scene/people.js';
+import { seatPerson } from '../scene/crew.js';
 import { route } from './police.js';
 import { onRun, run, getOption } from '../core/save.js';
 import { sfxContext } from '../vehicle/engine.js';
@@ -223,8 +224,8 @@ function shine(targets) {
 }
 
 // ---- people and things placed by a mission ----
-// Seated look, for scene/crew.js.
-const seated = (who, i) => { const l = actor(who).look, c = v => new THREE.Color(v); return {seat: i + 1, skin: c(l.skin), hair: c(l.hair), shirt: c(l.top), long: who === 'Nerea', size: 1, turn: -.25} };
+// The same person, in a seat of the car.
+const seated = (who, i) => seatPerson(actor(who), i + 1, -.25);
 const cast = new Map();
 function actor(who) {
   if (!cast.has(who)) cast.set(who, person(who));

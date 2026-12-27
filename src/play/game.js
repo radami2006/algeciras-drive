@@ -635,29 +635,26 @@ function render() {
   hub.car.position.set(x, altitude + .01, z);
   hub.car.rotation.set(pitch, -angle, bank, 'YXZ');
   if (hub.driver) hub.driver.visible=false;
+  if (hub.carSkin) {
+    const skin=hub.carSkin.userData, empty=!!hub.walker;
+    for (const part of hub.coupeParts) part.visible=false;
+    if (skin.drive) {
+      skin.drive.set(spinFront,wheelTurn,empty ? 0 : braking ? 1 : speed<-.1 ? -1 : 0,empty ? 0 : hub.sunUniforms.lampK.value);
+      skin.sway.set(body.roll+burnShake,body.pitch,body.heave);
+      // Whoever goes with her; she is seated by vehicle/dashboard.js.
+      skin.crew.visible=!empty;
+      skin.crew.rotation.set(body.pitch,0,body.roll);
+      skin.crew.position.set(body.roll*.38,body.heave,-body.pitch*.38)
+    }
+  }
   if (hub.cinema?.on) {
     hub.driverCamera(true);
     hub.cinema.view()
   } else if (hub.walker) {
     hub.driverCamera(true);
     walkCamera()
-  } else if (!hub.driverCamera()) chaseCamera(altitude);
+  } else if (!hub.driverCamera(false,carPitch)) chaseCamera(altitude);
   else if (hub.camera.zoom!==1) { hub.camera.zoom=1; hub.camera.updateProjectionMatrix() }
-  if (hub.carSkin) {
-    // Outside views show the car's own model; the inside view keeps the
-    // detailed cabin.
-    const outside=!!hub.walker || view<2, skin=hub.carSkin.userData;
-    hub.carSkin.visible=outside;
-    if (outside) for (const part of hub.coupeParts) part.visible=false;
-    if (skin.drive) {
-      const empty=!!hub.walker;
-      skin.drive.set(spinFront,wheelTurn,empty ? 0 : braking ? 1 : speed<-.1 ? -1 : 0,empty ? 0 : hub.sunUniforms.lampK.value);
-      skin.sway.set(body.roll+burnShake,body.pitch,body.heave);
-      skin.crew.visible=!empty;
-      skin.crew.rotation.set(body.pitch,0,body.roll);
-      skin.crew.position.set(body.roll*.38,body.heave,-body.pitch*.38)
-    }
-  }
   hub.sky.position.copy(hub.camera.position);
   // Shadows, mirrors and picture are drawn from the same moment: place
   // everything once and not again for each of them.
@@ -1091,7 +1088,7 @@ function changeCamera() {
   hub.emit('navigation','camera');
   if (hub.walker) hub.walker.thirdPerson=!hub.walker.thirdPerson;
   else {
-    view=(view+1)%(hub.craft || car().helmet ? 2 : 4);
+    view=(view+1)%(hub.craft || hub.vehicleType || car().helmet ? 3 : 4);
     document.body.classList.toggle('cockpit',view===2);
   }
   invalidate()

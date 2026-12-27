@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { lightGLSL, sunUniforms } from './daylight.js';
 import { buildCar } from './carbodies.js';
-import { crewMesh, seatCrew } from './crew.js';
+import { board } from './crew.js';
+import { hub } from '../core/hub.js';
 import { paintLivery, liveryGLSL } from './liveries.js';
 import { streetKinds, pickKind } from '../vehicle/kinds.js';
 import './heavies.js';
+import { INTERIORS } from '../vehicle/interiors.js';
 
 // Street cars: one InstancedMesh per kind of vehicle/kinds.js, built by
 // carbodies.js, for the parked and the moving ones. The player's own car is
@@ -18,7 +20,7 @@ const packed = (lamp, bits, id) => Math.min(1, lamp) + bits * 2 + id * 32;
 const VERTEX = instanced => `
       attribute vec3 tint,axle;
       attribute float paint;
-      ${instanced ? 'attribute vec4 drive;' : 'uniform vec4 drive; uniform vec3 paintColour,sway;'}
+      ${instanced ? 'attribute vec4 drive;' : 'uniform vec4 drive; uniform vec3 paintColour,sway; uniform float plain;'}
       uniform float track;
       varying vec3 vN,vPaint,vWorld,vTint;
       varying float vFlag;
@@ -36,6 +38,7 @@ const VERTEX = instanced => `
           if(axle.z<1.5){p=turnY(p,drive.y); n=turnY(n,drive.y);}
           p+=hub;
         }
+        ${instanced ? '' : 'if(plain<.5&&paint>8.5) p=vec3(0.,.6,0.);'}
         ${instanced ? `
         vPaint=instanceColor;
         mat4 model=modelMatrix*instanceMatrix;` : `
@@ -57,6 +60,7 @@ const SKY = `
       varying vec4 vDrive;
       varying vec3 vBody,vFace;
       uniform float flash;
+      uniform vec3 lining;
       // Is one of the packed switches on? (1 2 indicators, 4 8 blue lights)
       float packedW(){return vDrive.w+flash+.03;}
       bool switched(float bit){return mod(floor(packedW()/(bit*2.)),2.)>.5;}
@@ -91,31 +95,38 @@ const BODY = kind => lightGLSL + SKY + `
       // Height across the figures, on the front or the rear plate.
       float plateUp(float y){return clamp((y-(vFace.z<0.?plateRow.x:plateRow.y))/.04,.02,.98);}` + PLATES + (kind.band ? liveryGLSL(kind) : '') + `
       void main(){
-        vec3 V=normalize(cameraPosition-vWorld), N=normalize(vN);
+        // The panels are seen from both sides: from within they show their lining.
+        bool back=!gl_FrontFacing;
+        vec3 V=normalize(cameraPosition-vWorld), N=normalize(vN)*(back?-1.:1.);
+        float inside=back||vFlag>7.5?1.:0.;
         // A negative paint colour marks a burnt-out wreck (scene/wrecks.js).
         float burnt=step(vPaint.r,-.5), painted=is(1.)?1.:0.;
         vec3 t=mix(vTint,vPaint*vTint,painted*(1.-burnt));
         if(is(0.)) t=plate(t);
         bool amber=same(vTint,vec3(.6445,.1878,.006))${kind.shape?.modern ? `||(is(2.)||is(3.))&&abs(vBody.x)>${(kind.wide * .38).toFixed(3)}` : ''};
         ${kind.band ? 'if(is(6.)){t=livery(vBody,normalize(vFace));painted=1.;}' : ''}
+        if(back&&painted>.5){t=lining;painted=0.;}
         t=mix(t,vec3(.05,.045,.04)+min(t,vec3(1.))*.05,burnt);
         float lit=1.-shelter(vWorld,N);
-        vec3 ambient=skyFill(N)*.79;
+        // Within, light comes from every window and bounces about.
+        vec3 ambient=skyFill(normalize(mix(N,vec3(0.,1.,0.),.55*inside)))*.79;
         vec3 sun=sunTint*.82*sunFacing(N)*lit;
         sun+=lampLight(vWorld)*1.5+headLight(vWorld)*(.25+.75*max(0.,dot(N,vec3(-carHeading.x,0.,carHeading.y))));
+        // Under the roof there is little sun and part of the sky.
+        ambient*=1.+.12*inside; sun*=1.-.75*inside;
         vec3 c=t*(ambient+sun);
         // Lacquer: the sky at grazing angles and a soft highlight of the sun.
         vec3 R=reflect(-V,N);
-        float gloss=(1.-burnt)*(painted>.5||t.r+t.g+t.b>1.8?1.:.25), f=pow(1.-max(0.,dot(N,V)),4.);
+        float gloss=(1.-burnt)*(1.-.94*inside)*(painted>.5||t.r+t.g+t.b>1.8?1.:.25), f=pow(1.-max(0.,dot(N,V)),4.);
         c+=mirrored(R)*(.05+.42*f)*gloss+sunTint*pow(max(0.,dot(R,sunVector)),42.)*.55*lit*gloss;
         // Lamps.
-        float on=lampOn()*(1.-burnt), brake=max(0.,vDrive.z)*(1.-burnt), back=max(0.,-vDrive.z)*(1.-burnt);
+        float up=back?0.:1.-burnt, on=lampOn()*up, brake=max(0.,vDrive.z)*up, astern=max(0.,-vDrive.z)*up;
         if(is(2.)) c+=vec3(1.,.92,.74)*on*1.15;
         if(is(3.)) c+=vec3(.55,.02,.012)*on*.8+vec3(1.,.05,.03)*brake*1.1;
         if(is(7.)) c+=vec3(.05,1.,.25)*on*.6;
-        if(amber&&burnt<.5&&switched(vBody.x<0.?1.:2.)) c=vec3(1.5,.5,.03);
+        if(amber&&up>.5&&switched(vBody.x<0.?1.:2.)) c=vec3(1.5,.5,.03);
         if(is(5.)&&burnt<.5&&switched(vBody.x<0.?4.:8.)) c=vec3(.25,.6,3.2);
-        if(is(4.)) c+=vec3(1.,.97,.9)*back*.9;
+        if(is(4.)) c+=vec3(1.,.97,.9)*astern*.9;
         gl_FragColor=vec4(mix(c,pow(hazeTint,vec3(2.2)),haze()),1.);
         #include <colorspace_fragment>
       }`;
@@ -144,11 +155,11 @@ const uniforms = more => ({...sunUniforms, ...more});
 const plateRow = S => { if (!S) return new THREE.Vector2(-9, -9); const at = (h, k) => S.y0 + (h - S.y0) * k + .03; return new THREE.Vector2(...S.plates || [at(S.nose, .36), at(S.tail, S.box || S.bed ? .24 : .58)]) };
 function materials(kind, instanced) {
   if (kind.band) kind.liveryMap ??= paintLivery(kind);
-  const u = uniforms({liveryMap: {value: kind.liveryMap || null}, track: {value: Math.abs(kind.body.wheels[0][0])},
+  const u = uniforms({lining: {value: new THREE.Color(INTERIORS[kind.name]?.lining ?? 0x77787a)}, liveryMap: {value: kind.liveryMap || null}, track: {value: Math.abs(kind.body.wheels[0][0])},
     flash: {value: 0}, plateSeed: {value: instanced ? 0 : Math.floor(Math.random() * 250)}, glyphs: {value: glyphSheet()}, plateRow: {value: plateRow(kind.shape)}, ...(instanced ? {} : {
-    paintColour: {value: new THREE.Color(1, 1, 1)}, drive: {value: new THREE.Vector4()}, sway: {value: new THREE.Vector3()}})});
+    paintColour: {value: new THREE.Color(1, 1, 1)}, plain: {value: 1}, drive: {value: new THREE.Vector4()}, sway: {value: new THREE.Vector3()}})});
   const make = (fragmentShader, more) => new THREE.ShaderMaterial({uniforms: u, vertexShader: VERTEX(instanced), fragmentShader, ...more});
-  return [make(BODY(kind)), make(GLASS, {transparent: true, depthWrite: false})]
+  return [make(BODY(kind), {side: kind.shape && !kind.helmet ? THREE.DoubleSide : THREE.FrontSide}), make(GLASS, {transparent: true, depthWrite: false})]
 }
 
 // One car on its own: the player's, or a police unit. userData.drive and
@@ -162,10 +173,11 @@ function makeSkin(kind, crew) {
   group.userData.drive = u.drive.value;
   group.userData.sway = u.sway.value;
   group.userData.flash = u.flash;
+  // 0 leaves out what vehicle/cabins.js draws in full for the player's own.
+  group.userData.plain = u.plain;
+  group.userData.body = mesh;
   if (crew) {
-    const people = crewMesh(crew.length);
-    crew.forEach((who, i) => seatCrew(people, i, null, kind.body.seats[who.seat], who));
-    people.count = crew.length;
+    const people = board(crew, kind.body.seats, kind.body.grip, !!kind.helmet);
     people.rotation.order = 'ZXY';
     group.add(people);
     group.userData.crew = people
@@ -202,4 +214,5 @@ function buildStreetCars(scene, capacity) {
   }
 }
 
+hub.streetKinds = streetKinds;
 export { packed, streetKinds, pickKind, buildStreetCars, makeSkin, materials as skinMaterials };

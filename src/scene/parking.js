@@ -9,7 +9,7 @@ import { harbour, mirrorCamera } from './harbour.js';
 import { rinconcillo } from '../districts/rinconcillo.js';
 import { sunlight } from './daylight.js';
 import { streetKinds, buildStreetCars, makeSkin } from './streetcars.js';
-import { hero, crewMesh, seatCrew, uploadCrew } from './crew.js';
+import { ridersOf } from './crew.js';
 import { trafficCars, loosen } from './traffic.js';
 import { solidBox } from '../core/roam.js';
 import { drop, flow, roadWidth } from './lanes.js';
@@ -154,10 +154,12 @@ function board(found) {
     wearSkin(kind,paint);
     // Someone at the wheel gets dragged out and runs off.
     if (!c.loose) {
-      // The passenger gets out on the other side.
-      const owner=hub.ejectDriver?.(c.x-cos(c.a)*1.8,c.z-sin(c.a)*1.8);
-      if (owner && !kind.fixed) hub.street?.say(owner,'stolen');
-      if (c.crew?.length>1) hub.ejectDriver?.(c.x+cos(c.a)*1.8,c.z+sin(c.a)*1.8);
+      // Everybody inside gets out, each by their own side.
+      (c.crew || []).filter(who=>!who.dead).slice(0,6).forEach((who,i)=>{
+        const s=(who.seat%2 ? 1 : -1)*(kind.wide/2+.85), l=(i>>1)*1.1, npc=hub.ejectDriver?.(c.x+cos(c.a)*s-sin(c.a)*l,c.z+sin(c.a)*s+cos(c.a)*l,who);
+        if (npc && !who.seat && !kind.fixed) hub.street?.say(npc,'stolen')
+      });
+      c.crew=null;
       hub.police?.crime('jack')
     }
   } else {
@@ -212,16 +214,14 @@ function boardStreetCar(c) {
   for (const b of streetDraws) b.userData.cars.length=0
 }
 
-// Drive the model you got into, with Nerea at the wheel. The detailed car
-// only lends its cabin to the inside view.
+// Drive the model you got into, with the player at the wheel
+// (vehicle/driver.js) and whoever goes with them in the other seats.
 function wearSkin(kind,paint) {
   hub.dropCraft?.();
   hub.vehicleType=null; hub.hover=null;
-  // Nothing to see from inside a motorcycle.
-  if (kind.helmet && hub.view>1) hub.view=0;
   hub.car.userData.slim=kind.helmet ? kind : null;
   if (hub.carSkin) hub.car.remove(hub.carSkin);
-  hub.carSkin=makeSkin(kind,[hero(),...[].concat(hub.passenger || []).slice(0,kind.body.seats.length-1)]);
+  hub.carSkin=makeSkin(kind,[].concat(hub.passenger || []).filter(who=>who.seat<kind.body.seats.length));
   hub.car.add(hub.carSkin);
   hub.carSkin.userData.paint.set(paint)
 }
@@ -237,9 +237,8 @@ function collectCars(k,r) {
   }
 }
 
-// Everyone riding in the traffic, in one draw call.
-const riders=crewMesh(120);
-scene.add(riders);
+// Everyone riding in the traffic (scene/crew.js).
+const riders=ridersOf(scene,camera);
 function draw(batch,c,drive) {
   const i=batch.count++;
   batch.userData.cars[i]=c;
@@ -271,16 +270,15 @@ function nearbyCars(eye,frustum) {
   }
   // Moving traffic shares the parked cars' batches and changes every frame.
   const main=eye===camera;
-  riders.count=0;
+  if (main) riders.begin();
   for (const c of trafficCars) {
     if (!frustum.intersectsSphere(c.bounds)) continue;
     const kind=streetKinds[c.kind];
     draw(batchFor(c),c,c.drive);
     if (!main || !c.crew || c.dead || c.bounds.center.distanceToSquared(camera.position)>95**2) continue;
-    for (const who of c.crew) if (riders.count<120) seatCrew(riders,riders.count++,c.matrix,kind.body.seats[who.seat],who)
+    for (const who of c.crew) riders.seat(who,kind.body.seats[who.seat],c.matrix,who.seat ? null : kind.body.grip,-c.drive.y*2.2,!!kind.helmet)
   }
-  riders.visible=riders.count>0;
-  if (riders.count) uploadCrew(riders);
+  if (main) riders.end();
   for (const batch of streetDraws) {
     batch.visible=batch.count>0;
     if (!batch.userData.changed) continue;

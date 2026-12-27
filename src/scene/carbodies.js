@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INTERIORS } from '../vehicle/interiors.js';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Builds the street vehicles of vehicle/kinds.js from their lines: panels with
@@ -8,11 +9,11 @@ import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/Buffer
 //
 // Vertex attributes: tint (linear colour), paint (what the vertex is, below)
 // and axle (y and z of the wheel centre, and 1 steered or 2 fixed; 0 = body).
-const TRIM = 0, PAINT = 1, HEAD = 2, TAIL = 3, REVERSE = 4, BLUE = 5, LIVERY = 6, GREEN = 7;
+const TRIM = 0, PAINT = 1, HEAD = 2, TAIL = 3, REVERSE = 4, BLUE = 5, LIVERY = 6, GREEN = 7, INSIDE = 8, PLAIN = 9;
 const hex = c => new THREE.Color(c).toArray();
 const PLASTIC = hex(0x26282b), DARK = hex(0x121315), WELL = hex(0x0b0c0d), SEAT = hex(0x34363b), CHROME = hex(0xb9bdc1), PLATE = hex(0xe9e9e2),
   LAMP = hex(0xdfe6ea), RED = hex(0x9c1512), AMBER = hex(0xd27812), TYRE = hex(0x17181a), RIM = hex(0xa9adb1), WHITE = [1, 1, 1], SEAM = hex(0x3b3b3d), EU = hex(0x1b3f9b), INK = hex(0x55585c), BOX = hex(0xe8e8e3), GLASS = hex(0x18242a);
-const {min, max, abs, sin, cos, sqrt, PI} = Math;
+const {min, max, abs, sign, sin, cos, sqrt, PI} = Math;
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // far: the same outline for a car some fifty metres off, with a third of the
@@ -181,14 +182,12 @@ function buildCar(kind, far = false) {
   const belt = (k, s) => { const z = lerp(gA, gD, k); return [s * plan(z) * .89, top(z) - .03, z] };
   const eave = (k, s) => { const z = lerp(gB, gC, k); return [s * rx * (1 - .04 * (2 * k - 1) ** 2), roofY - sag - (S.hatch ? .03 * k * k : .02 * (2 * k - 1) ** 2), z] };
   const wall = (k, t, s) => { const a = belt(k, s), b = eave(k, s), q = sin(t * PI) * .018; return [lerp(a[0], b[0], t) + s * q, lerp(a[1], b[1], t), lerp(a[2], b[2], t)] };
-  const inner = (list, k = 1) => (a, b, c, d, out) => quad(a, b, c, d, SEAT, TRIM, out.map(v => -v), list);
-  const lining = far ? () => {} : inner(solid);
   const cell = (a, b, c, d, isGlass, out, what = PAINT, color = WHITE) => {
     if (isGlass) quad(a, b, c, d, GLASS, TRIM, out, glass);
-    else { quad(a, b, c, d, color, what, out); lining(a, b, c, d, out) }
+    else quad(a, b, c, d, color, what, out)
   };
   for (const s of [-1, 1]) {
-    const U = [0, 1], W = far ? [0, .06, 1] : [0, .06, .9, 1];
+    const U = [0, 1], W = far ? [0, .06, 1] : [0, .05, .93, 1];
     for (const w of S.win) U.push(...w);
     U.sort((a, b) => a - b);
     if (S.panel) U.splice(-1, 0, .5, .75);
@@ -203,8 +202,10 @@ function buildCar(kind, far = false) {
   const across = far ? [-1, -.9, 0, .9, 1] : [-1, -.9, -.45, 0, .45, .9, 1];
   const screen = (e, x, t) => {
     const k = e < 0 ? 0 : 1, a = belt(k, 1), b = eave(k, 1), q = (1 - x * x);
+    // Its edge follows the pillar of the side, which bulges a little.
+    const edge = abs(x) > .99 ? sign(x) * .018 * sin(t * PI) : 0;
     const crown = t > .5 ? (t - .5) * 2 * sag * q : 0;
-    return [x * lerp(a[0], b[0], t), lerp(a[1], b[1], t) + crown + (e < 0 ? -.01 : 0) * (1 - t), lerp(a[2], b[2], t) + e * q * (e < 0 ? .1 : .06) * round]
+    return [x * lerp(a[0], b[0], t) + edge, lerp(a[1], b[1], t) + crown + (e < 0 ? -.01 : 0) * (1 - t), lerp(a[2], b[2], t) + e * q * (e < 0 ? .1 : .06) * round]
   };
   for (const e of [-1, 1]) for (let i = 1; i < across.length; i++) for (const [a, b, mid] of far ? [[0, 1, true]] : [[0, .05, false], [.05, .93, true], [.93, 1, false]]) {
     const x0 = across[i - 1], x1 = across[i], frame = abs(x0 + x1) / 2 > .9;
@@ -215,35 +216,57 @@ function buildCar(kind, far = false) {
   const K = far ? [0, .5, 1] : [0, .33, .67, 1];
   const roofAt = (k, x) => { const a = eave(k, 1), q = 1 - x * x; return [x * a[0], a[1] + sag * q, a[2] + (k === 0 ? -.1 * q * round : k === 1 ? .06 * q * round : 0)] };
   sheet(K.map(k => across.map(x => roofAt(k, x))), WHITE, PAINT, [0, 1, 0]);
-  if (!far) sheet(K.map(k => across.map(x => roofAt(k, x))), SEAT, TRIM, [0, -1, 0]);
 
   // ---- cabin ----
-  const back = S.panel ? lerp(gA, gD, .33) : gD - .06, fz = .3, fl = S.y0 + .05;
-  for (const s of [-1, 1]) { const x = z => s * (plan(z) * .895 - .03); quad([x(gA), fl, gA], [x(gA), top(gA), gA], [x(back), top(back), back], [x(back), fl, back], SEAT, TRIM, [-s, 0, 0]); const a = belt(0, s), b = belt(1, s); quad(a, b, [b[0] - s * .05, b[1], b[2]], [a[0] - s * .05, a[1], a[2]], DARK, TRIM, [0, 1, 0]) }
-  quad([-hw * .87, fl, gA], [hw * .87, fl, gA], [hw * .87, fl, back], [-hw * .87, fl, back], DARK, TRIM, [0, 1, 0]);
-  quad([-hw * .87, fl, back], [hw * .87, fl, back], [hw * .87, S.panel ? roofY - .1 : top(back) - .005, back], [-hw * .87, S.panel ? roofY - .1 : top(back) - .005, back], SEAT, TRIM, [0, 0, -1]);
+  const INNER = hex(INTERIORS[kind.name].low), back = S.panel ? lerp(gA, gD, .33) : gD - .06, fz = .3, fl = S.y0 + .05;
+  for (const s of [-1, 1]) { const x = z => s * (plan(z) * .895 - .03); quad([x(gA), fl, gA], [x(gA), top(gA), gA], [x(back), top(back), back], [x(back), fl, back], INNER, INSIDE, [-s, 0, 0]); const a = belt(0, s), b = belt(1, s); quad(a, b, [b[0] - s * .05, b[1], b[2]], [a[0] - s * .05, a[1], a[2]], DARK, INSIDE, [0, 1, 0]) }
+  quad([-hw * .87, fl, gA], [hw * .87, fl, gA], [hw * .87, fl, back], [-hw * .87, fl, back], DARK, INSIDE, [0, 1, 0]);
+  quad([-hw * .87, fl, back], [hw * .87, fl, back], [hw * .87, S.panel ? roofY - .1 : top(back) - .005, back], [-hw * .87, S.panel ? roofY - .1 : top(back) - .005, back], INNER, INSIDE, [0, 0, -1]);
   // Rear shelf behind the back seat of a saloon or coupe.
   const dash = gA + (S.panel || S.box ? .42 : .5), eye = min(roofY - .2, 1.18 + (S.H > 1.6 ? S.y0 - .05 + (roofY - 1.7) * .3 : 0));
-  block(-hw * .84, hw * .84, top(gA) - .3, top(gA) - .01, gA + .04, dash, DARK);
   // Seats: hip height follows from the eye height of a seated person.
-  const hip = eye - .7, row1 = dash + .78, rows = [row1];
+  const hip = eye - .7, row1 = dash + .78, rows = [row1], I = INTERIORS[kind.name], cowl = top(gA);
   if (!S.panel && !S.box && !S.bed) rows.push(min(row1 + .84, gD - .42));
-  const sx = hw * .43, seats = [];
+  const sx = hw * .43, seats = [], cloth = hex(I.seat), bolster = hex(I.side), upper = hex(I.top), knee = hex(I.low), strip = hex(I.trim), wide = hw * .85;
+  const [wr] = I.wheel, grip = {x: -sx, y: hip + .3, z: row1 - .44, r: wr, tilt: I.lie ?? .42};
+  // The dash is a ledge under the windscreen that falls away towards the knees,
+  // raised over the dials as its hood says.
+  const hump = x => { const q = x + sx, d = (c, w) => Math.exp(-(((q - c) / w) ** 4)); return I.hood === 'twin' ? .045 * max(d(-.095, .085), d(.095, .085)) : I.hood === 'single' ? .062 * d(0, .13) : I.hood === 'box' ? .05 * d(0, .19) : I.hood === 'slab' ? .012 : .042 * d(0, .24) };
+  const across8 = far ? [-1, 0, 1] : [-1, -.86, ...[-.24, -.19, -.1, 0, .1, .19, .24].map(v => (v - sx) / wide), .02, .32, .66, 1].sort((a, b) => a - b);
+  const edge = .05, ledge = across8.map(k => {
+    const x = k * wide, h = far ? 0 : hump(x), z = dash - .05 * k * k;
+    return [[x, cowl - .035, gA + .03], [x, cowl - .012 + h * .6, z - .13], [x, cowl - .012 + h, z - .02], [x, cowl - .03 + h, z], [x, cowl - .05 + h * .85, z - (h > .02 ? .055 : .012)], [x, cowl - .165, z - (h > .02 ? .055 : .012)], [x, cowl - .2, z - .006], [x, cowl - .225, z - .012], [x, cowl - .4, z - .13], [x, cowl - .42, gA + .06]]
+  });
+  sheet(ledge, (i, j) => j < 3 ? upper : j === 6 ? strip : j < 6 ? (j === 4 ? DARK : upper) : knee, INSIDE, [0, 1, 1]);
+  if (!far) {
+    // Panel between the seats, tunnel and door cards.
+    if (I.centre !== 'bare') { const c = I.centre === 'stack' ? .15 : .165; block(-c, c, cowl - (I.centre === 'float' ? .3 : .2), cowl - (I.centre === 'tall' ? .03 : .06), dash - .1, dash + .012, upper, INSIDE); block(-c, c, fl, cowl - .2, dash - .12, dash - .03, knee, INSIDE) }
+    if (!S.panel && !S.box) { block(-.11, .11, fl, hip - .12, dash - .1, row1 - .2, knee, INSIDE); block(-.105, .105, fl, hip - .02, row1 - .2, row1 + .3, upper, INSIDE) }
+    for (const s of [-1, 1]) {
+      const x = z => s * (plan(z) * .895 - .035), z1 = S.doors[1] - .04, y = min(cowl, top(z1)) - .02, card = (y0, y1, za, zb, c, d) => { const P = (yy, z) => [x(z) - s * d, yy, z]; quad(P(y0, za), P(y0, zb), P(y1, zb), P(y1, za), c, INSIDE, [-s, 0, 0]) };
+      card(fl + .08, y, dash - .05, z1, knee, .012); card(y - .11, y, dash - .05, z1, upper, .018);
+      const ax = x(row1 - .1); block(min(ax - s * .075, ax), max(ax - s * .075, ax), hip + .1, hip + .16, row1 - .34, z1 - .03, upper, INSIDE)
+    }
+  }
   rows.forEach((z, r) => {
     for (const s of [-1, 1]) {
       const x = s * sx;
-      if (!far) block(x - .23, x + .23, hip - .2, hip, z - .3, z + .2, SEAT);
-      block(x - .22, x + .22, hip - .1, hip + (r ? .36 : .47), z + .16, z + .28, SEAT);
-      if (!r && !far) block(x - .1, x + .1, hip + .51, hip + .6, z + .19, z + .26, SEAT);
-      if (!(r && S.two)) seats.push([x, hip, z])
+      if (!far) { block(x - .19, x + .19, hip - .19, hip - .02, z - .3, z + .2, cloth, INSIDE); for (const e of [-1, 1]) block(x + e * .215 - .03, x + e * .215 + .03, hip - .19, hip + .02, z - .26, z + .2, bolster, INSIDE) }
+      block(x - .2, x + .2, hip - .1, hip + (r ? .36 : .47), z + .17, z + .28, cloth, INSIDE);
+      if (!far) for (const e of [-1, 1]) block(x + e * .205 - .03, x + e * .205 + .03, hip - .05, hip + (r ? .3 : .4), z + .13, z + .27, bolster, INSIDE);
+      if (!r && !far) block(x - .1, x + .1, hip + .51, hip + .64, z + .2, z + .27, cloth, INSIDE);
+      if (!(r && S.two)) seats.push([x, hip, z, fl])
     }
   });
-  // Steering wheel, a thin ring of eight pieces.
-  const wheelAt = [-sx, hip + .32, row1 - .47];
-  if (!far) for (let i = 0; i < 8; i++) {
-    const P = (a, r) => { const u1 = r * cos(a), v = r * sin(a); return [wheelAt[0] + u1, wheelAt[1] + v * .9, wheelAt[2] - v * .42] }, a = i * PI / 4, b = a + PI / 4;
-    for (const o of [1, -1]) quad(P(a, .18), P(b, .18), P(b, .15), P(a, .15), DARK, TRIM, [0, .4 * o, o])
+  // A plain steering wheel; the player's own car has it in full (vehicle/cabins.js).
+  if (!far) for (let i = 0; i < 10; i++) {
+    const P = (a, r) => [grip.x + r * cos(a), grip.y + r * sin(a) * cos(grip.tilt), grip.z - r * sin(a) * sin(grip.tilt)], a = i * PI / 5, b = a + PI / 5;
+    quad(P(a, wr + .014), P(b, wr + .014), P(b, wr - .014), P(a, wr - .014), DARK, PLAIN, [0, sin(grip.tilt), cos(grip.tilt)]);
+    if (i % 5 === 0 || i === 7) quad(P(a - .1, wr), P(a + .1, wr), P(a + .5, .03), P(a - .5, .03), DARK, PLAIN, [0, sin(grip.tilt), cos(grip.tilt)])
   }
+  const mirrors = [-1, 1].map(s => { const mz = lerp(gA, gB, .3), my = top(gA) + .05, mx = s * (plan(mz) * .89 - .02), big = S.panel || S.box ? .24 : .12; return {x: mx + s * .155, y: my + big / 2, z: mz + .056, w: .13, h: big - .034} });
+  const lift = hump(-sx), dials = {x: -sx, y: cowl - .1075 + lift * .42, z: dash - (lift > .02 ? .05 : .008), w: .31, h: .108 + .85 * lift, tilt: .1};
+  const cab = {dials, x: -sx, sx, hip, row: row1, rows, dash, cowl, gA, gB, roofY, hw, wide, fl, rx, back, inner: plan(row1) * .895 - .035, shut: !!(S.panel || S.box), panel: !!S.panel, mirrors, header: roofY - sag, bonnet: top(gA - .3) + .2, door: S.doors[1], post: lerp(gA, gD, S.win[0][1])};
 
   // ---- extras ----
   if (S.spoiler) { const y = top(hl - .2); block(-hw * .68, hw * .68, y + .1, y + .13, hl - .32, hl - .1, WHITE, PAINT); for (const s of [-1, 1]) block(s * hw * .5 - .02, s * hw * .5 + .02, y - .02, y + .11, hl - .27, hl - .17, WHITE, PAINT) }
@@ -327,7 +350,7 @@ function buildCar(kind, far = false) {
   g = mergeVertices(toCreasedNormals(g, .6), 1e-4);
   // Merging keeps the order of the triangles, so the glass is still last.
   g.addGroup(0, solid.length * 3, 0); g.addGroup(solid.length * 3, glass.length * 3, 1);
-  return {geometry: g, seats, wheels, belt: top(0), triangles: all.length, bodyTris}
+  return {geometry: g, seats, grip, cab, wheels, belt: top(0), triangles: all.length, bodyTris}
 }
 
-export { buildCar, TRIM, PAINT };
+export { buildCar, TRIM, PAINT, INSIDE, PLAIN };

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BUILD } from './aircraft.js';
 import './warcraft.js';
 import { markMaterial, SHEETS } from './craftbodies.js';
-import { crewMesh, seatCrew, randomCrew } from './crew.js';
+import { board, rider } from './crew.js';
 import { skinMaterials } from './streetcars.js';
 
 // Ready models of craftbodies.js and aircraft.js. Geometry is built once per
@@ -29,14 +29,11 @@ function craftModel(type, { paint, crew } = {}) {
   if (marks) group.add(new THREE.Mesh(marks, signs[made.marks] ??= markMaterial(made.marks)));
   for (const [name, p] of Object.entries(made.parts || {})) { const m = parts[name] = p.glow ? new THREE.Mesh(p.geometry, glow) : skin(p.geometry, p.paint ?? paint ?? made.paint); m.position.set(...p.at); group.add(m); if (p.geometry.userData.marks) m.add(new THREE.Mesh(p.geometry.userData.marks, signs[made.marks] ??= markMaterial(made.marks))) }
   const engines = (made.engines || []).map(e => { const m = skin(e.geometry, made.cowl); m.position.set(...e.at); group.add(m); return m });
-  if (crew && made.seats) {
-    const people = crewMesh(made.seats.length), list = randomCrew({ uniform: crew, body: { seats: made.seats } });
-    made.seats.forEach((seat, i) => seatCrew(people, i, null, seat, list[i]));
-    people.count = made.seats.length;
-    group.add(people)
-  }
+  // Its crew are people of their own, put in its seats.
+  const riders = crew && made.seats ? board(made.seats.map((_, i) => rider(i, 'agente')), made.seats) : null;
+  if (riders) group.add(riders);
   group.traverse(o => { o.frustumCulled = false });
-  Object.assign(group.userData, { wheels: [], paint: body.material[0].uniforms.paintColour.value, parts, engines, lamps: made.lamps || [], lights: drive, wheelR: made.wheel || 1 });
+  Object.assign(group.userData, { wheels: [], paint: body.material[0].uniforms.paintColour.value, parts, engines, lamps: made.lamps || [], lights: drive, wheelR: made.wheel || 1, riders, body });
   return group
 }
 export { craftModel, prepare, SHEETS };

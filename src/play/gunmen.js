@@ -4,6 +4,7 @@ import { WEAPONS } from '../core/weapons.js';
 import { elevation } from '../core/terrain.js';
 import { freeSpot, insideBuilding, resolveMove, standHeight, stopsShot } from '../core/roam.js';
 import { ELBOW, HIP, SHOULDER, SHX, WAIST, archetypes, cycleLength, dress } from '../scene/people.js';
+import { wears } from '../scene/crew.js';
 import { fighters, npcs } from '../scene/pedestrians.js';
 import { carAt, carsNear, ownCar, rayCar, shootCar } from '../scene/wrecks.js';
 import { loosen } from '../scene/traffic.js';
@@ -131,13 +132,16 @@ function prompt(p) {
 function officer(u, i) {
   const side = i % 2 ? -1 : 1, x = u.x + cos(u.a) * side * 1.7 - sin(u.a) * (i > 1 ? 1.6 : 0), z = u.z + sin(u.a) * side * 1.7 + cos(u.a) * (i > 1 ? 1.6 : 0);
   const spot = resolveMove(x, z, 0, true, true) || {x: u.x, z: u.z}, heavy = u.type === 'swat';
+  // Whoever was in that seat, which stays empty.
+  const who = u.riders?.userData.list.find(w => !w.gone && !w.dead);
   const n = recruit('policia', 'cop', spot.x, spot.z, PI - u.a, heavy ? i % 2 ? 4 : 12 : 1, heavy ? 75 : 48);
+  if (who) { who.gone = true; wears(n, who); n.rider = who }
   join(police, n); n.unit = u; n.vest = true; n.state = 'fight'; n.wait = .5 + random() * .5; n.mem = {x: target().x, z: target().z, y: feet(target()), t: clock};
   if (!i) shout(n, hub.street?.say(n, 'halt', true) || '¡Alto, policía!');
 }
 const crewOf = u => fighters.filter(n => n.unit === u && n.live && n.st !== 1).length;
 function aboard(u) {
-  for (const n of fighters.filter(n => n.unit === u && n.st !== 1)) { u.crew++; drop(n) }
+  for (const n of fighters.filter(n => n.unit === u && n.st !== 1)) { u.crew++; if (n.rider) n.rider.gone = false; drop(n) }
   u.out = 0; u.v = 0
 }
 function dismiss() { for (const n of fighters) if (n.side === 'cop' && n.st !== 1) n.state = 'leave' }
@@ -674,6 +678,7 @@ function enlist(q, o) {
   const i = max(1, WEAPONS.findIndex(w => w.id === (o.arm || 'pistol'))), spot = freeSpot(o.x, o.z, 0, true) || o, n = recruit(o.kind || pick(['jacket', 'jacket', 'jacket', 'flatcap']), 'narco', spot.x, spot.z, PI - (o.a ?? 0), i, o.hp ?? 42);
   if (o.role) n.role = o.role;
   Object.assign(n, {mission: true, voice: o.voice || (n.seed > 4.5 ? 'Matón' : 'Recadero'), want: o.want, torch: !!o.torch, brave: !!o.brave, stay: !!o.stay, hot: o.hot, calm: !!o.calm, deaf: !!o.deaf, beat: o.beat && {pts: o.beat, stop: o.stop}, name: o.name});
+  if (o.who) wears(n, o.who);
   if (o.look) Object.assign(n.look, o.look);
   join(q, n); q.count++;
   if (!o.idle) { const p = target(); n.state = 'fight'; n.mem = {x: p.x, z: p.z, y: feet(p), t: clock} }

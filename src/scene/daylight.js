@@ -68,7 +68,7 @@ let shadowTarget, lastSunX = Infinity,
 function updateLight(x, z, h) {
   // Tail and brake lamps on the asphalt behind the car after dark.
   sunUniforms.tailGlow.value=hub.walker ? 0 : atm.lampK.value*(hub.braking ? 1 : .3);
-  sunUniforms.pedestrian.value.set(x,z,hub.driver?.visible ? 1 : 0);
+  sunUniforms.pedestrian.value.set(x,z,hub.walker && hub.driver?.visible ? 1 : 0);
   sunUniforms.carOrigin.value.copy(hub.car.position);
   // Aircraft have a shadow of their own (play/craft.js).
   if (hub.craft && !hub.craft.kind.boat) sunUniforms.carOrigin.value.x += 50000;

@@ -10,6 +10,7 @@ import { scene } from '../scene/world.js';
 import { sendOff, painted } from './staging.js';
 import { route } from './police.js';
 import { ground, forget } from './tactics.js';
+import { rider as person } from '../scene/crew.js';
 
 // The gunfights of the missions, from data (the format is in story/missions.js):
 // waves of men who come from somewhere, the cars they come in, how long to
@@ -96,7 +97,7 @@ function drop() {
 }
 const wrap = a => atan2(sin(a), cos(a));
 const TONES = {shirt: [0x22252b, 0x3a3d42, 0x2b3036]};
-function rider(seat) { const c = h => new THREE.Color(h); return {seat, skin: c([0xd9a07c, 0xc98e68, 0xa9704c][Math.random() * 3 | 0]), hair: c([0x1b1512, 0x2c1d15][Math.random() * 2 | 0]), shirt: c(TONES.shirt[Math.random() * 3 | 0]), long: false, size: 1, turn: 0} }
+function rider(seat) { const n = person(seat, 'jacket'); n.turn = 0; n.look.top = TONES.shirt[Math.random() * 3 | 0]; return n }
 class Hunt {
   // o: {cars: [{kind, paint, arm, from}], say, off: {x, z, r, say}, lose}
   constructor(o, say) { this.o = o; this.say = say; this.t = 0; this.out = []; this.i = 0; this.squad = null; this.gone = false; this.wait = o.wait ?? 0; crumbs.length = min(crumbs.length, 60) }
@@ -167,7 +168,7 @@ class Hunt {
   seen(c) { const f = hub.camera.getWorldDirection(new THREE.Vector3()), q = hub.camera.position; return (c.x - q.x) * f.x + (c.z - q.z) * f.z > 0 && this.line(c, me()) }
   alight(c) {
     this.squad ??= hub.gunmen.squad('narco', {max: 2}); this.squad.broken = false;
-    for (const w of c.crew || []) if (!w.dead) { const s = w.seat % 2 ? 1.8 : -1.8; hub.gunmen.enlist(this.squad, {x: c.x + cos(c.a) * s, z: c.z + sin(c.a) * s, arm: w.seat ? c.arm : 'pistol'}) }
+    for (const w of c.crew || []) if (!w.dead) { const s = w.seat % 2 ? 1.8 : -1.8; hub.gunmen.enlist(this.squad, {x: c.x + cos(c.a) * s, z: c.z + sin(c.a) * s, arm: w.seat ? c.arm : 'pistol', who: w}) }
     this.quit(c); c.crew = null; c.loose = true; c.knocked = 1e9; c.vx = c.vz = 0
   }
   quit(c) { c.quit = true; c.guide = null; c.foe = true }

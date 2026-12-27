@@ -183,13 +183,13 @@ function aimCross(cross, w) {
   }
   hub.driveBy = 0;
   if (!cross) return;
-  const armed = !w && carArmed() && !!hub.camera && !!hub.aimWindowArm;
-  if (!armed) carMuzzle = hub.aimWindowArm?.(null);
+  const armed = !w && carArmed() && !!hub.camera && !!hub.aimFromSeat;
+  if (!armed) carMuzzle = hub.aimFromSeat?.(null);
   if (w || armed) openCross(cross);
   if (w) { cross.hidden = false; cross.style.left = cross.style.top = ''; return }
   if (!armed) { cross.hidden = true; return }
   carAim();
-  carMuzzle = vehicleGun() ? hub.aimWindowArm(null) : hub.aimWindowArm(aimDir, weapon);
+  carMuzzle = vehicleGun() ? hub.aimFromSeat(null) : hub.aimFromSeat(aimDir, weapon);
   // Which window the arm is out of: the camera moves over that shoulder.
   hub.driveBy = aimDir.x * cos(hub.angle) + aimDir.z * sin(hub.angle) > .2 ? 1 : -1;
   crossAt.copy(aimFrom).addScaledVector(aimDir, hub.craft?.kind.nose ? 350 : 30).project(hub.camera);

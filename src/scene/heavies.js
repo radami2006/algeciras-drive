@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { streetKinds } from '../vehicle/kinds.js';
+import { INTERIORS } from '../vehicle/interiors.js';
 
 // The working vehicles of the traffic: a city bus, a rigid lorry with a
 // twenty-foot container and a scooter. Same vertex format as carbodies.js
 // (tint, paint, axle; solid first, glass last), so streetcars.js draws them
 // like any other. Makes and lines are invented; sizes are the usual ones.
-const TRIM = 0, PAINT = 1, HEAD = 2, TAIL = 3, REVERSE = 4;
+const TRIM = 0, PAINT = 1, HEAD = 2, TAIL = 3, REVERSE = 4, INSIDE = 8, PLAIN = 9;
 const hex = c => new THREE.Color(c).toArray(), {sin, cos, PI, sign} = Math;
-const WHITE = [1, 1, 1], DARK = hex(0x121315), PLASTIC = hex(0x26282b), SEAT = hex(0x2f4d63), STEEL = hex(0x5c6166), LAMP = hex(0xdfe6ea), RED = hex(0x9c1512),
+const WHITE = [1, 1, 1], DARK = hex(0x121315), PLASTIC = hex(0x26282b), STEEL = hex(0x5c6166), LAMP = hex(0xdfe6ea), RED = hex(0x9c1512),
   AMBER = hex(0xd27812), TYRE = hex(0x17181a), RIM = hex(0xa9adb1), PLATE = hex(0xe9e9e2), EU = hex(0x1b3f9b), INK = hex(0x55585c), GLASS = hex(0x18242a), CAB = hex(0xe9ebea), FLOOR = hex(0x3b3e41);
 
 function kit(far) {
@@ -48,7 +49,12 @@ function kit(far) {
     axle = [0, 0, 0]
   }
   const plate = (e, z, y) => { onEnd(e, z + e * .01, -.27, .27, y, y + .11, PLATE); onEnd(e, z + e * .014, ...[-.27, -.235].map(v => v * e).sort((a, b) => a - b), y, y + .11, EU); onEnd(e, z + e * .014, ...[-.2, .22].map(v => v * e).sort((a, b) => a - b), y + .03, y + .08, INK) };
-  function build(seats, wheels, belt) {
+  // A plain steering wheel; the player's own is made in vehicle/cabins.js.
+  function helm({x, y, z, r, tilt}) {
+    const n = far ? 6 : 12, o = [0, sin(tilt), cos(tilt)], P = (a, q) => [x + q * cos(a), y + q * sin(a) * cos(tilt), z - q * sin(a) * sin(tilt)];
+    for (let i = 0; i < n; i++) { const a = i * 2 * PI / n, b = a + 2 * PI / n; quad(P(a, r + .015), P(b, r + .015), P(b, r - .015), P(a, r - .015), DARK, PLAIN, o); if (!far && i % 3 === 0) quad(P(a - .09, r), P(a + .09, r), P(a + .6, .035), P(a - .6, .035), DARK, PLAIN, o) }
+  }
+  function build(seats, wheels, belt, grip, cab) {
     const all = [...solid, ...glass], n = all.length * 3;
     let g = new THREE.BufferGeometry();
     const pos = new Float32Array(n * 3), tint = new Float32Array(n * 3), paint = new Float32Array(n), ax = new Float32Array(n * 3);
@@ -56,34 +62,46 @@ function kit(far) {
     for (const [name, a, size] of [['position', pos, 3], ['tint', tint, 3], ['paint', paint, 1], ['axle', ax, 3]]) g.setAttribute(name, new THREE.BufferAttribute(a, size));
     g = mergeVertices(toCreasedNormals(g, .6), 1e-4);
     g.addGroup(0, solid.length * 3, 0); g.addGroup(solid.length * 3, glass.length * 3, 1);
-    return {geometry: g, seats, wheels, belt, triangles: all.length, bodyTris: solid.length}
+    return {geometry: g, seats, grip, cab, wheels, belt, triangles: all.length, bodyTris: solid.length}
   }
-  return {solid, glass, quad, box, onSide, onEnd, wheel, plate, build}
+  return {solid, glass, quad, box, onSide, onEnd, wheel, helm, plate, build}
 }
 
 function buildBus(kind, far) {
-  const {glass, quad, box, onSide, onEnd, wheel, plate, build} = kit(far), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], y0 = .34, y1 = 1.12, y2 = 2.38, top = S.H;
+  const {glass, quad, box, onSide, onEnd, wheel, helm, plate, build} = kit(far), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], y0 = .34, y1 = 1.12, y2 = 2.38, top = S.H;
+  const I = INTERIORS.bus, UP = hex(I.top), LOW = hex(I.low), SEAT = hex(I.seat), POLE = hex(0xe3b21c), SCREEN = hex(0x3b8da0);
   // Lower panels between the wheel arches, the floor and the roof.
-  const arch = .62, cuts = [[-hl, zf - arch], [zf + arch, zr - arch], [zr + arch, hl]];
+  const arch = .62, whole = [[-hl, zf - arch], [zf + arch, zr - arch], [zr + arch, hl]], doors = [[-hl + .45, -hl + 1.7], [-.2, 1.05]];
+  // The two doors on the kerb side are glass from top to bottom.
+  const kerb = [[-hl, doors[0][0]], [doors[0][1], zf - arch], [zf + arch, doors[1][0]], [doors[1][1], zr - arch], [zr + arch, hl]], shut = z => doors.some(d => z > d[0] - .02 && z < d[1] + .02);
   for (const e of [-1, 1]) {
+    const cuts = e > 0 ? kerb : whole;
     for (const [a, b] of cuts) { onSide(e, hw, y0, .62, a, b, PLASTIC); onSide(e, hw, .62, y1, a, b, WHITE, PAINT) }
     for (const c of [zf, zr]) { onSide(e, hw, 1.04, y1, c - arch, c + arch, WHITE, PAINT); quad([e * hw, 1.04, c - arch], [e * hw, 1.04, c + arch], [e * (hw - .4), 1.04, c + arch], [e * (hw - .4), 1.04, c - arch], DARK, TRIM, [0, -1, 0]); onSide(e, hw - .4, .2, 1.04, c - arch, c + arch, DARK) }
-    onSide(e, hw + .004, .78, .9, -hl + .2, zf - arch, hex(0x1d6b78)); onSide(e, hw + .004, .78, .9, zf + arch, zr - arch, hex(0x1d6b78)); onSide(e, hw + .004, .78, .9, zr + arch, hl - .1, hex(0x1d6b78));
+    for (const [a, b] of cuts) onSide(e, hw + .004, .78, .9, a, b, hex(0x1d6b78));
     onSide(e, hw, y2, top - .08, -hl, hl, WHITE, PAINT);
     // Pillars and panes.
     const bays = 7, step = (S.L - .5) / bays;
-    for (let i = 0; i <= bays; i++) { const z = -hl + .25 + i * step; onSide(e, hw, y1, y2, z - .06, z + .06, DARK) }
+    for (let i = 0; i <= bays; i++) { const z = -hl + .25 + i * step; if (e < 0 || !shut(z)) onSide(e, hw, y1, y2, z - .06, z + .06, DARK) }
     onSide(e, hw, y1, y2, -hl, -hl + .19, DARK); onSide(e, hw, y1, y2, hl - .19, hl, WHITE, PAINT);
     onSide(e, hw - .01, y1, y2, -hl + .1, hl - .1, GLASS, TRIM, glass);
+    // Inside: panels under the windows, the rail over them.
+    for (const [a, b] of cuts) onSide(-e, -(hw - .03), .36, y1, a, b, LOW, INSIDE);
+    if (!far) { onSide(-e, -(hw - .05), y2 - .02, top - .2, -hl + .1, hl - .1, UP, INSIDE); box(...[e * .52, e * .55].sort((a, b) => a - b), 2.36, 2.39, -hl + 2.1, hl - .6, POLE, INSIDE) }
     quad([e * hw, top - .08, -hl], [e * hw, top - .08, hl], [e * (hw - .16), top, hl], [e * (hw - .16), top, -hl], WHITE, PAINT, [e, 1, 0]);
     // Mirrors on arms in front.
     box(...[e * (hw + .02), e * (hw + .22)].sort((a, b) => a - b), 1.75, 2.15, -hl - .22, -hl - .1, DARK)
   }
-  // Doors on the kerb side: dark, with a line down the middle.
-  for (const z of [-hl + .45, -.2]) { onSide(1, hw + .012, y0 + .04, y2 - .05, z, z + 1.25, hex(0x20282c)); onSide(1, hw + .02, y0 + .1, y2 - .1, z + .1, z + .57, hex(0x3b4a52)); onSide(1, hw + .02, y0 + .1, y2 - .1, z + .68, z + 1.15, hex(0x3b4a52)) }
+  // Two leaves each, in dark frames.
+  for (const [a, b] of doors) for (const [p, q] of [[a, (a + b) / 2], [(a + b) / 2, b]]) {
+    onSide(1, hw - .005, y0 + .08, y1, p + .05, q - .05, GLASS, TRIM, glass);
+    for (const [u, v] of [[p, p + .05], [q - .05, q]]) onSide(1, hw + .006, y0, y2, u, v, DARK);
+    onSide(1, hw + .006, y0, y0 + .08, p, q, DARK); onSide(1, hw + .006, y2 - .07, y2, p, q, DARK);
+    if (!far) onSide(-1, -(hw - .05), 1.0, 1.03, p + .06, q - .06, POLE, INSIDE)
+  }
   box(-hw + .16, hw - .16, top - .001, top, -hl, hl, WHITE, PAINT, 'lrfkb');
   box(-.75, .75, top, top + .2, -1.8, .9, hex(0xd8dad8), TRIM, 'b');
-  box(-hw + .02, hw - .02, y0, y0 + .02, -hl, hl, FLOOR);
+  box(-hw + .02, hw - .02, y0, y0 + .02, -hl, hl, FLOOR, INSIDE);
   // Nose: windscreen, the sign over it and the lamps. Tail: engine grille.
   onEnd(-1, -hl, -hw, hw, y0, 1.0, WHITE, PAINT); onEnd(-1, -hl, -hw, hw, 2.52, top - .04, DARK); onEnd(-1, -hl, -hw + .08, hw - .08, 1.0, 2.52, GLASS, TRIM, glass);
   onEnd(-1, -hl - .012, -.72, .62, 2.62, 2.84, hex(0x2a1c05)); onEnd(-1, -hl - .02, -.62, .3, 2.68, 2.78, hex(0xffa62b), HEAD); onEnd(-1, -hl - .012, -hw, hw, y0, .5, PLASTIC);
@@ -95,20 +113,43 @@ function buildBus(kind, far) {
   }
   plate(-1, -hl - .012, .52); plate(1, hl + .012, .44);
   // Rows of seats, seen through the panes, and the driver's place.
-  const seats = [[-.72, 1.12, -hl + 1.25]];
-  box(-.98, -.46, .36, 1.1, -hl + 1.0, -hl + 1.5, SEAT); box(-.98, -.46, 1.1, 1.75, -hl + 1.46, -hl + 1.56, SEAT); box(-hw + .1, hw - .1, .36, 1.2, -hl + .12, -hl + .5, DARK);
+  const seats = [[-.72, 1.12, -hl + 1.25, .72]], grip = {x: -.72, y: 1.29, z: -hl + .8, r: I.wheel[0], tilt: I.lie}, B = -hl;
+  // The driver's place: a step up, the dash curved round it, a screen behind.
+  box(-hw + .04, -.2, .36, .7, B + .5, B + 1.75, LOW, INSIDE); box(-.98, -.46, .98, 1.1, B + 1.0, B + 1.48, SEAT, INSIDE); box(-.86, -.58, .7, .98, B + 1.1, B + 1.4, DARK, INSIDE); box(-.96, -.48, 1.1, 1.86, B + 1.45, B + 1.55, SEAT, INSIDE);
+  box(-hw + .05, hw - .05, .36, .99, B + .03, B + .36, LOW, INSIDE); quad([-hw + .05, 1.0, B + .02], [hw - .05, 1.0, B + .02], [hw - .05, .97, B + .4], [-hw + .05, .97, B + .4], UP, INSIDE, [0, 1, 0]);
+  const front = far ? [[-1.2, .6], [-.72, .46], [-.24, .6]] : [[-1.2, .74], [-1.08, .58], [-.96, .5], [-.72, .47], [-.48, .5], [-.36, .58], [-.24, .74]];
+  for (let i = 1; i < front.length; i++) {
+    const [[a, p], [b, q]] = [front[i - 1], front[i]], P = (x, y, z) => [x, y, B + z];
+    quad(P(a, 1.24, p - .3), P(b, 1.24, q - .3), P(b, 1.3, q - .16), P(a, 1.3, p - .16), UP, INSIDE, [0, 1, 0]); quad(P(a, 1.3, p - .16), P(b, 1.3, q - .16), P(b, 1.08, q), P(a, 1.08, p), UP, INSIDE, [0, .5, 1]);
+    quad(P(a, 1.08, p), P(b, 1.08, q), P(b, 1.05, q), P(a, 1.05, p), hex(I.trim), INSIDE, [0, 0, 1]); quad(P(a, 1.05, p), P(b, 1.05, q), P(b, .7, q - .1), P(a, .7, p - .1), LOW, INSIDE, [0, 0, 1]); quad(P(a, 1.24, p - .3), P(b, 1.24, q - .3), P(b, .95, q - .3), P(a, .95, p - .3), UP, INSIDE, [0, 0, -1])
+  }
+  helm(grip);
+  if (!far) {
+    // Ticket machine, half door, the partition behind, poles and lights.
+    box(-.24, -.02, .36, 1.12, B + .62, B + .9, LOW, INSIDE); box(-.22, -.04, 1.12, 1.42, B + .64, B + .8, UP, INSIDE); onEnd(1, B + .802, -.2, -.06, 1.26, 1.39, SCREEN, INSIDE); box(-.22, -.18, .7, 1.1, B + .95, B + 1.6, LOW, INSIDE);
+    box(-hw + .05, -.24, .36, 1.2, B + 1.78, B + 1.82, LOW, INSIDE); onEnd(-1, B + 1.8, -hw + .05, -.24, 1.2, 2.2, GLASS, TRIM, glass);
+    for (const [x, z] of [[-.22, B + 1.8], [.5, B + 1.85], [.5, -.35], [.5, 1.2], [-.5, .4], [.5, zr - 1], [-.5, zr - 1]]) box(x - .017, x + .017, .36, top - .06, z - .017, z + .017, POLE, INSIDE);
+    for (const e of [-1, 1]) box(e * .75 - .09, e * .75 + .09, top - .09, top - .07, B + 1, hl - .5, hex(0xf3f3ea), INSIDE);
+    box(-.3, .3, 2.5, 2.7, B + .1, B + .16, UP, INSIDE); box(-hw + .1, hw - .1, 2.4, 2.52, B + .06, B + .12, UP, INSIDE)
+  }
+  // The bench across the back, over the engine.
+  box(-hw + .06, hw - .06, .36, .95, hl - .95, hl - .3, LOW, INSIDE); box(-1.1, 1.1, .95, 1.03, hl - .9, hl - .4, SEAT, INSIDE); box(-1.1, 1.1, 1.03, 1.55, hl - .42, hl - .32, SEAT, INSIDE);
+  for (const x of [-.84, -.28, .28, .84]) seats.push([x, 1.05, hl - .62, .6]);
   for (let i = 0; i < 7; i++) for (const e of [-1, 1]) {
     const z = -hl + 3.1 + i * 1.18;
-    if (e > 0 && z > -1 && z < 1.6) continue;
-    box(...[e * .42, e * 1.14].sort((a, b) => a - b), .5, .86, z - .3, z + .15, SEAT, TRIM, 'b'); box(...[e * .42, e * 1.14].sort((a, b) => a - b), .86, 1.42, z + .1, z + .2, SEAT, TRIM, 'b');
-    seats.push([e * .92, .88, z - .04])
+    if (e > 0 && z > -1 && z < 1.6 || z > hl - 1.3) continue;
+    // Two shells side by side on one foot; a grab handle on the aisle.
+    for (const c of far ? [.78] : [.6, .97]) { const w = far ? .36 : .17, s = [e * (c - w), e * (c + w)].sort((a, b) => a - b); box(...s, .78, .86, z - .3, z + .15, SEAT, INSIDE); box(...s, .86, 1.44, z + .13, z + .19, SEAT, INSIDE); if (!far) box(...s, 1.36, 1.46, z + .12, z + .2, POLE, INSIDE) }
+    box(...[e * .62, e * .95].sort((a, b) => a - b), .36, .78, z - .12, z, DARK, INSIDE);
+    seats.push([e * .97, .88, z - .04, .37])
   }
   for (const e of [-1, 1]) { wheel(e * (hw - .17), zf, S.r, .28, 1); wheel(e * (hw - .2), zr, S.r, .34, 2) }
-  return build(seats, [[-hw + .17, S.r, zf], [hw - .17, S.r, zf], [-hw + .2, S.r, zr], [hw - .2, S.r, zr]], 1.1)
+  return build(seats, [[-hw + .17, S.r, zf], [hw - .17, S.r, zf], [-hw + .2, S.r, zr], [hw - .2, S.r, zr]], 1.1, grip, {bus: true, dials: {x: -.72, y: 1.19, z: B + .403, w: .4, h: .2, tilt: .63}, x: -.72, hip: 1.12, row: B + 1.25, dash: B + .47, cowl: 1.3, roofY: top - .08, header: 2.5, hw, fl: .7, glass: B, mirrors: [-1, 1].map(e => ({x: e * (hw + .12), y: 1.95, z: B - .095, w: .17, h: .36}))})
 }
 
 function buildLorry(kind, far) {
-  const {glass, quad, box, onSide, onEnd, wheel, plate, build} = kit(far), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], cab = -hl + 2.05;
+  const {glass, quad, box, onSide, onEnd, wheel, helm, plate, build} = kit(far), S = kind.shape, hl = S.L / 2, hw = S.W / 2, zf = -hl + S.axle[0], zr = hl - S.axle[1], cab = -hl + 2.05;
+  const I = INTERIORS.lorry, UP = hex(I.top), LOW = hex(I.low), LINE = hex(I.lining), CLOTH = hex(I.seat), B = -hl;
   // Cab: panels, a big flat windscreen, a deflector on the roof.
   for (const e of [-1, 1]) {
     onSide(e, 1.2, .95, 1.62, -hl + .06, cab, CAB); onSide(e, 1.2, .5, .95, -hl + .06, zf - .56, CAB); onSide(e, 1.2, .5, .95, zf + .56, cab, CAB);
@@ -122,7 +163,20 @@ function buildLorry(kind, far) {
   box(-1.18, 1.18, 2.679, 2.68, -hl + .19, cab, CAB, TRIM, 'lrfkb'); onEnd(1, cab, -1.2, 1.2, .6, 2.68, CAB);
   quad([-1, 2.68, -hl + .7], [1, 2.68, -hl + .7], [1.05, 3.4, cab - .1], [-1.05, 3.4, cab - .1], CAB, TRIM, [0, .5, -1]);
   for (const e of [-1, 1]) quad([e, 2.68, -hl + .7], [e * 1.05, 3.4, cab - .1], [e * 1.05, 2.68, cab - .1], [e, 2.68, -hl + .7], CAB, TRIM, [e, 0, 0]);
-  box(-1.12, 1.12, .55, .6, -hl + .1, cab, FLOOR); box(-1.1, 1.1, .6, 1.5, -hl + .1, -hl + .45, DARK);
+  // Inside: floor and engine hump, dash turned towards the driver, door cards,
+  // the bunk behind the seats and the lockers over the windscreen.
+  const grip = {x: -.62, y: 1.57, z: B + .74, r: I.wheel[0], tilt: I.lie};
+  box(-1.16, 1.16, .8, .88, B + .1, cab - .02, FLOOR, INSIDE); box(-.28, .28, .88, 1.12, B + .4, cab - .5, LOW, INSIDE);
+  const shelf = far ? [[-1.15, .5], [1.15, .5]] : [[-1.15, .56], [-.95, .5], [-.3, .5], [-.12, .62], [.12, .66], [.3, .52], [1.15, .5]];
+  for (let i = 1; i < shelf.length; i++) {
+    const [[a, p], [b, q]] = [shelf[i - 1], shelf[i]], P = (x, y, z) => [x, y, B + z];
+    quad(P(a, 1.56, .09), P(b, 1.56, .09), P(b, 1.62, q - .14), P(a, 1.62, p - .14), UP, INSIDE, [0, 1, 0]); quad(P(a, 1.62, p - .14), P(b, 1.62, q - .14), P(b, 1.39, q), P(a, 1.39, p), UP, INSIDE, [0, .4, 1]);
+    quad(P(a, 1.39, p), P(b, 1.39, q), P(b, 1.36, q), P(a, 1.36, p), hex(I.trim), INSIDE, [0, 0, 1]); quad(P(a, 1.36, p), P(b, 1.36, q), P(b, .88, q - .12), P(a, .88, p - .12), LOW, INSIDE, [0, 0, 1])
+  }
+  helm(grip);
+  for (const e of [-1, 1]) { onSide(-e, -1.165, .88, 1.6, B + .3, cab - .05, LOW, INSIDE); if (!far) { box(...[e * 1.08, e * 1.165].sort((a, b) => a - b), 1.44, 1.5, B + .7, B + 1.35, UP, INSIDE); onSide(-e, -1.15, 1.62, 2.5, B + 1.27, cab - .05, LINE, INSIDE) } }
+  onEnd(-1, cab - .03, -1.15, 1.15, .88, 2.64, LINE, INSIDE); box(-1.1, 1.1, .88, 1.3, cab - .5, cab - .04, LOW, INSIDE); box(-1.1, 1.1, 1.3, 1.42, cab - .5, cab - .04, CLOTH, INSIDE);
+  if (!far) { box(-1.1, 1.1, 2.4, 2.62, B + .26, B + .5, LOW, INSIDE); quad([-1.15, 2.645, B + .2], [1.15, 2.645, B + .2], [1.15, 2.645, cab - .03], [-1.15, 2.645, cab - .03], LINE, INSIDE, [0, -1, 0]) }
   // Chassis, container with ribbed sides and its doors.
   box(-.45, .45, .75, 1.05, cab, hl - .05, DARK); box(-1.2, 1.2, 1.05, 1.17, cab + .15, hl - .02, PLASTIC);
   const c0 = hl - 6.12, c1 = hl - .06, y0 = 1.17, y1 = 3.76, w = 1.22, n = 15, d = (c1 - c0) / n;
@@ -140,9 +194,9 @@ function buildLorry(kind, far) {
   }
   box(-1.18, 1.18, .5, .7, hl - .12, hl - .02, STEEL); box(-1.18, 1.18, .72, .94, hl - .06, hl - .005, DARK);
   plate(-1, -hl + .04, .46); plate(1, hl - .02, .55);
-  const seats = [[-.62, 1.32, -hl + 1.15], [.62, 1.32, -hl + 1.15]];
-  for (const e of [-1, 1]) { box(e * .62 - .25, e * .62 + .25, .6, 1.3, -hl + .85, -hl + 1.35, SEAT); box(e * .62 - .23, e * .62 + .23, 1.3, 2.0, -hl + 1.33, -hl + 1.43, SEAT); wheel(e * 1.04, zf, S.r, .3, 1); wheel(e * .98, zr, S.r, .5, 2); wheel(e * .98, zr - 1.25, S.r, .5, 2) }
-  return build(seats, [[-1.04, S.r, zf], [1.04, S.r, zf], [-.98, S.r, zr], [.98, S.r, zr]], 1.55)
+  const seats = [[-.62, 1.32, B + 1.15, .88], [.62, 1.32, B + 1.15, .88]];
+  for (const e of [-1, 1]) { box(e * .62 - .25, e * .62 + .25, 1.18, 1.3, B + .88, B + 1.36, CLOTH, INSIDE); box(e * .62 - .16, e * .62 + .16, .88, 1.18, B + .98, B + 1.3, DARK, INSIDE); box(e * .62 - .23, e * .62 + .23, 1.3, 2.05, B + 1.35, B + 1.45, CLOTH, INSIDE); wheel(e * 1.04, zf, S.r, .3, 1); wheel(e * .98, zr, S.r, .5, 2); wheel(e * .98, zr - 1.25, S.r, .5, 2) }
+  return build(seats, [[-1.04, S.r, zf], [1.04, S.r, zf], [-.98, S.r, zr], [.98, S.r, zr]], 1.55, grip, {lorry: true, dials: {x: -.62, y: 1.505, z: B + .437, w: .36, h: .19, tilt: .545}, x: -.62, hip: 1.32, row: B + 1.15, dash: B + .5, cowl: 1.62, roofY: 2.64, header: 2.42, hw: 1.17, fl: .88, glass: B + .1, mirrors: [-1, 1].map(e => ({x: e * 1.31, y: 2, z: B + .205, w: .18, h: .56}))})
 }
 
 function buildScooter(kind) {
@@ -158,7 +212,7 @@ function buildScooter(kind) {
   for (const e of [-1, 1]) { const s = (a, b) => [e * a, e * b].sort((p, q) => p - q); onEnd(-1, -.565, ...s(.12, .19), .8, .87, AMBER); onEnd(1, .847, ...s(.095, .135), .58, .68, AMBER) }
   box(-.1, .1, .4, .52, .84, .86, PLATE);
   wheel(0, zf, S.r, .1, 1, 12); wheel(0, zr, S.r, .11, 2, 12);
-  return build([[0, .78, .16], [0, .8, .52]], [[0, S.r, zf], [0, S.r, zr]], .9)
+  return build([[0, .78, .16, .34], [0, .8, .52, .34]], [[0, S.r, zf], [0, S.r, zr]], .9, {bars: true, x: 0, y: 1.0, z: -.46, r: .34})
 }
 
 // Round bar between two points, for frames, forks and handlebars.
@@ -196,7 +250,7 @@ function buildMoto(kind) {
   onEnd(1, .895, -.05, .05, .925, .975, RED, TAIL); box(-.03, .03, .55, .9, .86, .9, PLASTIC); box(-.1, .1, .56, .7, .9, .915, PLATE);
   for (let i = 0; i < 5; i++) { const a = .35 + i * .42, b = a + .42, r = S.r + .03, P = (x, q) => [x, S.r + r * sin(q), zf + r * -cos(q)]; quad(P(-.07, a), P(.07, a), P(.07, b), P(-.07, b), WHITE, PAINT, [0, sin(a), -cos(a)]) }
   wheel(0, zf, S.r, .12, 1, 18); wheel(0, zr, S.r, .17, 2, 18);
-  return build([[0, .84, .14], [0, .9, .5]], [[0, S.r, zf], [0, S.r, zr]], .95)
+  return build([[0, .84, .14, .36], [0, .9, .5, .36]], [[0, S.r, zf], [0, S.r, zr]], .95, {bars: true, x: 0, y: 1.075, z: -.43, r: .345})
 }
 
 // A farm and beach quad: four fat tyres, racks and a straddle seat.
@@ -217,7 +271,7 @@ function buildQuad(kind) {
   for (const [z, y] of [[-.86, .92], [-.5, .92], [.62, .9], [1.0, .9]]) bar([-.4, y, z], [.4, y, z], .012, DARK);
   bar([-.26, .72, -.98], [.26, .72, -.98], .02, DARK); bar([-.26, .3, -.95], [.26, .3, -.95], .02, DARK); bar([0, .85, -.52], [0, 1.03, -.42], .03, DARK); box(-.07, .07, 1.03, 1.1, -.47, -.42, DARK);
   for (const e of [-1, 1]) { wheel(e * .47, zf, S.r, .2, 1, 14); wheel(e * .46, zr, S.r, .25, 2, 14) }
-  return build([[0, .84, .22], [0, .87, .58]], [[-.47, S.r, zf], [.47, S.r, zf], [-.46, S.r, zr], [.46, S.r, zr]], .95)
+  return build([[0, .84, .22, .33], [0, .87, .58, .33]], [[-.47, S.r, zf], [.47, S.r, zf], [-.46, S.r, zr], [.46, S.r, zr]], .95, {bars: true, x: 0, y: 1.075, z: -.32, r: .32})
 }
 
 const K = (name, shape, drive, more) => ({name, length: shape.L, wide: shape.W, high: shape.H, tall: shape.H / 1.5, fixed: false, ...more, shape, drive, batch: null});

@@ -110,7 +110,7 @@ function shootCar(c, h, dmg) {
   // The police on their way keep only a head count.
   else if (isPatrol(c) && c.type === 'patrol' && c.crew > 0 && h.cabin) {
     c.wounds = (c.wounds || 0) + dmg * .9; out.hurt = true;
-    if (c.wounds > 40) { c.wounds = 0; c.crew--; out.killed = true; hub.police.crime('cop'); if (!c.crew) c.idle = true }
+    if (c.wounds > 40) { c.wounds = 0; c.crew--; out.killed = true; const hit = c.riders?.userData.list.findLast(w => !w.dead && !w.gone); if (hit) hit.dead = true; hub.police.crime('cop'); if (!c.crew) c.idle = true }
   }
   const engine = !h.cabin && h.z < -l * .42;
   // Bullets set a street car on fire; it is the fire that blows it up.

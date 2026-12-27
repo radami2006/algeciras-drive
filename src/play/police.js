@@ -6,7 +6,7 @@ import { insideBuilding } from '../core/roam.js';
 import { roadFloor } from '../core/roadworks.js';
 import { scene } from '../scene/world.js';
 import { streetKinds, makeSkin } from '../scene/streetcars.js';
-import { randomCrew } from '../scene/crew.js';
+import { randomCrew, rider } from '../scene/crew.js';
 import { craftModel } from '../scene/craftmodels.js';
 import { launch } from '../scene/sfx.js';
 import { trafficCars } from '../scene/traffic.js';
@@ -86,7 +86,7 @@ function crafted(g, type) {
     m.position.set(...at); g.add(m); return m
   });
   g.userData.moving.turret = d.parts.turret;
-  return {lamps: lamps.length ? lamps : null, turret: d.parts.turret}
+  return {lamps: lamps.length ? lamps : null, turret: d.parts.turret, riders: d.riders}
 }
 // Every model faces local -Z, like the street cars.
 const BUILD = {
@@ -99,7 +99,7 @@ const BUILD = {
     // The beacons sit over the unlit bar of the model.
     const lamps = lightBar(g, kind.high + .085, .46);
     for (const m of lamps) m.position.z = kind.shape.glass[1] + .42;
-    return {lamps, skin, street}
+    return {lamps, skin, street, riders: skin.userData.crew}
   },
   patrullera(g) {
     const boat = hub.cutterModel(); g.add(boat);
@@ -111,7 +111,7 @@ const BUILD = {
     }
     const foam = hub.cutterWake(); g.add(foam);
     g.userData.moving = {wheels: [], rotor: moving.parts.radar, slow: true, lights: moving.lights, wheelR: 1};
-    return {lamps, foam}
+    return {lamps, foam, riders: moving.riders}
   },
   // Armoured 4x4 of the Guardia Civil, and the army's with a roof gun.
   swat: g => crafted(g, 'swat'),
@@ -240,6 +240,8 @@ function dispatch(type, at = null, idle = false) {
   else if (!at) at = roadSpot(p, 90, 170);
   if (!at) return;
   const m = model(type);
+  // New people for a new call; an empty vehicle has nobody in it.
+  if (m.riders) { const r = m.riders.userData; r.list = idle ? [] : m.street === undefined ? r.list.map(w => rider(w.seat, 'agente')) : randomCrew(streetKinds[m.street]) }
   const u = {type, T, ...m, idle, x: at.x, z: at.z, y: T.sea ? 0 : T.air && !idle ? elevation(at.x, at.z) + T.air + 20 : elevation(at.x, at.z),
     a: at.a ?? Math.atan2(p.x - at.x, -(p.z - at.z)),
     v: 0, hp: T.hp, fuse: null, path: [], plan: Math.random(), cool: 1 + Math.random() * 2, orbit: Math.random() * 6, armour: !!T.armour,
@@ -253,6 +255,9 @@ const park = (type, x, z, a) => dispatch(type, {x, z, a}, true);
 // (not an empty one), that is a crime against the police.
 function takeUnit(u) {
   if (!u.idle) crime('cop');
+  // Those still inside get out first.
+  if (!u.idle && !u.T.air && !u.T.sea) for (let i = 0; i < u.crew; i++) hub.gunmen?.officer(u, i);
+  u.crew = 0;
   remove(u)
 }
 // A fresh model of a unit type for the player's car to wear.
@@ -579,9 +584,9 @@ function tick(dt) {
       s.drive.x -= off ? 0 : u.v * dt / streetKinds[u.street].shape.r;
       s.drive.z = !off && u.v < (u.was ?? 0) - .02 ? 1 : 0;
       s.drive.w = off ? 0 : hub.sunUniforms.lampK.value;
-      s.crew.visible = !off;
       u.was = u.v
     }
+    if (u.riders) u.riders.visible = !u.idle && !u.dying;
     u.group.position.set(u.x, u.y, u.z);
     u.group.rotation.y = -u.a;
     u.group.updateMatrix();

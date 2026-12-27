@@ -7,7 +7,6 @@ import { T, scene } from '../scene/world.js';
 import { craftModel, prepare } from '../scene/craftmodels.js';
 import { wake as shipWake } from '../districts/puertovivo.js';
 import { lightGLSL } from '../scene/daylight.js';
-import { hero, crewMesh, seatCrew, uploadCrew } from '../scene/crew.js';
 import { thud } from '../scene/sfx.js';
 import { berthOf, deckAt, heave, moor, updateShipping } from '../scene/shipping.js';
 import { seaUniforms } from '../scene/sea.js';
@@ -117,8 +116,6 @@ for (const [type, place, X, Z, size] of STANDS) {
   fleet.push(craftAt(type, place, home))
 }
 
-const riders = crewMesh(1);
-riders.count = 1;
 const wake = new T.Mesh(shipWake.geometry, shipWake.material.clone());
 wake.material.vertexShader = shipWake.material.vertexShader.replace('mix(20.,58.,q.y)', 'mix(3.4,11.,q.y)').replace('250.*power', '44.*power');
 Object.assign(wake.material.uniforms, { ...shipWake.material.uniforms, power: { value: 0 }, time: { value: 0 } });
@@ -239,11 +236,8 @@ hub.boardCraft = c => {
   model.position.set(0, 0, 0);
   model.rotation.set(0, 0, 0);
   hub.car.add(model);
-  model.add(riders);
-  seatCrew(riders, 0, null, c.kind.seat, hero());
-  uploadCrew(riders);
   hub.car.scale.set(1, 1, 1);
-  if (hub.view > 1) hub.view = 0;
+  if (hub.view > 2) hub.view = 0;
   hub.carPassage = null;
   c.y = c.kind.boat ? 0 : c.floor ?? elevation(c.x, c.z);
   c.v = c.slide = c.spin = c.vy = c.power = c.pitch = c.roll = c.back = c.trim = 0;
@@ -286,7 +280,6 @@ hub.dropCraft = (at = null) => {
   hub.cy = null;
   hub.airborne = false;
   wake.visible = false;
-  c.model.remove(riders);
   hub.car.remove(c.model);
   if (hub.carSkin === c.model) hub.carSkin = null;
   scene.add(c.model);
@@ -679,7 +672,6 @@ hub.updateCraft = dt => {
   }
   for (const c of fleet) if (c.kind.sail && c.model) sails(c);
   const c = hub.craft;
-  riders.visible = !!c && !hub.walker;
   if (c) {
     // The outboards turn with the helm; the lights come on at dusk.
     for (const e of c.model.userData.engines || []) e.rotation.y = hub.walker ? 0 : -hub.steer * .45;

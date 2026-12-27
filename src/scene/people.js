@@ -827,7 +827,7 @@ const VERTEX = `
       vec3 L=right>.5?legR:legL;
       if(part>1.5){p.y-=${ANKLE};rx(p,L.z);rx(n,L.z);p.y+=${ANKLE};}
       if(part>.5){p.y-=${KNEE};rx(p,L.y);rx(n,L.y);p.y+=${KNEE};}
-      p.y-=${HIP};rx(p,L.x);rx(n,L.x);p.y+=${HIP};
+      p.y-=${HIP};rx(p,L.x);rx(n,L.x);if(iGait.y<-2.5){rz(p,(right*2.-1.)*.3);rz(n,(right*2.-1.)*.3);}p.y+=${HIP};
       p.y-=drop;
       return;
     }
@@ -864,7 +864,7 @@ const VERTEX = `
     p.x+=sin(TAU*iGait.x)*go*.018;
   }
   void main(){
-    float slot=rig.w, talk=step(16.,iGait.w), face=mod(iGait.w,16.);
+    float slot=rig.w, bald=step(32.,iGait.w), talk=step(16.,mod(iGait.w,32.)), face=mod(iGait.w,16.);
     vUv=uv;
     vTint=color;
     if(slot>5.5){vTint*=rgb(iCol.x);vUv+=vec2(mod(face,4.),floor(face/4.))*.25;}
@@ -882,6 +882,9 @@ const VERTEX = `
     legL=leg(fract(iGait.x+.5));
     // A speed below zero is somebody seated: thighs level, shins upright.
     if(iGait.y<-.5)legR=legL=vec3(1.5,-1.5,0.);
+    // In a vehicle: stretched out or upright by iGait.x (scene/crew.js), or astride.
+    if(iGait.y<-1.5)legR=legL=mix(vec3(1.82,-.92,-.4),vec3(1.5,-1.4,0.),iGait.x);
+    if(iGait.y<-2.5)legR=legL=vec3(1.12,-1.75,.45);
     vec3 p=position,n=normal,q=position,m=normal;
     pose(rig.x,p,n);
     if(rig.z>0.){pose(rig.y,q,m);p=mix(p,q,rig.z);n=mix(n,m,rig.z);}
@@ -891,7 +894,7 @@ const VERTEX = `
     vWorld=world.xyz;
     gl_Position=projectionMatrix*viewMatrix*world;
     // Put the phone away.
-    if(slot>4.5 && slot<5.5 && talk<.5)gl_Position=vec4(2.,2.,2.,1.);
+    if(slot>4.5 && slot<5.5 && talk<.5 || bald>.5 && slot>3.5 && slot<4.5)gl_Position=vec4(2.,2.,2.,1.);
   }`;
 const FRAGMENT = lightGLSL + SHADE + `
   uniform sampler2D map;
@@ -906,21 +909,34 @@ const FRAGMENT = lightGLSL + SHADE + `
 // The crowd is drawn on its own layer, seen by the player's camera only: the
 // cached sun depth and the reflection cameras never bake people in.
 const LAYER = 3, MATS = ['iGait', 'iArmR', 'iArmL', 'iHead', 'iCol'];
+// The figures and their colours, shared by every crowd.
+let figures, sheet;
+function helmetShape() {
+  const B = new Builder(), b = BONE;
+  B.loft([[1.545, .098, .118, .004, b.head], [1.60, .122, .142, .004], [1.68, .124, .146, .006], [1.745, .092, .108, .008], [1.782, .001, .001, .008]], {n: 9, slot: TOP});
+  B.loft([[1.585, .112, .06, -.092, b.head], [1.655, .112, .06, -.094]], {n: 7, color: 0x0d1013});
+  return B
+}
 class Crowd {
-  constructor(scene, camera, capacity) {
+  constructor(scene, camera, capacity, shadows = true) {
     this.capacity = capacity;
-    this.material = new THREE.ShaderMaterial({uniforms: {...sunUniforms, map: {value: crowdTexture()}}, vertexShader: VERTEX, fragmentShader: FRAGMENT});
-    this.batches = [...archetypes.map(a => a.build()), farPerson()].map((B, i) => {
-      const g = B.geometry(false);
+    this.material = new THREE.ShaderMaterial({uniforms: {...sunUniforms, map: {value: sheet ??= crowdTexture()}}, vertexShader: VERTEX, fragmentShader: FRAGMENT});
+    figures ??= [...archetypes.map(a => a.build()), farPerson(), helmetShape()].map(B => { const g = B.geometry(false); g.userData.triangles = B.triangles; return g });
+    this.batches = figures.map((shape, i) => {
+      const g = new THREE.BufferGeometry();
+      g.setIndex(shape.index);
+      for (const name in shape.attributes) g.setAttribute(name, shape.attributes[name]);
       for (const name of MATS) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage));
       const m = new THREE.InstancedMesh(g, this.material, capacity);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.name = 'crowd-' + (archetypes[i]?.name || 'far');
-      m.userData.triangles = B.triangles;
+      m.userData.triangles = shape.userData.triangles;
       this.enrol(m, scene);
       return m
     });
     this.far = this.batches[archetypes.length];
+    this.cap = this.batches[archetypes.length + 1];
+    this.withShadows = shadows;
     // Cast shadows: a flat quad stretched away from the light at each figure.
     const quad = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
     this.shadows = new THREE.InstancedMesh(quad, new THREE.ShaderMaterial({
@@ -961,14 +977,16 @@ class Crowd {
   enrol(m, scene) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; m.layers.set(LAYER); scene.add(m) }
   begin() { for (const b of this.batches) b.count = 0; this.shadows.count = 0 }
   // n: kind, look (see dress), matrix; gait, armR, armL, head: 4 numbers each.
-  put(n, matrix, far, shadow) {
-    const b = far ? this.far : this.batches[n.kind], i = b.count;
+  put(n, matrix, far, shadow) { this.add(far ? this.far : this.batches[n.kind], n, matrix, n.look.top, shadow && this.withShadows) }
+  helmet(n, matrix) { this.add(this.cap, n, matrix, n.helmet, false) }
+  add(b, n, matrix, top, shadow) {
+    const i = b.count;
     if (i >= this.capacity) return;
     b.count++;
     b.setMatrixAt(i, matrix);
     const A = b.geometry.attributes, o = i * 4, l = n.look;
     A.iGait.array.set(n.gait, o); A.iArmR.array.set(n.armR, o); A.iArmL.array.set(n.armL, o); A.iHead.array.set(n.head, o);
-    const c = A.iCol.array; c[o] = l.skin; c[o + 1] = l.top; c[o + 2] = l.bottom; c[o + 3] = l.hair;
+    const c = A.iCol.array; c[o] = l.skin; c[o + 1] = top; c[o + 2] = l.bottom; c[o + 3] = l.hair;
     if (shadow) this.shadows.setMatrixAt(this.shadows.count++, matrix)
   }
   end() {
@@ -993,4 +1011,19 @@ function dress(n, kind) {
   n.gait = [0, 0, 0, n.look.face]; n.armR = [...a.arms[0]]; n.armL = [...a.arms[1]]; n.head = [0, 0, -(a.stoop || 0), 0]
 }
 
-export { SHADE, roomLight, BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createHero, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };
+// An arm that puts the hand of a side (-1 left, 1 right) at a point of the
+// figure's own space, y from its feet: [forward, outward, elbow, 0], the angles
+// that both the crowd and the player's skeleton use. lean: of the trunk.
+const UPPER = SHOULDER - ELBOW, FORE = .3;
+function reachArm(side, x, y, z, out, lean = 0) {
+  let v = y - WAIST, w = z;
+  if (lean) { const c = cos(-lean), s = sin(-lean); [v, w] = [v * c - w * s, v * s + w * c] }
+  x = side * x - SHX; v += WAIST - SHOULDER;
+  const d = min(UPPER + FORE - .004, max(.12, sqrt(x * x + v * v + w * w))), bend = PI - acos(max(-1, min(1, (UPPER * UPPER + FORE * FORE - d * d) / (2 * UPPER * FORE))));
+  const a = UPPER + FORE * cos(bend), b = FORE * sin(bend), away = Math.asin(max(-.95, min(.95, x / a)));
+  out[0] = atan2(-w, -v) - atan2(b, a * cos(away)); out[1] = away; out[2] = bend; out[3] = 0;
+  if (out[0] > PI) out[0] -= 2 * PI; if (out[0] < -PI) out[0] += 2 * PI;
+  return out
+}
+
+export { reachArm, SHADE, roomLight, BONE, HIP, KNEE, ANKLE, WAIST, NECK, SHOULDER, ELBOW, HIPX, SHX, createHero, cycleLength, dutyOf, legIK, archetypes, Crowd, dress };

@@ -36,7 +36,7 @@ function workshop() {
     if (nx * out[0] + ny * out[1] + nz * out[2] < 0) [b, c] = [c, b];
     lists[list].push({ p: [a, b, c], col, what, axle })
   }
-  const quad = (a, b, c, d, col, what, out, list) => { tri(a, b, c, col, what, out, list); tri(a, c, d, col, what, out, list) };
+  const quad = (a, b, c, d, col, what, out, list = col === GLASS ? 'glass' : 'solid') => { tri(a, b, c, col, what, out, list); tri(a, c, d, col, what, out, list) };
   const both = (a, b, c, d, col, what = TRIM, list) => {
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
@@ -110,8 +110,8 @@ function workshop() {
   // A wheel (torus) for steering, tilted by `tilt`.
   const helm = (x, y, z, r, tilt = .5) => {
     const p = a => [x + r * cos(a), y + r * sin(a) * cos(tilt), z - r * sin(a) * sin(tilt)];
-    tube(Array.from({ length: 12 }, (_, i) => p(i * PI / 6)), .014, BLACK, TRIM, 5, 0, true);
-    for (const a of [-.5, PI + .5, PI / 2]) tube([[x, y, z], p(a)], .011, STEEL, TRIM, 4, 0)
+    tube(Array.from({ length: 12 }, (_, i) => p(i * PI / 6)), .014, BLACK, 9, 5, 0, true);
+    for (const a of [-.5, PI + .5, PI / 2]) tube([[x, y, z], p(a)], .011, STEEL, 9, 4, 0)
   };
   // Lettering: a grid of points carrying a rectangle (u0, v0, u1, v1) of the
   // sheet of marks. rows run upwards, points from left to right as read.
@@ -353,7 +353,7 @@ const BUILD = {
     // Helm console to starboard with dials, wheel and throttle.
     W.loft([[floor, .62, .34, -.72], [.72, .66, .4, -.7], [1.0, .68, .42, -.7], [1.1, .6, .24, -.76]].map(([y, w, d, z]) => W.plan([y, w, d, z, .25, .45])), WHITE);
     W.quad([.17, .98, -.49], [.73, .98, -.49], [.7, 1.1, -.62], [.2, 1.1, -.62], DARK, TRIM, [0, .6, 1]);
-    for (const x of [.3, .45, .6]) W.tube([[x, 1.045, -.545], [x, 1.05, -.535]], .045, LAMP, TRIM, 9);
+    for (const x of [.3, .45, .6]) W.tube([[x, 1.045, -.545], [x, 1.05, -.535]], .045, LAMP, 9, 9);
     W.helm(.45, .97, -.42, .16, .5); W.tube([[.45, .97, -.42], [.45, .94, -.55]], .02, DARK, TRIM, 6);
     W.tube([[.84, .82, -.45], [.84, 1.0, -.5]], .016, BLACK, TRIM, 5); W.block(.8, .89, .7, .82, -.55, -.35, DARK);
     bucket(W, .45, floor, .04, CREAM); bucket(W, -.5, floor, .04, CREAM);

@@ -8,6 +8,7 @@ import { scene } from './world.js';
 import { cry, thud, crash, located, step, horn } from './sfx.js';
 import { aiming, aimCross, carArmed, fx, gunHud, shotLit } from './gunplay.js';
 import { Crowd, archetypes, cycleLength, dress } from './people.js';
+import { rider, wears } from './crew.js';
 import { transport } from '../data/transport.js';
 
 // Motorways and national roads (A-7, N-340, N-350, N-357) have no pavement.
@@ -294,16 +295,14 @@ function stance(n, P, dt, now) {
 }
 
 // A driver dragged out of their car (scene/parking.js): a pedestrian at
-// (x, z) who runs away from the player.
-hub.ejectDriver = (x, z) => {
+// (x, z) who runs away from the player. who: the person that was in the seat.
+hub.ejectDriver = (x, z, who = null) => {
   if (!crowdMesh) return;
   const P = hub.walker || {x: hub.x, z: hub.z};
   const n = npcs.find(o => !o.live) || npcs.reduce((a, o) => hypot(o.x - P.x, o.z - P.z) > hypot(a.x - P.x, a.z - P.z) ? o : a);
   const th = atan2(x - P.x, z - P.z);
   Object.assign(n, FRESH, {x, z, y: floorAt(x, z, deckHeight(x, z, null)), h: th, th, st: 2, sp: 3.6, zone: -1});
-  // Nobody drives with a trolley, a rod or a ball in their hands.
-  const seated = archetypes.map((a, i) => i).filter(i => (FREE_ARMS[i] || archetypes[i].phone) && !archetypes[i].child && !archetypes[i].cast && !archetypes[i].run && (z > TANGIER || !archetypes[i].south));
-  dress(n, seated[Math.random() * seated.length | 0]);
+  wears(n, who || rider(0, null, z > TANGIER));
   cry();
   return n
 };

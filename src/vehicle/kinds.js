@@ -16,9 +16,9 @@
 //   turn (yaw per m/s at a crawl); soft (how much the body leans)
 const K = (name, shape, drive, more = {}) => ({name, length: shape.L, wide: shape.W, high: shape.H, tall: shape.H / 1.5, fixed: false, ...more, shape, drive, batch: null});
 const saloon = {L: 4.45, W: 1.74, H: 1.42, r: .31, axle: [.84, .95], nose: .72, cowl: .93, deck: .98, tail: .94,
-  glass: [-.98, -.3, .86, 1.42], roof: 1.2, doors: [-.86, .13, 1.02], win: [[.19, .5], [.54, .82]], y0: .21};
+  glass: [-.98, -.3, .86, 1.42], roof: 1.2, doors: [-.86, .43, 1.12], win: [[.19, .595], [.63, .82]], y0: .21};
 const crossover = {L: 4.55, W: 1.84, H: 1.7, r: .37, axle: [.86, .82], nose: .9, cowl: 1.1, deck: 1.16, tail: 1.14,
-  glass: [-1.02, -.4, 1.62, 2.06], roof: 1.32, doors: [-.9, .13, 1.1], win: [[.15, .43], [.465, .72], [.75, .92]], y0: .27, hatch: true};
+  glass: [-1.02, -.4, 1.62, 2.06], roof: 1.32, doors: [-.9, .4, 1.18], win: [[.15, .46], [.495, .72], [.75, .92]], y0: .27, hatch: true};
 // The present-day SUV of the three police forces.
 const patrol = {L: 4.45, W: 1.86, H: 1.62, r: .365, axle: [.89, .83], nose: .92, cowl: 1.07, deck: 1.17, tail: 1.16,
   glass: [-1.24, -.4, 1.5, 2.04], roof: 1.28, doors: [-.9, .2, 1.2], win: [[.19, .465], [.495, .74], [.755, .88]], y0: .25, hatch: true, clad: true, modern: true};
@@ -26,10 +26,10 @@ const patrol = {L: 4.45, W: 1.86, H: 1.62, r: .365, axle: [.89, .83], nose: .92,
 const streetKinds = [
   K('saloon', saloon, {mass: 1300, pull: 4.6, power: 112, top: 54, brake: 9.4, grip: 9.2, turn: .215, soft: 1}),
   K('compact', {L: 4.1, W: 1.72, H: 1.46, r: .31, axle: [.8, .72], nose: .72, cowl: .95, deck: 1, tail: .98,
-    glass: [-.95, -.28, 1.35, 1.86], roof: 1.22, doors: [-.84, .13, 1.03], win: [[.16, .46], [.5, .75]], y0: .21, hatch: true},
+    glass: [-.95, -.28, 1.35, 1.86], roof: 1.22, doors: [-.84, .45, 1.12], win: [[.16, .5], [.535, .75]], y0: .21, hatch: true},
   {mass: 1200, pull: 4.7, power: 104, top: 52, brake: 9.4, grip: 9.4, turn: .225, soft: 1}),
   K('sports', {L: 4.35, W: 1.8, H: 1.29, r: .33, axle: [.86, .86], nose: .64, cowl: .84, deck: .93, tail: .93,
-    glass: [-.72, .02, .72, 1.5], roof: 1.1, doors: [-.62, .66], win: [[.2, .56], [.6, .74]], y0: .17, spoiler: true, five: true},
+    glass: [-.72, .02, .72, 1.5], roof: 1.1, doors: [-.62, .66], win: [[.2, .6], [.635, .74]], y0: .17, spoiler: true, five: true},
   {mass: 1350, pull: 6.1, power: 182, top: 66, brake: 11, grip: 11.5, turn: .215, soft: .55}),
   K('crossover', {...crossover, clad: true, rails: true},
   {mass: 1650, pull: 4.4, power: 108, top: 51, brake: 8.8, grip: 8.2, turn: .205, soft: 1.35}),
@@ -37,7 +37,7 @@ const streetKinds = [
     glass: [-1.18, -.6, .42, .6], roof: 1.34, doors: [-1.05, .42], win: [[.2, .84]], y0: .33, bed: .72, clad: true},
   {mass: 1800, pull: 4.1, power: 92, top: 46, brake: 8.2, grip: 7.6, turn: .185, soft: 1.4}),
   K('hatchback', {L: 3.75, W: 1.62, H: 1.43, r: .28, axle: [.7, .58], nose: .74, cowl: .93, deck: .97, tail: .96,
-    glass: [-.94, -.34, 1.3, 1.7], roof: 1.2, doors: [-.84, .3], win: [[.16, .55], [.6, .86]], y0: .21, hatch: true, square: true},
+    glass: [-.94, -.34, 1.3, 1.7], roof: 1.2, doors: [-.84, .5], win: [[.16, .55], [.6, .86]], y0: .21, hatch: true, square: true},
   {mass: 980, pull: 4.3, power: 84, top: 46, brake: 9, grip: 8.8, turn: .235, soft: 1.2}),
   K('taxi', saloon, {mass: 1380, pull: 4.4, power: 100, top: 51, brake: 9.4, grip: 9, turn: .215, soft: 1.05}, {fixed: true, coat: 0xf1f1ec, band: 'taxi'}),
   K('police', patrol, {mass: 1500, pull: 5.7, power: 158, top: 62, brake: 10.6, grip: 10.6, turn: .215, soft: .75}, {fixed: true, coat: 0xf3f4f2, band: 'local', beacon: true, uniform: 0x16294f}),
@@ -54,7 +54,7 @@ const streetKinds = [
   K('guardia', {...patrol, rails: true}, {mass: 1680, pull: 5.2, power: 140, top: 57, brake: 9.8, grip: 9.4, turn: .205, soft: 1}, {fixed: true, coat: 0xf3f4f2, band: 'guardia', beacon: true, uniform: 0x2f4a2c}),
   // Tangier: the turquoise petit taxi and the police of the city.
   K('petit', {L: 3.95, W: 1.68, H: 1.48, r: .3, axle: [.76, .66], nose: .74, cowl: .95, deck: 1, tail: .98,
-    glass: [-.94, -.3, 1.32, 1.76], roof: 1.2, doors: [-.84, .13, 1], win: [[.16, .46], [.5, .78]], y0: .21, hatch: true, square: true, rails: true},
+    glass: [-.94, -.3, 1.32, 1.76], roof: 1.2, doors: [-.84, .45, 1.1], win: [[.16, .515], [.55, .78]], y0: .21, hatch: true, square: true, rails: true},
   {mass: 1080, pull: 4.3, power: 84, top: 46, brake: 9, grip: 8.8, turn: .23, soft: 1.2}, {fixed: true, coat: 0x2fa3b5, band: 'petit'}),
   K('surete', patrol, {mass: 1520, pull: 5.5, power: 150, top: 60, brake: 10.2, grip: 10.2, turn: .215, soft: .85}, {fixed: true, coat: 0xf3f4f2, band: 'surete', beacon: true, uniform: 0x1b2f57})
 ];

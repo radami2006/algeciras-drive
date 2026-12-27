@@ -183,7 +183,7 @@ BUILD.velero = () => {
   W.quad([-.3, .78, 1.49], [.3, .78, 1.49], [.3, 1.55, 1.42], [-.3, 1.55, 1.42], hex(0x4a3524), TRIM, [0, 0, 1]); W.stack([[1.6, .56, .56, -2.2, .3], [1.68, .52, .52, -2.2, .3]], PANE);
   // Wheel on its pedestal, helmsman's bench, sprayhood.
   W.stack([[.42, .26, .22, 3.7, .5], [1.2, .2, .18, 3.7, .5], [1.32, .3, .2, 3.7, .5]], WHITE); W.helm(0, 1.24, 3.86, .42, .25); W.block(-.7, .7, .78, .9, 4.2, 4.58, TEAK);
-  const hood = [.62, 1.0].map((k, i) => Array.from({ length: 9 }, (_, j) => { const a = j * PI / 8; return [.86 * cos(a), 1.5 + k * .62 * sin(a), .5 + i * .85] })); W.sheet(hood, hex(0x27445c), TRIM, p => [p[0], 1, -.4]); W.sheet(hood, hex(0x1c3142), TRIM, p => [-p[0], -1, .4]);
+  const hood = [.62, 1.0].map((k, i) => Array.from({ length: 9 }, (_, j) => { const a = j * PI / 8; return [.86 * cos(a), 1.5 + k * .62 * sin(a), .5 + i * .85] })); const clear = c => (i, j) => j > 1 && j < 6 ? GLASS : c; W.sheet(hood, clear(hex(0x27445c)), TRIM, p => [p[0], 1, -.4]); W.sheet(hood, clear(hex(0x1c3142)), TRIM, p => [-p[0], -1, .4]);
   // Mast, stays, pulpits, flag, keel and rudder.
   W.tube([[0, 1.5, -.9], [0, 8, -.9], [0, 13.8, -.9]], [.085, .08, .055], hex(0xd3d7d8), TRIM, 9); W.tube([[0, 13.7, -.9], [0, 1.5, -5.5]], .014, STEEL, TRIM, 4); W.tube([[0, 13.7, -.9], [0, 1.2, 5.3]], .012, STEEL, TRIM, 4);
   W.tube([[-.4, 1.4, -4.7], [-.36, 2.02, -4.8], [0, 2.06, -5.5], [.36, 2.02, -4.8], [.4, 1.4, -4.7]], .018, STEEL, TRIM, 6); W.tube([[-1.25, 1.1, 4.4], [-1.25, 1.75, 4.5], [-1.15, 1.75, 5.3], [1.15, 1.75, 5.3], [1.25, 1.75, 4.5], [1.25, 1.1, 4.4]], .018, STEEL, TRIM, 6);
