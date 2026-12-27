@@ -52,6 +52,7 @@ CAST = {
     'Vigilante': ('Man of 55, private security guard. Tired, thick, low-pitched male voice, more bored than angry.', 'Eh. Ahí no se puede estar. ¿Y esa alarma? Ve tú a mirar.', (95, 170)),
     'Tendero': ('Man of 61, greengrocer at a market stall. Loud, chesty, warm male voice of a street seller, haggling with good humour.', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.', (90, 165)),
     'Radio': ('Woman of 35, local radio announcer reading the weather forecast. Clear, bright, even and professional female voice.', 'Poniente flojo en el Estrecho. Buen día para salir a la mar.', (165, 250)),
+    'Chico': ('Chico español de 20 años, voz masculina joven y clara, nervioso y educado. Castellano peninsular nativo, sin acento extranjero.', 'Buenas tardes. Me han dicho que aquí hacía falta alguien que supiera estar callado.', (105, 190)),
     'Agente': ('Man of 38, Civil Guard officer. Loud, firm and commanding male voice, official tone.', '¡Alto, Guardia Civil! Pare el motor y ponga las manos donde pueda verlas.'),
     # The street (src/story/street.js): passers-by, police and the keepers of the gun shops.
     'Señora': ('Woman of 66, neighbour who says what she thinks. Mature, slightly raspy, chesty female voice, brisk and scolding with affection.', 'Yo a este barrio lo quiero mucho, pero hay días que se merece una regañina.', (150, 225)),
@@ -133,6 +134,9 @@ def main(every, stage, cast_only):
     stage = stage or OUT
     os.makedirs(stage, exist_ok=True)
     lines = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'lines.mjs')], capture_output=True, encoding='utf-8', check=True).stdout)
+    for who in {line['who'] for line in lines} - set(CAST):
+        print('sin voz:', who)
+    lines = [line for line in lines if line['who'] in CAST]
     ear = WhisperModel('small', device='cpu', compute_type='int8')
     ref = {who: os.path.join(REFS, unicodedata.normalize('NFD', who.lower()).encode('ascii', 'ignore').decode() + '.mp3') for who in CAST}
     missing = [who for who in CAST if not os.path.exists(ref[who])]

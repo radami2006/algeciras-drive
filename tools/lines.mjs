@@ -3,7 +3,7 @@
 //   --write      writes src/story/voices.js from the recordings there are, so that
 //                the game knows which lines have one. Quick: nothing is synthesised.
 //   --missing    counts the lines without a recording, by mission.
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { missions } from '../src/story/missions.js';
 import { scenes } from '../src/story/scenes.js';
 import { lineKey } from '../src/story/key.js';
@@ -27,6 +27,19 @@ for (const m of missions) {
     else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!['path', 'requires', 'unlocks', 'sets', 'cars', 'law', 'who'].includes(k)) walk(v)
   };
   walk([m.hail, m.intro, m.steps, m.outro, m.ends, scenes[m.id]])
+}
+// Missions still to be made are taken from the script, so that they can be recorded before.
+for (const n of [1, 2, 3, 4]) {
+  let part = null;
+  for (const row of readFileSync(new URL(`../docs/historia/acto${n}.md`, import.meta.url), 'utf8').split(/\r?\n/)) {
+    const head = row.match(/^## (\d+)\./), line = row.match(/^\*\*(\p{Lu}[^*:]+):\*\*\s*(.+?)\s*$/u);
+    if (head) part = 'H' + head[1].padStart(2, '0');
+    if (!line || !part || missions.some(m => m.id === part) || line[1].startsWith('Por qué')) continue;
+    // A pause in the middle may cut the line in two in the game: that one waits.
+    if (/\S\s*\*\([^)]*\)\*\s*\S/.test(line[2])) continue;
+    const text = line[2].replace(/\s*\*\([^)]*\)\*\s*/g, ' ').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+    if (/\p{L}/u.test(text)) add(part, [line[1], text])
+  }
 }
 for (const [who, book] of Object.entries(street)) for (const [when, list] of Object.entries(book)) Object.values(list).forEach((text, i) => {
   const key = lineKey(who, text);
