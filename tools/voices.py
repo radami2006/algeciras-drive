@@ -45,7 +45,7 @@ CAST = {
     'Quini': ('Man of 35, crooked errand man. Thin, scratchy male voice, low and confidential, almost whispering.', 'Chano está viejo. Lo que no le cuentas no le duele.'),
     'Dani': ('Young man of 22, fisherman. Warm, open, cheerful tenor male voice, cold and out of breath but trying to sound calm.', 'Oye, Cabo, si me oyes, no es culpa tuya, eh. Hoy no soplaba. Lo dijiste bien.', (110, 175)),
     'Loli': ('Woman of 50, mother and cleaner. Soft, broken, tired female voice, low, exhausted by grief, gentle.', 'Mi niño te quería mucho. Pasa, hijo, no te quedes ahí en la puerta.', (165, 230)),
-    'Patrón': ('Man of 44, boat skipper. Rough, thick, loud male voice, blunt, used to shouting over engines.', 'Con esta mar no sale nadie. Y el que salga, que deje las llaves en casa.', (85, 150)),
+    'Patrón': ('Man of 44, boat skipper. Very deep, low-pitched, thick and rough bass male voice, blunt and tired, speaks calmly, never shouting.', 'Con esta mar no sale nadie. Y el que salga, que deje las llaves en casa.', (85, 150)),
     'El de la lancha': ('Man of 39, tough boatman. Harsh, deep male voice, curt and impatient.', '¿Y este quién es? Aquí no se viene a mirar. O empujas o te bajas.', (80, 140)),
     'Matón': ('Man of 38, hired thug. Very deep, low-pitched, rough and hoarse bass male voice, blunt and threatening, never shouting.', 'El chico. Queremos hablar con el chico. Vosotros dos, cerradle por detrás.', (75, 150)),
     'Recadero': ('Man of 28, errand man of a gang. Nasal, tense tenor male voice, dry and jittery, never shouting.', 'Subid por detrás, por las piedras. Yo no me quedo aquí. Déjalo y corre.', (105, 190)),
