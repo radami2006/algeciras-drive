@@ -271,6 +271,80 @@ export const missions = [
       [S, 'Ya me ha dicho bastante.']
     ],
     reward: {casa: -1, rastro: 1}, sets: ['curro_firmo']
+  },
+  // ------------------------------------------------------------ H11. Latas --
+  {
+    id: 'H11', title: 'Latas', player: 'saul', giver: E, via: 'llamada',
+    hail: [[E, 'Saúl, que mañana es Reyes. A las cinco, en mi portal. Tengo tus latas.'], [S, 'Encarna, tengo veintitrés años.'], [E, 'Y los Reyes, dos mil. A las cinco.']],
+    start: {x: -603, z: -78, r: 9, place: 'Portal de Encarna'},
+    hour: 17, rate: .1, weather: 'poniente', fail: [],
+    intro: [
+      [E, 'Uy. ¿Vienes a arrastrar latas o a comprarme el piso?'],
+      [S, 'Venía de trabajar.'],
+      [E, 'Ven aquí, que te huela. Colonia. Madre mía. ¿Has comido?'],
+      [S, 'Sí.'],
+      [E, 'Mentira. Estas son las tuyas. Las hice con las del tomate, que son las que más suenan.'],
+      [G, '¡Yo he traído refuerzos!'],
+      [E, 'El bombo no es una lata.'],
+      [G, 'Está hueco y hace ruido, Encarna. Si eso no es una lata, yo soy ingeniero.'],
+      [N, 'Te ha estado esperando desde las tres. No le digas que te vas pronto.'],
+      [S, 'No me voy pronto.'],
+      [N, '¿El teléfono?']
+    ],
+    cast: [
+      {who: E, follow: [1.5, 1.2], from: 'salida', to: 'plaza'}, {who: N, follow: [-1.5, 1.4], from: 'salida', to: 'plaza'}, {who: G, follow: [.2, 3], from: 'salida', to: 'plaza'},
+      {who: 'Vecina', x: -634.5, z: -41.5, a: 2.6, from: 'salida', to: 'cuesta'}, {who: 'Vecino', x: -668.6, z: -12, a: 1.6, from: 'salida', to: 'cuesta'},
+      {who: 'Señora', x: -671.6, z: -119.2, a: PI / 2, from: 'cuesta', to: 'plaza'},
+      {who: E, follow: [1.5, 1.2], from: 'vuelta', to: 'vuelta'}, {who: N, follow: [-1.5, 1.4], from: 'vuelta', to: 'vuelta'}, {who: G, follow: [.2, 3], from: 'vuelta', to: 'vuelta'}
+    ],
+    steps: [
+      {id: 'salida', type: 'latas', also: [E, N], drum: true, text: 'Arrastra las latas calle abajo, sin correr',
+        say: [[E, 'Despacio, que suenen. Si corres, los Reyes se creen que es la policía.']],
+        spots: [{x: -600, z: -62, say: [[G, '¡Uno, dos! ¡Uno, dos! ¡Que me oigan en Tánger!']]}, {x: -587, z: -36, say: [[N, 'Grillo, el bombo no tiene culpa de nada.'], [G, 'Está nervioso. Es su primera vez.']]}],
+        snag: [[E, '¡Que se enganchan! Las latas se pasean, no se persiguen.'], [N, 'Más despacio, que vas a atropellar a un rey.'], [G, '¡Hombre caído! ¡Lata caída!']], loud: [[E, '¡Así! ¡Esto lo oyen hasta los camellos!']]},
+      {id: 'suelta', type: 'catch', save: true, toy: 'can', path: [[-586, -35], [-555, -15], [-525, 17]], v: 4.5, text: 'Se ha soltado una lata: atrápala',
+        say: [[E, '¡La del tomate! ¡Que se va la del tomate!'], [G, '¡Que alguien pare esa lata!']], chat: [[7, [[N, '¡Corre, señor del abrigo!']]]]},
+      {id: 'cuesta', type: 'latas', also: [E, N], save: true, drum: true, text: 'Sigue con las latas hasta la Plaza Alta',
+        say: [[S, 'La tengo. Está abollada.'], [E, 'Mejor. Más carácter.']],
+        spots: [{x: -632, z: -38, say: [[E, '¡Adiós, Paqui! ¡Sí, todos juntos, ya ves! ¡Milagro de Reyes!']]}, {x: -665, z: -10, say: [[E, '¡Antonio! ¡Ponte la bufanda, que luego toses!'], [G, 'Encarna, ¿hay alguien a quien no conozcas?'], [E, 'A los que no quiero conocer.']]},
+          {x: -695, z: 18, say: [[N, 'Dani las llevaba atadas a la bicicleta.'], [S, 'Y yo detrás, recogiendo las que perdía.'], [N, 'Es la primera vez que lo digo y no me duele.']]}, {x: -730, z: -62, say: [[S, 'Se me han dormido las manos.'], [E, 'Eso es el abrigo, que es de no hacer nada.']]}],
+        snag: [[E, 'Despacio, hijo, que no nos echa nadie.'], [N, 'Otra vez. Ven, que te las suelto.'], [G, 'El bombo no se engancha. Lo digo por decir.']], loud: [[G, '¡Hemos despertado a la Virgen!'], [E, 'Ella ya estaba despierta.']]},
+      {id: 'castanas', type: 'visit', on: 'foot', save: true, r: 4.5, text: 'Compra castañas en la Plaza Alta', verb: 'Pedir castañas', doing: 'Te las están envolviendo', seconds: 4,
+        say: [[E, 'Huele a castañas. A mí no me mires, que yo no he dicho nada.']],
+        spots: [{x: -668, z: -119.2, cash: -6, start: [[S, 'Cuatro cucuruchos.'], ['Señora', '¿Para los cuatro, o para el del bombo?'], [G, 'Señora, el arte da hambre.']], say: [['Señora', 'Queman. Y feliz noche de Reyes.'], [E, 'Yo me siento un ratito en el banco, que ya he sonado bastante.']]}]},
+      {id: 'plaza', type: 'latas', also: [E, N], drum: true, text: 'Una vuelta más alrededor de la fuente',
+        say: [[N, 'Déjala que descanse. Una vuelta nosotros.']],
+        spots: [{x: -662, z: -121, r: 6, say: [[G, 'Lo de la hamburguesa va en serio, ¿eh? Ya tengo pensado el toldo.'], [S, '¿De qué color?'], [G, 'Del que sobre.']]}, {x: -651, z: -141, r: 6, say: [[N, 'Te has reído.'], [S, 'Se me ha escapado.']]}, {x: -637, z: -122, r: 6}],
+        snag: [[N, 'Se ha enganchado en una losa.'], [G, 'Paciencia, artista.']], loud: [[G, '¡Este es el ruido bueno!']]},
+      {id: 'banco', type: 'talk', save: true, text: 'Plaza Alta', say: [
+        [E, '¡Ay, gracias! Mira, Saúl, qué señor más amable.'],
+        [A, 'Hay muchos críos, Saúl.'],
+        [E, '¿Os conocéis?'],
+        [A, 'Conocí a su familia. Señora, ¿le importa que le robe al chico dos minutos?'],
+        [S, 'Nos quiso quemar en la playa. Me ha disparado. Ha metido a mi padre en la cárcel.'],
+        [A, 'Lo primero, sí. Lo segundo, sí. A tu padre no lo he tocado.'],
+        [S, 'Dejó a mi hermano en el agua.'],
+        [A, '¿Te ha contado eso?'],
+        [S, '¿Es mentira?'],
+        [A, 'No. Eso no es mentira. Yo iba al timón. Llevo once años sin meterme en una barca.'],
+        [A, 'Pero te falta la mitad, y la mitad que te falta es la que te va a matar. Dame diez minutos. No aquí. Tengo la nave de los coches, en Cortijo Real. El viernes a las diez de la noche. Ven solo, sin armas, y yo te espero igual. Te lo cuento, te enseño una cosa que tengo guardada, y luego me pegas un tiro si quieres. No voy a correr.'],
+        [S, '¿Por qué no me lo dice ahora?'],
+        [A, 'Porque te lo tengo que decir sentado, y con ella ahí comiendo castañas no puedo.'],
+        [A, 'El viernes. No se lo digas a él. Si se lo dices, ya no hay viernes.'],
+        [E, 'Qué hombre más educado. ¿Quién es?'],
+        [S, 'Nadie. Uno que vende coches.']]},
+      {id: 'vuelta', type: 'goto', on: 'foot', save: true, x: -606, z: -78, r: 5, text: 'Acompaña a Encarna a su portal',
+        say: [[E, 'Me duelen los pies y no me quiero ir. Qué cosa.']],
+        chat: [[8, [[G, 'Encarna, ¿el año que viene, el bombo entra en el reglamento?'], [E, 'El año que viene hablamos.']]], [22, [[N, '¿Estás bien? Te has quedado blanco.'], [S, 'Es el frío.'], [N, 'Llevas un abrigo de trescientos euros.']]]]}
+    ],
+    outro: [
+      [H, 'Me tenías preocupado. ¿Ha pasado algo?'],
+      [S, 'He visto a Cotán. Quiere verme el viernes. A solas.'],
+      [H, '¿Para qué?'],
+      [S, 'Para contarme la otra mitad.'],
+      [H, '¿Dónde?']
+    ],
+    reward: {casa: 1}, sets: ['cita_con_cotan']
   }
 ];
 
@@ -530,6 +604,76 @@ export const scenes = {
         {on: N, from: [10, 1.3, .02], lens: 52, say: [7]},
         {on: S, from: [-14, 1.3, .02], lens: 50, say: [8]},
         {cam: [-139.6, 1.5, 1293.8], look: [-141, 1.1, 1287], lens: 30, do: {Saúl: {eyes: null, walk: [[-142.4, 1284.6], [-150, 1276]], v: 1.1}, Nerea: {pose: 'work', eyes: [-141, .1, 1289.4], face: [-141, 0, 1289.4]}}, things: {esc: {held: N, hide: false}}, t: 3.8, fade: 1}]}
+  },
+  H11: {
+    open: {at: {x: -606, z: -78}, noCar: true, hour: 17,
+      people: {Encarna: {x: -607.2, z: -78, a: 1.9, pose: 'rest', eyes: [-603, 1.4, -84]}, Nerea: {x: -608, z: -80.4, a: 1.9, pose: 'pockets', eyes: S}, Saúl: {x: -601.6, z: -86.4, a: 3.0, eyes: E}, Grillo: {x: -601.2, z: -66, a: -.4, eyes: E}},
+      cars: {nuevo: {kind: 'crossover', paint: 0x1f2f45, x: -603.4, z: -87.4, a: 2.8}},
+      things: {l1: {kind: 'latas', held: E}, l2: {kind: 'latas', held: S, hide: true}, b: {kind: 'bombo', held: G}, tel: {kind: 'telefono', held: S, hide: true}},
+      acts: {
+        0: {wait: .3}, 1: {do: {Saúl: {eyes: E}}}, 2: {wait: 1, do: {Encarna: {pose: 'hug', face: S, eyes: S}, Saúl: {walk: [[-605.9, -78.7]], v: 1.4, pose: 'hug'}}}, 3: {do: {Encarna: {pose: 'rest'}, Saúl: {pose: 'rest', face: E, eyes: E}}},
+        4: {wait: .5, do: {Encarna: {pose: 'give', eyes: S}, Saúl: {pose: 'give'}}}, 5: {do: {Grillo: {walk: [[-605.2, -74.8]], v: 2.2, eyes: E}, Encarna: {pose: 'rest'}, Saúl: {pose: 'rest', eyes: G}}, things: {l2: {held: S, hide: false}}},
+        6: {do: {Encarna: {pose: 'hips', eyes: G, face: G}, Nerea: {eyes: G}}}, 7: {do: {Grillo: {face: E, eyes: E}}}, 8: {wait: .6, do: {Nerea: {x: -607.4, z: -80, a: 1.6, eyes: S, face: S}, Saúl: {eyes: N, face: N}}}, 10: {wait: .5, do: {Nerea: {pose: 'give', eyes: S}}}},
+      shots: [
+        {cam: [-608.6, 1.2, -95], look: [-605.2, 1.1, -80], lens: 30, move: [-.3, .3, 1], t: 4.4, title: true, do: {Saúl: {walk: [[-603.6, -80.4]], v: 1.3}}},
+        {on: E, from: [24, 1.7, .04], lens: 42, say: [0]},
+        {on: S, from: [-22, 1.5, .02], lens: 44, say: [1]},
+        {cam: [-603, 1.5, -76.4], look: [-606.6, 1.3, -78.4], lens: 36, say: [2], move: [-.4, 0, .3]},
+        {on: S, over: E, side: 1, lens: 46, say: [3]},
+        {on: E, over: S, side: -1, lens: 44, say: [4]},
+        {cam: [-605.6, 1.5, -80.6], look: [-603.6, 1.2, -72], lens: 34, say: [5], hand: .4},
+        {on: E, from: [-18, 1.6, .02], lens: 46, say: [6]},
+        {on: G, from: [14, 1.9, -.1], lens: 38, say: [7], hand: .3},
+        {cam: [-604.2, 1.5, -81.4], look: [-606.8, 1.38, -79.2], lens: 42, say: [8, 9]},
+        {on: N, from: [20, 1.5, .02], lens: 48, say: [10]},
+        {cam: [-606.5, 1.5, -79.9], look: [-605.6, 1.2, -78.6], lens: 40, set: {Saúl: {pose: 'give', eyes: [-606.4, 1.1, -79.2]}}, things: {tel: {held: S, hide: false}, l2: {hide: true}}, t: 2.2},
+        {on: N, from: [-12, 1.35, .02], lens: 50, do: {Nerea: {pose: 'rest', eyes: S}}, t: 2.4},
+        {cam: [-598.2, 1.6, -70], look: [-605.8, 1.15, -78], lens: 32, things: {tel: {hide: true}, l2: {held: S, hide: false}}, do: {Saúl: {pose: 'rest', face: [-598, 1, -58], eyes: E}, Encarna: {pose: 'rest', face: [-598, 1, -58], eyes: S}, Nerea: {face: [-598, 1, -58]}, Grillo: {face: [-598, 1, -58]}}, move: [.4, 0, -.4], t: 3, fade: .6}]},
+    at: {
+      banco: {at: {x: -640, z: -116}, noCar: true, hour: 18.3,
+        people: {Encarna: {x: -638.35, z: -113.38, a: -.99, pose: 'sitEat', eyes: [-650, 1, -128]}, Cotán: {x: -637.55, z: -113.93, a: -.2, pose: 'sitGive', eyes: E}, Saúl: {x: -645.4, z: -121.4, a: 2.3, eyes: E}, Nerea: {x: -655, z: -124, a: 2, eyes: G}, Grillo: {x: -656.4, z: -122.4, a: 1.2, pose: 'rest', eyes: N}},
+        things: {c1: {kind: 'cucurucho', held: A}, c2: {kind: 'cucurucho', held: E, hide: true}, l: {kind: 'latas', held: S}, b: {kind: 'bombo', held: G}},
+        acts: {
+          0: {wait: 1.2, do: {Encarna: {eyes: A}}}, 1: {wait: 3.2, do: {Cotán: {pose: 'sit', eyes: S}, Encarna: {eyes: S}}}, 2: {do: {Encarna: {eyes: A}}}, 3: {do: {Cotán: {eyes: E}}},
+          4: {wait: .8}, 6: {wait: .5}, 7: {wait: 2.8, do: {Cotán: {eyes: S}}}, 9: {wait: 2.2, do: {Cotán: {eyes: [-652, 1, -124]}}}, 10: {wait: 1, do: {Cotán: {eyes: S}}}, 11: {wait: .8}, 12: {do: {Cotán: {eyes: E}}}, 13: {wait: 1.2, do: {Cotán: {pose: 'hold', eyes: S}}},
+          14: {wait: .8, do: {Encarna: {eyes: S}}}, 15: {wait: 1.4}},
+        shots: [
+          {cam: [-645.6, 1.8, -124.2], look: [-638.4, 1, -113.6], lens: 34, move: [.5, -.2, .7], t: 3, do: {Saúl: {walk: [[-641.6, -117.2]], v: 1.2}}},
+          {cam: [-639.6, 1.25, -115.8], look: [-637.9, 1.02, -113.5], lens: 40, things: {c1: {hide: true}, c2: {held: E, hide: false}}, say: [0], hand: .2},
+          {on: S, from: [0, 1.5, .02], lens: 44, lensTo: 60, set: {Saúl: {pose: 'pockets', eyes: A}}, t: 2.6, hand: .3},
+          {on: A, from: [-14, 1.3, .02], lens: 50, say: [1]},
+          {cam: [-638.4, 1.35, -111.1], look: [-640.6, 1.3, -116.4], lens: 34, say: [2]},
+          {on: A, from: [22, 1.35, .02], lens: 46, say: [3]},
+          {cam: [-662.3, 1.4, -114.4], look: [-653.9, 1.3, -116], lens: 36, set: {Cotán: {x: -653.9, z: -115.4, a: -1.3, pose: 'pockets', eyes: S, face: S}, Saúl: {x: -655.3, z: -114.9, a: 1.9, pose: 'rest', eyes: A, face: A}}, move: [.4, 0, .4], t: 2.6},
+          {on: S, over: A, side: 1, lens: 46, say: [4], hand: .4},
+          {on: A, over: S, side: -1, lens: 46, say: [5]},
+          {on: S, from: [-18, 1.3, .02], lens: 54, say: [6], hold: .4},
+          {on: A, from: [10, 1.25, .02], lens: 52, lensTo: 58, say: [7]},
+          {on: S, from: [22, 1.3, .02], lens: 54, say: [8]},
+          {cam: [-659.1, 1.5, -111.8], look: [-654.6, 1.35, -115.2], lens: 40, say: [9], move: [.5, 0, .2]},
+          {on: A, from: [-16, 1.5, .02], lens: 42, lensTo: 60, set: {Cotán: {x: -654.4, z: -115.2, a: -1.3, eyes: S, face: S}}, say: [10], hand: .2},
+          {on: S, from: [12, 1.25, .02], lens: 56, say: [11]},
+          {cam: [-657.4, 1.6, -117.6], look: [-640, 1.05, -113.4], lens: 40, say: [12]},
+          {on: A, from: [18, 1.3, .02], lens: 54, say: [13], hold: .6},
+          {cam: [-640.6, 1.3, -112.6], look: [-652, 1.2, -114], lens: 32, set: {Encarna: {pose: 'sit'}}, do: {Cotán: {pose: 'pockets', eyes: null, walk: [[-650, -109], [-634, -104]], v: 1.05}, Saúl: {eyes: A}, Encarna: {pose: 'wave', eyes: A}}, t: 3.6},
+          {on: E, from: [-22, 1.35, .02], lens: 46, set: {Encarna: {pose: 'sitEat', eyes: S}, Saúl: {x: -640.6, z: -116, a: 2.4, eyes: [-634, 1.4, -104], pose: 'rest'}}, say: [14]},
+          {on: S, from: [26, 1.35, .02], lens: 52, lensTo: 60, say: [15], hold: 1.2, fade: .8}]}
+    },
+    close: {set: 'cabina', hour: 21.5, stage: {carga: 'latas', coche: true, marcha: 0, fuera: 'calle'},
+      people: {Saúl: {...conductor, pose: 'sit', eyes: [0, .8, -.6]}, Nerea: {x: 6.2, z: -2.4, y: -.5, a: .6, pose: 'wave', eyes: E}, Encarna: {x: 7.2, z: -3.2, y: -.5, a: -2.4, pose: 'overhead', eyes: N}, Grillo: {x: 8.2, z: -1.8, y: -.5, a: -1.2, pose: 'rest', eyes: E}},
+      things: {tel: {kind: 'telefono', held: S}, b: {kind: 'bombo', held: G}},
+      acts: {0: {wait: .4}, 1: {wait: 4.6}, 2: {wait: .4}, 3: {wait: .8}, 4: {wait: 3.6}},
+      shots: [
+        {cam: [.1, 1.45, -1.9], look: [-.05, 1.05, .8], lens: 30, move: [0, 0, .3], t: 3},
+        {cam: [-.05, 1.3, .2], look: [-.32, .82, -.5], lens: 40, t: 2.4},
+        {cam: [-.1, 1.25, .1], look: [6.6, .55, -2.6], lens: 46, t: 3.4, do: {Nerea: {pose: 'overhead'}, Encarna: {pose: 'wave'}}, hand: .2},
+        {on: S, from: [-24, 1, .02], lens: 44, set: {Saúl: {pose: 'sitPhone', eyes: [0, 1.1, -6]}}, t: 2},
+        {on: S, from: [18, 1, .02], lens: 42, say: [0]},
+        {cam: [-1.4, 1.22, -.75], look: [-.38, 1.16, 0], lens: 44, lensTo: 56, say: [1], hand: .2},
+        {cam: [1.5, 1.3, -.5], look: [-.35, 1.14, .1], lens: 40, say: [2]},
+        {on: S, from: [-12, 1, .02], lens: 48, say: [3]},
+        {cam: [-.1, 1.25, .1], look: [6.6, .55, -2.6], lens: 50, do: {Nerea: {pose: 'wave'}, Encarna: {pose: 'overhead'}}, t: 2.2},
+        {on: S, from: [8, .95, 0], lens: 50, lensTo: 60, say: [4], hold: 2, fade: 1.2}]}
   }
 };
 

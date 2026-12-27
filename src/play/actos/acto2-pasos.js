@@ -179,10 +179,40 @@ addStep('salto', {
 // spots: [{x, z, r, say}] in order. The noise keeps up only at a walk: `noise`
 // fills with it, and Grillo's drum beats the time. Running, the cans catch.
 const drum = k => { const ac = sfxContext(); if (ac) { tone(ac, ac.currentTime, 105, 46, .26, .34 * k, 'triangle'); tone(ac, ac.currentTime, 210, 120, .05, .08 * k) } };
+// The strings of cans themselves, dragged behind whoever pulls them. They are put
+// away by themselves when nobody moves them: at the end of the step, or in a scene.
+const TINS = [0xb8bec4, 0xc0392b, 0xd8a62a, 0xb8bec4, 0x2f7d6b, 0xc9ced2, 0xc0392b, 0xb8bec4];
+const strings = new Map(), tin = new THREE.CylinderGeometry(.045, .045, .12, 10).rotateX(PI / 2).translate(0, .05, 0);
+function drag(who, p, back, dt) {
+  let c = strings.get(who);
+  if (!c) {
+    const cans = TINS.map(k => { const m = new THREE.Mesh(tin, painted(k, .5)); m.frustumCulled = false; scene.add(m); return m });
+    const cord = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array((TINS.length + 1) * 3), 3)), new THREE.LineBasicMaterial({ color: 0xd9cfb8 }));
+    cord.frustumCulled = false; scene.add(cord);
+    c = { cans, cord, at: null, t: 0 }; strings.set(who, c);
+    cans.forEach(m => m.onBeforeRender = () => { if (performance.now() - c.beat > 500) { m.visible = cord.visible = false; c.at = null } })
+  }
+  const hand = { x: p.x + cos(p.h) * .3 - sin(p.h) * back, z: p.z + sin(p.h) * .3 + cos(p.h) * back, y: p.y + .72 };
+  if (!c.at || far(c.at[0], hand) > 4) c.at = TINS.map((_, i) => ({ x: hand.x - sin(p.h) * .17 * (i + 3), z: hand.z + cos(p.h) * .17 * (i + 3), hop: 0 }));
+  c.beat = performance.now(); c.cord.visible = true; c.t += dt;
+  const line = c.cord.geometry.attributes.position; line.setXYZ(0, hand.x, hand.y, hand.z);
+  let from = hand, gap = .62;
+  c.at.forEach((q, i) => {
+    const d = far(from, q) || 1; let moved = 0;
+    if (d > gap) { moved = d - gap; q.x += (from.x - q.x) / d * moved; q.z += (from.z - q.z) / d * moved }
+    q.hop = moved > .004 ? abs(sin(c.t * 17 + i * 2.3)) * .035 : max(0, q.hop - dt * .3);
+    const y = hub.standHeight(q.x, q.z, elevation(q.x, q.z)), m = c.cans[i];
+    m.visible = true; m.position.set(q.x, y + q.hop, q.z); m.rotation.set(0, -atan2(from.x - q.x, -(from.z - q.z)), moved > .004 ? sin(c.t * 13 + i) * .7 : m.rotation.z);
+    line.setXYZ(i + 1, q.x, y + .05 + q.hop, q.z); from = q; gap = .17
+  });
+  line.needsUpdate = true
+}
 addStep('latas', {
   enter(s, S) { S.i = 0; S.din = .3; S.beat = 0 },
   play(s, S, dt, api) {
-    const w = hub.walker; if (!w) { S.note = 'Las latas se arrastran a pie'; return }
+    const w = hub.walker; if (!w) { if (!S.out) { hub.keys = {}; hub.speed *= .9; if (abs(hub.speed) < .5) { S.out = true; hub.toggleVehicle() } } S.note = 'Las latas se arrastran a pie'; return }
+    drag('yo', { x: w.x, z: w.z, y: w.drawY ?? w.y, h: w.heading ?? w.yaw }, .1, dt);
+    for (const n of api.actors) if (s.also?.includes(n.who)) drag(n.who, { x: n.x, z: n.z, y: n.y ?? elevation(n.x, n.z), h: n.h }, .1, dt);
     const v = w.speed || 0, q = s.spots[S.i];
     if (S.snag > 0) { S.note = 'Se han enganchado: párate a soltarlas'; if (v < .3) S.snag -= dt; return }
     S.rush = max(0, (S.rush || 0) + (v > 3.2 ? .55 : -.8) * dt);
