@@ -10,6 +10,8 @@ const acts = dir('src/play/actos'), rooms = acts + dir('src/play/platos') + dir(
 const looks = text('src/play/staging.js') + acts, kinds = text('src/vehicle/kinds.js') + text('src/play/craft.js'), voices = text('tools/voices.py'), cinema = text('src/play/cinema.js');
 const TYPES = [...(text('src/play/story.js') + cinema).matchAll(/case '(\w+)'/g), ...acts.matchAll(/addStep\('(\w+)'/g)].map(m => m[1]);
 const POSES = [...cinema.slice(cinema.indexOf('POSES = {'), cinema.indexOf('const seated')).matchAll(/(\w+): \[(?:\[|REST)/g)].map(m => m[1]);
+// And those an act adds for itself: Object.assign(POSES, {...}).
+for (const own of acts.match(/Object\.assign\(POSES, \{[\s\S]*?\n\}\)/g) || []) POSES.push(...[...own.matchAll(/(\w+): \[\[/g)].map(m => m[1]));
 const THINGS = (o => k => new RegExp(`\\b${k}: \\(\\) =>`).test(o))(cinema + acts), SETS = [...rooms.matchAll(/\bid: '(\w+)'/g)].map(m => m[1]);
 let bad = 0; const say = (...a) => { bad++; console.log(...a) };
 const only = +process.argv[2] || 0, list = missions.filter(m => !only || m.act === only);
