@@ -479,7 +479,7 @@ export const scenes = {
   H08: {
     open: {set: 'cabina', hour: 2.5, stage: {carga: 'garrafas', lluvia: true, marcha: 0, fuera: 'calle', coche: false},
       people: {Saúl: {...conductor, pose: 'sit', eyes: [0, 1.2, -6]}, Grillo: {...copiloto, pose: 'sitEat', eyes: [.3, 1.1, -5]}},
-      things: {pipas: {kind: 'pipas', held: G}, tapa: {kind: 'guantera', x: .52, y: .74, z: -.6, hide: true}, bulto: {kind: 'envuelta', x: .5, y: .75, z: -.56, hide: true}, arma: {kind: 'pistola', held: S, hide: true}, trapo: {kind: 'trapo', held: S, hide: true}},
+      things: {pipas: {kind: 'bolsaPipas', held: G}, tapa: {kind: 'guantera', x: .52, y: .74, z: -.6, hide: true}, bulto: {kind: 'envuelta', x: .5, y: .75, z: -.56, hide: true}, arma: {kind: 'pistola', held: S, hide: true}, trapo: {kind: 'trapo', held: S, hide: true}},
       acts: {
         1: {do: {Saúl: {eyes: G}}}, 2: {do: {Grillo: {eyes: S}}}, 3: {wait: 1.4, do: {Saúl: {eyes: [0, 1.2, -6]}, Grillo: {eyes: S, pose: 'sit'}}}, 5: {do: {Grillo: {pose: 'sitEat', eyes: S}}},
         6: {do: {Saúl: {eyes: [-3, 1.1, -5]}}}, 8: {wait: .9, do: {Grillo: {eyes: S}}}, 9: {do: {Saúl: {eyes: G}}},
@@ -562,7 +562,7 @@ export const scenes = {
           Agente: {x: -140.2, z: 1192.6, a: 1.2, pose: 'carry'}, Agente2: {on: 'remedios', x: -.2, z: 4.1, y: .5, a: PI, pose: 'stoop'}},
         boats: {remedios: {kind: 'pesquero', berth: true, sea: .3}},
         cars: {c1: {kind: 'guardia', x: -147, z: 1165, a: .3}, c2: {kind: 'guardia', x: -161, z: 1191, a: -1.4}, c3: {kind: 'guardia', x: -157, z: 1175, a: 1.1}},
-        things: {bolsa: {kind: 'churros', held: S}, cafe: {kind: 'cafe', held: R}, cinta: {kind: 'cinta', x: -145, z: 1188, a: PI / 2 - .05}, g1: {kind: 'jerry', x: -139.6, z: 1189.4, a: .4}, g2: {kind: 'jerry', x: -140.2, z: 1190.6, a: 1.2}, g3: {kind: 'garrafa', held: 'Agente'}, g4: {kind: 'jerry', on: 'remedios', x: .4, z: 4.3, y: .5, a: .3}, libreta: {kind: 'libreta', held: Q}},
+        things: {bolsa: {kind: 'papelon', held: S}, cafe: {kind: 'cafe', held: R}, cinta: {kind: 'cinta', x: -145, z: 1188, a: PI / 2 - .05}, g1: {kind: 'jerry', x: -139.6, z: 1189.4, a: .4}, g2: {kind: 'jerry', x: -140.2, z: 1190.6, a: 1.2}, g3: {kind: 'garrafa', held: 'Agente'}, g4: {kind: 'jerry', on: 'remedios', x: .4, z: 4.3, y: .5, a: .3}, libreta: {kind: 'libreta', held: Q}},
         acts: {
           0: {wait: .5, do: {Nerea: {walk: [[-148.6, 1189.6]], v: 2.6}}}, 1: {wait: .7, do: {Nerea: {pose: 'give', face: S, eyes: S}, Saúl: {eyes: [-139.6, .4, 1189.4]}}}, 2: {do: {Saúl: {eyes: N}}}, 3: {do: {Saúl: {eyes: [-120, 1.6, 1185]}}},
           5: {wait: .8}, 7: {do: {Quiroga: {eyes: C}}}, 9: {wait: .6}, 11: {wait: .8, do: {Rovira: {pose: 'hold', eyes: Q}}}, 12: {wait: 1.8, do: {Quiroga: {pose: 'rest', eyes: S}, Curro: {on: 'remedios', x: .75, z: 2.1, y: .5, a: 1.1, pose: 'cuffed', eyes: S}}},
