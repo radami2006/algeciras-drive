@@ -571,7 +571,7 @@ function restore() {
   if (hub.camera.zoom !== 1) { hub.camera.zoom = 1; hub.camera.updateProjectionMatrix() }
   for (const c of f.cars.values()) { const i = trafficCars.indexOf(c); if (i >= 0) trafficCars.splice(i, 1) }
   for (const p of f.cast.values()) p.drop();
-  for (const {g} of f.things.values()) { world.remove(g); for (const m of g.children) { m.geometry.dispose(); m.material.dispose() } }
+  for (const {g} of f.things.values()) { g.removeFromParent(); for (const m of g.children) { m.geometry.dispose(); m.material.dispose() } }
   for (const b of f.boats.values()) { world.remove(b.g); if (b.real?.model) b.real.model.visible = true; b.g.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.uniforms?.drive) m.dispose() }) }
   f.cast.clear(); f.cars.clear(); f.boats.clear(); f.things.clear();
   if (f.far) hub.lastChunk = null
