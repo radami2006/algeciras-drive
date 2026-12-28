@@ -534,7 +534,7 @@ function finish() {
   hub.saveRun?.();
   const bits = [r.cash && '+' + r.cash + ' €', ...Object.keys(WORDS).map(k => r[k] && WORDS[k] + ' ' + (r[k] > 0 ? '+' : '−') + abs(r[k]))].filter(Boolean);
   outro = () => title(m.closing || 'Misión cumplida', m.title, bits.join('   '), 5.5);
-  if (!film(tag, {lines: last})) say(last)
+  if (!film(tag, {lines: last, back: end?.leaves && (() => ashore(end.leaves))})) { say(last); if (end?.leaves) ashore(end.leaves) }
 }
 function leave() {
   // The people of the last step stay to say goodbye, then go.
@@ -606,6 +606,14 @@ function stand(s) {
   else { const q = hub.exitSpot(); if (q) hub.teleport(q) }
   if (s.y !== undefined) { w.y = w.lastY = w.drawY = s.y; w.lastX = s.x; w.lastZ = s.z; w.vx = w.vz = 0; w.water = null; w.placed = true }
   if (s.a !== undefined) w.yaw = w.heading = s.a
+}
+
+// Ashore after the last scene of a mission: `leaves` in one of its `ends`. The boat goes back to its mooring.
+function ashore(s) {
+  const c = hub.craft; hub.speed = 0;
+  stand(s);
+  if (hub.walker && c) { hub.x = s.x; hub.z = s.z; hub.shedCraft(); hub.leaveCraft(c, null) }
+  $('toast').hidden = true
 }
 
 // ---- a cut to black, and the change of character ----

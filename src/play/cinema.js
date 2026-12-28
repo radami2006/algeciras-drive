@@ -579,6 +579,8 @@ function restore() {
   for (const {g} of f.things.values()) { g.removeFromParent(); for (const m of g.children) { m.geometry.dispose(); m.material.dispose() } }
   for (const b of f.boats.values()) { world.remove(b.g); if (b.real?.model) b.real.model.visible = true; b.g.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.uniforms?.drive) m.dispose() }) }
   f.cast.clear(); f.cars.clear(); f.boats.clear(); f.things.clear();
+  // `back`: the player goes on from another place, which has to load before the picture opens.
+  if (f.ctx.back && (!f.sc.then || f.skipped)) { f.ctx.back(); f.far = true; hub.invalidate() }
   if (f.far) hub.lastChunk = null
 }
 function close(broken) {

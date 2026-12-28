@@ -413,7 +413,7 @@ export const missions = [
     ],
     cast: [{who: C, ride: true, from: 'paseo2', to: 'ultimo'}, {who: N, as: 'NereaBlanca', ride: true, from: 'paseo2', to: 'ultimo'}, {who: C, x: -134.6, z: 1183.6, a: 1.6, from: 'embarque', to: 'embarque'}, {who: N, as: 'NereaBlanca', x: -135.2, z: 1186.4, a: 1.6, from: 'embarque', to: 'embarque'}, {who: N, x: -134.6, z: 1188, a: 1.7, from: 'lancha', to: 'lancha'}, {who: N, x: -134.6, z: 1188, a: 1.7, from: 'zarpar', to: 'zarpar'}, {who: Q, x: -136, z: 1185.4, a: 1.7, from: 'zarpar', to: 'zarpar'}],
     ends: [
-      {if: t => t.vuelvo, sets: ['final_vuelvo'], outro: [[C, '¿Va a soplar?'], [S, 'A las cinco. Levante.'], [C, 'Pues son las cuatro.'], [S, 'Da tiempo.'], [S, 'Echamos un rato y volvemos.']]},
+      {if: t => t.vuelvo, sets: ['final_vuelvo'], leaves: {x: -139, z: 1189, a: PI / 2}, outro: [[C, '¿Va a soplar?'], [S, 'A las cinco. Levante.'], [C, 'Pues son las cuatro.'], [S, 'Da tiempo.'], [S, 'Echamos un rato y volvemos.']]},
       {sets: ['final_hora'], outro: [[S, 'Las cuatro. Siéntate, que en un minuto estoy contigo.'], ['Chico', '¿Esto también es un reloj?'], [S, 'Eso es una llave. De un barco que tuve.'], ['Chico', '¿Lo vendió?'], [S, '¿Un café?']]}
     ],
     reward: {}, sets: ['fin_levante']
