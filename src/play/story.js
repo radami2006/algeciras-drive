@@ -227,8 +227,9 @@ function shine(targets) {
 // The same person, in a seat of the car.
 const seated = (who, i) => seatPerson(actor(who), i + 1, -.25);
 const cast = new Map();
-function actor(who) {
-  if (!cast.has(who)) cast.set(who, person(who));
+// `as`: the same person with other clothes (another name of LOOKS).
+function actor(who, as) {
+  if (!cast.has(who) || as !== undefined && cast.get(who).as !== as) cast.set(who, Object.assign(person(as || who), {who, as: as || ''}));
   return cast.get(who)
 }
 const actors = [];
@@ -236,6 +237,7 @@ let riding = [];
 function stage() {
   actors.length = 0;
   for (const a of mission?.cast || []) {
+    if (step >= a.from && step <= a.to) actor(a.who, a.as || '');
     if (step < a.from || step > a.to || a.ride && S?.outside !== a.who || a.job !== undefined && a.job !== J?.j) continue;
     const n = actor(a.who);
     if (a.follow && n.beside || n.cue === a) { actors.push(n); continue }
