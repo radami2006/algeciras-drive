@@ -286,7 +286,7 @@ export const missions = [
       ['block', 9308, -4794, 1.5], ['boat', 9318, -4812, .4], ['pallets', 9300, -4818, 0], ['drums', 9322, -4834, 0], ['block', 9306, -4840, 1.6], ['pallets', 9326, -4856, 1.2], ['boat', 9330, -4884, 2.2]]}],
     steps: [
       {id: 'lancha', type: 'timon', save: true, cual: 'lancha', x: -120, z: 1230, verb: 'Subir a la lancha', text: 'Coge la lancha, amarrada al lado del Remedios', say: [[N, 'En el cofre de la lancha está lo que les quitamos la otra noche. No me preguntes cuánto es.'], [S, 'Con Quiroga a la escucha.'], [N, 'Quiroga está mirando para otro lado. Se lo he pedido por favor.']]},
-      {id: 'bocana', type: 'rumbo', save: true, cual: 'lancha', barco: [-108, 1230, 1.6], via: [[60, 1240], [250, 1252], [455, 1262]], r: 45, text: 'Sal por la bocana de El Saladillo', say: [[S, 'Ni una ola. Ni una. Así estaba.']], chat: [
+      {id: 'bocana', type: 'rumbo', save: true, cual: 'lancha', barco: [-100, 1207, 1.55], via: [[60, 1203], [210, 1202], [256, 1234], [292, 1258], [375, 1248], [420, 1236], [500, 1238]], r: 20, text: 'Sal por la bocana de El Saladillo', say: [[S, 'Ni una ola. Ni una. Así estaba.']], chat: [
         [9, [[Q, 'Barea, le estoy viendo salir. No le estoy viendo salir. ¿Me entiende?'], [S, 'Sí, mi sargento.'], [Q, 'Mi gente tarda veinte minutos en llegar allí. Usted no haga nada en veinte minutos.']]],
         [32, [[N, 'Saúl. A la una y media te quiero en tierra. Donde sea, pero en tierra.'], [S, 'A la una y media estoy en tierra.']]]]},
       {id: 'europa', type: 'doblar', cual: 'lancha', barco: [9560, -4400, -1.2], clock: .55, title: 'La Atunara', below: 'Las doce y media. Al otro lado del Peñón, sin una luz'},
@@ -315,11 +315,11 @@ export const missions = [
         [Q, 'Vuelva por carretera. Por mar no. ¿Me oye? Por mar, no.']
       ]},
       {id: 'coche', type: 'steal', save: true, spawnAt: 240, vehicle: {kind: 'crossover', paint: 0x3a4148, x: 9283, z: -4842, a: PI}, text: 'Coge un coche de los suyos, junto a la rotonda', say: [[S, 'Las llaves puestas. También se iban a ir corriendo.']]},
-      {id: 'istmo', type: 'drive', save: true, hour: 1.15, x: 8190, z: -4000, r: 24, text: 'Sal de La Línea antes de que se cierre el cielo', back: 'Vuelve al coche', apagon: [.55, .7], say: [[S, 'Se está cerrando. Por el este, como siempre.']], chat: [
+      {id: 'istmo', type: 'drive', save: true, hour: 1.15, x: 8130, z: -4006, r: 24, text: 'Sal de La Línea antes de que se cierre el cielo', back: 'Vuelve al coche', apagon: [.55, .7], say: [[S, 'Se está cerrando. Por el este, como siempre.']], chat: [
         [13, [[N, '¿Dónde estás?'], [S, 'En La Línea. En tierra.'], [N, 'Aquí se ha ido la luz en el Saladillo. No hay viento y se ha ido la luz.'], [S, 'Ahora viene.']]],
         [40, [[S, 'Las gaviotas están en el suelo. Todas.']]]]},
-      {id: 'curva', type: 'salto', x: -512, z: -2570, a: 2.9, title: 'Algeciras', below: 'La una y veintiocho', clock: 1.47},
-      {id: 'bahia', type: 'drive', save: true, x: -152, z: 1196, r: 16, text: 'Llega al muelle de El Saladillo', back: 'Vuelve al coche', apagon: [0, .12], say: [[S, 'Venga. Venga, venga. Una rama. Otra.']], chat: [
+      {id: 'curva', type: 'salto', x: -640.7, z: -2614.4, a: 3.57, title: 'Algeciras', below: 'La una y veintiocho', clock: 1.47},
+      {id: 'bahia', type: 'drive', save: true, x: -140, z: 1202, r: 14, text: 'Llega al muelle de El Saladillo', back: 'Vuelve al coche', apagon: [0, .12], say: [[S, 'Venga. Venga, venga. Una rama. Otra.']], chat: [
         [16, [[Q, 'He mandado volver a la patrullera. Han cerrado el puerto.'], [S, '¿Y ellos?'], [Q, 'Una de las lanchas ha entrado en Ceuta. La otra no.']]],
         [66, [[N, 'Saúl, aquí no se puede estar de pie. ¿Vienes?'], [S, 'Voy por el Llano.'], [N, 'Date prisa. Hay alguien en la radio. No se le entiende.']]],
         [104, [[S, 'Doce años. La misma noche y la misma hora.']]]]},
@@ -338,20 +338,20 @@ export const missions = [
         [S, 'Vuelvo.']
       ]},
       {id: 'zarpar', type: 'timon', save: true, hour: 1.85, cual: 'pesquero', x: -120, z: 1185, verb: 'Subir al Remedios', text: 'Sube al Remedios', say: [[N, 'El motor rojo no se para. Se pararán otras cosas. Ese no.']]},
-      {id: 'salida', type: 'temporal', save: true, cual: 'pesquero', barco: [-105, 1212, 1.7], x: 860, z: 1330, r: 60, abrigo: 430, fuerza: .68, espera: 2, calma: 11, text: 'Sal por la bocana, con la proa al este', why: 'El Remedios se ha llenado de agua. Las olas se cogen de proa y despacio',
-        say: [[S, 'Dentro no se nota. Es fuera. Es al pasar la bocana.']],
+      {id: 'salida', type: 'rumbo', save: true, cual: 'pesquero', barco: [-100, 1207, 1.55], via: [[60, 1203], [210, 1202], [256, 1234], [292, 1258], [375, 1248], [420, 1236], [470, 1238]], r: 20, text: 'Sal por el canal, hacia la bocana', say: [[S, 'Dentro no se nota. Es fuera. Es al pasar la bocana.']]},
+      {id: 'fuera', type: 'temporal', save: true, cual: 'pesquero', barco: [480, 1238, 1.6], x: 860, z: 1330, r: 60, abrigo: 430, fuerza: .68, espera: 2, calma: 11, text: 'Aléjate de la bocana, con la proa al este', why: 'Demasiada agua a bordo: las olas, de proa y despacio',
         primera: [[S, 'Ahí vienen. De tres en tres, como en la libreta. La tercera es la mala.']], vienen: [[S, 'Otra tanda. Tres.'], [S, 'Ya las veo. Lo blanco es lo que rompe.']], ahora: [[S, 'Ahora. Ahora descansa.'], [S, 'Ya está. Hasta la siguiente.']],
         bien: [[S, 'Así. De cara y despacio.'], [S, 'Por encima. Muy bien, Remedios.']], lado: [[S, '¡De lado no! ¡Proa, proa!'], [S, '¡Me la he comido entera!']], popa: [[S, '¡Por detrás! ¡Se mete por detrás!']], deprisa: [[S, '¡Muy rápido! ¡Se clava!'], [S, 'Suelta gas al subir. Suelta gas.']],
         chat: [[7, [[Q, 'Don Chano, le habla la sargento Quiroga. No se me duerma. Dígame qué ve.'], [CH, 'Nada. Agua. Se ha apagado todo.']]], [30, [[CH, '¿Quién viene?'], [Q, 'Le voy a decir la verdad. Va uno.'], [CH, '¿Un helicóptero?'], [Q, 'Uno. Un barco de pesca de once metros, con un hombre dentro.']]], [58, [[CH, '¿Quién sale con esto?'], [Q, 'Usted sabe quién.'], [CH, '…'], [Q, 'Saúl Barea. Va él solo.']]]]},
       {id: 'carnero', type: 'doblar', cual: 'pesquero', barco: [1180, 7320, 1.9], clock: 2.5, title: 'Punta Carnero', below: 'Cuarenta minutos después. El faro, por detrás, cada seis segundos'},
-      {id: 'mar', type: 'temporal', save: true, cual: 'pesquero', barco: [1180, 7320, 1.9], x: 1320, z: 7890, r: 110, espera: 6, calma: 15, text: 'Baja al sur entre tanda y tanda. Cuando lleguen, proa al este', why: 'El Remedios se ha llenado de agua. Entre tanda y tanda se avanza; con las olas encima, proa y despacio',
+      {id: 'mar', type: 'temporal', save: true, cual: 'pesquero', barco: [1180, 7320, 1.9], x: 1320, z: 7890, r: 110, espera: 6, calma: 15, text: 'Baja al sur entre tanda y tanda. Cuando lleguen, proa al este', why: 'Demasiada agua a bordo: las olas, de proa y despacio',
         say: [[S, 'Al sur. Dos millas. Y ellas vienen del este.']],
         primera: [[S, 'Tres. Más grandes que las de antes. Proa.']], vienen: [[S, 'Tanda. Proa al este.'], [S, 'Vienen otra vez. Se oye antes que se ve.'], [S, 'Tres. Cuéntalas. Una, dos y la mala.']], ahora: [[S, 'Ahora. Al sur, al sur.'], [S, 'Hueco. Dale.'], [S, 'Esto es lo que dura. Aprovéchalo.']],
         bien: [[S, 'Arriba. Arriba. Ya.'], [S, 'Esa era la mala. Pasó.'], [S, 'Con esto come un año.']], lado: [[S, '¡Atravesado no!'], [S, '¡Que me tumba! ¡Proa!']], popa: [[S, '¡No le des la espalda! ¡Nunca!']], deprisa: [[S, '¡Afloja, que cae a plomo!'], [S, 'Despacio. Despacio, que ella pasa sola.']],
         chat: [[12, [[CH, '¿Me va a coger usted o me va a coger él?'], [Q, 'Primero lo tiene que encontrar.'], [CH, 'Ese me encuentra. Lee el agua desde los once años.']]],
           [44, [[Q, 'Hace doce años yo estaba en esta misma radio. Una voz pidió ayuda y mandaron volver a la patrullera.'], [CH, 'Lo sé.'], [Q, 'Y yo me callé.'], [CH, 'Todos nos callamos, sargento. Salía más barato.']]],
           [84, [[CH, '¿Él sabe a por quién viene?'], [Q, 'Sí.'], [CH, '¿Y viene?'], [Q, 'Le he dicho que no podía salir nadie. Me ha quitado la bufanda.']]]]},
-      {id: 'busca', type: 'temporal', save: true, cual: 'pesquero', barco: [1320, 7890, 1.9], x: 1340, z: 8260, r: 240, naufrago: [1395, 8340], cerca: 150, espera: 9, calma: 16, text: 'Busca una luz pequeña, casi en el agua', why: 'El Remedios se ha llenado de agua a un paso de encontrarlo', encima: 'Has pasado por encima de su lancha',
+      {id: 'busca', type: 'temporal', save: true, cual: 'pesquero', barco: [1320, 7890, 1.9], x: 1340, z: 8260, r: 240, naufrago: [1395, 8340], cerca: 150, espera: 9, calma: 16, text: 'Busca una luz pequeña, casi en el agua', why: 'Demasiada agua a bordo, a un paso de encontrarlo', encima: 'Has pasado por encima de su lancha',
         say: [[Q, 'Tiene que estar ahí. Don Chano, encienda lo que tenga.'], [CH, 'Una linterna. Tengo una linterna. La estoy moviendo.']],
         primera: [[S, 'Primero esto. Proa.']], vienen: [[S, 'Tanda. Proa al este.'], [S, 'Vienen otra vez. Aguanta, viejo.']], ahora: [[S, 'Ahora. ¿Dónde estás?'], [S, 'Desde arriba se ve más. Mira desde arriba.']],
         bien: [[S, 'Pasó. Sigue.'], [S, 'Arriba. Ya.']], lado: [[S, '¡Atravesado no!']], popa: [[S, '¡No le des la espalda!']], deprisa: [[S, '¡Afloja!']],
@@ -395,11 +395,11 @@ export const missions = [
       ]},
       {id: 'domingo', type: 'cut', when: 'vuelvo', title: 'El muelle', below: 'Esa misma tarde', hour: 15.4, x: -139, z: 1189, a: PI / 2},
       {id: 'embarque', type: 'timon', when: 'vuelvo', save: true, calm: true, hour: 15.4, cual: 'pesquero', x: -120, z: 1185, verb: 'Subir al Remedios', text: 'Coge el timón del Remedios', say: [[C, 'Venga, que yo de copiloto me mareo menos.'], [N, 'Tú no te has mareado en tu vida.'], [C, 'Por eso.']]},
-      {id: 'paseo2', type: 'rumbo', when: 'vuelvo', save: true, calm: true, cual: 'pesquero', barco: [-105, 1212, 1.7], via: [[60, 1240], [250, 1252], [470, 1262]], r: 50, text: 'Saca el Remedios por la bocana. Sin prisa', chat: [
+      {id: 'paseo2', type: 'rumbo', when: 'vuelvo', save: true, calm: true, cual: 'pesquero', barco: [-100, 1207, 1.55], via: [[60, 1203], [210, 1202], [256, 1234], [292, 1258], [375, 1248], [420, 1236], [500, 1238]], r: 20, text: 'Saca el Remedios por la bocana. Sin prisa', chat: [
         [8, [[C, 'Suena fatal este motor.'], [N, 'Suena como una moto.'], [S, 'Funciona.']]],
         [34, [[C, 'Aquí le enseñé a gobernar. A tu hermano. Tú ibas debajo de esa tapa, durmiendo.'], [S, 'No iba durmiendo.']]]]},
       {id: 'altura', type: 'doblar', when: 'vuelvo', cual: 'pesquero', barco: [1560, 5700, 2.9], clock: 15.8, title: '', below: 'Punta Carnero'},
-      {id: 'ultimo', type: 'rumbo', when: 'vuelvo', save: true, calm: true, cual: 'pesquero', barco: [1560, 5700, 2.9], via: [[1660, 6350], [1500, 7050]], r: 60, text: 'Llévalo al sur de Punta Carnero', chat: [
+      {id: 'ultimo', type: 'rumbo', when: 'vuelvo', save: true, calm: true, cual: 'pesquero', barco: [1560, 5700, 2.9], via: [[1640, 6250], [1570, 6760]], r: 60, text: 'Llévalo al sur de Punta Carnero', chat: [
         [10, [[N, 'He traído flores. De las del mercado. A él le daban alergia.'], [C, 'Que estornude.']]],
         [40, [[S, 'Papá. Cógelo tú un rato.'], [C, 'No. Lo llevas bien.']]],
         [74, [[C, 'Tu madre decía que el mar no devuelve nada. Mira tú.']]]]},
@@ -411,7 +411,7 @@ export const missions = [
       ]},
       {id: 'lunes', type: 'cut', when: 'hora', title: 'Un lunes', below: 'Años después', hour: 16, x: -139, z: 1194, a: PI / 2}
     ],
-    cast: [{who: C, ride: true, from: 'paseo2', to: 'ultimo'}, {who: N, ride: true, from: 'paseo2', to: 'ultimo'}, {who: C, x: -134.6, z: 1183.6, a: 1.6, from: 'embarque', to: 'embarque'}, {who: N, x: -135.2, z: 1186.4, a: 1.6, from: 'embarque', to: 'embarque'}, {who: N, x: -134.6, z: 1188, a: 1.7, from: 'lancha', to: 'lancha'}, {who: N, x: -134.6, z: 1188, a: 1.7, from: 'zarpar', to: 'zarpar'}, {who: Q, x: -136, z: 1185.4, a: 1.7, from: 'zarpar', to: 'zarpar'}],
+    cast: [{who: C, ride: true, from: 'paseo2', to: 'ultimo'}, {who: N, as: 'NereaBlanca', ride: true, from: 'paseo2', to: 'ultimo'}, {who: C, x: -134.6, z: 1183.6, a: 1.6, from: 'embarque', to: 'embarque'}, {who: N, as: 'NereaBlanca', x: -135.2, z: 1186.4, a: 1.6, from: 'embarque', to: 'embarque'}, {who: N, x: -134.6, z: 1188, a: 1.7, from: 'lancha', to: 'lancha'}, {who: N, x: -134.6, z: 1188, a: 1.7, from: 'zarpar', to: 'zarpar'}, {who: Q, x: -136, z: 1185.4, a: 1.7, from: 'zarpar', to: 'zarpar'}],
     ends: [
       {if: t => t.vuelvo, sets: ['final_vuelvo'], outro: [[C, '¿Va a soplar?'], [S, 'A las cinco. Levante.'], [C, 'Pues son las cuatro.'], [S, 'Da tiempo.'], [S, 'Echamos un rato y volvemos.']]},
       {sets: ['final_hora'], outro: [[S, 'Las cuatro. Siéntate, que en un minuto estoy contigo.'], ['Chico', '¿Esto también es un reloj?'], [S, 'Eso es una llave. De un barco que tuve.'], ['Chico', '¿Lo vendió?'], [S, '¿Un café?']]}

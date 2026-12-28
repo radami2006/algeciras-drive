@@ -54,15 +54,15 @@ addStep('timon', {
     if (steering(s.cual)) return api.next();
     const c = S.boat ??= (hub.fleet || []).filter(c => c.type === s.cual).sort((a, b) => hypot(a.home.x - s.x, a.home.z - s.z) - hypot(b.home.x - s.x, b.home.z - s.z))[0]; if (!c) return;
     if (!S.near) { S.near = true; if (hypot(c.x - c.home.x, c.z - c.home.z) > 20) { if (hub.craft === c) hub.shedCraft(); hub.leaveCraft(c, null) } }
-    if (!hub.walker) { S.note = 'Baja, que es a bordo'; return }
-    if (gap(c) < 11) S.prompt = [s.verb, () => hub.takeWheel(hub.craft === c ? { src: 'own', car: hub } : { src: 'craft', car: c })]
+    if (!hub.walker) { S.note = 'Baja del coche'; return }
+    if (gap(c) < 15) S.prompt = [s.verb, () => hub.takeWheel(hub.craft === c ? { src: 'own', car: hub } : { src: 'craft', car: c })]
   },
   aims: (s, S) => [{ x: S.boat?.x ?? s.x, z: S.boat?.z ?? s.z, r: 4, over: 2.6 }]
 });
 // {type: 'desembarco', cual, barco, x, z, r, armas: [[number, rounds]]}: by sea up to there, and ashore.
 addStep('desembarco', {
   play(s, S, dt, api) {
-    if (hub.walker) S.helm = true; else afloat(s, S);
+    if (hub.walker && S.t > 2) S.helm = true; else afloat(s, S);
     if (!S.given) { S.given = true; for (const [i, n] of s.armas || []) hub.armoury.give(i, n) }
     const w = hub.walker, d = gap(s);
     if (w) { if (d < s.r && w.water == null) return api.next(); S.note = w.water != null ? 'Nada hasta la arena' : s.back; return }
@@ -77,7 +77,11 @@ addStep('desembarco', {
 let blowing = false, told = null, clock = 0;
 function weather(m, dt) {
   const q = m?.vendaval, film = hub.cinema?.on;
-  if (!q || !between(m, q)) { if (blowing) { blowing = false; hub.storm = 0 } told = null; return }
+  if (!q || !between(m, q)) {
+    if (blowing) { blowing = false; hub.storm = 0 } told = null;
+    if (q && !film && hub.story.step > stepNo(m, q.to) && hub.weather.kind === 'levante') hub.setWeather('despejado', true);
+    return
+  }
   const i = hub.story.step, g = stepNo(m, q.golpe), S = hub.story.state, on = i > g || i === g && (S?.t || 0) > q.a;
   if (!on) return;
   if (!blowing) { blowing = true; if (i === g && told !== m.id) { told = m.id; hub.setHour(1.5, true); thud(); crash(.3); S.golpe = 1; hub.gale = 1 } }
@@ -172,7 +176,7 @@ function storm(s, S, dt, api) {
     // The rest between one set and the next: she pumps the water out.
     S.agua = max(0, S.agua - .035 * dt);
     if (S.set) { S.set = false; S.calma = s.calma ?? 14; if (!api.talking()) api.say([some(s.ahora)]) }
-    if (out && (S.calma -= dt) <= 0) {
+    if (out && !S.claro && (S.calma -= dt) <= 0) {
       S.set = true; const far = 165; SIZES.forEach((h, n) => { const f = { n, h: h * k, x: hub.x + far + APART[n], z: hub.z, m: crest() }; f.m.scale.y = f.h; f.m.position.set(f.x, 0, f.z); fronts.push(f) });
       if (!api.talking() || !S.sets) api.say(S.sets ? [some(s.vienen)] : s.primera); S.sets++
     }
@@ -192,13 +196,14 @@ const wreck = p => keep('naufrago', 'busca', 'cabo', () => {
 addStep('temporal', {
   enter() { bare(); ride(); flat() },
   play(s, S, dt, api) {
-    ride(); if (hub.walker && S.helm || !hub.walker && !steering(s.cual)) { S.note = 'Vuelve al timón'; if (hub.walker && !(hub.walker.task)) S.prompt = ['Volver al timón', () => { S.helm = false }]; return }
+    ride(); if (S.helm && !steering(s.cual)) { S.note = 'Vuelve al timón'; if (hub.walker && !(hub.walker.task)) S.prompt = ['Volver al timón', () => { S.helm = false }]; return }
     afloat(s, S); if (storm(s, S, dt, api)) return;
     if (!s.naufrago) { if (api.there({ on: 'any', x: s.x, z: s.z, r: s.r })) { flat(); api.next() } return }
     const { b, lamp } = wreck(s.naufrago), d = gap(b), t = performance.now() / 1000;
     lamp.position.set(b.x, b.y + 1.9, b.z); lamp.visible = t % 1.7 < .9;
     if (d < 620 && (S.ask = (S.ask ?? 4) - dt) <= 0 && !api.talking() && d > 60) { S.ask = 21; const x = hub.x - b.x, z = hub.z - b.z; api.say(abs(x) > abs(z) ? x > 0 ? s.donde.e : s.donde.o : z > 0 ? s.donde.s : s.donde.n) }
     if (d < s.cerca && !S.seen) { S.seen = true; api.say(s.visto); api.aim() }
+    S.claro = S.seen && d < 120;   // beside him the sea gives a rest: no other set begins
     if (d < 7 && hub.speed > 4.5) return api.fail(s.encima);
     if (d < 34) S.note = abs(hub.speed) > 2 ? 'Es él. Despacio, que no se lo lleve la proa' : 'Ponte a su lado y para';
     if (d < 19 && abs(hub.speed) < 2.2) { flat(); hub.keys = {}; api.next() }
@@ -229,18 +234,21 @@ function dryDeck() {
   seaUniforms.hullAt.value.set(b.x, b.z, sin(b.a), cos(b.a)); seaUniforms.hullSize.value.set(1.6, 4.9)
 }
 
+const tilt = { a: 0, b: 0 };
 let then = 0;
 after(() => {
   const now = performance.now() / 1000, dt = min(.1, now - then); then = now;
   const m = hub.story?.mission, c = hub.craft, type = hub.story?.cur?.type, film = hub.cinema?.on;
-  lantern(); dryDeck(); if (hub.mode) { silence(m); return }
+  lantern(); dryDeck(); if (film && blowing && m?.vendaval) hub.storm = min(m.vendaval.mar, m.vendaval.escena ?? .7);   // gentler while a scene is told
+  if (hub.mode) { silence(m); return }
   weather(m, dt); branches(m, dt); silence(m); spray.step(dt);
   if (fronts.length && (type !== 'temporal' || film)) flat();
   for (const f of fronts) f.m.position.set(f.x, 0, f.z);
   lurch = max(0, lurch - dt * .55); heave = max(0, heave - dt * .8);
   if (type === 'temporal' && !film && c?.model && !hub.walker) {
     let slope = 0; for (const f of fronts) slope += (ridge(f, hub.x + 2, hub.z) - ridge(f, hub.x - 2, hub.z)) / 4 * f.h;
-    const a = hub.angle; c.model.rotation.x += clamp(slope * sin(a), -.5, .5) * .75; c.model.rotation.z += clamp(slope * cos(a), -.5, .5) * .75 + lurch * .42 * sin(lurch * 7) + .035 * sin(now * 1.3); c.model.updateMatrixWorld(true)
+    const a = hub.angle, r = c.model.rotation; if (r.x !== tilt.x || r.z !== tilt.z) { tilt.a = r.x; tilt.b = r.z }   // the frame may be drawn more than once
+    r.x = tilt.a + clamp(slope * sin(a), -.5, .5) * .75; r.z = tilt.b + clamp(slope * cos(a), -.5, .5) * .75 + lurch * .42 * sin(lurch * 7) + .035 * sin(now * 1.3); tilt.x = r.x; tilt.z = r.z; c.model.updateMatrixWorld(true)
   }
   if (m?.id === 'H25' && type === 'choice') { hub.keys = {}; hub.speed = 0; if (c) c.v = 0 }
 });
