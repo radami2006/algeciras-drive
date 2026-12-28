@@ -17,7 +17,7 @@ let bad = 0; const say = (...a) => { bad++; console.log(...a) };
 // Two acts with the same name for a person, a set or a step: the game would not start.
 const twice = (what, names) => { for (const n of new Set(names.filter((n, i) => names.indexOf(n) !== i))) say(what, 'defined twice:', n) };
 twice('look', [...looks.matchAll(/^ +['"]?(\p{Lu}[\p{L}\d ]*)['"]?: \{(?:colour: '#\w+', )?kind/gmu)].map(m => m[1]));
-twice('thing', [...(cinema.slice(cinema.indexOf('parts = {')) + acts).matchAll(/^ +['"]?(\w+)['"]?: \(\) => \[/gmu)].map(m => m[1])); twice('step', [...acts.matchAll(/addStep\('(\w+)'/g)].map(m => m[1])); twice('set', [...rooms.matchAll(/addSet\(\{\s*id: '(\w+)'/g)].map(m => m[1]));
+twice('thing', [...(cinema.slice(cinema.indexOf('parts = {')) + acts).matchAll(/^ +['"]?(\w+)['"]?: \(\) => \[[^\]]/gmu)].map(m => m[1])); twice('step', [...acts.matchAll(/addStep\('(\w+)'/g)].map(m => m[1])); twice('set', [...rooms.matchAll(/addSet\(\{\s*id: '(\w+)'/g)].map(m => m[1]));
 const only = +process.argv[2] || 0, list = missions.filter(m => !only || m.act === only);
 const who = new Set(), isLine = o => Array.isArray(o) && o.length === 2 && o.every(x => typeof x === 'string') && /^\p{Lu}\p{Ll}/u.test(o[0]);
 const seen = w => new RegExp(`(?:^|[\\s{,])['"]?${w}['"]?: \\{(?:colour: '#\\w+', )?kind`, 'm').test(looks);
