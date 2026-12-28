@@ -537,7 +537,7 @@ function advance(dt) {
     const long = max(s.t || 0, s.say?.length ? 0 : s.t || 2.5), last = film.i === film.shots.length - 1;
     // `title: 'LEVANTE'`: words of its own, in the middle of the picture.
     const words = typeof s.title === 'string' ? s.title : film.titled ? '' : film.ctx.title;
-    if (s.title && words && film.carded !== s) { film.carded = s; film.titled = true; const own = typeof s.title === 'string'; card.classList.toggle('mid', own); card.children[0].textContent = own ? '' : film.ctx.small || ''; card.children[1].textContent = words; film.card = 0 }
+    if (s.title && words && film.carded !== s) { film.carded = s; film.titled = true; const own = typeof s.title === 'string'; card.classList.toggle('mid', own); card.children[0].textContent = own ? '' : film.ctx.small || ''; card.children[1].textContent = words; card.children[1].style.fontSize = own && words.length > 14 ? 'clamp(40px,4.4vw,72px)' : ''; film.card = 0 }
     if (film.card !== undefined) { film.card += dt; card.style.opacity = clamp(film.card / .6, 0, 1) * clamp((min(4.2, long) - film.card) / .6, 0, 1) * (s.title ? 1 : 0) }
     if (!talking) film.rest = (film.rest || 0) + dt; else film.rest = 0;
     const over = !talking && film.t >= long && film.rest > (s.hold ?? .15);
