@@ -136,7 +136,7 @@ let last = performance.now();
 const climb = c => hub.takeWheel(hub.craft === c ? { src: 'own', car: hub } : { src: 'craft', car: c });
 // A boat of the mission's own at x, z, from one step to another. `gala`: with flowers.
 const berth = (name, o) => keep(name, o.from, o.to, () => {
-  const c = hub.adoptCraft('lancha', o.x, o.z, o.a), deck = o.gala ? cluster(parts.galaLancha()) : null;
+  const c = hub.adoptCraft(o.type || 'lancha', o.x, o.z, o.a), deck = o.gala ? cluster(parts.galaLancha()) : null;
   return { c, deck, off() { deck?.removeFromParent(); if (hub.craft === c) hub.shedCraft(); if (hub.craft === c) orphans.push(c); else hub.discardCraft(c) } }
 });
 const home = (k, o) => { if (hub.walker && hypot(k.c.x - o.x, k.c.z - o.z) > 30) { if (hub.craft === k.c) hub.shedCraft(); hub.leaveCraft(k.c, { x: o.x, z: o.z, a: o.a }) } };
@@ -254,3 +254,4 @@ addStep('caza', {
   },
   aims: (s, S) => { const b = flight(s.boat).b; return [{ x: b.x, z: b.z, r: 4, y: 0, over: 3.4 }] }
 });
+export { berth, climb, cluster, splash };

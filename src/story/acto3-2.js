@@ -1,6 +1,6 @@
 // Acto III, H17 a H19: misiones y cinemáticas. El guion está en docs/historia/acto3.md
 // y el formato en docs/FORMATO_MISIONES.md. Sin importaciones ni efectos, salvo comun.js.
-import {SITIOS, cara} from './comun.js';
+import {SITIOS} from './comun.js';
 
 const {PI} = Math, S = 'Saúl', N = 'Nerea', G = 'Grillo', T = 'Toñi', CH = 'Chano', E = 'Encarna', Q = 'Quiroga', M = 'Medrano', QU = 'Quini';
 
@@ -15,6 +15,8 @@ const RUTA = [[180, 1180], [232, 1228], [300, 1290], [375, 1235], [480, 1180], [
 const VUELTA = {from: 'corre', to: 'caza', boats: [
   ['pesquero', 1010, 1150, -PI / 2, 0x2f6fae, ['FiestaPatron'], true], ['pesquero', 830, 1160, -PI / 2, 0x3f7a52, ['FiestaBenitez']], ['lancha', 640, 1165, -PI / 2, 0xd8a62a, ['FiestaPaqui']], ['pesquero', 440, 1200, -PI / 2, 0xb3473a, ['FiestaMontero']]]};
 const HUIDA = {x: -79, z: 1213, a: 0, from: 'corre', to: 'caza'}, OTRA = {name: 'otra', x: -90, z: 1215, a: 0, from: 'corre', to: 'caza'};
+// H19: la lancha de Saúl y la de Grillo en la orilla de La Atunara.
+const SUYA = {type: 'semirrigida', x: 9329, z: -4622, a: PI / 2, from: 'costa', to: 'foco'}, GRILLA = {x: 9330, z: -4606, a: PI / 2, from: 'costa', to: 'playa'}, GC = 'GrilloChaleco';
 const VECINOS = [['FiestaMontero', -141, 1226, -.4], ['FiestaPaqui', -146.5, 1218.5, .5], ['Tendero', -139.5, 1211.5, -.8], ['FiestaBenitez', -148.5, 1207, 1.2], ['Señora', -142.6, 1202.4, 2.6]];
 
 export const missions = [
@@ -256,6 +258,106 @@ export const missions = [
       [S, 'Cómprale un abrigo con cremallera.']
     ],
     sets: []
+  },
+  {
+    id: 'H19', title: 'Una hora', player: 'saul', giver: M, via: 'persona',
+    start: SITIOS.atunara, hour: 23, weather: 'despejado', rate: .1,
+    home: {x: 9190, z: -4700}, eve: '20 de agosto',
+    hail: [[M, 'Saúl, figura. Estoy en la nave de La Atunara, con Grillo y con unos números.'], [S, '¿Qué les pasa a los números?'], [M, 'Que son números. Vente antes de las once.']],
+    intro: [
+      [M, 'Entre nóminas, abogados y lo de Tánger, un millón doscientos. Para el lunes.'],
+      [S, '¿Y en la caja?'],
+      [M, 'En la caja hay una caja.'],
+      [S, '¿Dónde está el dinero, Gonzalo?'],
+      [M, 'Chano se llevó lo suyo. Es lo normal en una jubilación.'],
+      [M, 'Tienes a la señora de Marruecos con doble carga preparada. Sale esta noche o no sale. Con eso lo cubres. ¿Qué dice el viento?'],
+      [S, 'Calma hasta las cinco.'],
+      [G, 'No has sacado la libreta.'],
+      [S, 'No me hace falta.'],
+      [G, 'Antes la sacabas para saber si tender la ropa.'],
+      [S, 'Llevo haciendo esto doce años. ¿Vas a venir o no?'],
+      [G, 'Ya voy, ya voy.'],
+      [G, 'Es la última, ¿eh? Mañana me ponen el rótulo. Al final el muñeco no lleva gorro. Lleva bombo.'],
+      [S, '¿Y vas a vender hamburguesas con un bombo?'],
+      [G, 'Voy a avisar a la gente. ¡Pom! Ya está la tuya.'],
+      [G, '¿Tú estás bien? De verdad te lo pregunto.'],
+      [S, 'Estoy cansado.'],
+      [G, 'Pues mañana te vienes y te hago una con doble de todo. Y no hablamos de nada de esto.']
+    ],
+    fail: [],
+    steps: [
+      {id: 'costa', type: 'costa', save: true, boat: SUYA, other: GRILLA, text: 'Baja a la playa con Grillo y sube a tu lancha',
+        say: [[G, 'La mía es la vieja. La tuya, la que no hace ruidos.'], [S, 'Pues cámbiamela.'], [G, 'Quita, quita. A esta ya la conozco.']]},
+      {id: 'cruce', type: 'cruce', x: 9600, z: -2300, r: 70, boat: SUYA, other: GRILLA, text: 'Sal al Estrecho con Grillo al lado', why: 'La patrullera os ha visto',
+        patrol: {path: [[9840, -3300], [9380, -3420]], v: 7, say: [[S, 'Una patrullera. A oscuras y sin correr.'], [G, 'Yo a oscuras estoy más guapo.']], clear: [[G, 'Adiós, guapa. Otra noche te saludo.'], [G, 'Oye. Cuando tengas un rato, me miras el viento del sitio. Para saber dónde pongo el toldo.'], [S, 'Eso sí te lo miro.']]},
+        say: [[S, 'No te despegues, Grillo.'], [G, 'Como una lapa.']],
+        chat: [
+          [5, [[G, 'Mira qué plato. Esto no es el Estrecho, es la bañera de mi madre.'], [S, 'Mejor.']]],
+          [15, [[G, 'El del rótulo me preguntó de qué color lo quería. Le dije que del color del hambre.'], [S, '¿Y de qué color es?'], [G, 'Naranja.']]]
+        ]},
+      {id: 'mitad', type: 'lejos', x: 9320, z: 4440, a: PI, clock: .6, title: 'Pasadas las doce y media', below: 'Mitad del Estrecho', boat: SUYA, other: GRILLA},
+      {id: 'encuentro', type: 'cargar', x: 9300, z: 4600, a: .5, who: ['PatrónAlba', 'Matón'], count: 6, boat: SUYA, other: GRILLA, verb: 'Pasar la carga', text: 'Arrímate a la lancha que espera', text2: 'Carga a bordo',
+        say: [[S, 'Ahí están. Despacio, y por la popa.']],
+        meet: [['Hombre', '¿Cuál es Barea?'], [S, 'Yo.'], ['Hombre', 'La señora dice que es el doble. Que si os cabe.'], [S, 'Cabe.'], [G, 'Apretadito, como en el autobús.']],
+        lines: [[[S, 'Una.']], [[G, 'Los dedos, cuidado con los dedos.']], [['Hombre', 'Mucho peso para tan poca lancha.'], [S, 'Hay calma.']], [[G, 'Hasta las cinco, ha dicho el jefe.']], [[S, 'Esa a la de Grillo.']], [['Hombre', 'La última. Id con Dios.']]],
+        slip: [['Hombre', '¡Espera a que suba!'], [G, '¡Que te llevas la borda!'], [S, 'Ahora no. A la siguiente.']]},
+      {id: 'regreso', type: 'lejos', x: 9385, z: 1900, a: 0, clock: 1.4, title: 'De vuelta', below: 'La una y veinticinco', boat: SUYA, other: GRILLA},
+      {id: 'levante', type: 'levante', path: [[9395, 1250], [9400, 600]], boat: SUYA, other: GRILLA, text: 'Vuelve hacia La Atunara con Grillo',
+        say: [[G, 'Va cargada como un burro. Pero va.'], [S, 'Tú detrás de mí. Por la estela.']],
+        call: [[G, 'Saúl. El mar se ha puesto negro.'], [S, 'Es una racha.'], [G, 'Es la una y media, Saúl. Y esto es levante.']],
+        slow: [[.5, [[G, 'Voy detrás. Muy detrás, pero voy.'], [S, 'Te veo. No sueltes el gas.']]], [.76, [[G, 'Me entra agua por popa. No mucha. Bueno, sí.'], [S, 'Aguanta. Estoy aquí al lado.']]]],
+        stop: [[G, 'Se ha parado. ¡Saúl, que se ha parado!'], [S, 'Voy. No te muevas. Voy.']],
+        back: [[G, 'Saúl, no te veo. ¿Dónde estás?'], [S, 'Doy la vuelta.']]},
+      {id: 'agua', type: 'talk', text: 'Habla con Grillo', say: [
+        [G, '¡Se ha ahogado el motor! ¡No tira!'],
+        [S, '¡Pásame la carga!'],
+        [G, '¿Qué?'],
+        [S, '¡La carga, que te está hundiendo! ¡Pásamela!'],
+        [S, '¡Espera! ¡Espera, que no cabemos! ¡Nos vamos los dos al fondo!'],
+        [G, '¡Pues tira algo!'],
+        [S, '¡Quédate con la luz apagada para que no te vean! ¡La descargo y vuelvo a por ti!'],
+        [S, '¡En una hora vuelvo!'],
+        [G, '¡Vale! ¡Una hora! ¡Corre!']
+      ]},
+      {id: 'playa', type: 'playa', calm: true, x: 9298, z: -4385, r: 24, top: 25, boat: SUYA, other: GRILLA, hours: [1.87, 2.3], text: 'Lleva la carga a la playa', radio: [
+        [.01, [[G, 'Saúl, ¿me copias? Esto es como un jacuzzi, pero con peor servicio.'], [S, 'Te copio. Apaga la luz.'], [G, 'Si está apagada, hombre. Lo que brilla soy yo.']]],
+        [.09, [[G, 'Ha pasado un pez y me ha mirado con pena. Te lo juro.'], [S, 'Achica, Grillo. No te sientes.'], [G, 'Estoy achicando con la gorra. Mañana la lavo.']]],
+        [.18, [[G, 'Ya sé cómo se llama la tuya, la de doble de todo. La Barea. Viene con cara de enfado.'], [S, 'A mí no me pongas en la carta.'], [G, 'Tarde. Está en el rótulo.']]],
+        [.28, [[G, '¿Te acuerdas de la bici de tu hermano? Dani a los pedales, tú detrás y yo en el manillar.'], [S, 'Frenabas tú, con los zapatos.'], [G, 'Los de la comunión. Mi madre todavía me los saca.']]],
+        [.38, [[G, 'Tu madre me daba la merienda. Me preguntaba si había merendado, y yo decía que no. Y había merendado.'], [S, 'Lo sabíamos, Nico. Te ponía dos.']]],
+        [.48, [[G, 'He vaciado una garrafa y la tengo abrazada. Flota mejor que yo.'], [S, 'No la sueltes.'], [G, 'No, si ya le he puesto nombre.']]],
+        [.58, [[G, '¿Cuánto falta?'], [S, 'Poco. Ya veo las luces de La Línea.'], [G, 'Qué suerte. Yo no me veo los pies. Ni me los noto.']]],
+        [.68, [[G, 'Saúl. ¿Cuánto falta?'], [S, 'Menos. Tú sigue hablando. Dime la carta.'], [G, 'La carta. Pues… hamburguesa. Con queso. Y…'], [S, '¿Y qué más?']]],
+        [.78, [[G, 'Ya no hace tanto frío.'], [S, 'Nico, no te duermas. ¿Me oyes?'], [G, 'Que no. Estoy… descansando la voz.']]],
+        [.87, [[G, '¿Cuánto…?'], [S, 'Ya llego. Un minuto. Grillo, un minuto.']]],
+        [.95, [[S, 'Grillo. Contesta.']]]
+      ]},
+      {id: 'descarga', type: 'descargar', calm: true, x: 9298, z: -4385, count: 6, boat: SUYA, crew: ['Recadero', 'Matón'], verb: 'Soltar la carga', text: 'Descarga', lines: [
+        [['Recadero', '¡Echa, echa, que hay mar!']], [['Matón', '¿Y el otro? ¿No erais dos?']], [[S, 'Coge y calla.']], [[S, 'Grillo, estoy descargando. Contesta.']], [['Recadero', 'Con este levante no se sale, jefe.']], [[S, 'Ya está. Apartaos. ¡Apartaos!']]]},
+      {id: 'volver', type: 'playa', calm: true, empty: true, x: 9450, z: -2500, r: 160, boat: SUYA, hours: [2.32, 2.45], text: 'Vuelve a por Grillo', radio: [
+        [.02, [[S, 'Grillo, ya está descargado. Voy para allá.']]],
+        [.3, [[S, 'Nico, contéstame. Aunque sea para insultarme.']]],
+        [.62, [[S, 'Enciende la luz. Ya puedes encenderla. Enciéndela.']]]
+      ]},
+      {id: 'alli', type: 'lejos', x: 9410, z: 380, a: PI, clock: 2.6, title: '', below: 'Las dos y treinta y seis', boat: SUYA},
+      {id: 'foco', type: 'foco', calm: true, x: 9250, z: 600, r: 420, boat: SUYA, text: 'Busca a Grillo con el foco',
+        say: [[S, 'Era aquí. Lo dejé aquí.']],
+        clues: [{x: 9345, z: 560, what: 'gorra', say: [[S, 'La gorra. Es su gorra.']]}, {x: 9268, z: 622, what: 'remo', say: [[S, 'El remo de su lancha.']]}, {x: 9188, z: 584, what: 'fardo', say: [[S, 'Tiró lo que le quedaba. No, no, no.']]}],
+        wreck: {x: 9105, z: 606}, found: [[S, 'La lancha.']],
+        hint: [S, ['El levante se lo ha llevado {lado}.', 'Tiene que estar {lado}. Tiene que estar.', '¡Grillo!']]}
+    ],
+    cast: [
+      {who: G, as: GC, follow: true, from: 'costa', to: 'costa'},
+      {who: 'Recadero', x: 9281, z: -4388, a: PI / 2, from: 'playa', to: 'descarga'},
+      {who: 'Matón', x: 9279, z: -4381, a: PI / 2, from: 'playa', to: 'descarga'}
+    ],
+    outro: [
+      [S, 'Ya está. Ya estoy aquí. He vuelto. ¿Me oyes?'],
+      [S, 'He vuelto, Grillo. Te he dicho que volvía. Mírame.'],
+      [S, 'Nico. Nico, mírame.'],
+      [S, 'Que mañana te ponen el rótulo.']
+    ],
+    sets: []
   }
 ];
 
@@ -494,6 +596,133 @@ export const scenes = {
         {boat: 'mia', cam: [2.6, 1.9, 1.2], look: [-1.2, 1.5, .8], lens: 32, t: 5.4, set: {Saúl: {on: 'mia', x: -.45, z: .7, y: .36, a: -PI / 2, pose: 'sitSlump', eyes: [1190, 60, 985, 1]}}, things: {fuegos: {x: 1190, z: 985, hide: false}}, move: [.4, .2, 0]},
         {on: S, from: [12, 1.5, 0], low: .16, lens: 44, t: 4.6, do: {Saúl: {pose: 'sitBolsillo', eyes: [1662, .8, 943, 1]}}, things: {fuegos: {x: 1190, z: 985, hide: false}}},
         {cam: [1673, 3.4, 946], look: [1640, 6.5, 948], lens: 24, t: 5, things: {fuegos: {x: 1190, z: 985, hide: false}}, move: [0, .8, -1.5], fade: 1.6}
+      ]
+    }
+  },
+  H19: {
+    open: {
+      set: 'nave', hour: 23, stage: {chaleco: true},
+      people: {
+        Saúl: {x: -1.75, z: -4.55, a: 0, pose: 'rest', eyes: [-2.1, .77, -5.4]}, Medrano: {x: -2.5, z: -6.35, a: PI, pose: 'notes', eyes: [-2.2, .8, -5.4]},
+        Grillo: {x: 2.6, z: -4.4, y: .2, a: -PI / 2, pose: 'sitMece', eyes: S},
+        GrilloChaleco: {x: 1.1, z: -2.0, a: -2.4, hide: true}
+      },
+      things: {papeles: {kind: 'carta', held: M, x: 0, z: 0}},
+      acts: {
+        1: {do: {Saúl: {eyes: [-1.35, .8, -5.6]}}},
+        2: {do: {Medrano: {eyes: S}}, wait: .5},
+        3: {do: {Saúl: {eyes: M}}, wait: .7},
+        4: {do: {Medrano: {eyes: [-2.2, .8, -5.4]}}, wait: .4},
+        5: {do: {Medrano: {eyes: S}}},
+        6: {wait: 2.2},
+        7: {wait: .5},
+        9: {do: {Saúl: {eyes: [1, 2, 20]}}},
+        10: {do: {Saúl: {face: G, eyes: G}}, wait: .3},
+        12: {wait: .4},
+        13: {do: {Saúl: {eyes: G}}, wait: 1.3},
+        15: {do: {Grillo: {pose: 'rest', eyes: S}}, wait: 1.5},
+        16: {do: {Saúl: {eyes: [0, 1.2, -9]}}, wait: 1.2},
+        17: {do: {Grillo: {eyes: S}}, wait: .3}
+      },
+      shots: [
+        {cam: [5.9, 2.5, -.9], look: [-1.6, 1.0, -6.2], lens: 22, t: 5, title: true, move: [-.6, -.3, .9]},
+        {cam: [-3.7, 1.45, -4.1], look: [-2.2, 1.2, -6.2], lens: 34, say: [0], move: [.3, 0, .1]},
+        {on: S, from: [22, 1.35, .02], lens: 52, say: [1]},
+        {cam: [-1.0, 1.28, -4.95], look: [-1.4, .8, -5.65], lens: 40, t: 1.8, move: [0, .02, .08]},
+        {on: M, over: S, side: 1, lens: 48, say: [2], alt: [{from: [-24, 1.5, 0]}]},
+        {on: S, from: [-20, 1.3, .02], lens: 58, lensTo: 64, say: [3]},
+        {cam: [-3.9, 1.6, -7.4], look: [-1.9, 1.3, -4.6], lens: 32, say: [4], do: {Medrano: {pose: 'work'}}},
+        {on: G, from: [30, 1.7, -.1], lens: 44, t: 2.2, do: {Grillo: {eyes: S}}},
+        {on: M, from: [-18, 1.4, 0], lens: 50, say: [5], do: {Medrano: {pose: 'hold', eyes: S}}},
+        {cam: [3.6, 1.5, -5.6], look: [-1.0, 1.35, -3.0], lens: 26, t: 3.4, do: {Saúl: {walk: [[-1.0, -3.4], [0, -.7]], v: 1.2, eyes: null}, Medrano: {face: S, eyes: S}, Grillo: {eyes: S}}},
+        {cam: [1.7, 1.35, 1.9], look: [-.2, 1.55, -1.2], lens: 34, say: [6], set: {Saúl: {x: 0, z: -.6, a: PI, pose: 'rest', eyes: [2, 14, 60]}, Medrano: {x: -1.2, z: -4.3, a: 2.6, pose: 'hold', eyes: S}}, move: [-.2, 0, .5]},
+        {cam: [-1.5, 1.7, -2.6], look: [.6, 1.5, 6], lens: 26, t: 2.4, set: {Medrano: {hide: true}}},
+        {cam: [-2.0, 1.5, -.9], look: [2.2, 1.3, -3.6], lens: 34, say: [7], set: {Grillo: {x: 2.0, z: -3.7, y: 0, a: -2.2, pose: 'rest', eyes: S}}, do: {Grillo: {walk: [[1.0, -1.7]], v: 1}}},
+        {on: S, from: [-30, 1.4, 0], lens: 52, say: [8], set: {Grillo: {x: 1.0, z: -1.7, y: 0, a: -2.4, eyes: S}}},
+        {on: G, from: [16, 1.35, 0], lens: 50, say: [9]},
+        {on: S, over: G, side: -1, lens: 48, say: [10], set: {Saúl: {a: 2.4, eyes: G}}, alt: [{from: [24, 1.4, 0]}]},
+        {cam: [2.4, 1.55, -1.2], look: [5.6, 1.25, -3.5], lens: 30, say: [11], set: {Grillo: {x: 4.2, z: -2.9, a: PI / 2 + .35, pose: 'rest', eyes: [6.8, 1.5, -3.8]}}, do: {Grillo: {walk: [[6.1, -3.75]], v: 1.3}}, hold: .8},
+        {on: GC, from: [-14, 1.5, 0], lens: 44, say: [12], stage: {chaleco: false}, set: {Grillo: {x: 1.1, z: -2.0, a: -2.4, y: 0, hide: true}, GrilloChaleco: {x: 1.1, z: -2.0, a: -2.4, pose: 'hips', eyes: S, hide: false}}},
+        {on: S, from: [-22, 1.35, .02], lens: 54, lensTo: 62, say: [13]},
+        {cam: [-1.5, 1.45, -2.9], look: [.8, 1.3, -1.5], lens: 32, say: [14], do: {GrilloChaleco: {pose: 'overhead', eyes: S}}},
+        {on: GC, over: S, side: 1, lens: 54, say: [15], do: {GrilloChaleco: {pose: 'rest', eyes: S}}, alt: [{from: [20, 1.35, 0]}]},
+        {on: S, from: [12, 1.3, -.02], lens: 62, lensTo: 70, say: [16]},
+        {on: GC, from: [-20, 1.35, 0], lens: 52, say: [17]},
+        {cam: [-1.4, 1.8, -5.2], look: [.3, 1.2, 4], lens: 26, t: 3.4, do: {GrilloChaleco: {walk: [[.6, -.4], [.9, 3.5]], v: 1.3, eyes: null}, Saúl: {walk: [[.1, 0], [-.2, 3]], v: 1.1, eyes: null}}, fade: 1}
+      ]
+    },
+    at: {
+      agua: {
+        at: {x: 9401, z: 600}, hour: 1.85, weather: 'levante', noCar: true,
+        boats: {mia: {kind: 'semirrigida', paint: 0x1d2226, x: 9400, z: 600, a: 0, sea: 1.1}, suya: {kind: 'lancha', paint: 0x7d8f96, x: 9402.6, z: 600.5, a: .06, sea: 1.2, sink: .26, list: .05}},
+        people: {Saúl: {on: 'mia', x: .55, z: 1.7, y: .5, a: PI / 2, pose: 'grita', eyes: G}, Grillo: {as: GC, on: 'suya', x: 0, z: 1.7, y: .26, a: PI, pose: 'stoop', eyes: [9402.6, .3, 603.6, 1]}},
+        things: {
+          agua: {kind: 'anegada', on: 'suya', x: 0, z: 0, y: .6}, barrido: {kind: 'barrido', x: 9720, z: 930, y: 6, abs: true, from: -.75, wide: .45, hide: true}, esfera152: {kind: 'esfera152', x: 9380, z: 590, y: 4, abs: true, hide: true}, apagado: {kind: 'apagado', on: 'suya', x: 0, z: 0, hide: true},
+          m1: {kind: 'fardo', on: 'mia', x: -.4, z: -1.6, y: .5}, m2: {kind: 'fardo', on: 'mia', x: .35, z: -1.6, y: .5}, m3: {kind: 'fardo', on: 'mia', x: -.02, z: -1.55, y: .9}, m4: {kind: 'fardo', on: 'mia', x: -.4, z: 3.0, y: .5}, m5: {kind: 'fardo', on: 'mia', x: .4, z: 3.0, y: .5},
+          a: {kind: 'fardo', on: 'suya', x: -.35, z: -.2, y: .45}, b: {kind: 'fardo', on: 'suya', x: .4, z: -.2, y: .45}, c: {kind: 'fardo', on: 'suya', x: .02, z: -.8, y: .45}, d: {kind: 'fardo', on: 'suya', x: .02, z: -.35, y: .85}
+        },
+        acts: {
+          0: {do: {Grillo: {pose: 'grita', face: S, eyes: S}}, wait: .3},
+          2: {wait: .2},
+          4: {do: {Saúl: {pose: 'handsUp', eyes: G}}},
+          5: {do: {Grillo: {eyes: S}}},
+          6: {do: {Saúl: {pose: 'grita', eyes: G}}, wait: .9},
+          7: {do: {Saúl: {eyes: G}}, wait: .7},
+          8: {wait: 2.6}
+        },
+        shots: [
+          {cam: [9388, 3.6, 612], look: [9401.4, 1.0, 600], lens: 30, t: 3.4, move: [1, -.4, 1.2], hand: 1.2},
+          {boat: 'suya', cam: [1.5, 2.1, -.8], look: [-.1, 1.0, 1.9], lens: 32, t: 1.8, hand: 1.2, sound: 'thud'},
+          {on: G, from: [20, 1.6, .05], lens: 42, say: [0], hand: 1.2, set: {Grillo: {on: 'suya', x: 0, z: 1.7, y: .26, a: -PI / 2, pose: 'grita', eyes: S}}},
+          {on: S, from: [-20, 1.5, .02], lens: 42, say: [1], hand: 1.2},
+          {on: G, over: S, side: 1, lens: 48, say: [2], hand: 1.1, alt: [{from: [-22, 1.6, 0]}]},
+          {on: S, from: [16, 1.4, .05], lens: 48, say: [3], hand: 1.3},
+          {boat: 'mia', cam: [-1.7, 2.6, -.9], look: [1.4, 1.05, 1.1], lens: 28, t: 2.4, hand: 1.1, sound: 'thud', set: {Grillo: {on: 'suya', x: -.35, z: .5, y: .26, a: -PI / 2, pose: 'give', eyes: S}, Saúl: {on: 'mia', x: .55, z: .9, y: .5, a: PI / 2, pose: 'reach', eyes: G}}, things: {a: {held: G, drop: .2}}},
+          {boat: 'suya', cam: [1.9, 2.3, 1.7], look: [-1.5, 1.0, .5], lens: 28, t: 2.2, hand: 1.1, sound: 'thud', things: {a: {on: 'mia', x: -.4, z: 2.4, y: .5}, d: {held: S, drop: .2}}, do: {Grillo: {pose: 'stoop'}}},
+          {cam: [9392, 2.4, 592.5], look: [9440, 2.2, 640], lens: 30, t: 3.4, hand: 1, things: {d: {on: 'mia', x: .4, z: 2.4, y: .5}, b: {on: 'mia', x: 0, z: 3.0, y: .9}, barrido: {x: 9720, z: 930, hide: false}}},
+          {boat: 'mia', cam: [-1.7, 1.9, 3.6], look: [1.2, 1.1, .6], lens: 30, t: 2.2, hand: 1.1, sound: 'thud', things: {c: {held: G, drop: .2}}, do: {Grillo: {pose: 'give', eyes: S}, Saúl: {pose: 'reach'}}},
+          {boat: 'suya', cam: [1.7, 1.9, -1.2], look: [-1.3, 1.1, .9], lens: 30, t: 1.8, hand: 1.2, things: {c: {on: 'mia', x: 0, z: 2.4, y: .9}}, boats: {mia: {sink: .2, sea: 1.5}}, do: {Grillo: {pose: 'reach'}}},
+          {on: S, from: [-14, 1.45, .02], lens: 44, say: [4], hand: 1.4},
+          {on: G, from: [18, 1.6, .02], lens: 42, say: [5], hand: 1.2, do: {Grillo: {pose: 'enaire'}}},
+          {boat: 'mia', cam: [-1.5, 1.95, .2], look: [.1, .8, 2.7], lens: 30, t: 1.8, hand: .9, do: {Saúl: {pose: 'rest', eyes: [9400, .9, 602.6, 1]}}},
+          {on: S, from: [30, 1.4, 0], lens: 58, t: 1.6, hand: .9, do: {Saúl: {eyes: [9700, 6, 900, 1]}}},
+          {on: S, from: [-24, 1.35, -.02], lens: 62, t: 1.5, hand: .9, do: {Saúl: {pose: 'hora', eyes: [9400.9, 1.6, 600.9, 1]}}},
+          {on: S, over: G, side: -1, lens: 44, say: [6], hand: 1.2, alt: [{from: [-18, 1.45, 0]}]},
+          {on: S, from: [10, 1.4, 0], lens: 48, lensTo: 54, say: [7], hand: .7, hold: .5},
+          {on: G, from: [-12, 1.5, .02], lens: 40, lensTo: 48, say: [8], hand: .7, hold: .5},
+          {boat: 'suya', cam: [1.3, 1.85, 1.9], look: [-3, 1.5, -1.6], lens: 28, t: 3, hand: .9, set: {Saúl: {on: 'mia', x: 0, z: .55, y: .5, a: 0, pose: 'steer', eyes: null}}, boats: {mia: {path: [[9402, 540], [9410, 300]], v: 9}}},
+          {cam: [9380, 4.32, 590.13, 1], look: [9380.005, 4, 590, 1], lens: 60, t: 2.8, hand: 1.2, things: {esfera152: {x: 9380, z: 590, y: 4, hide: false}}},
+          {cam: [9400.3, 2.5, 596.6], look: [9402.8, 1.35, 601], lens: 32, t: 4.2, hand: .9, move: [0, .8, -4.5], things: {esfera152: {hide: true}, apagado: {on: 'suya', x: 0, z: 0, hide: false}}, boats: {suya: {sink: .32}}, set: {Grillo: {on: 'suya', x: -.2, z: .3, y: .26, a: .1, pose: 'enaire', eyes: [9410, 1.5, 480, 1]}}, fade: 1}
+        ]
+      }
+    },
+    close: {
+      at: {x: 9105, z: 602}, hour: 2.81, weather: 'levante', noCar: true,
+      boats: {mia: {kind: 'semirrigida', paint: 0x1d2226, x: 9099.6, z: 600.2, a: .5, sea: 1.3}, volcada: {kind: 'lancha', paint: 0x7d8f96, x: 9105, z: 606, a: 1.2, sea: 1.5, list: PI, sink: -.34}},
+      people: {
+        Saúl: {on: 'mia', x: .7, z: 1.2, y: .5, a: PI / 2, pose: 'reach', eyes: [9105, .4, 606, 1]},
+        Grillo: {as: GC, on: 'volcada', x: -1.95, z: 1.0, y: -1.6, a: .6, pose: 'agarrado', eyes: null}
+      },
+      things: {chapuzon: {kind: 'chapuzon', x: 9103, z: 603.6, hide: true}, garrafa: {kind: 'vacia', on: 'volcada', x: -1.85, z: .55, y: -.3}, esfera249: {kind: 'esfera249', x: 9080, z: 590, y: 4, abs: true, hide: true}},
+      acts: {
+        0: {do: {Saúl: {eyes: G}}, wait: 1.2},
+        1: {wait: 1.2},
+        2: {do: {Saúl: {eyes: G}}, wait: 1.6},
+        3: {wait: 2.4}
+      },
+      shots: [
+        {cam: [9090, 3.4, 614], look: [9103.6, .8, 604.4], lens: 30, t: 4, move: [.8, -.6, 1.2], hand: .9},
+        {boat: 'volcada', cam: [-3.6, 1.0, 2.7], look: [-1.8, .3, .8], lens: 34, t: 2.8, hand: .9},
+        {on: S, from: [-16, 1.45, 0], lens: 50, t: 1.4, hand: 1, do: {Saúl: {pose: 'rest', eyes: G}}},
+        {cam: [9099.6, 1.3, 608.6], look: [9104.2, .5, 604.6], lens: 32, t: 2.8, hand: 1.1, things: {chapuzon: {x: 9103, z: 603.6, hide: false}}, set: {Saúl: {on: 'volcada', x: -2.75, z: .55, y: -1.6, a: 1.9, pose: 'reach', eyes: G}}},
+        {boat: 'volcada', cam: [-4.1, 1.4, -1.0], look: [-2.2, .2, .75], lens: 38, t: 2.8, hand: 1, do: {Saúl: {pose: 'sostiene', eyes: G}}},
+        {boat: 'mia', cam: [1.9, 1.9, -4.6], look: [-.2, .8, -2.8], lens: 32, say: [0], hand: .8, set: {Grillo: {on: 'mia', x: .02, z: -3.2, y: .25, a: 0, pose: 'sitLie', eyes: null}, Saúl: {on: 'mia', x: -.5, z: -2.75, y: .5, a: PI / 2, pose: 'sitAcuna', eyes: G}}, things: {garrafa: {on: 'mia', x: .55, z: -3.0, y: .5}}},
+        {boat: 'mia', cam: [.8, 1.15, -3.35], look: [-.28, 1.12, -2.78], lens: 38, say: [1], hand: .7, do: {Saúl: {eyes: G}}},
+        {boat: 'mia', cam: [-1.3, 1.75, -4.1], look: [-.1, .95, -2.8], lens: 34, say: [2], hand: .6},
+        {boat: 'mia', cam: [.72, 1.4, -2.2], look: [-.3, 1.12, -2.76], lens: 42, lensTo: 48, say: [3], hand: .5, hold: 1.4},
+        {boat: 'mia', cam: [1.75, 1.95, -3.7], look: [-.2, .85, -2.75], lens: 36, t: 4.4, hand: .5, do: {Saúl: {pose: 'sitAbraza', eyes: null}}, move: [.2, .1, 0]},
+        {cam: [9080, 4.32, 590.13, 1], look: [9080.005, 4, 590, 1], lens: 60, t: 3.6, hand: .8, things: {esfera249: {x: 9080, z: 590, y: 4, hide: false}}},
+        {cam: [9089, 6.5, 613], look: [9100, .6, 601], lens: 34, t: 8, hand: .6, move: [0, 5, -9], things: {esfera249: {hide: true}}, boats: {mia: {path: [[9102, 594], [9096, 593], [9093, 599], [9097, 604], [9101, 600], [9100, 594]], v: 1}}, fade: 2.4}
       ]
     }
   }

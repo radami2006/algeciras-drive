@@ -7,6 +7,8 @@ import './acto3-2-motor.js';
 import './acto3-2-tierra.js';
 import './acto3-2-atico.js';
 import './acto3-2-fiesta.js';
+import './acto3-2-nave.js';
+import './acto3-2-estrecho.js';
 
 addLooks({
   // Toñi at home, without the helmet of the port.
@@ -30,5 +32,8 @@ Object.assign(POSES, {
   // H18: tying a tie on somebody, signing, an arm over a shoulder, a toast, hands shown, a gun at the water, the empty pocket.
   corbata: [[1.12, -.16, .62, 0], [1.12, -.16, .62, 0], -.02, -.16], firma: [[.95, -.02, .5, 0], [.8, .1, .45, 0], -.5, -.1, .06], abrazo: [[1.25, .72, .35, 0], [1.25, .72, .35, 0]],
   cheer: [[2.35, .16, .35, 0], [.2, .1, .4, .3]], manos: [[1.2, .06, .5, 0], [1.2, .06, .5, 0], .02, -.2], agua: [[1.0, .16, .05, 0], [.1, .08, .2, 0], -.04, -.15], bolsillo: [[.35, -.1, 1.95, 0], [.3, .05, .6, 0], -.16, -.3],
-  sitBolsillo: [[.35, -.1, 1.95, 0], [.55, .05, .75, 0], -.1, -.3, .43]
+  sitBolsillo: [[.35, -.1, 1.95, 0], [.55, .05, .75, 0], -.1, -.3, .43],
+  // H19: afloat holding on to something, holding somebody up, a hand left in the air, the watch looked at, shouting over the wind.
+  agarrado: [[1.35, -.25, .9, 0], [1.35, -.25, .9, 0], .1, -.35], sostiene: [[1.15, -.2, .85, 0], [1.15, -.2, .85, 0], -.2, -.25], enaire: [[1.7, .2, .2, 0], [.2, .1, .3, 0], -.12], hora: [[.2, .1, .3, 0], [.95, -.5, 1.35, 0], -.05, -.35], grita: [[1.75, .55, 1.6, 0], [.3, .2, .4, 0], -.08, .1],
+  sitAcuna: [[1.2, -.25, .8, 0], [1.2, -.25, .8, 0], -.3, -.4, .78], sitAbraza: [[1.35, -.35, .95, 0], [1.35, -.35, .95, 0], -.62, -.45, .78], sitVela: [[.55, .05, .75, 0], [.95, -.5, 1.35, 0], -.3, -.4, .78]
 })
