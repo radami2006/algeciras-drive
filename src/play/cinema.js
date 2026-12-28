@@ -343,6 +343,8 @@ function frameOf(s) {
 function cut(i) {
   const s = film.shots[i];
   film.i = i; film.shot = s; film.t = 0; film.line = null; film.queue = [...s.say || []]; film.off = false;
+  // Whoever has walked in since the scene began goes too.
+  if (film.sc.crowd === false && !film.set && film.spot) for (const n of npcs) if (hypot(n.x - film.spot.x, n.z - film.spot.z) < 40) n.live = false;
   for (const [who, o] of Object.entries(s.set || {})) film.cast.get(who)?.mark(o);
   for (const [who, o] of Object.entries(s.do || {})) film.cast.get(who)?.order(o);
   for (const [id, o] of Object.entries(s.cars || {})) drive(film.cars.get(id), o);
@@ -434,7 +436,7 @@ function build() {
     if (o.crew) c.crew = Object.entries(o.crew).map(([who, seat]) => seatPerson(person(who), seat, seat ? -.2 : 0)); drive(c, o)
   }
   for (const [id, o] of Object.entries(sc.things || {})) film.things.set(id, {o: {...o}, g: thing(o)});
-  if (sc.crowd === false && !film.set) for (const n of npcs) if (hypot(n.x - spot.x, n.z - spot.z) < 40) n.live = false;
+  film.spot = spot; if (sc.crowd === false && !film.set) for (const n of npcs) if (hypot(n.x - spot.x, n.z - spot.z) < 40) n.live = false;
   hub.lastChunk = film.far ? null : hub.lastChunk
 }
 const HEROES = {Nerea: 'nerea', 'Saúl': 'saul'};
