@@ -21,7 +21,7 @@ function open(ac) {
   const out = ac.createGain(), voice = (type, f, q, to) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(to); s.start(0, Math.random() * 3); return { s, b, g } };
   // Everything on the tape passes through the narrow ear of the radio.
   const ear = ac.createBiquadFilter(), roof = ac.createBiquadFilter(); ear.type = 'highpass'; ear.frequency.value = 320; roof.type = 'lowpass'; roof.frequency.value = 2900; ear.connect(roof); roof.connect(out);
-  out.gain.value = 1; out.connect(hub.master || ac.destination);
+  out.gain.value = 1; out.connect(hub.stage || hub.master || ac.destination);
   return { ac, out, hiss: voice('highpass', 1900, .4, ear), wind: voice('bandpass', 520, 1.1, ear), sea: voice('bandpass', 900, .5, ear), quay: voice('lowpass', 420, .6, out) }
 }
 function shut() { if (!air) return; for (const k of ['hiss', 'wind', 'sea', 'quay']) try { air[k].s.stop() } catch { /* already still */ } air.out.disconnect(); air = null }

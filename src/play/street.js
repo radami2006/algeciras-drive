@@ -109,7 +109,7 @@ function say(o, when, always) {
   return text
 }
 function allowed(o, R, voice, now, when) {
-  if (barred(o.keeper) || !sfxContext() || now < (rest[when] || 0)) return false;
+  if (barred(o.keeper) || hub.cinema?.on || !sfxContext() || now < (rest[when] || 0)) return false;
   const p = ears();
   if (hypot(o.x - p.x, o.z - p.z) > R.far || R.odds && random() > R.odds) return false;
   // Small talk waits for silence.
@@ -186,7 +186,7 @@ function chase() {
 let beat = 0;
 setInterval(() => {
   if (heard.size) {
-    const mute = !sfxContext();
+    const mute = !sfxContext() || hub.cinema?.on;
     for (const h of [...heard]) if (mute || barred(h.o.keeper) || gone(h)) cut(h); else if (h.g) place(h)
   }
   if (++beat % 3 === 0 && !hub.mode && !hub.cinema?.on) chase()

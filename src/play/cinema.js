@@ -485,7 +485,10 @@ function happen(o) {
   for (const [id, q] of Object.entries(o.things || {})) Object.assign(film.things.get(id).o, {held: undefined}, q);
   if (o.stage) dressSet(o.stage);
   if (o.weather) hub.setWeather(o.weather, !!o.now);
-  if (typeof o.sound === 'string') sfx[o.sound]?.(); else o.sound?.()
+  if (!o.sound) return;
+  // Heard over the silence of the world.
+  const out = hub.master; hub.master = hub.stage || out;
+  try { if (typeof o.sound === 'string') sfx[o.sound]?.(); else o.sound() } finally { hub.master = out }
 }
 function pace(dt) {
   for (const b of film.boats.values()) { b.step(dt); if (b.real?.model) b.real.model.visible = false }

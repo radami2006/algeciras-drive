@@ -51,7 +51,7 @@ function send(context) {
   ac = context; made.clear(); heard = '';
   input = ac.createGain();
   slots = [0, 1].map(() => { const v = ac.createConvolver(), g = ac.createGain(); g.gain.value = 0; input.connect(v); v.connect(g); g.connect(hub.limiter || ac.destination); return {v, g: g.gain} });
-  if (hub.master) { tap = ac.createGain(); tap.gain.value = 0; hub.master.connect(tap); tap.connect(input) }
+  if (hub.master) { tap = ac.createGain(); tap.gain.value = 0; (hub.world || hub.master).connect(tap); hub.stage?.connect(tap); tap.connect(input) }
   tune();
   return input
 }

@@ -83,7 +83,10 @@ function engineAudio(ctx) {
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = Float32Array.from({length: 1025}, (_, i) => .94 * Math.tanh((i - 512) / 480));
   hub.muffle=ctx.createBiquadFilter(); hub.muffle.frequency.value=21000; hub.muffle.Q.value=-3;
-  hub.master.connect(hub.muffle).connect(limiter).connect(ceiling).connect(ctx.destination);
+  // While a scene runs the world is silent; what sounds in the scene goes by hub.stage.
+  hub.world=ctx.createGain(); hub.stage=ctx.createGain(); hub.stage.gain.value=hub.volume ?? 1;
+  hub.stage.connect(hub.muffle);
+  hub.master.connect(hub.world).connect(hub.muffle).connect(limiter).connect(ceiling).connect(ctx.destination);
   hub.fxWet = ctx.createGain();
   hub.fxWet.gain.value = hub.master.gain.value;
   hub.fxWet.connect(send(ctx));
@@ -154,7 +157,10 @@ function updateSound() {
   const t=audio.currentTime;
   if (awake && (!motor.sync || t >= motor.sync)) {
     motor.sync = t + .08;
-    hub.fxWet.gain.setTargetAtTime(hub.master.gain.value, t, .04)
+    const film = hub.cinema?.on;
+    hub.world.gain.setTargetAtTime(film ? 0 : 1, t, film ? .1 : .3);
+    hub.stage.gain.setTargetAtTime(hub.volume ?? 1, t, .04);
+    hub.fxWet.gain.setTargetAtTime(film ? 0 : hub.master.gain.value, t, .04)
   }
   if (motor.active!==active) {
     motor.active=active;
