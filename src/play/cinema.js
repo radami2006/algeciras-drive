@@ -102,8 +102,8 @@ function shade() {
 }
 const ik = {hip: 0, knee: 0}, figures = {};
 class Player {
-  constructor(who, hero) {
-    this.n = person(who); this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = this.drop_ = 0;
+  constructor(who, hero, as = who) {
+    this.n = person(as); this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = this.drop_ = 0;
     this.R = [...REST, 0]; this.L = [...REST, 0];
     if (hero) {
       // Whoever the player can be is drawn with the player's own figure.
@@ -423,7 +423,7 @@ function build() {
   if (sc.hour !== undefined) hub.setHour(sc.hour, true);
   if (sc.weather) hub.setWeather(sc.weather, true);
   for (const [id, o] of Object.entries(sc.boats || {})) film.boats.set(id, new Boat(o));
-  for (const [who, o] of Object.entries(sc.people || {})) { const p = new Player(who, HEROES[who]); film.cast.set(who, p); p.mark(o); p.step(.001, at) }
+  for (const [who, o] of Object.entries(sc.people || {})) { const p = new Player(who, HEROES[who], o.as); film.cast.set(who, p); p.mark(o); p.step(.001, at) }
   for (const [id, o] of Object.entries(sc.cars || {})) {
     const k = streetKinds.findIndex(q => q.name === o.kind);
     for (let i = trafficCars.length - 1; i >= 0; i--) if (!film.own.has(trafficCars[i]) && hypot(trafficCars[i].x - o.x, trafficCars[i].z - o.z) < 7) trafficCars.splice(i, 1);
