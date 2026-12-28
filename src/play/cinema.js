@@ -615,7 +615,7 @@ function view() {
   } else aimAt.set(mix(L[0], b[0], k), mix(L[1], b[1], k), mix(L[2], b[2], k));
   // On board, the camera goes up and down with the boat, and along with it.
   const B = film.boats.get(s.boat || !s.still && film.cast.get(s.on)?.deck && [...film.boats].find(q => q[1] === film.cast.get(s.on).deck)?.[0]);
-  if (B) { const q = film.deck?.i === film.i ? film.deck : film.deck = {i: film.i, x: B.x, z: B.z, y: B.y}, d = new THREE.Vector3(B.x - q.x, (B.y - q.y) * .8, B.z - q.z); from.add(d); aimAt.add(d) }
+  if (B) { const q = film.deck?.i === film.i ? film.deck : film.deck = {i: film.i, x: B.x, z: B.z, y: B.y}, d = new THREE.Vector3(B.x - q.x, (B.y - q.y) * .8, B.z - q.z); from.add(d); aimAt.add(d); if (s.on || s.boat) aimAt.y += (B.y - q.y) * .2 }
   const y = max(floorOf(from.x, from.z) + .15, from.y); from.y = y;
   const w = film.t, h = s.hand ?? .35;
   film.last = {p: from.clone(), a: aimAt.clone(), lens: mix(s.lens || 35, s.lensTo || s.lens || 35, k), sway: [h * .0038 * (sin(w * 1.13) + .5 * sin(w * 2.71 + 1)), h * .003 * (sin(w * .87 + 2) + .5 * sin(w * 2.29)), (s.roll || 0) + h * .0016 * sin(w * .7)]};

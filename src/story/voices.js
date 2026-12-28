@@ -524,8 +524,6 @@ export const voices = {
   '3dvpo5': 'H19-14-saul',
   'ffsr5b': 'H19-16-saul',
   '6hhaeq': 'H19-17-saul',
-  '1p4byxm': 'H19-19-saul',
-  '1owbgjr': 'H19-21-saul',
   '12cws2b': 'H20-03-saul',
   '1lryhpj': 'H20-05-saul',
   '1j4nx9e': 'H20-09-saul',
