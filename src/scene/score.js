@@ -27,12 +27,12 @@ function beat(ctx,out,t,i,style,stars) {
 }
 export function score(ctx) {
   const t=ctx.currentTime, story=hub.story, stars=hub.police?.stars || 0;
-  const kind=story?.mission?.steps[story.step]?.type;
+  const here=story?.mission?.steps[story.step], kind=here?.type;
   // The music of a mission comes in with each new objective and then leaves
   // the street, or the radio, to be heard.
   const now=story?.mission ? story.mission.id+story.step : '';
   if (now!==stage) { stage=now; tense=t+44 }
-  const style=hub.cinema?.on ? '' : stars ? 'chase' : t<combat ? 'fight' : hub.walker?.crouch || ['tail','sneak'].includes(kind) ? 'sneak' : story?.mission && t<tense ? 'tension' : '';
+  const style=hub.cinema?.on ? '' : stars ? 'chase' : t<combat ? 'fight' : here?.calm ? '' : hub.walker?.crouch || ['tail','sneak'].includes(kind) ? 'sneak' : story?.mission && t<tense ? 'tension' : '';
   const volume=+document.getElementById('music').value;
   hub.scoring=!!style;
   if (style!==last) {

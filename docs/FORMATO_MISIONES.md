@@ -111,6 +111,8 @@ Además:
 - `cast` con `follow: true` va al lado del jugador; con `follow: [derecha, detrás]`, en metros, varios lo acompañan sin pisarse.
 - `steal` con `inside: true`: el jugador empieza ya al volante, porque la escena de antes lo dejó dentro.
 - `drive` y `steal`: `back` es el aviso para volver al volante; en `watch`, `verb` es lo que hace la tecla.
+- `calm: true` en un paso: sin la música de las misiones.
+- `as` en alguien de `cast` o de `people`: la misma persona con otra ropa (`{who: 'Toñi', as: 'ToñiCasa'}`), que es otro nombre de `LOOKS`.
 - `fail('texto')` y los motivos de `WHY` en `play/story.js` valen para fallar una misión.
 - Embestir a la Guardia Civil o disparar a un agente falla la misión.
 - El *Remedios* se puede llevar: barco `pesquero`, amarrado en El Saladillo.
