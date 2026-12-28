@@ -113,7 +113,7 @@ export const missions = [
     steps: [
       {id: 'dejar', type: 'visit', on: 'foot', r: 2.4, seconds: 2, text: 'Deja el móvil y el reloj en la caja de herramientas', spots: [{x: -131.6, z: 1252.6, verb: 'Dejar el móvil y el reloj', doing: 'Solo. Y sin eso puesto', say: [[S, 'Sin teléfono. Y sin «A la hora».']]}]},
       {id: 'lancha', type: 'embarcar', boat: [-120, 1230], text: 'Sube a la lancha de Nerea', say: [[S, 'La libreta sí. La libreta se viene.']]},
-      {id: 'bocana', type: 'goto', on: 'boat', save: true, x: 465, z: 1500, r: 60, text: 'Sal de El Saladillo, con las luces apagadas', chat: [[9, [[S, 'Poniente flojo. La bajamar, a las cinco y veinte.']]], [24, [[S, 'Papá decía que el Estrecho no se cruza. Se le pide paso.']]]]},
+      {id: 'bocana', type: 'goto', on: 'boat', save: true, x: 450, z: 1247, r: 40, text: 'Sal de El Saladillo, con las luces apagadas', chat: [[9, [[S, 'Poniente flojo. La bajamar, a las cinco y veinte.']]], [24, [[S, 'Papá decía que el Estrecho no se cruza. Se le pide paso.']]]]},
       {id: 'afuera', type: 'cut', title: 'El Estrecho', below: 'Sin luces, sin teléfono y sin reloj'},
       {id: 'estrecho', type: 'cruzar', save: true, from: [2480, 9250, PI], x: 3090, z: 14700, r: 130, text: 'Cruza hasta Tánger: donde el mar rompe, no se pasa',
         say: [[S, 'Ahí está. Se oye antes de verse.'], [S, 'Dos corrientes que se encuentran. Donde se pelean, rompe. Donde se ponen de acuerdo, hay paso.']],
@@ -124,8 +124,8 @@ export const missions = [
           {z: 12100, d: 240, pasos: [[2260, 100], [3260, 170]], nota: [[S, 'Dos pasos. «El de fuera es ancho. El de dentro es para quien tenga prisa.»']]},
           {z: 13200, d: 250, pasos: [[2900, 130]], nota: [[S, 'Esta la escribí yo. Me la contó Dani: «En la última, espera. Siempre hay una puerta».']]}],
         chat: [[52, [[S, 'Un mercante a babor. Que pase él.']]], [96, [[S, 'Ya huele a tierra. No es la nuestra.']]]]},
-      {id: 'darsena', type: 'atracar', save: true, from: [3090, 14700, PI], near: 900, x: 1852, z: 15934, r: 11, text: 'Entra en el puerto pesquero y arrímate al muelle', say: [[S, 'Por detrás del espigón. Despacio, como si volviera de pescar.']]},
-      {id: 'tierra', type: 'exit', x: 1840, z: 15934, r: 16, text: 'Salta al muelle'},
+      {id: 'darsena', type: 'atracar', save: true, from: [3090, 14700, PI], near: 900, x: 1852, z: 15934, r: 24, text: 'Entra en el puerto pesquero y arrímate al muelle', say: [[S, 'Por detrás del espigón. Despacio, como si volviera de pescar.']]},
+      {id: 'tierra', type: 'exit', x: 1840, z: 15930, r: 42, text: 'Salta al muelle'},
       {id: 'sigilo', type: 'sneak', save: true, x: 1598, z: 15998, r: 3, text: 'Llega a casa de Samira sin que te vean', why: 'Te han visto los hombres de Rovira', say: [[S, 'Uno en la garita, otro en la avenida. Y seguro que hay alguien en su puerta.'], [S, 'La vigilan a ella. Todavía no saben que vengo yo.']], chat: [[26, [[S, 'La puerta de madera vieja, dentro de la muralla.']]]]},
       {id: 'samira', type: 'talk', save: true, text: '', say: [
         [SM, 'Ha tardado usted seis meses.'],
@@ -165,7 +165,7 @@ export const missions = [
           {foes: [{x: 1794, z: 16004, arm: 'pistol'}, {x: 1808, z: 16021, arm: 'pistol'}, {x: 1790, z: 15988, arm: 'pistol'}]},
           {foes: [{x: 1824, z: 16008, arm: 'smg', hp: 50}, {x: 1812, z: 15982, arm: 'pistol'}, {x: 1828, z: 16032, arm: 'pistol'}], say: [['Matón', '¡La lancha! ¡Que no llegue a la lancha!']]},
           {foes: [{x: 1836, z: 15962, arm: 'pistol'}, {x: 1829, z: 15985, arm: 'smg', hp: 50}], say: [['Idrís', '¡Quedan los del muelle!']]}]}},
-      {id: 'barca', type: 'zarpar', save: true, boat: [1852.5, 15934, 0], text: 'Corre a la lancha', say: [['Idrís', '¡Vete! ¡Y vuelve un día a tomar té, no a esto!'], [S, 'Dale las gracias a ella.'], ['Idrís', 'Dáselas tú. Está viva.']]},
+      {id: 'barca', type: 'zarpar', save: true, boat: [1854.6, 15934, 0], text: 'Corre a la lancha', say: [['Idrís', '¡Vete! ¡Y vuelve un día a tomar té, no a esto!'], [S, 'Dale las gracias a ella.'], ['Idrís', 'Dáselas tú. Está viva.']]},
       {id: 'espigon', type: 'goto', on: 'boat', x: 3080, z: 15290, r: 80, text: 'Sal del puerto por la punta del espigón', chat: [[10, [[S, 'Las cinco y diez. Lleva doce años siendo las cinco y diez.']]]]},
       {id: 'vuelta', type: 'acosado', save: true, from: [3080, 15290, 0], lejos: 420, x: 2700, z: 10900, r: 400, text: 'Piérdelos: que se metan donde rompe',
         lanchas: [{from: [2960, 15490], crew: 'RoviraLancha1 RoviraLancha2', v: 32.5}, {from: [3130, 15560], crew: 'RoviraLancha3 RoviraLancha4', v: 31.5}],
@@ -173,12 +173,12 @@ export const missions = [
         lost: [[[S, 'Uno menos. Se ha clavado en la raya.']], [[S, 'Ya está. Ya no ven más que espuma.']]],
         filas: [{z: 14350, d: 240, pasos: [[2740, 130]]}, {z: 13250, d: 260, pasos: [[3150, 130]]}, {z: 12150, d: 260, pasos: [[2600, 130]]}, {z: 11300, d: 200, pasos: [[2950, 150]]}]},
       {id: 'espera', type: 'cut', title: 'Punta Carnero', below: 'Ha esperado a que se hiciera de noche para volver a casa', hour: 20.7},
-      {id: 'muelle', type: 'atracar', save: true, from: [440, 1420, -1.2], near: 300, x: -121, z: 1228, r: 14, text: 'Vuelve al muelle de El Saladillo', chat: [[6, [[S, 'Papá. Lo he encontrado. No. Así no.']]], [16, [[S, 'Papá. Ya puedes dejar de bajar.']]]]}
+      {id: 'muelle', type: 'atracar', save: true, from: [430, 1247, -1.5], near: 300, x: -121, z: 1228, r: 20, text: 'Vuelve al muelle de El Saladillo', chat: [[6, [[S, 'Papá. Lo he encontrado. No. Así no.']]], [16, [[S, 'Papá. Ya puedes dejar de bajar.']]]]}
     ],
     cast: [
       {who: 'RoviraMuelle', x: 1757, z: 15984, a: PI / 2, from: 'tierra', to: 'sigilo', eye: {reach: 26, sweep: 1}},
       {who: 'RoviraAvenida', x: 1700, z: 15972, a: PI, path: [[1700, 16012], [1700, 15972]], loop: true, v: 1.3, stop: 2, from: 'tierra', to: 'sigilo', eye: {reach: 19, sweep: .7}},
-      {who: 'RoviraPuerta', x: 1612, z: 15988, a: PI / 2, path: [[1609, 16040], [1612, 15988]], loop: true, v: 1.25, stop: 3, from: 'tierra', to: 'sigilo', eye: {reach: 15, sweep: .6}},
+      {who: 'RoviraPuerta', x: 1612, z: 15988, a: PI / 2, path: [[1623, 15987], [1629, 15999], [1616, 16015], [1611, 16024], [1616, 16015], [1629, 15999], [1623, 15987], [1613, 15988]], loop: true, v: 1.25, from: 'tierra', to: 'sigilo', eye: {reach: 15, sweep: .6}},
       {who: 'Idrís', x: 1758, z: 16031, a: PI / 2, from: 'avenida', to: 'barca'}, {who: 'Calafate1', x: 1762, z: 16046, a: PI / 2, from: 'avenida', to: 'barca'}, {who: 'Calafate2', x: 1764, z: 16009, a: PI / 2, from: 'avenida', to: 'barca'}
     ],
     outro: [
@@ -478,10 +478,10 @@ export const scenes = {
           {cam: [.12, .85, -4.5], look: [0, .36, -6], lens: 34, to: [.06, .62, -4.95], t: 3.8, hand: .08},
           {on: SM, from: [-24, 1.45, .02], lens: 50, say: [0], hand: .12},
           // La caja, y dentro el reloj parado a las cinco y diez.
-          {cam: [-1.55, 1.6, -4.55], look: [-.3, 1.05, -3.3], lens: 38, t: 3, set: {[SM]: {x: -.75, z: -3.45, a: PI / 2 - .5, pose: 'hold', eyes: [-.3, 1.05, -3.4]}, [S]: {x: .35, z: -3.35, a: -PI / 2 + .3, eyes: [-.3, 1.05, -3.4]}}, things: {cerrada: {hide: false}}, hand: .15},
-          {on: S, from: [-16, 1.3, .02], lens: 62, t: 2.2, things: {cerrada: {hide: true}, caja: {hide: false}}, sound: 'clink'},
+          {cam: [-1.55, 1.6, -4.55], look: [-.3, 1.05, -3.3], lens: 38, t: 3, set: {[SM]: {x: -.75, z: -3.45, a: PI / 2 - .5, pose: 'hold', eyes: [-.3, 1.05, -3.4]}, [S]: {x: .35, z: -3.35, a: -PI / 2 + .3, eyes: [-.3, 1.05, -3.4]}}, things: {cerrada: {hide: false, held: SM}}, hand: .15},
+          {on: S, from: [-16, 1.3, .02], lens: 62, t: 2.2, things: {cerrada: {hide: true}, caja: {hide: false, held: SM}}, sound: 'clink'},
           {cam: [-.2, 1.2, -3.3], look: [-.22, 1.035, -3.42], lens: 44, t: 3.6, things: {detalle: {hide: false}, caja: {hide: true}}, move: [0, -.01, .03], hand: .06},
-          {cam: [0, 1.006, -2.075], look: [0, .998, -2.2], lens: 40, t: 4.2, stage: {reverso: true}, move: [0, 0, .012], hand: .05, things: {detalle: {hide: true}, reloj: {hide: false}}, set: {[S]: {pose: 'hold', eyes: [.1, 1.05, -3.45]}, [SM]: {pose: 'rest', eyes: S}}},
+          {cam: [0, 1.006, -2.075], look: [0, .998, -2.2], lens: 40, t: 4.2, stage: {reverso: true}, move: [0, 0, .012], hand: .05, things: {detalle: {hide: true}, reloj: {hide: false, held: S}}, set: {[S]: {pose: 'hold', eyes: [.1, 1.05, -3.45]}, [SM]: {pose: 'rest', eyes: S}}},
           {on: S, from: [20, 1.15, .02], lens: 64, stage: {reverso: false}, say: [1], hand: .1},
           {cam: [-2.4, 1.4, -5.3], look: [.1, 1.2, -3.2], lens: 40, say: [2, 3], hand: .12},
           {on: SM, over: S, side: 1, lens: 54, say: [4], alt: [{from: [18, 1.5, 0]}]},
@@ -497,7 +497,7 @@ export const scenes = {
           {on: SM, from: [14, 1.1, .02], lens: 58, lensTo: 72, say: [11], hand: .1},
           {cam: [-.25, .5, -4.7], look: [.2, .32, -5.9], lens: 44, say: [12], move: [.05, 0, -.1], hand: .08},
           // Arranca la hoja, escribe, la dobla y la deja bajo una piedra.
-          {cam: [-.55, 1.0, -5.25], look: [.7, .62, -4.75], lens: 42, t: 4.4, set: {[S]: {pose: 'escribe', eyes: [.45, .5, -4.75]}, [SM]: {eyes: S}}, things: {pagina: {hide: false}}, hand: .12},
+          {cam: [-.55, 1.0, -5.25], look: [.7, .62, -4.75], lens: 42, t: 4.4, set: {[S]: {pose: 'escribe', eyes: [.45, .5, -4.75]}, [SM]: {eyes: S}}, things: {pagina: {hide: false, held: S}}, hand: .12},
           {cam: [-.42, .5, -4.35], look: [.08, .14, -4.75], lens: 46, t: 3.4, stage: {hoja: true}, things: {pagina: {hide: true}}, set: {[S]: {pose: 'arrodillado', eyes: [.05, .1, -4.75]}}, move: [.05, -.03, -.08], hand: .08},
           {on: SM, from: [-20, 1.3, .02], lens: 60, say: [13]},
           {cam: [-.75, .85, -5.3], look: [.28, .98, -4.78], lens: 56, say: [14], hold: 1.2, set: {[S]: {pose: 'arrodilladoMira', eyes: [0, .4, -5.9]}}},
@@ -520,8 +520,8 @@ export const scenes = {
         {on: S, from: [20, 1.3, .02], lens: 62, say: [1], hand: .25},
         {cam: alto(-127.9, 4.25, 1233.6), look: alto(-129.1, 4.1, 1236.4), lens: 38, say: [2], hand: .2},
         // La mano abierta, y dentro el reloj de Dani.
-        {cam: alto(-125.4, 3.6, 1239.6), look: alto(-127.4, 2.5, 1236.5), lens: 40, t: 3.6, set: {[N]: {x: -127.95, z: 1236.5, pose: 'agachada', eyes: [-127.3, 0, 1236.5]}, [S]: {x: -.62, z: .5, pose: 'alza', eyes: N}}, things: {reloj: {hide: false}}, hand: .2},
-        {cam: alto(-127.25, 2.78, 1236.95), look: alto(-127.38, 2.36, 1236.55), lens: 44, t: 2.6, hand: .1},
+        {cam: alto(-124.9, 3.1, 1239.4), look: alto(-127.5, 2.45, 1236.5), lens: 34, t: 3.6, set: {[N]: {x: -128.1, z: 1236.5, y: 2.7, pose: 'agachada', eyes: [-127.3, 0, 1236.5]}, [S]: {x: -.62, z: .5, pose: 'alza', eyes: N}}, things: {reloj: {hide: false, held: S}}, hand: .2},
+        {cam: alto(-126.95, 2.12, 1236.62), look: alto(-127.27, 1.77, 1236.33), lens: 52, t: 2.6, hand: .1},
         {on: N, from: [-14, 1.3, .02], lens: 60, t: 2.6, hand: .15},
         {on: N, from: [26, 1.15, .02], lens: 62, t: 3.6, set: {[N]: {pose: 'besaReloj', eyes: null}, [S]: {pose: 'rest'}}, things: {reloj: {held: N}}, hand: .15},
         {cam: alto(-126.1, 2.3, 1237.9), look: alto(-128, 3.45, 1236.5), lens: 52, say: [3], do: {[N]: {eyes: S}}, hand: .2},

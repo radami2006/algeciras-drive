@@ -2,7 +2,7 @@ import { T } from '../../scene/world.js';
 import { workshop } from '../../districts/interiores/piezas.js';
 import { addSet } from '../rooms.js';
 import { addThings, boxes } from '../platos/util.js';
-import { leave } from './acto2-pasos.js';
+import { board, leave } from './acto2-pasos.js';
 
 // ---- a graveyard on a hill over the sea, in Tangier, at first light (H21) ----
 // x -14..14, z -13..4, grass at 0; the hill falls away to the north (-z), with the sea and Spain
@@ -130,8 +130,10 @@ leave('H21', -131.6, 1251.4, .4, [[0, .11, 0, .46, .2, .24, 0x9c2f26], [0, .22, 
 const oak = 0x9a7448, plank = 0xb98d5a;
 const hull = paint => [[0, 1.5, 0, 2.6, 1.3, 6.2, paint], [0, .85, 0, 1.7, .5, 5.4, 0x7d3a2c], [0, 1.6, -3.5, 1.7, 1.1, 1.2, paint], [0, 1.75, -4.3, .8, .9, .7, paint], [0, 2.2, 0, 2.75, .14, 6.4, 0xf0ebdc], [0, 2.7, 1.4, 1.5, .95, 1.7, 0xf0ebdc], [-1.1, .5, -1.8, .22, 1, .22, oak], [1.1, .5, -1.8, .22, 1, .22, oak], [-1.1, .5, 1.8, .22, 1, .22, oak], [1.1, .5, 1.8, .22, 1, .22, oak]];
 const wood = n => Array.from({ length: n }, (_, i) => [(i % 2 ? .1 : -.08), .13 + i * .2, 0, 1.2, .17, 3.6, i % 2 ? plank : oak]);
-export const PATIO = { barcos: [[1782, 16026, .5, 0x2f6b8a], [1800, 15998, -.35, 0x3f7a5c], [1816, 16030, .2, 0xd8d2c0]], pilas: [[1768, 16014, 1.3, 5], [1790, 16012, .2, 6], [1806, 16014, 1.5, 5], [1822, 15998, .1, 6], [1833, 15978, 1.4, 5], [1772, 16040, .1, 5]] };
+export const PATIO = { barcos: [[1782, 16026, .5, 0x2f6b8a], [1800, 15998, -.35, 0x3f7a5c], [1816, 16030, .2, 0xd8d2c0], [1776, 15984, 1.1, 0xb5653f]], pilas: [[1768, 16014, 1.3, 5], [1790, 16012, .2, 6], [1806, 16014, 1.5, 5], [1822, 15998, .1, 6], [1833, 15978, 1.4, 5], [1772, 16040, .1, 5], [1758.5, 16024, 1.4, 6], [1763, 16034, .3, 5], [1774, 16004, .9, 5], [1797, 15978, .4, 6]] };
 for (const [x, z, a, k] of PATIO.barcos) leave('H21', x, z, a, hull(k), [2.7, 7.4, 2.6]);
 for (const [x, z, a, n] of PATIO.pilas) leave('H21', x, z, a, wood(n), [1.35, 3.7, n * .2]);
+leave('H21', 1752.5, 16040.5, .72, [[-3.4, 1.9, 0, .22, 3.8, .22, oak], [3.4, 1.9, 0, .22, 3.8, .22, oak], [0, 3.7, 0, 7.4, .24, .3, 0x2f5f4a]]);
+board('H21', 1752.3, 16040.3, .72 - PI, 5.6, .95, 3.1, (g, w, h) => { g.fillStyle = '#efe6d0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2f5f4a'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#23486a'; g.textAlign = 'center'; g.font = '700 20px Georgia, serif'; g.fillText('CHANTIER NAVAL LAHRECH', w / 2, h * .62, w * .9) });
 // On the fishing quay: boxes of ice and nets, to come up behind.
 for (const [x, z, a] of [[1829, 15939, .2], [1806, 15951, 1.2], [1779, 15966, .1], [1752, 15975, 1.4], [1728, 15985, .3]]) leave('H21', x, z, a, [[0, .3, 0, 1.5, .6, 1, 0x3f7a9a], [.1, .85, 0, 1.4, .5, .95, 0xd8d2c0], [-.1, 1.3, .05, 1.2, .4, .9, 0x3f7a9a], [1.2, .25, .2, .9, .5, 1.3, 0x2f5f4a]], [2.4, 1.3, 1.5]);
