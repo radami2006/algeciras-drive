@@ -2,7 +2,7 @@
 // y el formato en docs/FORMATO_MISIONES.md. Sin importaciones ni efectos, salvo comun.js.
 import {cara} from './comun.js';
 
-const S = 'Saúl', H = 'Chano', M = 'Medrano', T = 'Tessa', F = 'Ferrer', G = 'Grillo', Y = 'Yunes', L = 'Samira', {PI} = Math;
+const S = 'Saúl', H = 'Chano', M = 'Medrano', T = 'Tessa', F = 'Ferrer', G = 'Grillo', Y = 'Yunes', L = 'Samira', O = 'Toñi', {PI} = Math;
 const NEGRO = 0x15181c;
 
 export const missions = [
@@ -279,6 +279,83 @@ export const missions = [
       {who: H, x: 7149.2, z: -7671.6, a: -2.2, from: 'patrones', to: 'cruzar'}, {who: M, x: 7150.4, z: -7673.4, a: -2, from: 'patrones', to: 'cruzar'}, {who: G, x: 7146.8, z: -7670.2, a: -2.3, from: 'patrones', to: 'vigilar'},
       {who: G, ride: true, from: 'cruzar', to: 'cruzar'}, {who: G, follow: [1.2, 1], from: 'sacar', to: 'recoger'}
     ]
+  },
+  // -------------------------------------------------- H16. La cuarta vez --
+  {
+    id: 'H16', title: 'La cuarta vez', player: 'saul', giver: H, via: 'llamada',
+    hail: [[M, 'Oye, la del puerto. Tres han ido y tres han vuelto. ¿Tú no la conocías?'], [S, 'Me metió ella a trabajar.'], [M, 'Pues ya está. Te espera a las ocho, en el chiringuito de Getares. Ponte guapo.']],
+    start: {x: -282, z: 3530, r: 11, place: 'El chiringuito de Getares'},
+    hour: 20, rate: .1, weather: 'despejado',
+    intro: [
+      [O, 'Así que ya eres de los que no pagan.'],
+      [S, 'Yo pago siempre. No me dejan.'],
+      [O, 'Es verdad que da mucha pena.'],
+      [O, '¿Cómo está tu padre?'],
+      [S, 'Bien.'],
+      [O, 'No tienes ni idea, ¿no? Me lo ha dicho Encarna. Va ella los jueves.'],
+      [O, 'Di lo que has venido a decir. Que ya me lo han dicho otros tres, y venían mejor peinados.'],
+      [S, 'Hay un contenedor la semana que viene. No tienes que tocar nada. Es dejar una fila sin revisar una noche.'],
+      [O, '¿Qué hay dentro?'],
+      [S, 'Eso no hace falta que lo sepas.'],
+      [O, '¿Tú lo sabes?'],
+      [S, 'Cincuenta mil, Toñi. Terminas de pagar la casa.'],
+      [O, 'La casa.'],
+      [O, 'Te voy a contar una cosa. Cuando tenías diecinueve años viniste un día con fiebre. Llovía. Te dije que te fueras y me dijiste que no, no fuera a ser que faltara uno.'],
+      [O, 'Yo volví a mi casa y le dije a mi marido: a este chico lo meto yo aunque sea lo último que haga. Y te metí. Y duraste un día.'],
+      [S, 'Me fui a sacar a un amigo del agua.'],
+      [O, 'Y me sentí orgullosa. ¿Sabes? Me echaron una bronca que no veas, y yo estaba orgullosa.'],
+      [O, 'Dile a tu jefe que no. Es la cuarta vez. Y dile que la próxima mande a alguien a quien no le haya guardado yo un sitio.'],
+      [S, 'Toñi. No va a mandar a nadie a pedírtelo más.'],
+      [O, '¿Eso es una amenaza?']
+    ],
+    steps: [
+      {id: 'puerto', type: 'goto', on: 'car', x: 32, z: -412, r: 11, text: 'Ve al aparcamiento de la terminal de contenedores', say: [[S, 'Sin ella. Lo hago yo, y no le pasa nada a nadie.']], chat: [
+        [9, [[M, '¿Qué? ¿Te ha invitado a cenar?'], [S, 'Ha dicho que no.'], [M, 'Cuatro de cuatro. Eso es carácter. A mí me gusta la gente con carácter.']]],
+        [34, [[S, 'Dile a Chano que lo hago yo. Esta semana. Entro, encuentro la caja y os digo la fila.'], [M, '¿Tú solo? Qué romántico. Yo se lo digo.']]],
+        [62, [[G, '¿Has visto a Toñi? ¿Sigue dando miedo?'], [S, 'Más que antes.'], [G, 'A mí me daba bocadillos. Me daba miedo y bocadillos.']]],
+        [94, [[S, 'Va ella los jueves. Los jueves. Y yo sin saberlo.']]]]},
+      {id: 'media', type: 'cut', title: 'Casi medianoche', below: 'Cambio de turno en la terminal', hour: 23.7, x: 52, z: -407, a: 1.57},
+      {id: 'garita', type: 'sneak', save: true, x: 97, z: -462, r: 4, text: 'Entra en la explanada agachado (Z), sin que te vean los guardas', why: 'Los guardas te han visto entrar',
+        say: [[S, 'Tres guardas. Antes me sabía el nombre de todos.']], chat: [[16, [[G, 'Estoy en el camión, donde la gasolinera. Me he traído pipas, por si va para largo.'], [S, 'No comas. Se te oye.']]], [38, [[S, 'Miran a la derecha, miran a la izquierda, bostezan. Ahora.']]]]},
+      {id: 'maquinas', type: 'maquinas', save: true, x: 121, z: -443.5, r: 3, lanes: [{x: 101.5, z0: -508, z1: -420, v: 8, k: .2}, {x: 109, z0: -505, z1: -424, v: 9.5, k: .7}, {x: 116.5, z0: -508, z1: -430, v: 7, k: .45}], text: 'Cruza las calles de las máquinas hasta las cajas amarillas',
+        say: [[S, 'Van solas. No paran por nadie, y el de arriba no mira abajo.']], near: [[S, 'Que pase. Que pase y detrás.']], stop: [['Gruista', '¡Eh! ¿Quién anda ahí abajo?'], [S, 'Un gato. Soy un gato.']], chat: [[20, [[G, '¿Qué es ese pitido?'], [S, 'Una casa con ruedas que va marcha atrás.']]]]},
+      {id: 'cajas', type: 'precinto', save: true, want: 'LNVU 240 117', text: 'Trepa por las cajas y busca el número', plates: [
+        {x: 129.6, z: -450.2, y: 4, a: .95, id: 'LNVU 204 117', say: [[S, 'Se parece. Se parece mucho.']]}, {x: 137.6, z: -461.6, y: 6.6, a: .95, id: 'LVNU 240 117', say: [[S, 'Este es… No. Las letras.']]},
+        {x: 150.7, z: -466.1, y: 9.2, a: .95, id: 'LNVU 240 171', say: [[S, 'Quien inventó esto no tenía sueño.']]}, {x: 158.4, z: -476.1, y: 13.06, a: .95, id: 'LNVU 240 117'}, {x: 183.6, z: -466, y: 14.4, a: .95, id: 'LNVU 240 177'}],
+        say: [[S, 'LNVU, doscientos cuarenta, ciento diecisiete. Me lo sé como un teléfono.'], [G, '¿Como el mío?'], [S, 'El tuyo no me lo sé.']], wrong: [[S, 'No es. Y lo he cortado. Muy bien, Saúl.'], ['Vigilante', '¿Has oído eso?']],
+        right: [[S, 'Es esta. Pero el precinto ya estaba cortado. Y puesto otra vez.'], [G, '¿Quién abre una caja y la vuelve a cerrar?'], [S, 'Aquí pone la empresa. Una de Main Street. Me suena, y no sé de qué.'], [G, 'De Main Street te suena todo, si es una calle.']]},
+      {id: 'subir', type: 'goto', save: true, on: 'foot', x: 213, z: -425.7, r: 5, minY: 45, text: 'Cruza la pasarela y sube a lo alto de la grúa, a ver por dónde entra el camión', chat: [
+        [6, [[G, '¿Has terminado?'], [S, 'Me falta el camino. Desde arriba se ve entero.'], [G, 'Desde arriba. Claro. Tú, en llano, nunca.']]],
+        [30, [[S, 'Cuarenta y siete metros. Mi hermano subía a los palos sin mirar.'], [G, 'Tú no mires tampoco.']]]]},
+      {id: 'gemelos', type: 'mirar', save: true, lentes: true, x: 213, z: -425.7, r: 14, minY: 45, text: 'Mira la explanada con los prismáticos', back: 'Vuelve a lo alto de la grúa', list: [
+        {at: [18, 4, -505], name: 'la entrada del camión', wide: .07, seconds: 2.4, say: [[S, 'La puerta del fondo. Una barrera y un señor con una radio. Se puede.'], [G, 'Apuntado.']]},
+        {at: [147, 4.4, -446], name: 'un coche parado sin luces', wide: .06, seconds: 2.8, say: [[S, 'Ahí abajo hay un coche. Dos hombres. Ese es Baena, el de Medrano.'], [G, '¿Has mandado tú a Baena?'], [S, 'Yo no he mandado a nadie.']]}]},
+      {id: 'debajo', type: 'debajo', save: true, who: ['Baena', 'Lucho'], path: [[151, -455], [164, -465.5], [176.5, -474], [164, -465.5]], v: 1.25, reach: 13, seconds: 26, car: {kind: 'saloon', paint: 0x2b3036, x: 146, z: -444, a: -2.2}, back: [[150, -452], [147.6, -446.5]], road: [[146, -444], [128, -430], [104, -424], [91, -410], [87, -385], [84, -365]],
+        text: 'Baja a la pasarela y escucha lo que dicen', say: [[S, 'Voy a bajar. Calla un rato.'], [G, 'Callo.']], lines: [
+          [.12, [['Lucho', '¿Y si hay alguien dentro?'], ['Baena', 'En el coche no hay nadie, a esa hora está en la puerta.']]],
+          [.45, [['Lucho', 'Digo en la casa de la mujer.'], ['Baena', 'La casa de la mujer no se toca. El coche, y que lo vea desde la ventana.']]],
+          [.85, [['Lucho', '¿Y el chico lo sabe?'], ['Baena', 'El chico ha dicho que por las buenas no hay manera. Con eso basta.']]]],
+        leave: [['Baena', 'Venga, que se hace tarde. Vosotros, aquí. Y si baja alguien, que no salga.'], [S, 'La casa de la mujer. Toñi.']]},
+      {id: 'abajo', type: 'fight', save: true, text: 'Baja y ábrete paso entre los que se han quedado, o esquívalos', escape: {x: 52, z: -409, r: 6}, police: 0,
+        say: [[S, '¡Grillo, llévate el camión! ¡Vete a casa!'], [G, '¿Qué pasa?'], [S, '¡Que te vayas!']],
+        fight: {max: 3, waves: [{foes: [{x: 142, z: -441, arm: 'pistol', idle: true, hot: 17, torch: true, beat: [[142, -441], [122, -436]], stop: 3}, {x: 112, z: -452, arm: 'pistol', idle: true, hot: 16, torch: true, beat: [[112, -452], [106, -432]], stop: 3}, {x: 92, z: -430, arm: 'pistol', idle: true, hot: 15, torch: true, beat: [[92, -430], [86, -452]], stop: 4}]}]},
+        chat: [[14, [[S, 'Toñi, cógelo. Cógelo, por favor.']]], [34, [[S, 'No lo coge. Nunca lo coge.']]]]},
+      {id: 'salir', type: 'goto', save: true, on: 'foot', x: 52, z: -409, r: 6, limit: 70, text: 'Corre al coche', say: [[S, 'Medrano. Tiene que cogerlo Medrano.']]}
+    ],
+    outro: [
+      [M, 'Tranquilo, hombre, si es solo un susto. Le queman el coche y mañana está más receptiva.'],
+      [S, 'Llámalos y que se vuelvan.'],
+      [M, 'Es que tienen el teléfono apagado. Por seguridad. Oye, tú dijiste que no había manera por las buenas.'],
+      [S, '¡Yo no dije que por las malas!'],
+      [M, 'Saúl. ¿Qué creías que había entre las dos cosas?']
+    ],
+    reward: {rastro: 1}, sets: ['casaToñi'],
+    props: [{kind: 'crossover', paint: NEGRO, x: -329.6, z: 3518, a: -.12, from: 'puerto', to: 'puerto'}, {kind: 'crossover', paint: NEGRO, x: 46, z: -411.5, a: -1.62, from: 'garita', to: 'salir'}, {kind: 'saloon', paint: 0x2b3036, x: 146, z: -444, a: -2.2, from: 'subir', to: 'gemelos'},
+      {kind: 'van', paint: 0xd8dad4, x: 74, z: -405, a: .1, from: 'garita', to: 'salir'}, {kind: 'van', paint: 0x3a5a78, x: 80.5, z: -455, a: .05, from: 'garita', to: 'salir'}],
+    cast: [
+      {who: 'Guarda1', x: 66, z: -399, a: 1.2, from: 'garita', to: 'garita', eye: {reach: 17, sweep: 1}}, {who: 'Guarda2', x: 93, z: -424, a: -2.6, from: 'garita', to: 'garita', eye: {reach: 17, sweep: 1.1}}, {who: 'Guarda3', x: 92, z: -480, a: 2.9, from: 'garita', to: 'garita', eye: {reach: 15, sweep: .9}},
+      {who: 'Baena', x: 147.8, z: -446.4, a: -1, from: 'subir', to: 'gemelos'}, {who: 'Lucho', x: 148.6, z: -444.6, a: -1.8, from: 'subir', to: 'gemelos'}
+    ]
   }
 ];
 
@@ -492,5 +569,54 @@ export const scenes = {
         {on: G, over: S, side: -1, lens: 50, say: [11], hold: .3},
         {cam: [9.7, 1.6, 5.1], look: [10.35, 1.35, 2.85], lens: 40, say: [12], set: {[S]: {x: 10.14, z: 2.83, a: PI / 2}, [G]: {x: 10.56, z: 2.9, a: -PI / 2}}, hold: 1.2},
         {cam: [8.6, 1.9, 7.6], look: [10.9, 1.2, 2.4], lens: 26, t: 3.6, move: [.6, .5, -.9], hold: .5, fade: 1}]}
+  },
+  H16: {
+    open: {at: {x: -262, z: 3530}, noCar: true, hour: 20, weather: 'despejado', crowd: false,
+      things: {mesa: {kind: 'mesaBar', x: -259, z: 3526, y: 0}, c1: {kind: 'cana', x: -258.85, z: 3525.78, y: .72}, c2: {kind: 'cana', held: 'Camarero16'}, gafas: {kind: 'gafasVer', held: O, hide: true}, dinero: {kind: 'dineroMesa', x: -259.2, z: 3526.12, y: .72, hide: true}},
+      people: {[O]: {x: -259, z: 3525.14, a: PI, pose: 'sitTable', eyes: [-225, 1.4, 3560]}, [S]: {x: -266.5, z: 3526.6, a: PI / 2, eyes: O}, Camarero16: {x: -262.4, z: 3534.2, a: .5, pose: 'hold'}},
+      acts: {
+        1: {do: {[S]: {eyes: 'Camarero16'}}}, 2: {wait: .5, do: {[S]: {eyes: O}}}, 3: {wait: 1.4, do: {[O]: {eyes: S, pose: 'sit'}}}, 4: {wait: .5}, 5: {do: {[S]: {eyes: [-258.9, .8, 3526.3]}}}, 6: {wait: 2.2, do: {[O]: {pose: 'sitBack', eyes: S}, [S]: {pose: 'sitTable'}}}, 7: {do: {[S]: {eyes: O}}}, 8: {wait: .4, do: {[O]: {pose: 'sitTable'}}},
+        11: {wait: 1.6, do: {[S]: {eyes: O}}}, 12: {wait: .6}, 13: {wait: 1.8, do: {[O]: {pose: 'sitGive', eyes: S}}, things: {gafas: {hide: false}}}, 15: {wait: .5}, 17: {wait: 2.8, do: {[O]: {x: -258.1, z: 3525.3, a: 2.6, pose: 'rest', eyes: S}}, things: {gafas: {hide: true}, dinero: {hide: false}}}, 18: {wait: .8, do: {[S]: {pose: 'sit', eyes: O}}}, 19: {wait: 1.2, do: {[O]: {eyes: S}}}},
+      shots: [
+        {cam: [-248, 2.6, 3518], look: [-266, 1.4, 3533], lens: 24, t: 4, move: [-1, -.4, .8], title: true, do: {[S]: {walk: [[-261, 3527.6], [-259.1, 3527.9]], v: 1.4}}},
+        {cam: [-256.4, 1.5, 3524.6], look: [-259.4, .95, 3527], lens: 30, t: 3.4, set: {[S]: {x: -259, z: 3526.86, a: 0, pose: 'sit', eyes: O}, Camarero16: {x: -261.6, z: 3529.4, a: .6, pose: 'hold'}}, do: {Camarero16: {walk: [[-259.9, 3527]], v: 1.2}}, hand: .3},
+        {cam: [-258.2, 1.1, 3526.9], look: [-259.05, .74, 3526.1], lens: 40, t: 2.2, set: {Camarero16: {x: -259.9, z: 3526.75, a: 1.2, pose: 'give'}}, things: {c2: {x: -259.12, z: 3526.2, y: .72}}, sound: 'clink', do: {[S]: {pose: 'sitGive'}}, hand: .2},
+        {cam: [-257.2, 1.35, 3527.3], look: [-259.6, 1.15, 3526.2], lens: 34, t: 2, do: {Camarero16: {pose: 'rest', walk: [[-262, 3530], [-262.4, 3534]], v: 1.4}, [S]: {pose: 'sit'}, [O]: {eyes: 'Camarero16'}}, hand: .3},
+        {on: O, over: S, side: -1, lens: 46, say: [0], hand: .2, do: {[O]: {eyes: S}}},
+        {on: S, over: O, side: 1, lens: 46, say: [1], hand: .2},
+        {on: O, from: [-18, 1.1, 0], lens: 52, say: [2, 3], hand: .2},
+        {on: S, from: [20, 1.1, 0], lens: 54, say: [4], hand: .2, hold: .5},
+        {on: O, from: [14, 1.05, 0], lens: 56, say: [5], hand: .2},
+        {cam: [-257.9, 1.15, 3527], look: [-259, .95, 3526.4], lens: 40, t: 2.2, do: {[S]: {pose: 'sitEat', eyes: [-259, .8, 3526]}}, things: {c2: {held: S}}, hand: .2},
+        {cam: [-255.6, 1.4, 3526.1], look: [-259, 1, 3526], lens: 40, say: [6], move: [.2, 0, 0], things: {c2: {x: -259.12, z: 3526.2, y: .72, held: null}}},
+        {on: S, over: O, side: -1, lens: 48, say: [7], hand: .2},
+        {on: O, from: [-10, 1, 0], lens: 58, say: [8]},
+        {on: S, from: [-16, 1.05, 0], lens: 54, say: [9]},
+        {on: O, over: S, side: 1, lens: 54, say: [10], hold: .6},
+        {on: S, from: [10, .95, 0], lens: 62, say: [11]},
+        {on: O, from: [16, 1, 0], lens: 58, say: [12], do: {[O]: {pose: 'sitGive'}}, things: {gafas: {hide: false}}, hold: .4},
+        {on: O, from: [-20, 1.1, 0], lens: 48, lensTo: 60, say: [13]},
+        {cam: [-262.8, 1.5, 3523.4], look: [-258.8, .95, 3526.2], lens: 36, say: [14], move: [.6, 0, 0]},
+        {on: S, from: [-20, 1, 0], lens: 58, say: [15]},
+        {on: O, from: [10, .95, 0], lens: 62, say: [16]},
+        {cam: [-257.9, 1.2, 3527.2], look: [-259.1, .85, 3525.8], lens: 36, t: 2.6, set: {[O]: {x: -258.1, z: 3525.3, a: 2.6, pose: 'reach', eyes: [-259.2, .8, 3526.1]}}, things: {gafas: {hide: true}, dinero: {hide: false}}, sound: 'clink', hand: .3},
+        {cam: [-259.7, 1.0, 3527.9], look: [-258.2, 1.45, 3525.3], lens: 34, say: [17], hand: .3, do: {[O]: {pose: 'rest', eyes: S}}},
+        {on: S, from: [-14, 1.05, .15], lens: 56, say: [18], hand: .2},
+        {on: O, from: [12, 1.05, -.05], lens: 58, say: [19], hold: .8},
+        {on: S, from: [8, .95, .05], lens: 58, lensTo: 68, t: 2.8, do: {[S]: {eyes: [-259.1, .75, 3526.1]}}},
+        {cam: [-251, 2, 3520], look: [-260, 1, 3528], lens: 28, t: 4.2, do: {[O]: {walk: [[-262, 3519], [-276, 3512]], v: 1.35, eyes: null}}, move: [0, .7, -.6], hold: .3, fade: .8}]},
+    close: {at: {x: 50, z: -410}, noCar: true, hour: 24.3, weather: 'despejado', crowd: false, phone: [M],
+      cars: {coche: {kind: 'crossover', paint: NEGRO, x: 46, z: -411.5, a: -1.62}},
+      people: {[S]: {x: 76, z: -409, a: -PI / 2, pose: 'phone'}},
+      acts: {1: {wait: .2}, 4: {wait: .3}},
+      shots: [
+        {cam: [57, 1.2, -406.5], look: [74, 1.2, -409.5], lens: 32, t: 1.6, do: {[S]: {walk: [[60, -409], [48.4, -409.4]], v: 4.6}}, follow: S, hand: 1.2, open: .3},
+        {cam: [54, 1.7, -404.5], look: [62, 1.1, -409], lens: 30, say: [0], follow: S, hand: 1.3},
+        {on: S, from: [18, 1.2, .02], lens: 46, say: [1], set: {[S]: {x: 47.4, z: -409.5, a: -1.5, pose: 'phone'}}, hand: 1},
+        {cam: [43.5, 1.65, -407.8], look: [47.2, 1.35, -409.8], lens: 40, say: [2], hand: .8},
+        {on: S, from: [-16, 1, .02], lens: 56, say: [3], hand: 1},
+        {on: S, from: [12, .9, .02], lens: 62, lensTo: 72, say: [4], hand: .4, hold: 1.2},
+        {cam: [40.5, 1.1, -407], look: [45, 1, -411.4], lens: 30, t: 1.4, set: {[S]: {hide: true}}, cars: {coche: {crew: {[S]: 0}}}, sound: 'thud', hand: .5},
+        {cam: [30, 1.4, -406.5], look: [44, .9, -411.6], lens: 34, t: 2.6, cars: {coche: {path: [[20, -411], [-14, -410]], v: 13}}, follow: 'coche', hand: .7, hold: .2, fade: .6}]}
   }
 };
