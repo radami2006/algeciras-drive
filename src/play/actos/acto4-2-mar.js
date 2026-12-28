@@ -254,10 +254,10 @@ after(() => {
 });
 
 // ---- to see the other ending ----
-// With the story finished, on the quay, H25 can be played again; what was decided the first time stays written.
+// With the story finished, on the quay, H25 can be played again; what was decided the first time stays written. Not as soon as it ends: only on coming back.
 let asked = 0;
 setInterval(() => {
-  const st = hub.story, k = st?.saved; if (!k?.d?.includes('H25') || st.active || hub.mode || !hub.walker) return;
+  const st = hub.story, k = st?.saved; if (st?.mission?.id === 'H25' || hub.cinema.on) asked = 1; if (!k?.d?.includes('H25') || st.active || hub.mode || !hub.walker) return;
   const d = hypot(hub.walker.x + 137, hub.walker.z - 1185); if (d > 40) asked = 0; if (d > 7 || asked) return; asked = 1; tick();
   st.ask('Muelle de El Saladillo', 'El último levante', 'Puedes volver a la noche del 4 de noviembre y llegar otra vez hasta el cabo.', [
     ['Volver a esa noche', () => { k.d.splice(k.d.indexOf('H25'), 1); st.begin('H25') }], ['Quedarse en el muelle', () => {}, k.f?.includes('final_vuelvo') && k.f.includes('final_hora') ? 'Ya has visto los dos finales' : k.f?.includes('final_vuelvo') ? 'Viste el final en que lanza el cabo' : 'Viste el final en que mira el reloj']])
