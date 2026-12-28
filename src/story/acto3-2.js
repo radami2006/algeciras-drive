@@ -143,7 +143,7 @@ export const missions = [
   {
     id: 'H18', title: 'La Virgen del Carmen', player: 'saul', giver: CH, via: 'persona',
     start: SITIOS.carmen, hour: 17.4, weather: 'despejado', rate: .1,
-    home: {x: -500, z: -268}, eve: '16 de julio',
+    home: {x: -500, z: -300}, eve: '16 de julio',
     hail: [[CH, 'Saúl, hijo. ¿Tú has visto qué hora es?'], [S, 'Las cinco y diez.'], [CH, 'Pues súbete a casa, que hoy te hago yo el nudo. Hoy no se llega tarde.']],
     traje: true,
     intro: [
@@ -262,7 +262,7 @@ export const missions = [
   {
     id: 'H19', title: 'Una hora', player: 'saul', giver: M, via: 'persona',
     start: SITIOS.atunara, hour: 23, weather: 'despejado', rate: .1,
-    home: {x: 9190, z: -4700}, eve: '20 de agosto',
+    home: {x: 9190, z: -4742}, eve: '20 de agosto',
     hail: [[M, 'Saúl, figura. Estoy en la nave de La Atunara, con Grillo y con unos números.'], [S, '¿Qué les pasa a los números?'], [M, 'Que son números. Vente antes de las once.']],
     intro: [
       [M, 'Entre nóminas, abogados y lo de Tánger, un millón doscientos. Para el lunes.'],
