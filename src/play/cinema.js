@@ -502,7 +502,7 @@ function lay({o, g}, dt = 0) {
     g.visible = !o.hide;
     if (o.fly) {
       // Thrown: from where it was, with a push [x, y, z] in metres a second.
-      o.fly[1] -= 9.8 * dt; g.position.x += o.fly[0] * dt; g.position.y += o.fly[1] * dt; g.position.z += o.fly[2] * dt; g.rotation.x += dt * 3.1; g.rotation.z += dt * 1.7;
+      o.fly = [o.fly[0], o.fly[1] - 9.8 * dt, o.fly[2]]; g.position.x += o.fly[0] * dt; g.position.y += o.fly[1] * dt; g.position.z += o.fly[2] * dt; g.rotation.x += dt * 3.1; g.rotation.z += dt * 1.7;
       if (g.position.y < -.4) o.fly = null, o.hide = true;
       return
     }
