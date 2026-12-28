@@ -5,3 +5,5 @@ import './acto3-1-oficina.js';
 import './acto3-1-penon.js';
 import './acto3-1-ferri.js';
 import './acto3-1-tanger.js';
+import './acto3-1-noche.js';
+import './acto3-1-hotel.js';

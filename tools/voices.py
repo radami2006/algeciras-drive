@@ -58,6 +58,8 @@ CAST = {
     'Hamido': ('Man of 64, master shipwright from Tangier who speaks good Spanish with a Moroccan accent. Deep, dry, unhurried male voice.', 'La madera te dice por dónde quiere ir. Tú solo tienes que no llevarle la contraria.', (75, 130)),
     'Olmo': ('Man of 47, plain-clothes policeman. Heavy, mocking, slow male voice, smoker.', 'Llevamos toda la mañana andando, y a mí no me gusta andar.', (80, 135)),
     'Cidón': ('Man of 33, plain-clothes policeman. Thin, sly, nasal male voice, quick.', 'Yo no he dicho nada. Yo solo digo lo que veo, y veo mucho.', (105, 175)),
+    'Chispa': ('Man of 27, boat skipper from La Línea. Bright, excitable, fast Andalusian male voice, always shouting a little over an engine.', 'Yo lleno la barca antes de que tú acabes de contar los bultos.', (115, 185)),
+    'Rita': ('Woman of 38, boat skipper from Palmones. Low, calm, dry Andalusian female voice, sure of herself.', 'Esa barra la he cruzado yo de noche y con niebla, y con siete años.', (155, 220)),
     'Ferrer': ('Man of 36, plain-clothes Civil Guard officer. Clear, even baritone male voice, patient, tired and firm, never shouting.', 'Llevo tres semanas comiendo bocadillos en el coche. No me lo pongas más difícil.', (90, 150)),
     'Pitaluga': ('Man of 67, shopkeeper from Gibraltar who speaks Andalusian Spanish. Hoarse, jolly, thick male voice, teasing.', 'Esta calle la he visto yo con burros, con marineros y con cruceros.', (85, 150)),
     'Bossano': ('Woman of 70, elegant lady from Gibraltar who speaks Andalusian Spanish. Thin, bright, polite female voice with irony.', 'El reloj de pared lo arregló él, y desde entonces no discute con nadie.', (165, 240)),

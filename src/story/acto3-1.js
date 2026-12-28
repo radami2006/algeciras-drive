@@ -203,6 +203,82 @@ export const missions = [
       {who: 'Carpintero1', x: 1783.4, z: 16017.6, a: 1.3, from: 'astillero', to: 'casa'}, {who: 'Carpintero2', x: 1792.8, z: 15987.4, a: -1.6, from: 'astillero', to: 'casa'}, {who: 'Carpintero3', x: 1759.4, z: 15981.6, a: -1.5, from: 'astillero', to: 'casa'},
       {who: 'Olmo', x: 1978.4, z: 15643, a: 2.6, from: 'embarque', to: 'recado'}, {who: 'Cidón', x: 1980.2, z: 15641.8, a: 2.9, from: 'embarque', to: 'recado'}
     ]
+  },
+  // ------------------------------------------------ H15. Cuarenta minutos --
+  {
+    id: 'H15', title: 'Cuarenta minutos', player: 'saul', giver: H, via: 'llamada',
+    hail: [[H, 'Dicen que no se puede salir hasta el lunes. Dime que no es verdad.'], [S, 'A las doce y veinte para. Cuarenta minutos.'], [H, 'Sube al mirador de San Roque. Y tráete la libreta, que ahí arriba te van a preguntar.']],
+    start: {x: 7156, z: -7662, r: 13, place: 'El mirador de Sierra Carbonera'},
+    hour: 19, rate: .1, weather: 'levante', gale: 0,
+    intro: [
+      ['Patrón', 'Con esto no sale nadie. Está cerrado hasta el lunes.'],
+      [S, 'Por eso. Está cerrado para todos. No hay ni una patrulla en el agua, las han metido a las cinco.'],
+      ['Patrón', '¿Y nosotros qué somos, peces?'],
+      [S, 'A las doce y veinte para. Cuarenta minutos. Luego vuelve a entrar, y peor.'],
+      [M, 'Perdona, ¿cómo que para? ¿Se va a cenar?'],
+      [S, 'Marzo de 2017. Octubre de 2021. Febrero del año pasado. Cuando lleva veinte horas y la nube se parte por la mitad, hay un hueco antes de que role. Dura entre treinta y ocho y cuarenta y cuatro minutos. Tengo tres equipos y tres playas. Si salen a menos veinte por dentro de la bahía, están en el sitio cuando se abra.'],
+      ['Patrón', '¿Y si te equivocas?'],
+      [S, 'Si me equivoco, no salís. Voy a estar en el teléfono con los tres. Cuando yo diga «fuera», es fuera, llevéis lo que llevéis. El que se quede un minuto más por una caja, no vuelve a trabajar conmigo.'],
+      [H, 'A mí no me miréis. Lo ha dicho él.']
+    ],
+    steps: [
+      {id: 'patrones', type: 'visit', on: 'foot', gale: 1, r: 2.4, seconds: 1.6, verb: 'Preguntarle', doing: 'Agarra el gorro y te mira', text: 'Habla con los tres patrones antes de repartir', say: [[H, 'Son tuyos hasta la una. Conócelos antes de mandarlos.']], spots: [
+        {x: 7139.6, z: -7676.6, say: [[S, '¿Qué barca lleva usted?'], ['Patrón', 'La gorda. Carga despacio, pero no me deja tirado. En cuanto digas fuera, en un minuto estoy fuera.']]},
+        {x: 7138.2, z: -7670.6, say: [['Chispa', 'Yo lleno el doble que estos dos. Lo malo es que me cuesta irme, jefe. Me da pena dejar cosas.'], [S, 'Pues que no te dé.']]},
+        {x: 7142.6, z: -7667.4, say: [['Rita', 'Yo nací en Palmones. Esa barra me la sé a oscuras. Donde me pongas voy, pero allí voy cantando.'], [S, 'Lo tendré en cuenta.']]}]},
+      {id: 'mapa', type: 'reparto', save: true, gale: 1, x: 7144.4, z: -7672.4, r: 3.2, text: 'Reparte las playas sobre el mapa',
+        say: [[S, 'El levante entra de cara en El Rinconcillo: esa se cierra la primera. Luego Palmones. Puente Mayorga aguanta hasta el final.'], [G, 'Y la que más tiene es la que antes se cierra. Qué cosas.']], done: [[S, 'Así. Y no se cambia.'], [M, 'Parece un general. Un general con abrigo prestado.'], [S, 'Es mío.']]},
+      {id: 'noche', type: 'cut', title: 'Las doce y cuarto', below: 'Las tres barcas esperan por dentro desde menos veinte', hour: 24.2, x: 7147.6, z: -7668.6, a: -2.4},
+      {id: 'hueco', type: 'hueco', save: true, gale: 1, text: 'Espera a que pare el viento y da la salida', lull: 9, real: 27,
+        say: [[G, 'Son y cuarto y sopla igual.'], [S, 'Mira la nube, no el árbol.']], fake: [[M, '¡Ya! ¡Ya para! ¿No? ¿Es ahora?']], back: [[S, 'No. Eso era una racha que se ha cansado. Quietos todos.']],
+        calm: [[G, 'Saúl. No se oye nada.'], [S, 'Se ha partido. Ahí está.']], early: [['Patrón', '¡Aquí fuera hay dos metros de ola! ¿Estás seguro?'], [S, '¡Quietos, quietos! Todavía no. Perdón.']], go: [[S, 'Ahora. Cuarenta minutos desde ya.'], ['Rita', 'Oído.'], ['Chispa', '¡Vamos!'], ['Patrón', 'Que Dios te oiga, chico.']]},
+      {id: 'vigilar', type: 'vigilar', save: true, gale: 0, lentes: true, stuck: 16, text: 'Dirige a los tres por teléfono desde el mirador', events: [
+        {t: 6, beach: 'rinconcillo', line: 'Saúl, hay unas luces en el paseo. Un coche parado con gente dentro.', title: 'Un coche con las luces puestas', about: 'Puede ser una pareja mirando el mar. O puede no serlo.', options: [
+          {text: 'Parad y agachaos', note: 'Dos minutos y medio sin cargar', do: {parar: 2.5}, say: [[S, 'Al suelo todos. Ni un ruido hasta que se vaya.'], ['*', 'Cuerpo a tierra.']]},
+          {text: 'Seguid, pero despacio', note: 'Cuatro minutos a media marcha, y os pueden ver', do: {lento: 4, rastro: 1}, say: [[S, 'Seguid sin linternas y sin correr.'], ['*', 'Si nos saluda, le saludo.']]}]},
+        {t: 10, beach: 'palmones', line: 'Se nos ha ido un bulto al agua. Se lo lleva la corriente del río.', title: 'Un bulto a la deriva', about: 'Está a cincuenta metros y alejándose.', options: [
+          {text: 'Dejadlo', note: 'Se pierden dos bultos y no se para nadie', do: {pierde: 2}, say: [[S, 'Que se lo quede el río. Seguid.'], ['*', 'Pues adiós, bonito.']]},
+          {text: 'Id a por él', note: 'No se pierde nada, pero son tres minutos parados', do: {parar: 3}, say: [[S, 'Uno solo, y atado. Los demás esperan.'], ['*', 'Voy yo.']]}]},
+        {t: 13.2, beach: 'rinconcillo', line: 'Aquí solo hay un camión para dos playas. ¿A quién se lo mandas?', title: 'Un camión y dos playas', about: 'El que lo tenga cargará más deprisa. El otro tendrá que hacerlo a mano.', options: [
+          {text: 'A El Rinconcillo', note: 'Es la que antes se cierra', do: {mas: 'rinconcillo', menos: 'palmones'}, say: [[S, 'Para vosotros, que os queda menos.'], ['*', 'Marcha atrás, marcha atrás, ¡vale!']]},
+          {text: 'A Palmones', note: 'Tiene seis minutos más de mar', do: {mas: 'palmones', menos: 'rinconcillo'}, say: [[S, 'A Palmones. Vosotros, a mano y sin parar.'], ['*', 'A mano. Qué bien.']]}]}],
+        help: {Patrón: 'Chico, malas noticias. Nos hemos quedado en seco en Puente Mayorga. No la movemos.', Chispa: '¡Saúl! ¡Que se ha ido el agua! ¡La barca está en la arena y no se mueve!', Rita: 'Saúl, estamos varados en Puente Mayorga. Somos tres y hacen falta cinco.'},
+        go: [[S, 'No la dejéis. Voy yo.'], [H, 'Desde aquí se manda, Saúl. Desde allí se carga.'], [S, 'Pues hoy las dos cosas. Grillo, sube.']],
+        chat: [[7, [[G, 'Si miras fijo, se ven las tres. Tres lucecitas.'], [S, 'No las mires fijo, que las vas a gastar.']]], [42, [[H, '¿Desde cuándo apuntas el viento?'], [S, 'Desde lo de Dani.'], [H, 'Once años. Hay quien en once años no aprende ni a llegar a la hora.']]], [118, [[M, 'Llevo aquí un rato y todavía no me ha dado frío. ¿Eso es bueno?'], [S, 'Eso es que no hay viento.']]], [176, [[G, 'Hace un año me mandabas a por pipas. Mírate.']]]]},
+      {id: 'cruzar', type: 'cruzar', save: true, gale: 0, x: 4733, z: -5619, r: 13, car: {kind: 'crossover', paint: NEGRO, x: 7157, z: -7659, a: PI}, text: 'Baja a Puente Mayorga a toda velocidad, sin soltar el teléfono', chat: [
+        [9, [[G, 'Las curvas, Saúl. Que las curvas siguen siendo curvas.']]],
+        [38, [[H, 'Te veo los faros desde aquí. Frena un poco, que si te matas no cobro.'], [S, 'Tranquilo, don Chano.'], [H, 'Yo siempre estoy tranquilo. Por eso llego a viejo.']]],
+        [66, [[G, '¿Tú sabes empujar una barca?'], [S, 'Mi padre me enseñó. Con la ola, no contra ella.']]],
+        [104, [[G, 'Se me está moviendo el pelo. Dime que es la ventanilla.'], [S, 'Es la ventanilla.'], [G, 'La llevo cerrada.']]]]},
+      {id: 'sacar', type: 'sacar', save: true, gale: .15, x: 4724, z: -5594, r: 5, boat: [4724, -5594], van: [4737, -5607, .3], full: 10, light: 5, text: 'Saca la barca de la arena',
+        all: [[S, 'Con todo. A la de la ola, no a la de tres.'], ['*', '¡Ya habéis oído!']], half: [[S, 'Media carga fuera. Ya. A la arena.'], ['*', 'Me duele, pero vale.']], early: [[S, 'No, no. Con la ola. Esperad a que levante.']], floats: [['*', '¡Flota! ¡Flota, la muy…! ¡Flota!'], [S, 'Vosotros a bordo. Yo cierro la furgoneta.']]},
+      {id: 'recoger', type: 'cerrar', save: true, gale: .35, x: 4724, z: -5594, r: 5, boat: [4724, -5594], van: [4737, -5607, .3], pile: [[4727.5, -5597], [4729, -5593.5], [4720, -5598], [4731.5, -5598.5]], sea: [[4724, -5577], [4700, -5380]], road: [[4737, -5607], [4734, -5618], [4732, -5630], [4731, -5648], [4729, -5668]], text: 'Recógelo todo antes de que se cierre el mar',
+        chat: [[8, [[G, 'Saúl, el agua está más cerca que antes. ¿O soy yo?'], [S, 'No eres tú.']]]], end: [[S, 'Tres. Están los tres.'], [G, 'Escucha.'], [S, 'Ya entra. Cuarenta y uno.']]}
+    ],
+    outro: [
+      [M, '¡Cuarenta y un minutos! ¡Yo no he visto una cosa igual! ¡Este chico no necesita reloj!'],
+      [H, 'Yo llevo en esto treinta y cinco años. He conocido a gente valiente, y casi todos están muertos o en Botafuegos. Gente lista, menos.'],
+      [H, 'Pero que mande a tres barcas al agua en un temporal y me las devuelva a las tres con todos dentro… eso no lo había visto nunca. Ni conmigo.'],
+      [G, '¿Qué es eso?'],
+      [S, 'Tiene plancha. Y campana. Lo del muñeco lo tienes que poner tú, que yo no sé dibujar.'],
+      [G, 'Eres tonto.'],
+      [S, 'De nada.'],
+      [G, 'Eres muy tonto. Ahora lo tengo que hacer de verdad.'],
+      [S, 'Pues hazlo. Déjalo ya. Mañana.'],
+      [G, '¿Y tú?'],
+      [S, 'Yo un año más.'],
+      [G, 'Entonces yo un verano. Hasta septiembre. ¿Quién te va a llevar la lancha a ti, si no?'],
+      [G, 'En septiembre, hamburguesas.']
+    ],
+    reward: {cash: 1500, nombre: 2}, sets: ['temporal'],
+    ends: [{if: t => t.carga >= 85, reward: {cash: 3000, nombre: 1}, sets: ['temporalEntero']}],
+    props: [{kind: 'crossover', paint: 0x3a4148, x: 7146, z: -7674, a: -2.2, from: 'patrones', to: 'cruzar'}, {kind: 'crossover', paint: NEGRO, x: 7157, z: -7659, a: PI, from: 'patrones', to: 'vigilar'}],
+    atrezo: [{que: 'mapaBahia', x: 7144.7, z: -7673.05, y: 269.57, a: -.63, from: 'patrones', to: 'cruzar'}],
+    cast: [
+      {who: 'Patrón', x: 7141, z: -7675.6, a: 1.2, from: 'patrones', to: 'mapa'}, {who: 'Chispa', x: 7139.8, z: -7671.2, a: 1.5, from: 'patrones', to: 'mapa'}, {who: 'Rita', x: 7143.4, z: -7668.8, a: .3, from: 'patrones', to: 'mapa'},
+      {who: H, x: 7149.2, z: -7671.6, a: -2.2, from: 'patrones', to: 'cruzar'}, {who: M, x: 7150.4, z: -7673.4, a: -2, from: 'patrones', to: 'cruzar'}, {who: G, x: 7146.8, z: -7670.2, a: -2.3, from: 'patrones', to: 'vigilar'},
+      {who: G, ride: true, from: 'cruzar', to: 'cruzar'}, {who: G, follow: [1.2, 1], from: 'sacar', to: 'recoger'}
+    ]
   }
 ];
 
@@ -362,5 +438,59 @@ export const scenes = {
         {cam: [.45, 1.35, -.62], look: [.98, 1.0, .18], lens: 46, say: [5], hand: .2, move: [0, .12, 0]},
         {on: G, from: [-14, 1, .02], lens: 60, say: [6], hand: .3, hold: .8},
         {cam: [.5, 2.3, 3.4], look: [.4, 1, -8], lens: 24, t: 3.6, move: [0, .5, -.6], hold: .4, fade: 1}]}
+  },
+  H15: {
+    open: {at: {x: 7146, z: -7672}, noCar: true, hour: 19, weather: 'levante', crowd: false,
+      cars: {mapa: {kind: 'crossover', paint: 0x3a4148, x: 7146, z: -7674, a: -2.2}},
+      things: {plano: {kind: 'mapaBahia', x: 7144.7, z: -7673.05, y: 1.05, a: -.63}, libreta: {kind: 'libreta', held: S, hide: true}},
+      people: {[S]: {x: 7145.55, z: -7671.75, a: -2.6, pose: 'apoyado', eyes: [7144.7, 1.05, -7673]}, Patrón: {x: 7143.75, z: -7674.45, a: .75, pose: 'crossed', eyes: S}, Chispa: {x: 7142.7, z: -7673.2, a: 1.2, eyes: [7144.7, 1.05, -7673]}, Rita: {x: 7143.3, z: -7671.6, a: 2.2, pose: 'hips', eyes: S},
+        [H]: {x: 7147.6, z: -7670.8, a: -2.1, eyes: S}, [M]: {x: 7142.2, z: -7675.6, a: .9, pose: 'pockets', eyes: S}, [G]: {x: 7146.7, z: -7669.9, a: -2.5, eyes: S}},
+      acts: {
+        0: {wait: .4}, 1: {do: {[S]: {pose: 'point', eyes: [7144.5, 1.1, -7673.1]}}}, 2: {do: {[S]: {pose: 'apoyado', eyes: 'Patrón'}}}, 3: {do: {[S]: {pose: 'rest', eyes: 'Patrón', a: -2.7}}}, 4: {do: {[M]: {eyes: S, pose: 'hold'}}},
+        5: {wait: 1.4, do: {[S]: {pose: 'notes', eyes: [7145.3, 1.2, -7672.2]}, [M]: {pose: 'pockets'}}, things: {libreta: {held: S, hide: false}}}, 6: {wait: .6, do: {Patrón: {pose: 'hips'}, [S]: {eyes: 'Patrón'}}}, 7: {do: {[S]: {pose: 'rest', eyes: 'Patrón'}}, things: {libreta: {hide: true}}},
+        8: {wait: 2.2, do: {Patrón: {eyes: H}, Chispa: {eyes: H}, Rita: {eyes: H}, [M]: {eyes: H}, [G]: {eyes: H}, [S]: {eyes: H}, [H]: {eyes: S}}}},
+      shots: [
+        {cam: [7152, 7, -7681], look: [7000, -150, -7000], lens: 24, t: 4.4, move: [-1.5, -1.6, 1.4], title: true},
+        {cam: [7148.4, 2.2, -7675.6], look: [7143.6, 1.15, -7672.4], lens: 26, say: [0], hand: .6, move: [0, 0, .3]},
+        {cam: [7146.6, 1.75, -7674], look: [7144.6, 1.05, -7672.9], lens: 34, say: [1], hand: .5},
+        {on: 'Patrón', over: S, side: -1, lens: 46, say: [2], hand: .5},
+        {on: S, from: [22, 1.15, .02], lens: 48, say: [3], hand: .5},
+        {on: M, from: [-16, 1.15, .02], lens: 50, say: [4], hand: .5},
+        {on: S, from: [-28, 1.3, .06], lens: 44, lensTo: 60, say: [5], hand: .4},
+        {on: 'Patrón', from: [14, 1.1, 0], lens: 54, say: [6], hand: .5},
+        {on: S, over: 'Patrón', side: 1, lens: 48, lensTo: 58, say: [7], hand: .4},
+        {cam: [7141.4, 1.7, -7670.4], look: [7146.6, 1.4, -7672.4], lens: 34, t: 2.2, hand: .5},
+        {on: H, from: [-14, 1, .02], lens: 60, say: [8], hand: .3, hold: 1},
+        {cam: [7147.3, 1.9, -7669.2], look: [7110, -6, -7560], lens: 28, t: 3, move: [.3, .6, .4], hold: .3, fade: .7}]},
+    close: {set: 'hotelMar', hour: 3,
+      people: {[M]: {x: -1.5, z: -4.3, a: PI, pose: 'brazos'}, [H]: {x: -3.1, z: -2.4, a: .3, eyes: S}, [S]: {x: .75, z: -2.5, a: -1, eyes: M}, [G]: {x: 3.3, z: -4.3, a: 2.4, pose: 'baileA'}, Cocinero1: {x: 2.4, z: -4.9, a: -.8, pose: 'baileB'}, Patrón: {x: -2.4, z: -4.35, a: PI, pose: 'drink'}, Chispa: {x: -.4, z: -4.35, a: PI, pose: 'baileB'}, Rita: {x: -1.7, z: -2.4, a: 0, pose: 'hold'}, Cocinero2: {x: 1.3, z: -5.85, a: 2.6, pose: 'hips'}},
+      things: {copa: {kind: 'copa', held: H}, copaP: {kind: 'copa', held: 'Patrón'}, sarten: {kind: 'sarten', x: 1.8, y: .92, z: -6.5}},
+      acts: {
+        0: {do: {[M]: {pose: 'brazos', eyes: S}, [G]: {pose: 'baileB', a: 1.9}, Cocinero1: {pose: 'baileA', a: -1.3}}}, 1: {wait: 2.2, do: {[H]: {pose: 'up', eyes: M}, [M]: {pose: 'rest', eyes: H}, [G]: {pose: 'rest', eyes: H}, Cocinero1: {pose: 'rest', eyes: H}, Chispa: {pose: 'rest', eyes: H}, Rita: {pose: 'rest', eyes: H}, Patrón: {pose: 'rest', eyes: H}, Cocinero2: {eyes: H}, [S]: {eyes: H}}},
+        2: {wait: .8, do: {[H]: {eyes: S}}}, 3: {wait: .6, do: {[G]: {eyes: [12, .4, 2.6]}}}, 4: {do: {[S]: {eyes: G}}}, 5: {wait: 2.2}, 6: {do: {[S]: {eyes: G}}}, 9: {wait: 1.6, do: {[G]: {face: S, eyes: S, pose: 'rest'}}}, 11: {do: {[G]: {eyes: S}}}, 12: {wait: 1.4, do: {[G]: {pose: 'abrazo'}, [S]: {pose: 'abrazo'}}}},
+      shots: [
+        {cam: [5.4, 2.2, -.8], look: [-1, 1.1, -3.8], lens: 24, t: 3.4, move: [-.6, -.2, .5], hand: .5},
+        {cam: [3.9, 1.4, -2.6], look: [2.7, 1.25, -4.7], lens: 34, t: 2.2, hand: .7, do: {[G]: {pose: 'baileB', a: 1.6}, Cocinero1: {pose: 'baileA', a: -1.6}}},
+        {on: M, from: [-14, 1.5, 0], lens: 38, say: [0], hand: .6},
+        {cam: [-4.6, 1.5, -1.1], look: [-1.6, 1.25, -3.6], lens: 30, t: 1.8, do: {[H]: {pose: 'up'}}, hand: .3},
+        {on: H, from: [-24, 1.15, .02], lens: 44, lensTo: 56, say: [1], hand: .2},
+        {cam: [-3.7, 1.75, -1.75], look: [.7, 1.35, -2.7], lens: 38, say: [2], hand: .2, hold: .3},
+        {on: S, from: [12, 1, .02], lens: 56, t: 2.4, do: {[M]: {pose: 'aplauso'}, Chispa: {pose: 'aplauso'}, Rita: {pose: 'aplauso'}, Patrón: {pose: 'aplauso'}}, hand: .3, fade: .3},
+        {cam: [2.4, 1.9, 4.5], look: [8, .3, 2.4], lens: 26, say: [3], open: .3, set: {[S]: {x: 5.35, z: 3.15, a: PI / 2, eyes: G}, [G]: {x: 5.35, z: 2.25, a: PI / 2, eyes: [12, .4, 2.6]}}, move: [.3, 0, .3]},
+        {cam: [9.6, .5, 4.4], look: [11.7, .1, 2.8], lens: 32, t: 1.8, move: [0, 0, .3]},
+        {on: S, from: [-26, 1.1, .02], lens: 50, say: [4]},
+        {on: G, from: [18, 1, .02], lens: 58, t: 2.6, do: {[G]: {eyes: [12, .4, 2.6]}}},
+        {cam: [10.4, 1.1, 5.4], look: [7.4, -.1, 2.5], lens: 28, t: 3.2, do: {[G]: {walk: [[6.1, 2.5], [8.7, 2.5], [10.3, .3]], v: 1.3}, [S]: {eyes: G}}},
+        {cam: [15.8, .9, 6.6], look: [12.4, -.1, 1], lens: 28, t: 4.6, set: {[G]: {x: 10.6, z: -.4, a: PI / 2}}, do: {[G]: {walk: [[12.6, -1.1], [14.6, .2], [14.7, 4.2], [12.6, 6], [10.7, 4.9], [10.9, 3.2]], v: 2.4}}, move: [-.5, 0, 0]},
+        {cam: [10.1, .5, 1.6], look: [11.4, .3, 3], lens: 40, t: 2.8, set: {[G]: {x: 10.95, z: 2.9, a: PI / 2, pose: 'reach', eyes: [11.5, .5, 2.9]}}, move: [0, 0, .2]},
+        {cam: [9.2, .75, 2.2], look: [11, .35, 3], lens: 38, say: [5], set: {[S]: {x: 8.75, z: 2.6, a: PI / 2, eyes: G}}},
+        {on: S, from: [-12, 1.1, .02], lens: 54, say: [6]},
+        {cam: [10, .6, 4.6], look: [11, .25, 2.7], lens: 40, say: [7], do: {[G]: {pose: 'rest'}}},
+        {on: S, from: [20, 1.05, .02], lens: 56, say: [8], set: {[S]: {x: 9.35, z: 2.8, a: PI / 2, eyes: G}}},
+        {on: G, from: [-14, 1, .02], lens: 56, lensTo: 66, say: [9], set: {[G]: {x: 10.95, z: 2.9, a: -PI / 2, pose: 'rest', eyes: S}}},
+        {on: S, over: G, side: 1, lens: 50, say: [10]},
+        {on: G, over: S, side: -1, lens: 50, say: [11], hold: .3},
+        {cam: [10.5, .6, 5.3], look: [10.35, .2, 2.8], lens: 42, say: [12], set: {[S]: {x: 10.14, z: 2.83, a: PI / 2}, [G]: {x: 10.56, z: 2.9, a: -PI / 2}}, hold: 1.2},
+        {cam: [15.8, 1.6, 6.8], look: [10.4, .2, 2.4], lens: 26, t: 3.6, move: [.6, .5, -.9], hold: .5, fade: 1}]}
   }
 };
