@@ -1171,7 +1171,7 @@ new MutationObserver(() => {
   const add = (b, t) => { const x = document.createElement('b'); x.textContent = b; note.append(x, t) };
   if (mission) add(mission.title, ' · ' + (cur().text || ''));
   else if (open().length) add('Historia', ' · Te esperan en: ' + missionStart().place);
-  else add('Historia', missions.length ? ' · Fin del acto ' + ['', 'I', 'II', 'III', 'IV'][missions.at(-1).act] + '. Continuará' : ' · Pronto');
+  else add('Historia', !missions.length ? ' · Pronto' : missions.at(-1).id === 'H25' ? ' · Fin' : ' · Fin del acto ' + ['', 'I', 'II', 'III', 'IV'][missions.at(-1).act] + '. Continuará');
   const marks = Object.keys(WORDS).filter(k => saved[k[0]]).map(k => WORDS[k] + ' ' + saved[k[0]]);
   if (marks.length) note.append(document.createElement('br'), marks.join(' · '))
 }).observe($('overlay'), {attributes: true, attributeFilter: ['hidden']});
