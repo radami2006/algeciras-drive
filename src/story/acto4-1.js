@@ -13,7 +13,7 @@ const al = (u, v = 0) => { const p = cem(u, v); return [p.x, p.z] };
 const cam = (u, h, v = 0) => { const p = cem(u, v); return [p.x, h, p.z] };
 const ESTE = 1.397, OESTE = ESTE + PI;
 const CALLE = 2.734;                                        // rumbo de la calle de Loli, hacia el sur
-const PORTAL = {x: -749.5, z: -1315.9}, FURGO = {x: -744.6, z: -1311.4, a: CALLE};
+const PORTAL = {x: -749.5, z: -1315.9}, FURGO = {x: -742.1, z: -1312.6, a: CALLE};
 const chirigota = [[44.6, -2.5], [45.6, 2.5], [43.2, -1.6], [43.4, 1.7], [42, -2.7], [41.6, 2.6], [46.8, -2.9], [46.9, 2.9], [40.6, -1.8]];
 const deLuto = {
   ...Object.fromEntries(chirigota.map(([u, v], i) => ['Chirigota' + (i + 1), {...cem(u, v), a: ESTE + (v > 0 ? -.35 : .35), pose: ['manosJuntas', 'pockets', 'rest', 'behind', 'manosJuntas', 'pockets', 'behind', 'manosJuntas', 'pockets'][i], eyes: 'bombo'}])),
@@ -45,7 +45,7 @@ export const missions = [
         first: [[S, 'Buenos días.']], half: [[S, 'Ya. Ya lo sé.']],
         hit: [[[S, 'Uno.']], [[S, 'Perdón.']]]},
       {id: 'puerta', type: 'posarBombo', save: true, ...PORTAL, a: .6, verb: 'Dejar el bombo en la puerta', text: 'Deja el bombo en la puerta de Loli', done: [[S, 'Ya estás en casa.']]},
-      {id: 'mirarla', type: 'visit', on: 'foot', r: 2.6, seconds: 3, verb: 'Mirar el rótulo', text: 'La furgoneta de Grillo está en la puerta', spots: [{x: -747, z: -1312.8, doing: 'Está recién pintado', start: [[S, '«El Grillo». Con gorro.']], say: [[S, 'Se lo ha puesto. El del rótulo le ha puesto el bombo.']]}]},
+      {id: 'mirarla', type: 'visit', on: 'foot', r: 2.6, seconds: 3, verb: 'Mirar el rótulo', text: 'La furgoneta de Grillo está en la puerta', spots: [{x: -744.8, z: -1312.6, doing: 'Está recién pintado', start: [[S, '«El Grillo». Con gorro.']], say: [[S, 'Se lo ha puesto. El del rótulo le ha puesto el bombo.']]}]},
       {id: 'llamada', type: 'talk', ring: true, text: 'Suena el teléfono', say: [[H, 'Saúl. No te pregunto cómo estás. Vente para acá.'], [S, 'Ahora no, don Chano.'], [H, 'Ahora es cuando no hay que estar solo. Tengo café hecho.'], [S, '…Voy.']]},
       {id: 'furgo', type: 'steal', spawnAt: 200, text: 'Coge la furgoneta de tu padre', vehicle: {kind: 'van', paint: 0x8fa9b8, x: -736.6, z: -1294, a: CALLE, loose: true}, say: [[S, 'Mi padre me ha dejado la suya. No ha dicho nada. Me ha dado las llaves y se ha ido.']]},
       {id: 'linea', type: 'goto', on: 'any', save: true, x: 8190, z: -4000, r: 14, text: 'Conduce hasta la relojería, en La Línea', chat: [
