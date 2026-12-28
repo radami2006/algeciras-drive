@@ -673,7 +673,7 @@ export const scenes = {
         shots: [
           {cam: [9388, 3.6, 612], look: [9401.4, 1.0, 600], lens: 30, t: 3.4, move: [1, -.4, 1.2], hand: 1.2},
           {boat: 'suya', cam: [1.5, 2.1, -.8], look: [-.1, 1.0, 1.9], lens: 32, t: 1.8, hand: 1.2, sound: 'thud'},
-          {on: G, from: [20, 1.6, .05], lens: 42, say: [0], hand: 1.2, set: {Grillo: {on: 'suya', x: 0, z: 1.7, y: .26, a: -PI / 2, pose: 'grita', eyes: S}}},
+          {on: G, from: [20, 1.6, .05], lens: 42, say: [0], hand: 1.2, set: {Grillo: {on: 'suya', x: -.2, z: .7, y: .26, a: -PI / 2, pose: 'grita', eyes: S}}},
           {on: S, from: [-20, 1.5, .02], lens: 42, say: [1], hand: 1.2},
           {on: G, over: S, side: 1, lens: 48, say: [2], hand: 1.1, alt: [{from: [-22, 1.6, 0]}]},
           {on: S, from: [16, 1.4, .05], lens: 48, say: [3], hand: 1.3},
@@ -683,7 +683,7 @@ export const scenes = {
           {boat: 'mia', cam: [-1.7, 1.9, 3.6], look: [1.2, 1.1, .6], lens: 30, t: 2.2, hand: 1.1, sound: 'thud', things: {c: {held: G, drop: .2}}, do: {Grillo: {pose: 'give', eyes: S}, Saúl: {pose: 'reach'}}},
           {boat: 'suya', cam: [1.7, 1.9, -1.2], look: [-1.3, 1.1, .9], lens: 30, t: 1.8, hand: 1.2, things: {c: {on: 'mia', x: 0, z: 2.4, y: .9}}, boats: {mia: {sink: .2, sea: 1.5}}, do: {Grillo: {pose: 'reach'}}},
           {on: S, from: [-14, 1.45, .02], lens: 44, say: [4], hand: 1.4},
-          {on: G, from: [18, 1.6, .02], lens: 42, say: [5], hand: 1.2, do: {Grillo: {pose: 'enaire'}}},
+          {on: G, from: [18, 1.6, .02], lens: 42, say: [5], hand: 1.2, set: {Grillo: {pose: 'enaire', eyes: S}}},
           {boat: 'mia', cam: [-1.5, 1.95, .2], look: [.1, .8, 2.7], lens: 30, t: 1.8, hand: .9, do: {Saúl: {pose: 'rest', eyes: [9400, .9, 602.6, 1]}}},
           {on: S, from: [30, 1.4, 0], lens: 58, t: 1.6, hand: .9, do: {Saúl: {eyes: [9700, 6, 900, 1]}}},
           {on: S, from: [-24, 1.35, -.02], lens: 62, t: 1.5, hand: .9, do: {Saúl: {pose: 'hora', eyes: [9400.9, 1.6, 600.9, 1]}}},
@@ -701,9 +701,9 @@ export const scenes = {
       boats: {mia: {kind: 'semirrigida', paint: 0x1d2226, x: 9099.6, z: 600.2, a: .5, sea: 1.3}, volcada: {kind: 'lancha', paint: 0x7d8f96, x: 9105, z: 606, a: 1.2, sea: 1.5, list: PI, sink: -.34}},
       people: {
         Saúl: {on: 'mia', x: .7, z: 1.2, y: .5, a: PI / 2, pose: 'reach', eyes: [9105, .4, 606, 1]},
-        Grillo: {as: GC, on: 'volcada', x: -1.95, z: 1.0, y: -1.6, a: .6, pose: 'agarrado', eyes: null}
+        Grillo: {as: GC, on: 'volcada', x: -1.95, z: 1.0, y: -1.42, a: .6, pose: 'agarrado', eyes: null}
       },
-      things: {chapuzon: {kind: 'chapuzon', x: 9103, z: 603.6, hide: true}, garrafa: {kind: 'vacia', on: 'volcada', x: -1.85, z: .55, y: -.3}, esfera249: {kind: 'esfera249', x: 9080, z: 590, y: 4, abs: true, hide: true}},
+      things: {chapuzon: {kind: 'chapuzon', x: 9103, z: 603.6, hide: true}, garrafa: {kind: 'vacia', on: 'volcada', x: -1.85, z: .55, y: -.14}, esfera249: {kind: 'esfera249', x: 9080, z: 590, y: 4, abs: true, hide: true}},
       acts: {
         0: {do: {Saúl: {eyes: G}}, wait: 1.2},
         1: {wait: 1.2},
@@ -714,11 +714,11 @@ export const scenes = {
         {cam: [9090, 3.4, 614], look: [9103.6, .8, 604.4], lens: 30, t: 4, move: [.8, -.6, 1.2], hand: .9},
         {boat: 'volcada', cam: [-3.6, 1.0, 2.7], look: [-1.8, .3, .8], lens: 34, t: 2.8, hand: .9},
         {on: S, from: [-16, 1.45, 0], lens: 50, t: 1.4, hand: 1, do: {Saúl: {pose: 'rest', eyes: G}}},
-        {cam: [9099.6, 1.3, 608.6], look: [9104.2, .5, 604.6], lens: 32, t: 2.8, hand: 1.1, things: {chapuzon: {x: 9103, z: 603.6, hide: false}}, set: {Saúl: {on: 'volcada', x: -2.75, z: .55, y: -1.6, a: 1.9, pose: 'reach', eyes: G}}},
+        {cam: [9099.6, 1.3, 608.6], look: [9104.2, .5, 604.6], lens: 32, t: 2.8, hand: 1.1, things: {chapuzon: {x: 9103, z: 603.6, hide: false}}, set: {Saúl: {on: 'volcada', x: -2.75, z: .55, y: -1.42, a: 1.9, pose: 'reach', eyes: G}}},
         {boat: 'volcada', cam: [-4.1, 1.4, -1.0], look: [-2.2, .2, .75], lens: 38, t: 2.8, hand: 1, do: {Saúl: {pose: 'sostiene', eyes: G}}},
-        {boat: 'mia', cam: [1.9, 1.9, -4.6], look: [-.2, .8, -2.8], lens: 32, say: [0], hand: .8, set: {Grillo: {on: 'mia', x: .02, z: -3.2, y: .25, a: 0, pose: 'sitLie', eyes: null}, Saúl: {on: 'mia', x: -.5, z: -2.75, y: .5, a: PI / 2, pose: 'sitAcuna', eyes: G}}, things: {garrafa: {on: 'mia', x: .55, z: -3.0, y: .5}}},
+        {boat: 'mia', cam: [1.8, 2.35, -4.5], look: [-.2, .8, -2.8], lens: 32, say: [0], hand: .8, set: {Grillo: {on: 'mia', x: .02, z: -3.2, y: .25, a: 0, pose: 'sitLie', eyes: null}, Saúl: {on: 'mia', x: -.5, z: -2.75, y: .5, a: PI / 2, pose: 'sitAcuna', eyes: G}}, things: {garrafa: {on: 'mia', x: .55, z: -3.0, y: .5}}},
         {boat: 'mia', cam: [.8, 1.15, -3.35], look: [-.28, 1.12, -2.78], lens: 38, say: [1], hand: .7, do: {Saúl: {eyes: G}}},
-        {boat: 'mia', cam: [-1.3, 1.75, -4.1], look: [-.1, .95, -2.8], lens: 34, say: [2], hand: .6},
+        {boat: 'mia', cam: [-1.2, 2.1, -4.0], look: [-.1, .95, -2.8], lens: 34, say: [2], hand: .6},
         {boat: 'mia', cam: [.72, 1.4, -2.2], look: [-.3, 1.12, -2.76], lens: 42, lensTo: 48, say: [3], hand: .5, hold: 1.4},
         {boat: 'mia', cam: [1.75, 1.95, -3.7], look: [-.2, .85, -2.75], lens: 36, t: 4.4, hand: .5, do: {Saúl: {pose: 'sitAbraza', eyes: null}}, move: [.2, .1, 0]},
         {cam: [9080, 4.32, 590.13, 1], look: [9080.005, 4, 590, 1], lens: 60, t: 3.6, hand: .8, things: {esfera249: {x: 9080, z: 590, y: 4, hide: false}}},
