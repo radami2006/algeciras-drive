@@ -2,7 +2,7 @@
 // y el formato en docs/FORMATO_MISIONES.md. Sin importaciones ni efectos, salvo comun.js.
 import {cara} from './comun.js';
 
-const S = 'Saúl', H = 'Chano', M = 'Medrano', T = 'Tessa', F = 'Ferrer', {PI} = Math;
+const S = 'Saúl', H = 'Chano', M = 'Medrano', T = 'Tessa', F = 'Ferrer', G = 'Grillo', Y = 'Yunes', L = 'Samira', {PI} = Math;
 const NEGRO = 0x15181c;
 
 export const missions = [
@@ -93,6 +93,116 @@ export const missions = [
       {who: 'Crucerista8', x: 7873, z: -366, a: .8, from: 'seguir', to: 'seguir'}, {who: 'Crucerista9', x: 7874.6, z: -367.2, a: -2.2, from: 'seguir', to: 'seguir'},
       {who: 'Crucerista5', x: 8479, z: -436, a: 2.4, from: 'camara', to: 'salir'}, {who: 'Crucerista6', x: 8466, z: -430, a: -1.4, from: 'camara', to: 'salir'}, {who: M, x: 7815.6, z: -680, a: 2.6, from: 'oficina', to: 'oficina'}
     ]
+  },
+  // ------------------------------------------- H14. El ferri de las nueve --
+  {
+    id: 'H14', title: 'El ferri de las nueve', player: 'saul', giver: H, via: 'llamada',
+    hail: [[H, 'El jueves, a las nueve, en la Estación Marítima. Hay un ferri a Tánger.'], [S, '¿Viene usted?'], [H, 'No. Vas tú. Llévate a Grillo, que cae bien. Preguntad por Samira Lahrech.']],
+    start: {x: -112, z: 60, r: 7, place: 'La Estación Marítima'},
+    hour: 9, rate: .1, weather: 'despejado',
+    intro: [
+      [G, 'He estado en lanchas a sesenta nudos de noche. ¿Por qué me mareo en esto?'],
+      [S, 'Porque en las lanchas ibas muerto de miedo.'],
+      [G, 'Es verdad. El miedo asienta el estómago.'],
+      [G, '¿Cómo es ella?'],
+      [S, 'Samira Lahrech. Tiene un astillero. Don Chano dice que es la única persona que le da respeto.'],
+      [G, '¿Y por qué no viene él?'],
+      [S, 'Dice que no viene a Tánger desde hace años.'],
+      [G, '¿Por qué?'],
+      [S, 'No me lo ha dicho.'],
+      [G, '¿Y tú se lo has preguntado?'],
+      [G, 'Antes preguntabas más. Me ponías la cabeza loca. ¿Eso por qué, eso quién? Ahora te dicen «Tánger» y coges el ferri.'],
+      [S, 'Ahora cobro.'],
+      [G, 'Ya. Yo también.'],
+      [G, 'Mira. Setenta y dos hamburguesas al día y en un año la he pagado. Lo he calculado con patatas y sin patatas.']
+    ],
+    steps: [
+      {id: 'tanger', type: 'cut', title: 'Tánger', below: 'La otra orilla', hour: 10.6, x: 1703, z: 15872, a: PI},
+      {id: 'avenida', type: 'goto', on: 'foot', x: 1622, z: 15985, r: 5, text: 'Entra en la medina: el sobrino de Samira os espera al pie de la muralla', say: [[G, 'Tierra. Tierra firme. Voy a besarla. No, que está muy pisada.']], chat: [
+        [7, [[S, 'Nos espera un sobrino suyo. Yunes.'], [G, '¿Cómo lo vamos a conocer?'], [S, 'Don Chano dice que no hará falta.']]],
+        [20, [[G, 'Saúl. No te vuelvas. Los dos de la chaqueta venían en el ferri, dos bancos detrás.'], [S, 'En el ferri venían trescientos.'], [G, 'Ya. Pero esos no se han mareado ni han mirado el mar.']]]]},
+      {id: 'yunes', type: 'azoteas', save: true, who: Y, text: 'Sigue a Yunes por las calles: él va por las azoteas', v: 4.3, far: 40, near: 24,
+        path: [[1602.3, 15988.6], [1595.5, 15984.5], [1587, 15973], [1584.5, 15974.5], [1575, 15977], [1571.5, 15979], [1564.5, 15984.5], [1555, 15992.5], [1546.5, 15999.5], [1539, 16004], [1530, 16009.5], [1526, 16011], [1519, 16011], [1512, 16017.5], [1503, 16017], [1498.5, 16018.5], [1494.5, 16027], [1488, 16036], [1474, 16036]],
+        calle: [[1613, 15990], [1605, 15995], [1597, 15999], [1590, 15990], [1580, 15979], [1572, 15985], [1565, 15991], [1556, 15998], [1547, 16006], [1536, 16012], [1525, 16018], [1516, 16022], [1503, 16028], [1495, 16035], [1491, 16040], [1476, 16042]],
+        say: [[Y, '¡Eh! ¡Los de Peralta! ¡Aquí arriba!'], [S, '¿Tú eres Yunes?'], [Y, 'El único. Mi tía dice que os lleve. No dice por dónde.'], [G, '¿Y no puedes bajar?'], [Y, '¿A la calle? La calle es para los turistas.']],
+        brag: {4: [[Y, 'Por aquí tardo cuatro minutos hasta el Zoco Chico. El récord es mío.']], 9: [[G, '¡Que te vas a matar!'], [Y, '¡Mi madre dice lo mismo todos los días!']], 13: [[Y, 'Tres metros. ¿Lo has visto? Dime que lo has visto.'], [S, 'Lo he visto.']]},
+        call: [[[Y, '¿Ya? ¿Tan pronto?']], [[Y, 'En España hacéis mucha cuesta abajo.']], [[Y, 'Mi abuela sube más deprisa, y con la compra.']], [[Y, 'Vale, vale. Respirad.']]],
+        chat: [[27, [[G, 'Los de la chaqueta. Siguen ahí.'], [S, 'Ya los he visto.']]]]},
+      {id: 'zoco', type: 'goto', on: 'foot', x: 1470, z: 16043.5, r: 5, text: 'Reúnete con Yunes en el Zoco Chico', say: [[Y, 'Esos dos no son turistas. Los turistas miran las lámparas.'], [G, 'Son de Rovira. Al alto lo he visto en la puerta de su comisaría.'], [S, 'Rovira vigila hasta a los suyos.'], [Y, 'Pues a la casa de mi tía no llegan. Perdedlos y nos vemos en la puerta de los arcos.']]},
+      {id: 'sombra', type: 'sombra', save: true, who: ['Olmo', 'Cidón'], text: 'Despista a los dos hombres de Rovira', quiet: 15, seed: [[1500, 16031], [1495, 16036], [1490, 16041], [1478, 16043]],
+        carts: [{x: 1466.4, z: 16019, a: 1.4}, {x: 1501, z: 16067, a: .5}, {x: 1492.2, z: 15990, a: 1.6}, {x: 1471.6, z: 16076, a: 1.5}],
+        spill: [[G, '¡Perdón, señora! ¡Se lo pago a la vuelta! ¡Saúl, apúntalo!']], seen: [[['Olmo', '¡Barea! ¡Que solo queremos saludar!']], [['Cidón', 'No corras, hombre, que nos conocemos.']], [['Olmo', 'El inspector te manda recuerdos.']], [['Cidón', '¡Por ese lado, por ese lado!']]],
+        lost: [[S, 'Ya está. No vienen.'], [G, 'Voy a echar hasta la primera papilla. Y ni siquiera hay barco.']]},
+      {id: 'arcos', type: 'goto', on: 'foot', x: 1505, z: 16046.5, r: 4, text: 'Vuelve con Yunes a la calle de los arcos', say: [[Y, '¡Eh! ¡Aquí, en la de los arcos! Habéis tardado.']]},
+      {id: 'bajando', type: 'azoteas', save: true, who: Y, text: 'Sigue a Yunes cuesta abajo, hacia el puerto', v: 4.7, far: 38, near: 24,
+        path: [[1503, 16052], [1512, 16055.5], [1516, 16057.5], [1529.5, 16063], [1539, 16064.5], [1550, 16065], [1560, 16063.5], [1570, 16062.5], [1580, 16059.5], [1590, 16056], [1599, 16050.5]],
+        calle: [[1506, 16047], [1520, 16051], [1534, 16056], [1547, 16060], [1560, 16060], [1570, 16059], [1584, 16055], [1591, 16050], [1600, 16045.5], [1609, 16041]],
+        say: [[Y, 'Ahora, cuesta abajo. Primero el astillero. Mi tía quiere que lo veáis antes de hablar.']],
+        brag: {4: [[Y, 'Desde aquí se ve España. Mi primo dice que huele. Yo no huelo nada.']], 8: [[Y, '¿Veis los barcos sin agua? Eso es nuestro.']]},
+        call: [[[Y, 'Y eso que es cuesta abajo.']], [[Y, 'No os paréis a mirar alfombras.']], [[Y, 'Uno, dos, tres. Ya. Se acabó el descanso.']]],
+        chat: [[16, [[G, 'Yo con su edad me cansaba subiendo al sofá.']]]]},
+      {id: 'astillero', type: 'goto', on: 'foot', x: 1756, z: 16038, r: 5, text: 'Cruza la avenida hasta el astillero Lahrech', say: [[Y, 'Bajo por la escalera de mi amiga. Nos vemos en la puerta grande.']], chat: [[12, [[G, '¿Cuántos barcos ha hecho aquí esta mujer?'], [S, 'Don Chano no me ha dicho nada de barcos. Solo que vende caro.']]]]},
+      {id: 'taller', type: 'visit', on: 'foot', save: true, r: 2.6, seconds: 3.4, text: 'Recorre el astillero con Yunes', say: [['Hamido', 'Vosotros sois los de Peralta. Yo soy Hamido. Aquí el que mira, trabaja.'], [G, 'Yo he venido a mirar poco.']], spots: [
+        {x: 1784.6, z: 16020, verb: 'Sujetar la cuaderna', doing: 'Aguanta, que la están clavando', say: [['Hamido', 'Quince metros. Roble de aquí y manos de aquí. Tres hermanos y su padre. Seis meses.'], [S, '¿Y cuánto ganan?'], ['Hamido', 'Menos que tú. Pero duermen.']]},
+        {x: 1793.4, z: 15991, verb: 'Repasar la pintura', doing: 'Con cuidado, que está fresca', say: [[Y, 'Este sale el mes que viene. Se llama como mi abuela, porque también gasta mucho.'], [G, 'Yo a mi furgoneta le voy a poner un muñeco.'], [Y, '¿Un muñeco de qué?'], [G, 'De una hamburguesa. Con piernas.']]},
+        {x: 1760.6, z: 15977, verb: 'Pasar la garlopa', doing: 'Largo y sin apretar', say: [['Hamido', 'Cuarenta familias comen de este techo. La señora se sabe los nombres de los niños.'], [S, '¿Los cuarenta?'], ['Hamido', 'Son noventa y tres.']]},
+        {x: 1767, z: 15968.6, verb: 'Levantar la lona', doing: 'Hay un motor pequeño debajo', say: [[Y, 'Eso no. Eso no se toca.'], [S, 'Es solo un motor.'], [Y, 'Mi tía lo engrasa ella, una vez al año. Ni se vende ni se usa. No preguntes, que yo ya pregunté.'], [G, 'Tú tampoco preguntes, ¿no?']]}]},
+      {id: 'winche', type: 'cabrestante', save: true, x: 1803, z: 15964, r: 2.6, pulls: 9, text: 'Ayuda a subir el barco por los raíles',
+        say: [['Hamido', 'Falta uno en el cabrestante. Tú, el callado. Cuando ellos empujen, tú tiras. Ni antes ni después.']], half: [['Hamido', '¡Eso es! ¡Media tabla y descansa!']],
+        slip: [[['Hamido', '¡Antes no! ¡Se nos va para atrás!']], [['Hamido', 'Escucha primero y tira después. Vale para todo.']], [[G, 'Saúl, que lo mandas otra vez a España.']]]},
+      {id: 'casa', type: 'goto', on: 'foot', x: 1598, z: 15998, r: 3, text: 'Yunes os lleva a casa de Samira, dentro de la muralla', say: [['Hamido', 'Ya estás. Ahora puedes hablar con ella y saber de qué hablas.'], [Y, 'Venid. Es la puerta de madera vieja, por donde me visteis al principio.']], chat: [
+        [10, [[Y, 'Con mi tía, tres cosas. No le habléis alto, no le mintáis y no digáis que no al té.'], [G, '¿Y si no me gusta el té?'], [Y, 'Te gusta.']]],
+        [30, [[S, '¿Conoce mucho a don Chano?'], [Y, 'Antes venía. Yo era pequeño. Traía relojes para arreglar y caramelos de anís.'], [S, '¿Y por qué dejó de venir?'], [Y, 'Pregúntale a ella. O mejor no.']]]]},
+      {id: 'samira', type: 'talk', save: true, text: '', say: [
+        [L, 'Siéntense. ¿Quién de los dos manda?'],
+        [G, 'Él. Yo soy el que cae simpático.'],
+        [L, 'Me alegro de saberlo.'],
+        [L, 'Es muy joven.'],
+        [S, 'Me lo dicen mucho.'],
+        [L, 'No es un cumplido. Peralta me manda siempre gente joven. ¿Qué le ha dicho de mí?'],
+        [S, 'Que es seria.'],
+        [L, 'Y que le vendo caro.'],
+        [S, 'También.'],
+        [L, 'Yo tengo un astillero con cuarenta familias, señor Barea. Llevo diez años intentando que ese negocio pague el otro y poder cerrar el otro. Me falta un verano. Le vendo un verano. En septiembre cierro, y no volverá a verme.'],
+        [S, 'Don Chano quiere tres años.'],
+        [L, 'Don Chano quiere muchas cosas. ¿Usted qué quiere?'],
+        [L, '¿Me permite?'],
+        [L, '«A la hora».'],
+        [L, 'Barea. ¿Tenía usted un hermano?'],
+        [S, '¿Cómo lo sabe?'],
+        [L, 'Se dicen cosas en los puertos. ¿Qué le pasó?'],
+        [S, 'Murió en el mar. Lo dejó tirado un hombre que ya está muerto.'],
+        [L, '¿Quién se lo ha contado?'],
+        [S, 'Don Chano.'],
+        [L, 'Ya. Le voy a hacer una oferta. El verano que le he dicho, al precio del año pasado. Y otra cosa, para usted, sin precio. El día que quiera saber algo que no le haya contado Peralta, venga aquí. Solo. Sin decírselo a nadie. Sin eso puesto.'],
+        [S, '¿Saber qué?'],
+        [L, 'Cuando venga a preguntármelo, se lo diré. Si se lo digo hoy, vuelve usted a La Línea, se lo cuenta, y yo pierdo un verano y usted algo más.'],
+        [L, 'Beba. Se enfría.']]},
+      {id: 'puerto', type: 'cut', title: 'El último ferri', below: 'Puerto de Tánger', hour: 20.2, x: 1992, z: 15668, a: -.4},
+      {id: 'embarque', type: 'goto', on: 'foot', x: 1980, z: 15645, r: 3.4, text: 'Embarca en la terminal', say: [[G, 'Mira quién está en la puerta. Los de las lámparas.'], [S, 'Tú no digas nada.'], [G, '¿Yo? Si no me sale la voz.']]},
+      {id: 'recado', type: 'choice', small: 'Los hombres de Rovira', title: '«¿Qué tal el té, Barea?»', about: 'Llevan toda la tarde buscándote. Algo tendrán que contarle al inspector.', options: [
+        {text: '«Muy dulce»', note: 'No les das nada. Rovira apuntará que te callas.', tag: 'rovira:callado', reward: {rastro: 1}, say: [['Olmo', '¿Qué tal el té, Barea?'], [S, 'Muy dulce.'], ['Cidón', 'Se lo diremos al inspector. Le gusta saber lo que toma cada uno.']]},
+        {text: '«Dile que pregunte a don Chano»', note: 'Los mandas a quien les paga. A él no le hará gracia.', tag: 'rovira:chano', reward: {nombre: 1}, say: [['Olmo', '¿Qué tal el té, Barea?'], [S, 'Eso, que se lo pregunte el inspector a don Chano. Se hablan, ¿no?'], ['Cidón', 'Más de lo que tú te crees.']]}]},
+      {id: 'vuelta', type: 'cut', title: 'Algeciras', below: 'Hora y media de mar', hour: 22.4, x: -112, z: 62, a: PI}
+    ],
+    outro: [
+      [G, 'Eso ha sido raro.'],
+      [S, 'Estaba negociando.'],
+      [G, 'Eso no era negociar, Saúl. Te ha preguntado por Dani.'],
+      [S, 'Quiere que desconfíe de él. Es lo que hacen.'],
+      [G, '¿Y si no?'],
+      [S, 'A don Chano le decimos que un verano. Lo otro no hace falta contárselo.'],
+      [G, '¿Porque no es importante o porque sí?']
+    ],
+    reward: {cash: 1800, nombre: 1}, sets: ['samira'],
+    cast: [
+      {who: G, follow: [1.1, 1.2], from: 'tanger', to: 'embarque'},
+      {who: 'Olmo', x: 1712, z: 15853, a: 2.8, from: 'tanger', to: 'avenida'}, {who: 'Cidón', x: 1713.4, z: 15852.2, a: 2.4, from: 'tanger', to: 'avenida'},
+      {who: 'Hamido', x: 1770, z: 16032, a: -1.2, from: 'astillero', to: 'taller'}, {who: 'Hamido', x: 1806, z: 15958.6, a: PI, from: 'winche', to: 'casa'},
+      {who: Y, x: 1758.6, z: 16035.6, a: -.8, from: 'astillero', to: 'astillero'}, {who: Y, follow: [-1.4, 1.5], from: 'taller', to: 'casa'},
+      {who: 'Carpintero1', x: 1783.4, z: 16017.6, a: 1.3, from: 'astillero', to: 'casa'}, {who: 'Carpintero2', x: 1792.8, z: 15987.4, a: -1.6, from: 'astillero', to: 'casa'}, {who: 'Carpintero3', x: 1759.4, z: 15981.6, a: -1.5, from: 'astillero', to: 'casa'},
+      {who: 'Olmo', x: 1978.4, z: 15643, a: 2.6, from: 'embarque', to: 'recado'}, {who: 'Cidón', x: 1980.2, z: 15641.8, a: 2.9, from: 'embarque', to: 'recado'}
+    ]
   }
 ];
 
@@ -174,5 +284,83 @@ export const scenes = {
         {on: T, from: [-16, 1.25, .02], lens: 58, say: [15], hold: .5},
         {cam: [2.2, 1.5, -2.9], look: [.4, 1.15, -1.3], lens: 34, t: 3, set: {[S]: {x: .45, z: -1.35, a: 1.1, pose: 'give', eyes: M}, [M]: {x: 1.25, z: -1.05, a: -1.95, pose: 'give', eyes: S}, [T]: {pose: 'sitTable', eyes: S}}},
         {cam: [1.95, 1.25, -2.1], look: [.35, .6, -3.3], lens: 36, t: 4, move: [0, 0, .3], set: {[T]: {pose: 'sitGive', a: 2.2, eyes: [.75, .4, -3.35]}}, things: {copia: {held: T, hide: false}, hoja: {hide: true}}, hold: .6, fade: 1}]}
+  },
+  H14: {
+    open: {set: 'ferri', hour: 9.5, stage: {orilla: 'tanger', v: 9},
+      people: {[G]: {x: 0, z: .42, a: 0, pose: 'rail', eyes: [0, -4, -9]}, [S]: {x: .95, z: .42, a: 0, eyes: [40, 2, -300]}},
+      things: {papel: {kind: 'cuentas', held: G, hide: true}},
+      acts: {
+        0: {wait: .6}, 1: {do: {[S]: {eyes: G}}}, 2: {do: {[G]: {eyes: [6, .5, -30]}}}, 3: {wait: 1.4, do: {[G]: {eyes: S}}}, 4: {do: {[S]: {eyes: [40, 2, -300]}}}, 6: {do: {[S]: {pose: 'rail', eyes: [20, -2, -90]}}}, 8: {do: {[S]: {eyes: [3, -6, -14]}}},
+        9: {wait: .5, do: {[G]: {eyes: S, pose: 'rest', face: S}}}, 10: {wait: 2, do: {[S]: {eyes: [40, 2, -300]}}}, 11: {do: {[S]: {eyes: G}}}, 12: {do: {[G]: {eyes: [0, .8, -.4]}}}, 13: {wait: 1, do: {[G]: {pose: 'give', eyes: [.5, 1.1, .1]}, [S]: {pose: 'rest', eyes: [.4, 1.1, .1]}}, things: {papel: {held: G, hide: false}}}},
+      shots: [
+        {cam: [-3.6, 2.2, 2.3], look: [2.6, 1.5, -6], lens: 22, t: 4.2, move: [.9, -.3, .5], title: true},
+        {cam: [.1, 1.25, -1.5], look: [.05, 1.3, .5], lens: 34, say: [0], move: [0, 0, .3], hand: .5},
+        {cam: [-2.6, 1.55, .3], look: [.7, 1.3, .4], lens: 40, say: [1], hand: .4},
+        {on: G, from: [16, 1.1, -.1], lens: 52, say: [2, 3], hand: .4},
+        {cam: [.5, 1.75, 2.5], look: [.7, 1.15, -4], lens: 28, say: [4], move: [.3, 0, -.3], hand: .3},
+        {on: G, over: S, side: -1, lens: 46, say: [5], hand: .3},
+        {on: S, from: [28, 1.05, .02], lens: 55, say: [6, 7], hand: .3},
+        {cam: [2.9, 1.5, -.9], look: [.4, 1.3, .5], lens: 40, say: [8, 9], hand: .4},
+        {cam: [.3, 1.66, 1.35], look: [22, 6, -300], lens: 34, lensTo: 50, t: 2.6, hand: .4},
+        {on: G, from: [-26, 1.15, .04], lens: 48, lensTo: 60, say: [10], hand: .35},
+        {on: S, from: [18, .95, .02], lens: 62, say: [11], hand: .3},
+        {cam: [-.9, 1.5, -1.3], look: [.4, 1.25, .5], lens: 38, say: [12], hand: .4},
+        {cam: [.62, 1.62, .95], look: [.12, 1.12, .05], lens: 42, say: [13], hand: .3, move: [0, -.05, -.12]},
+        {cam: [-7, 2.6, -8], look: [2, 1.6, 2], lens: 26, t: 3, move: [-1.6, .4, 0], hold: .3, fade: .7}]},
+    at: {
+      samira: {set: 'patio', hour: 13.2, stage: {te: true},
+        people: {[L]: {x: -2.5, z: -3.5, a: PI / 2, pose: 'sit', eyes: S}, [S]: {x: -1.5, z: -2.45, a: 0, pose: 'sit', eyes: L, hide: true}, [G]: {x: -.45, z: -3.5, a: -PI / 2, pose: 'sit', eyes: L, hide: true}},
+        things: {tetera: {kind: 'tetera', held: G, hide: true}, chorro: {kind: 'chorro', x: -1.3, y: .98, z: -3.52, hide: true}, charco: {kind: 'charco', x: -1.28, y: .53, z: -3.36, hide: true}, v1: {kind: 'vasoTe', x: -1.62, y: .52, z: -3.22}, v2: {kind: 'vasoTe', x: -1.22, y: .52, z: -3.6}, v3: {kind: 'vasoTe', x: -1.74, y: .52, z: -3.6}, reloj: {kind: 'reloj', held: S, drop: -.035, hide: true}},
+        acts: {
+          0: {do: {[S]: {hide: false}, [G]: {hide: false}}}, 1: {do: {[G]: {pose: 'sitGive'}}}, 2: {do: {[L]: {eyes: G}}}, 3: {wait: .9, do: {[L]: {eyes: S}, [G]: {pose: 'sit', eyes: S}}}, 5: {do: {[L]: {pose: 'sitTable'}}}, 9: {wait: .8, do: {[L]: {pose: 'sit', eyes: S}, [G]: {pose: 'sit', eyes: L}}},
+          11: {wait: .5}, 12: {wait: 2.6, do: {[L]: {eyes: [-1.8, .85, -2.9]}, [S]: {pose: 'sitGive', eyes: [-1.62, .6, -3.2]}}}, 13: {wait: 2.4, do: {[L]: {pose: 'sitGive', eyes: [-1.83, .86, -2.92]}, [S]: {eyes: L}}, things: {reloj: {held: S, hide: false}}},
+          14: {wait: 1.6, do: {[L]: {pose: 'sit', eyes: S}}, things: {reloj: {hide: true}}}, 15: {wait: 1.7, do: {[G]: {eyes: S}, [S]: {pose: 'sit', eyes: L}}}, 16: {do: {[G]: {eyes: L}}}, 17: {do: {[S]: {eyes: [-1.5, .5, -3.4]}}}, 18: {wait: .6, do: {[S]: {eyes: L}}},
+          20: {wait: 1.8, do: {[L]: {pose: 'sitBack', eyes: S}, [G]: {eyes: S}}}, 21: {wait: .6}, 22: {do: {[L]: {pose: 'sit', eyes: S}}}, 23: {wait: 2, do: {[L]: {pose: 'sitGive', eyes: [-1.62, .6, -3.22]}, [S]: {eyes: [-1.62, .6, -3.2]}}, things: {tetera: {held: L, hide: false}}}},
+        shots: [
+          {cam: [3.4, 4.6, -.6], look: [-1.2, .5, -3.8], lens: 24, t: 3.4, move: [0, -.7, .8], do: {[S]: {hide: false}, [G]: {hide: false}}},
+          {cam: [-.2, 1.25, -2], look: [-1.25, .75, -3.5], lens: 36, t: 3.6, do: {[G]: {pose: 'sitGive', eyes: [-1.25, .6, -3.5]}, [L]: {eyes: G}}, things: {tetera: {held: G, hide: false}, chorro: {hide: false}}, hand: .3},
+          {cam: [-1.9, .95, -2.7], look: [-1.25, .5, -3.45], lens: 48, t: 2, things: {charco: {hide: false}, chorro: {hide: true}}, sound: 'clink', hand: .3},
+          {cam: [1.6, 1.5, -7.4], look: [-1.4, .95, -3.2], lens: 34, say: [0], set: {[G]: {pose: 'sit', eyes: L}}, things: {tetera: {hide: true}}},
+          {on: G, from: [-22, 1.15, .02], lens: 46, say: [1]},
+          {on: L, over: G, side: -1, lens: 46, say: [2]},
+          {on: L, from: [-18, 1.05, .02], lens: 56, say: [3]},
+          {on: S, over: L, side: -1, lens: 48, say: [4]},
+          {on: L, over: S, side: 1, lens: 44, say: [5]},
+          {on: S, from: [20, 1.05, .02], lens: 56, say: [6]},
+          {cam: [-1.0, 1.1, -5.4], look: [-1.8, .85, -2.9], lens: 32, say: [7, 8]},
+          {on: L, from: [-10, 1.25, .02], lens: 44, lensTo: 62, say: [9]},
+          {on: S, over: L, side: 1, lens: 50, say: [10]},
+          {on: L, from: [22, 1.0, .02], lens: 60, say: [11], hold: .5},
+          {on: S, from: [-14, .95, .02], lens: 58, lensTo: 66, t: 2.8},
+          {cam: [-1.15, .95, -2.72], look: [-1.68, .7, -3.05], lens: 40, say: [12], move: [-.05, 0, .06]},
+          {cam: [-1.72, 1.12, -2.72], look: [-1.32, .74, -3], lens: 46, say: [13], move: [0, -.05, .04], set: {[L]: {x: -2.38, z: -3.05, a: 1.7, pose: 'sitGive', eyes: [-1.4, .8, -2.95]}}},
+          {on: L, from: [-16, .9, .02], lens: 66, say: [14]},
+          {cam: [-.2, 1.3, -5.2], look: [-1.3, .95, -2.8], lens: 36, say: [15], hand: .3},
+          {on: L, over: S, side: 1, lens: 52, say: [16]},
+          {on: S, from: [16, .95, .02], lens: 62, say: [17]},
+          {on: L, from: [12, .95, .02], lens: 62, say: [18]},
+          {on: S, over: L, side: -1, lens: 56, say: [19]},
+          {on: L, from: [-20, 1.3, .06], lens: 42, lensTo: 64, say: [20]},
+          {on: G, from: [18, 1, .02], lens: 56, t: 1.6},
+          {on: S, from: [-20, .9, .02], lens: 66, say: [21]},
+          {on: L, over: S, side: -1, lens: 50, lensTo: 60, say: [22]},
+          {cam: [-1.05, .95, -3.05], look: [-1.75, .68, -3.35], lens: 38, say: [23], hand: .2},
+          {cam: [3.7, 2.9, -.9], look: [-1.3, .7, -3.4], lens: 30, t: 3.4, move: [0, .5, -.4], set: {[L]: {pose: 'sit', eyes: S}, [S]: {pose: 'sit', eyes: [-1.62, .6, -3.2]}}, things: {tetera: {hide: true}}, fade: .8}]}
+    },
+    close: {set: 'ferri', hour: 22.5, stage: {orilla: 'dos', noche: true, v: 8},
+      people: {[G]: {x: 0, z: .42, a: 0, eyes: [30, 0, -300]}, [S]: {x: .95, z: .42, a: 0, pose: 'rail', eyes: [-40, 0, -300]}},
+      things: {reloj: {kind: 'reloj', held: S, hide: true}},
+      acts: {
+        0: {wait: .8}, 1: {do: {[G]: {eyes: S}}}, 2: {do: {[G]: {face: S, pose: 'rest'}}}, 3: {do: {[S]: {eyes: [6, -1, -30]}}}, 4: {wait: .7}, 5: {wait: 2.6, do: {[S]: {pose: 'hold', eyes: [.95, .95, .1]}}, things: {reloj: {held: S, hide: false}}}, 6: {things: {reloj: {hide: true}}, wait: .5, do: {[S]: {pose: 'rail', eyes: [-40, 0, -300]}}}},
+      shots: [
+        {cam: [-5.5, 2.6, 3], look: [4, .8, -9], lens: 22, t: 4, move: [1.2, 0, .6]},
+        {cam: [.4, 1.75, 2.4], look: [.5, 1.2, -4], lens: 30, say: [0], hand: .3},
+        {on: S, from: [24, 1.15, .02], lens: 50, say: [1], hand: .3},
+        {cam: [2.8, 1.5, -1.1], look: [.35, 1.3, .5], lens: 40, say: [2], hand: .3, move: [-.2, 0, .1]},
+        {on: S, from: [-22, 1.05, .02], lens: 58, say: [3], hand: .3},
+        {on: G, over: S, side: -1, lens: 50, lensTo: 58, say: [4], hand: .3},
+        {cam: [.45, 1.35, -.62], look: [.98, 1.0, .18], lens: 46, say: [5], hand: .2, move: [0, .12, 0]},
+        {on: G, from: [-14, 1, .02], lens: 60, say: [6], hand: .3, hold: .8},
+        {cam: [.5, 2.3, 3.4], look: [.4, 1, -8], lens: 24, t: 3.6, move: [0, .5, -.6], hold: .4, fade: 1}]}
   }
 };
