@@ -21,6 +21,5 @@ export function boxes(scene, list, { x = 0, y = 0, z = 0, a = 0, glow = false } 
 }
 // One of the things of the scenes, left somewhere in a set.
 export const thing = (scene, kind, at) => boxes(scene, parts[kind](), at);
-// A name already taken keeps its first thing.
 // Things for the scenes of one act: addThings({guante: () => [[0, .01, 0, .1, .02, .16, 0x222222]]})
-export const addThings = list => { for (const k in list) { if (parts[k]) console.info('thing already there: ' + k); else parts[k] = list[k] } };
+export const addThings = list => { for (const k in list) { if (parts[k]) throw Error('thing already there: ' + k); parts[k] = list[k] } };
