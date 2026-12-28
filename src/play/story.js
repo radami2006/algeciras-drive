@@ -434,7 +434,7 @@ function begin(m, from = null) {
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
-  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
+  if (got && m.steps[step].type !== 'steal' && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
   // Whoever was coming behind at that point comes again.
   if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
@@ -445,6 +445,8 @@ function enter() {
   S = {t: 0, left: s.seconds ?? null, limit: s.limit ?? null, dived: false, stay: 0, talks: s.chat ? [...s.chat] : null};
   if (s.type === 'jobs') { J = {list: s.jobs, todo: s.jobs.map((q, i) => i), j: -1, i: -1}; S.left = null }
   if (s.type === 'board') S.boarding = true;
+  // A second vehicle in the same mission: the first stays where it was left.
+  if (s.type === 'steal' && car && car.v !== s.vehicle) car = null;
   if (s.type === 'errand') S.outside = s.who;
   if (s.type === 'gates') S.gate = 0;
   if (s.hour !== undefined && s.type !== 'cut') hub.setHour(s.hour, true);
