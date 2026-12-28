@@ -33,7 +33,7 @@ MISIÓN
   reward         {cash, casa, nombre, rastro}; todo opcional
   sets           marcas de historia que se guardan
   cast           gente en escena: {who, x, z, a, from, to} en pasos from..to;
-                 con `ride`, va de copiloto
+                 con `ride`, va de copiloto; un número es su asiento (2 y 3, detrás)
   buoy           boya {x, z, to} visible hasta el paso `to`
 
 ```
@@ -137,8 +137,10 @@ Un paso `talk` con escena en `at` es una cinemática a mitad de misión. Una mis
   noCar     oculta el coche del jugador (si estorba se oculta solo)
   people    {quién: {x, z, y (absoluta, si no es el suelo), a, pose, eyes, face}}; poses en
             POSES de cinema.js. Nerea y Saúl llevan la figura del jugador
-  cars      {id: {kind, paint, x, z, a, path, v}}
+  cars      {id: {kind, paint, x, z, a, path, v, crew: {quién: asiento}}}; 0 conduce
   things    {id: {kind, x, z, y, a, held: quién, drop, hide, fly: [vx, vy, vz]}}
+  then      otra escena que sigue a ésta sin volver al juego (un exterior y luego un
+            decorado). Las líneas son las mismas: cada una dice las suyas
   shots     lista de planos:
     cámara  cam + look (coordenadas [x, altura sobre el suelo, z]; con un cuarto valor,
             altura absoluta) | on + from: [grados desde el frente, distancia, altura] |
