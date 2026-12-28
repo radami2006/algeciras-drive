@@ -53,6 +53,7 @@ CAST = {
     'Tendero': ('Man of 61, greengrocer at a market stall. Loud, chesty, warm male voice of a street seller, haggling with good humour.', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.', (90, 165)),
     'Radio': ('Woman of 35, local radio announcer reading the weather forecast. Clear, bright, even and professional female voice.', 'Poniente flojo en el Estrecho. Buen día para salir a la mar.', (165, 250)),
     'Chico': ('Chico español de 20 años, voz masculina joven y clara, nervioso y educado. Castellano peninsular nativo, sin acento extranjero.', 'Buenas tardes. Me han dicho que aquí hacía falta alguien que supiera estar callado.', (105, 190)),
+    'Castañera': ('Mujer española de 58 años, vendedora de castañas en la calle. Voz femenina madura, cálida y algo ronca, con sorna y cariño. Castellano peninsular nativo, sin acento extranjero.', 'Castañas calentitas, que el frío no perdona. ¿Cuántos cucuruchos te pongo?', (150, 225)),
     'Agente': ('Man of 38, Civil Guard officer. Loud, firm and commanding male voice, official tone.', '¡Alto, Guardia Civil! Pare el motor y ponga las manos donde pueda verlas.'),
     # The street (src/story/street.js): passers-by, police and the keepers of the gun shops.
     'Señora': ('Woman of 66, neighbour who says what she thinks. Mature, slightly raspy, chesty female voice, brisk and scolding with affection.', 'Yo a este barrio lo quiero mucho, pero hay días que se merece una regañina.', (150, 225)),
