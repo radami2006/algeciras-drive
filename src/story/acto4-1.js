@@ -162,6 +162,7 @@ export const missions = [
         [22, [[N, 'Medrano lo ha tenido que oler. Si yo fuera él, esta noche limpiaba.'], [S, 'Ella se queda siempre hasta tarde. Dice que de noche no la interrumpe nadie.']]],
         [44, [[N, 'Conduce. No me mires. Ya hablaremos de Grillo.'], [S, '¿Cuándo?'], [N, 'Toda la vida, Saúl. Lo vamos a hablar toda la vida.']]]
       ]},
+      {id: 'aparca', type: 'exit', x: 7826, z: -1712, r: 24, text: 'Aparca y baja', say: [[N, 'Déjala aquí. Lo que queda, andando.']]},
       {id: 'callejon', type: 'sneak', save: true, x: 7787, z: -1461, r: 3, text: 'Llega a la puerta de servicio de la oficina sin que te vean', why: 'Os han visto llegar a la oficina', say: [[N, 'Luz en el segundo. Y uno en la puerta, fumando.'], [S, 'Hay otra puerta, por la calle de atrás. La de las basuras.'], [N, 'Por esa.']],
         chat: [[20, [[N, 'Agáchate. Y no corras, que aquí suena todo.']]]]},
       {id: 'oficina', type: 'talk', save: true, text: 'Sube a por Tessa', say: [
@@ -199,7 +200,7 @@ export const missions = [
         chat: [[16, [['Tessa', 'No tengo nada que declarar. Nunca había dicho eso siendo verdad.']]], [34, [[N, 'Mete tercera. ¡Tercera, Saúl!'], [S, '¡Que ya va!']]]]}
     ],
     cast: [
-      {who: N, ride: true, from: 'furgo', to: 'casemates'},
+      {who: N, ride: true, from: 'furgo', to: 'aparca'},
       {who: N, follow: [-1.6, 1.2], x: 7824, z: -1710, from: 'callejon', to: 'callejon'},
       {who: 'LimpiaPuerta', x: 7813, z: -1530, a: 0, from: 'callejon', to: 'callejon', eye: {reach: 24, sweep: .8}},
       {who: 'LimpiaRonda', x: 7760, z: -1461, a: PI / 2, path: [[7804, -1461.5], [7758, -1461.5]], loop: true, v: 1.2, stop: 2.5, from: 'callejon', to: 'callejon', eye: {reach: 15, sweep: .5}},
@@ -358,14 +359,14 @@ export const scenes = {
     // y el aparato en el medio. El lado de la puerta queda libre para la cámara. `cinta` y `mar`: ver canal16.
     open: {set: 'taller', hour: 22.1, stage: {motor: 'montado', casco: false, puerta: 'cerrada'}, cinta: [2, 32],
       people: {Nerea: {x: -1.56, z: -2.3, a: PI / 2, pose: 'sitTable', eyes: 'g1'}, Saúl: {x: .16, z: -2.3, a: -PI / 2, pose: 'sitTable', eyes: 'g1'}, Quiroga: {as: 'QuirogaPaisano', x: -.7, z: -3.06, a: PI, pose: 'sitTable', eyes: 'g1'}},
-      things: {g1: {kind: 'grabadora', x: -.7, z: -2.36, y: .75, a: .1}, g2: {kind: 'grabadoraViva', x: -.7, z: -2.36, y: .75, a: .1, hide: true}, cabo: {kind: 'cabo', x: -.28, z: -2.06, y: .75, a: .5}, libreta: {kind: 'libreta', x: -.3, z: -2.6, y: .75, a: -1.3}, taza: {kind: 'taza', x: -1.12, z: -2.0, y: .75, a: 2}, carpeta: {kind: 'carpeta', x: -.98, z: -2.66, y: .75, a: .2, hide: true}},
+      things: {g1: {kind: 'grabadora', x: -.7, z: -2.36, y: .75, a: .1}, g2: {kind: 'grabadoraViva', x: -.7, z: -2.36, y: .75, a: .1, hide: true}, cabo: {kind: 'caboCorto', x: -.36, z: -2.08, y: .75, a: .5}, libreta: {kind: 'libreta', x: -.3, z: -2.6, y: .75, a: -1.3}, taza: {kind: 'taza', x: -1.12, z: -2.0, y: .75, a: 2}, carpeta: {kind: 'carpeta', x: -.98, z: -2.66, y: .75, a: .2, hide: true}},
       acts: {
         0: {wait: 2.4, do: {Quiroga: {eyes: 'g1'}}}, 1: {wait: 2.2},
         2: {wait: 2.6, mar: .45}, 3: {wait: 1.4, mar: .4, do: {Nerea: {pose: 'sitAgarra'}, Quiroga: {eyes: [-.7, .72, -2.0]}}}, 4: {wait: .7, mar: .45}, 5: {wait: .4, mar: .4}, 6: {wait: .6, mar: .4}, 7: {wait: .5, mar: .4}, 8: {wait: .9, mar: .5, do: {Saúl: {eyes: 'g2'}}}, 9: {wait: 2.2, mar: 1}, 10: {wait: .5, mar: .5}, 11: {wait: 1.6, mar: .4}, 12: {wait: 1.7, mar: .45},
         13: {wait: .4, mar: .45}, 14: {wait: .5, mar: .4}, 15: {wait: .6, mar: .4}, 16: {wait: .5, mar: .4},
         17: {wait: 1.4, mar: .7}, 18: {wait: .9, mar: .65}, 19: {wait: 1.3, mar: .7}, 20: {wait: 1.8, mar: .75}, 21: {wait: .7, mar: .6}, 22: {wait: 1, mar: .6, do: {Nerea: {eyes: 'g2'}}}, 23: {wait: .5, mar: .55}, 24: {wait: 1.6, mar: .65}, 25: {wait: 1.1, mar: .6}, 26: {wait: 1.5, mar: .6}, 27: {wait: .9, mar: .6}, 28: {wait: 1.3, mar: .7}, 29: {wait: 1.8, mar: .75}, 30: {wait: 1.8, mar: .65}, 31: {wait: 1.4, mar: .75}, 32: {wait: .9, mar: .8},
         33: {wait: 1.5, do: {Quiroga: {eyes: [-.7, .75, -2.1]}}}, 34: {wait: 1.2, do: {Quiroga: {eyes: 'g1'}}}, 35: {wait: 1.6, do: {Quiroga: {eyes: S}}},
-        36: {wait: 1.2, do: {Saúl: {eyes: 'cabo'}}}, 37: {wait: 1.9, do: {Nerea: {eyes: S}}}, 38: {wait: 1.4, do: {Saúl: {eyes: [-.7, .75, -2.2]}}}, 39: {wait: 3.6, do: {Nerea: {eyes: S}}}, 40: {wait: 1.7, do: {Saúl: {eyes: N}}}, 41: {wait: 1.8}, 42: {wait: 1.6, do: {Quiroga: {eyes: N}}}, 43: {wait: 1, do: {Quiroga: {eyes: S}}}
+        36: {wait: 1.2}, 37: {wait: 1.9, do: {Nerea: {eyes: S}}}, 38: {wait: 1.4, do: {Saúl: {eyes: [-1, 1.02, -2.2]}}}, 39: {wait: 3.6, do: {Nerea: {eyes: S}}}, 40: {wait: 1.7, do: {Saúl: {eyes: N}}}, 41: {wait: 1.8}, 42: {wait: 1.6, do: {Quiroga: {eyes: N}}}, 43: {wait: 1, do: {Quiroga: {eyes: S}}}
       },
       shots: [
         // Nadie se decide.
@@ -405,12 +406,12 @@ export const scenes = {
         // Se dobla sobre la mesa sin hacer ruido.
         {cam: [-2.35, 1.3, -5.7], look: [-1.3, 1.0, -2.5], lens: 36, say: [23], move: [.1, 0, .35], do: {Nerea: {pose: 'sitDobla', eyes: null}}, hand: .1},
         {cam: [-.55, 1.02, -1.55], look: [-1.22, .9, -2.3], lens: 52, t: 3.2, mar: .6, hand: .08},
-        {cam: [.62, 1.2, -2.95], look: [-.1, 1.12, -2.25], lens: 50, say: [24], move: [-.1, 0, 0], hand: .1},
+        {on: S, from: [36, 1.1, .02], lens: 58, say: [24], hand: .08},
         {on: S, from: [-4, .95, .02], lens: 68, lensTo: 80, say: [25], do: {Saúl: {pose: 'sitTable', eyes: 'g2'}}, hand: .06},
         {cam: [-.55, 1.0, -2.85], look: [.1, 1.1, -2.3], lens: 56, lensTo: 68, say: [26], do: {Saúl: {pose: 'sitCara', eyes: null}}, hand: .06},
         // La libreta, en la mesa, junto a sus codos.
         {cam: [-.62, 1.0, -2.3], look: [-.27, .78, -2.58], lens: 48, lensTo: 58, say: [27], move: [.06, 0, .04], hand: .06},
-        {cam: [-.58, .98, -1.72], look: [-.24, .8, -2.12], lens: 48, say: [28], hand: .06},
+        {cam: [-.58, .98, -1.72], look: [-.36, .77, -2.08], lens: 54, say: [28], hand: .06},
         {cam: [-.7, 1.35, -.6], look: [-.7, 1.0, -2.5], lens: 40, say: [29], hand: .08},
         {on: 'Quiroga', from: [6, .92, .02], lens: 76, lensTo: 88, say: [30], do: {Quiroga: {eyes: 'g2', pose: 'sitAgarra'}}, hand: .05},
         {cam: [-.86, 1.0, -2.05], look: [-.7, .77, -2.38], lens: 60, lensTo: 74, say: [31], hand: .05},
@@ -427,12 +428,12 @@ export const scenes = {
         {on: 'Quiroga', from: [12, 1.15, .02], lens: 56, lensTo: 66, say: [33], hand: .08},
         {cam: [-1.05, 1.25, -1.2], look: [-.55, 1.05, -2.8], lens: 46, say: [34], move: [.12, 0, .12], hand: .08},
         {on: 'Quiroga', from: [-20, 1.0, .02], lens: 68, say: [35], hold: 1, hand: .06},
-        {on: S, from: [-12, 1.1, .02], lens: 58, t: 3.6, do: {Saúl: {pose: 'sitRetira', eyes: [-.5, .75, -2.2]}}, hand: .06},
+        {on: S, from: [-12, 1.1, .02], lens: 58, t: 3.6, do: {Saúl: {pose: 'sitGive', eyes: [-.9, 1.02, -2.2]}}, hand: .06},
         // La mano por encima de la mesa.
-        {cam: [-.7, 1.28, -.85], look: [-.7, .88, -2.3], lens: 42, t: 4, do: {Nerea: {pose: 'sitMano', eyes: S}, Saúl: {pose: 'sitTable'}}, hand: .08},
-        {cam: [-.42, 1.02, -1.55], look: [-.45, .82, -2.2], lens: 50, t: 3, do: {Saúl: {pose: 'sitRetira'}}, hand: .08},
-        {on: S, from: [8, 1.0, .02], lens: 64, say: [36], do: {Saúl: {eyes: 'cabo'}}, hand: .06},
-        {on: N, from: [-10, 1.0, .02], lens: 62, say: [37], do: {Nerea: {pose: 'sitTable', eyes: S}}},
+        {cam: [-.62, 1.38, -.7], look: [-.62, .92, -2.3], lens: 38, t: 4, set: {Nerea: {x: -1.42, z: -2.36, a: PI / 2, eyes: S}}, do: {Nerea: {pose: 'sitMano'}}, hand: .08},
+        {cam: [-.74, 1.2, -1.35], look: [-.74, .86, -2.35], lens: 44, t: 3, do: {Saúl: {pose: 'sitRetira'}}, hand: .08},
+        {on: S, from: [8, 1.0, .02], lens: 64, say: [36], do: {Saúl: {eyes: [-1, 1.0, -2.0]}}, hand: .06},
+        {on: N, from: [-10, 1.0, .02], lens: 62, say: [37], set: {Nerea: {x: -1.56, z: -2.3, a: PI / 2, pose: 'sitTable', eyes: S}}},
         {on: S, from: [-10, .95, .02], lens: 66, lensTo: 80, say: [38], hold: .6, hand: .05},
         {on: N, from: [6, .95, .02], lens: 72, t: 4, hand: .05},
         {on: N, over: S, side: 1, lens: 54, say: [39], hold: .8, alt: [{from: [16, 1.05, .02]}], hand: .08},
@@ -446,37 +447,37 @@ export const scenes = {
     at: {
       // La oficina a medio vaciar. Tessa, en el pasillo, detrás de la planta.
       oficina: {set: 'oficinaGib', hour: 23.7, stage: {papeles: 'monton', estor: true, luz: false, cajon: true},
-        people: {Matón: {x: -1.55, z: -1.7, a: -PI / 2, pose: 'work', eyes: [-2.2, 1.2, -1.8]}, Recadero: {x: .75, z: -1.9, a: -.6, pose: 'carry', eyes: 'Matón'}, Tessa: {x: -3.55, z: .62, a: PI / 2, pose: 'abrazaBolso', eyes: [-1, 1.3, -.4]}, Saúl: {x: -4.2, z: 1.0, a: PI / 2, pose: 'rest', eyes: 'Tessa', hide: true}, Nerea: {x: -4.25, z: .75, a: PI / 2, pose: 'rest', eyes: 'Tessa', hide: true}},
-        things: {bolso: {kind: 'bolsoLleno', held: 'Tessa', drop: .06}, grapa: {kind: 'grapadora', x: -.1, z: -2.3, y: .75, hide: true}, c1: {kind: 'caja', x: 1.2, z: -.9, y: 0, a: .2}, c2: {kind: 'caja', x: 1.75, z: 1.1, y: 0, a: 1.4}, c3: {kind: 'caja', x: .6, z: -1.1, y: 0, a: -.3}, h1: {kind: 'hoja', x: -.6, z: -1.2, y: .002, a: .7}, h2: {kind: 'hoja', x: .15, z: -.8, y: .002, a: 2}, h3: {kind: 'hoja', x: -1.2, z: -.7, y: .002, a: -.4}},
+        people: {Matón: {x: -1.55, z: -1.7, a: -PI / 2, pose: 'work', eyes: [-2.2, 1.2, -1.8]}, Recadero: {x: .75, z: -1.9, a: -.6, pose: 'carry', eyes: 'Matón'}, Tessa: {x: -2.75, z: .8, a: PI / 2, pose: 'abrazaBolso', eyes: [-1, 1.3, -.4]}, Saúl: {x: -4.2, z: 1.0, a: PI / 2, pose: 'rest', eyes: 'Tessa', hide: true}, Nerea: {x: -4.25, z: .75, a: PI / 2, pose: 'rest', eyes: 'Tessa', hide: true}},
+        things: {bolso: {kind: 'bolsoLleno', held: 'Tessa', drop: .24}, grapa: {kind: 'grapadora', x: -.1, z: -2.3, y: .75, hide: true}, c1: {kind: 'caja', x: 1.2, z: -.9, y: 0, a: .2}, c2: {kind: 'caja', x: 1.75, z: 1.1, y: 0, a: 1.4}, c3: {kind: 'caja', x: .6, z: -1.1, y: 0, a: -.3}, h1: {kind: 'hoja', x: -.6, z: -1.2, y: .002, a: .7}, h2: {kind: 'hoja', x: .15, z: -.8, y: .002, a: 2}, h3: {kind: 'hoja', x: -1.2, z: -.7, y: .002, a: -.4}},
         acts: {0: {wait: .8}, 1: {wait: .5, do: {Recadero: {pose: 'hips'}}}, 2: {wait: .4, do: {Matón: {face: 'Recadero', eyes: 'Recadero', pose: 'point'}}}, 3: {wait: .9}, 4: {wait: .6}, 5: {wait: 1}, 6: {wait: .3}, 7: {wait: .6}, 8: {wait: .3}, 9: {wait: .4}, 10: {wait: .5}, 11: {wait: .2}},
         shots: [
-          {cam: [-2.3, 1.75, 1.65], look: [-.3, .95, -2.2], lens: 26, t: 4, move: [.3, -.1, .1], hand: .3},
-          {on: 'Matón', from: [-35, 1.8, .02], lens: 42, say: [0]},
+          {cam: [-1.6, 1.75, 1.7], look: [-.1, .95, -2.2], lens: 26, t: 4, move: [.3, -.1, .1], hand: .3},
+          {cam: [-.9, 1.3, -3.6], look: [-1.75, 1.32, -1.7], lens: 38, say: [0]},
           {on: 'Recadero', from: [14, 1.6, .02], lens: 48, say: [1]},
           {on: 'Matón', over: 'Recadero', side: 1, lens: 46, say: [2], alt: [{from: [20, 1.6, .02]}]},
-          {cam: [-2.0, 1.35, 1.5], look: [-3.55, 1.25, .65], lens: 44, t: 3, do: {Tessa: {eyes: [-1.2, 1.4, -.5]}, Recadero: {eyes: null, walk: [[1.75, -.9], [1.75, .8]], v: .8}}, hand: .4},
-          {cam: [-2.75, 1.5, .5], look: [-4.3, 1.35, .95], lens: 34, t: 2.4, set: {Saúl: {x: -4.25, z: 1.12, a: PI / 2, hide: false}, Nerea: {x: -4.38, z: .62, a: PI / 2, hide: false}}, do: {Tessa: {pose: 'aim', face: S, eyes: S}}, things: {bolso: {x: -3.5, z: .55, y: .2}, grapa: {hide: false, held: 'Tessa'}}, sound: 'thud', hand: .5},
-          {on: 'Tessa', from: [-24, 1.2, .02], lens: 50, say: [3]},
-          {on: S, from: [18, 1.1, .02], lens: 50, say: [4], do: {Saúl: {pose: 'handsUp'}}},
-          {on: 'Tessa', from: [16, 1.15, .02], lens: 54, say: [5]},
+          {cam: [-1.3, 1.45, 1.6], look: [-2.8, 1.2, .8], lens: 40, t: 3, do: {Tessa: {eyes: [-1.2, 1.4, -.5]}, Recadero: {eyes: null, walk: [[1.75, -.9], [1.75, .8]], v: .8}}, hand: .4},
+          {cam: [-1.75, 1.6, .45], look: [-3.8, 1.3, .95], lens: 34, t: 2.4, set: {Saúl: {x: -4.05, z: 1.2, a: PI / 2 - .2, hide: false}, Nerea: {x: -4.15, z: .5, a: PI / 2 + .2, hide: false}}, do: {Tessa: {pose: 'aim', face: S, eyes: S}}, things: {bolso: {x: -2.75, z: .5, y: .17}, grapa: {hide: false, held: 'Tessa'}}, sound: 'thud', hand: .5},
+          {cam: [-3.9, 1.5, .84], look: [-2.75, 1.36, .8], lens: 42, say: [3]},
+          {on: S, from: [22, 1.0, .02], lens: 48, say: [4]},
+          {cam: [-3.85, 1.45, .95], look: [-2.75, 1.47, .8], lens: 52, say: [5]},
           {on: N, from: [-16, 1.2, .02], lens: 48, say: [6], do: {Saúl: {pose: 'rest'}}},
-          {on: 'Tessa', from: [-20, 1.3, .02], lens: 46, say: [7], do: {Tessa: {pose: 'abrazaBolso', eyes: N}}, things: {grapa: {hide: true}, bolso: {held: 'Tessa', drop: .06}}},
-          {on: S, from: [-14, 1.2, .02], lens: 52, say: [8]},
+          {cam: [-3.95, 1.5, 1.0], look: [-2.75, 1.3, .8], lens: 40, say: [7], do: {Tessa: {pose: 'abrazaBolso', eyes: N}}, things: {grapa: {hide: true}, bolso: {held: 'Tessa', drop: .24}}},
+          {on: S, from: [24, .95, .02], lens: 48, say: [8]},
           {cam: [-2.8, 1.5, 1.6], look: [1.6, 1.3, .7], lens: 30, say: [9], set: {Recadero: {x: 1.7, z: .7, a: -PI / 2, pose: 'point', eyes: 'Tessa'}}, do: {Tessa: {face: 'Recadero', eyes: 'Recadero'}}, hand: .6},
-          {on: 'Tessa', from: [10, 1.25, .02], lens: 48, say: [10]},
-          {cam: [-1.9, 1.55, 1.5], look: [-4.1, 1.2, .8], lens: 32, say: [11], do: {Tessa: {face: null, walk: [[-4.5, .95]], v: 2.6}, Nerea: {face: 'Recadero', eyes: 'Recadero', pose: 'wave'}, Saúl: {eyes: 'Recadero'}}, hand: .8}
+          {cam: [-1.35, 1.5, .95], look: [-2.75, 1.36, .8], lens: 44, say: [10]},
+          {cam: [-1.5, 1.6, 1.4], look: [-3.9, 1.2, .8], lens: 30, say: [11], do: {Tessa: {face: null, walk: [[-4.5, .95]], v: 2.6}, Nerea: {face: 'Tessa', eyes: 'Tessa', pose: 'reach'}, Saúl: {eyes: 'Recadero'}}, hand: .8}
         ]}
     },
     close: {set: 'cabina', hour: .4, stage: {coche: true, marcha: 13, fuera: 'calle'},
       people: {Saúl: {x: -.4, z: 0, a: 0, pose: 'sitDrive', eyes: [-.2, 1.1, -8]}, Nerea: {x: .4, z: 0, a: 0, pose: 'sit', eyes: [.2, 1.1, -8]}, Tessa: {x: .1, z: 1.05, a: 0, pose: 'sitAbraza', eyes: [0, 1.1, -8]}},
-      things: {bolso: {kind: 'bolsoLleno', held: 'Tessa', drop: .1}, zapato: {kind: 'zapatoTessa', x: -.36, z: .98, y: .46, a: .7}, papel: {kind: 'papelTessa', x: .1, z: .72, y: .8, hide: true}, grapa: {kind: 'grapadora', x: .42, z: .92, y: .46, a: 1.1, hide: true}},
+      things: {bolso: {kind: 'bolsoLleno', held: 'Tessa', drop: .22}, zapato: {kind: 'zapatoTessa', x: -.36, z: .98, y: .46, a: .7}, papel: {kind: 'papelTessa', x: .1, z: .72, y: .8, hide: true}, grapa: {kind: 'grapadora', x: .42, z: .92, y: .46, a: 1.1, hide: true}},
       acts: {
         0: {wait: 1.8}, 1: {wait: .9, do: {Nerea: {eyes: 'Tessa'}}}, 2: {wait: .5}, 3: {wait: 1, do: {Tessa: {eyes: S}}}, 4: {wait: .7}, 5: {wait: .6}, 6: {wait: 1.2, do: {Tessa: {pose: 'sitGive', eyes: 'papel'}}, things: {papel: {hide: false, held: 'Tessa'}}}, 7: {wait: .7}, 8: {wait: 2.2, do: {Nerea: {eyes: S}, Saúl: {eyes: N}}}, 9: {wait: 1.2, do: {Saúl: {eyes: [-.2, 1.1, -8]}}}, 10: {wait: 1.4, do: {Tessa: {eyes: S}}}
       },
       shots: [
         {cam: [0, 1.38, -1.8], look: [0, 1.1, .3], lens: 28, t: 4, move: [0, 0, .12], hand: .5},
         {cam: [-.1, 1.0, .72], look: [-.36, .5, .98], lens: 34, t: 2.2, hand: .5},
-        {on: 'Tessa', from: [-12, 1.0, .02], lens: 40, say: [0]},
+        {on: 'Tessa', from: [-12, .72, .02], lens: 34, say: [0]},
         {cam: [1.45, 1.25, -.4], look: [-.2, 1.13, .35], lens: 34, say: [1]},
         {on: 'Tessa', from: [14, .85, .02], lens: 42, say: [2]},
         {cam: [-1.45, 1.25, -.45], look: [.1, 1.13, .5], lens: 34, say: [3]},
