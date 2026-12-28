@@ -242,8 +242,9 @@ const LOOKS = {
   // The watchmaker: sixty, a good jumper, always on time.
   Chano: {kind: 'jacket', skin: 0xc88d68, top: 0x5a3f4a, bottom: 0x3a3d42, hair: 0xc4beb4, face: 2, tall: .98, wide: 1.03, idle: true}
 };
+// Two acts may have the same person: whoever came first stays.
 // People of one act only: addLooks({Paco: {colour: '#c9b38a', kind: 'flatcap', skin, top, bottom, hair, face, tall, wide}}).
-function addLooks(list) { for (const [who, {colour, ...look}] of Object.entries(list)) { if (LOOKS[who]) throw Error('look already there: ' + who); LOOKS[who] = look; if (colour) COLOURS[who] = colour } }
+function addLooks(list) { for (const [who, {colour, ...look}] of Object.entries(list)) { if (LOOKS[who]) { console.info('look already there: ' + who); continue } LOOKS[who] = look; if (colour) COLOURS[who] = colour } }
 // Someone of the story, dressed: a figure of the crowd (scene/people.js).
 function person(who) {
   const o = LOOKS[who], n = {who, x: 0, z: 0, y: 0, h: 0, v: 0, fall: 0, air: 0, phase: 0};
