@@ -103,8 +103,8 @@ export const missions = [
         say: [[S, 'Está todo apagado. El barrio entero.']], chat: [[8, [[R, 'Para el coche, Saúl. Para el coche, que se va a hacer daño alguien.']]], [18, [[S, 'Aguanta. Aguanta, aguanta, aguanta.']]]]}
     ],
     cast: [
-      {who: TE, x: -151.2, z: 1262, a: PI / 2, from: 'trastos', to: 'oleada'}, {who: T, x: -151.4, z: 1266, a: PI / 2, from: 'trastos', to: 'oleada'},
-      {who: TE, x: -151.2, z: 1262, a: PI / 2, from: 'ultimas'}, {who: T, x: -151.4, z: 1266, a: PI / 2, from: 'ultimas'}
+      {who: TE, x: -151.2, z: 1262, a: PI / 2, from: 'trastos', to: 'oleada'}, {who: T, as: 'ToñiCalle', x: -151.4, z: 1266, a: PI / 2, from: 'trastos', to: 'oleada'},
+      {who: TE, x: -151.2, z: 1262, a: PI / 2, from: 'ultimas'}, {who: T, as: 'ToñiCalle', x: -151.4, z: 1266, a: PI / 2, from: 'ultimas'}
     ],
     outro: [
       [E, '¿Se os ha perdido algo?'],
@@ -421,7 +421,7 @@ export const missions = [
 ];
 
 const NOCHE = {
-  Nerea: {x: -9.4, z: -1.2, a: PI / 2, pose: 'enarbola', eyes: U}, Tessa: {x: -12.4, z: -.4, a: PI / 2, eyes: U}, Toñi: {x: -12.2, z: -2.2, a: PI / 2, pose: 'hips', eyes: U},
+  Nerea: {x: -9.4, z: -1.2, a: PI / 2, pose: 'enarbola', eyes: U}, Tessa: {x: -12.4, z: -.4, a: PI / 2, eyes: U}, Toñi: {as: 'ToñiCalle', x: -12.2, z: -2.2, a: PI / 2, pose: 'hips', eyes: U},
   [U]: {x: 17, z: -.4, a: -PI / 2, pose: 'aim'}, Sombra1: {x: 18.6, z: 1.2, a: -PI / 2, pose: 'aim'}, Sombra2: {x: 17.8, z: 3, a: -PI / 2, pose: 'baja'}, Sombra3: {x: 19.8, z: .2, a: -PI / 2, pose: 'baja'}, Sombra4: {x: 20, z: 3.6, a: -PI / 2, pose: 'baja'},
   Encarna: {as: 'EncarnaNoche', x: .4, z: -29, a: PI}, Loli: {as: 'LoliBarrio', x: -.6, z: -36, a: PI, pose: 'bombea', hide: true},
   Saúl: {x: 40, z: -40, a: -PI / 2, hide: true}, Rovira: {x: 40, z: -42, a: -PI / 2, hide: true}, Quiroga: {x: -2, z: -40, a: PI, hide: true}, Agente: {x: -3, z: -41, a: PI, hide: true}, Agente2: {x: -1, z: -42, a: PI, hide: true}
@@ -460,7 +460,7 @@ export const scenes = {
     at: {
       apagon: {
         set: 'taller', hour: 23.6, stage: {motor: 'montado', casco: false},
-        people: {Nerea: {x: -1.55, z: -2.3, a: PI / 2, pose: 'sitTable', eyes: TE}, Tessa: {x: .15, z: -2.3, a: -PI / 2, pose: 'sitTable'}, Toñi: {x: 1.6, z: -.6, a: 0, pose: 'crossed', face: N}},
+        people: {Nerea: {x: -1.55, z: -2.3, a: PI / 2, pose: 'sitTable', eyes: TE}, Tessa: {x: .15, z: -2.3, a: -PI / 2, pose: 'sitTable'}, Toñi: {as: 'ToñiCalle', x: 1.6, z: -.6, a: 0, pose: 'crossed', face: N}},
         things: {caja: {kind: 'cajaZapatos', x: -.6, z: -2.5, y: .75, a: .2}, papeles: {kind: 'carpeta', x: -1.02, z: -2.1, y: .75, a: .4}},
         acts: {
           0: {do: {Tessa: {eyes: 'caja'}}}, 1: {do: {Nerea: {eyes: T}, Tessa: {eyes: T}}}, 2: {do: {Nerea: {eyes: T}}},
@@ -540,7 +540,7 @@ export const scenes = {
   H24: {
     open: {
       set: 'comedor', hour: 14, stage: {platos: 'llenos', puerta: 'cerrada'},
-      people: {Encarna: {x: 1.02, z: -1.28, a: -.35, pose: 'give', eyes: [.6, .8, -1.85]}, Toñi: {x: -.92, z: -2.2, a: PI / 2, pose: 'sitTable', eyes: [.6, .8, -1.85]}, Tessa: {x: -.94, z: -1.58, a: PI / 2, pose: 'sitTable', eyes: E}, Nerea: {x: 1.12, z: -2.45, a: -PI / 2, pose: 'sitTable', eyes: [.6, .8, -1.85]}, Saúl: {x: .1, z: -1.22, a: 0, pose: 'sitTable', eyes: [.6, .8, -1.85]}},
+      people: {Encarna: {x: 1.02, z: -1.28, a: -.35, pose: 'give', eyes: [.6, .8, -1.85]}, Toñi: {as: 'ToñiCasa', x: -.92, z: -2.2, a: PI / 2, pose: 'sitTable', eyes: [.6, .8, -1.85]}, Tessa: {x: -.94, z: -1.58, a: PI / 2, pose: 'sitTable', eyes: E}, Nerea: {x: 1.12, z: -2.45, a: -PI / 2, pose: 'sitTable', eyes: [.6, .8, -1.85]}, Saúl: {x: .1, z: -1.22, a: 0, pose: 'sitTable', eyes: [.6, .8, -1.85]}},
       things: {banco: {kind: 'taburete', x: -.94, z: -1.58, y: -.12}, taper: {kind: 'taper', held: E, hide: true}, suyo: {kind: 'plato', x: -.44, z: -1.6, y: .76}},
       acts: {
         1: {wait: .7, sound: 'clink'}, 2: {wait: .5, do: {Encarna: {eyes: TE}}},
@@ -823,7 +823,7 @@ export const scenes = {
           cars: {amb: {kind: 'ambulance', x: -146.5, z: 1177.5, a: .5}, gc: {kind: 'guardia', x: -154, z: 1204, a: -1.3}},
           people: {
             Saúl: {x: -134.6, z: 1188.4, a: PI / 2, pose: 'down', eyes: [-118, 1, 1190]}, Quiroga: {x: -139.6, z: 1182.8, a: -.9, eyes: CH}, Chano: {x: -141, z: 1181.9, a: -.9, pose: 'cuffed', eyes: S}, Agente: {x: -142.2, z: 1182.8, a: -.9, pose: 'rest', eyes: CH},
-            Nerea: {x: -134, z: 1191.6, a: -2.2, pose: 'crossed', eyes: S}, Loli: {as: 'LoliBarrio', x: -145.2, z: 1190.6, a: 1.7, pose: 'crossed', eyes: S}, Encarna: {x: -146.6, z: 1192, a: 1.7, pose: 'hold', eyes: S}, Toñi: {x: -147, z: 1189.2, a: 1.7, pose: 'hips', eyes: S}, Tessa: {x: -148.2, z: 1190.8, a: 1.6, eyes: S},
+            Nerea: {x: -134, z: 1191.6, a: -2.2, pose: 'crossed', eyes: S}, Loli: {as: 'LoliBarrio', x: -145.2, z: 1190.6, a: 1.7, pose: 'crossed', eyes: S}, Encarna: {x: -146.6, z: 1192, a: 1.7, pose: 'hold', eyes: S}, Toñi: {as: 'ToñiCalle', x: -147, z: 1189.2, a: 1.7, pose: 'hips', eyes: S}, Tessa: {x: -148.2, z: 1190.8, a: 1.6, eyes: S},
             Vecina: {x: -148.4, z: 1193, a: 1.7, eyes: CH}, Vecino: {x: -149.6, z: 1188.4, a: 1.6, pose: 'behind', eyes: CH}, Señora: {x: -150.2, z: 1191.6, a: 1.6, pose: 'crossed', eyes: S}, Hombre: {x: -151, z: 1189.6, a: 1.6, eyes: S}, Peón: {x: -149.6, z: 1194.6, a: 1.8, pose: 'pockets', eyes: S}, Peón2: {x: -151.4, z: 1193.2, a: 1.7, eyes: CH}, Peón5: {x: -147.2, z: 1186.8, a: 1.7, pose: 'pockets', eyes: CH}, Rosa: {x: -152.4, z: 1191, a: 1.6, eyes: S}, Castañera: {x: -152.6, z: 1188.2, a: 1.6, eyes: S}
           },
           things: {esp: {kind: 'esposas', held: S, hide: true}, bufanda: {kind: 'bufanda', x: -134.6, z: 1188.4, y: 1.44}},
