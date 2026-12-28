@@ -2,7 +2,7 @@
 // y el formato en docs/FORMATO_MISIONES.md. Sin importaciones ni efectos, salvo comun.js.
 import {SITIOS, cara} from './comun.js';
 
-const S = 'Saúl', N = 'Nerea', H = 'Chano', L = 'Loli', E = 'Encarna';
+const S = 'Saúl', N = 'Nerea', H = 'Chano', L = 'Loli', E = 'Encarna', QJ = 'Quiroga joven';
 const {PI} = Math, r2 = v => Math.round(v * 100) / 100;
 
 // ---- H20: el cementerio y la calle de Loli ----
@@ -102,6 +102,127 @@ export const missions = [
       [S, 'Ha estado ahí un año. Al lado de mi café. Le he dado las gracias todos los días, Nere.']
     ],
     sets: ['llave_vitrina']
+  },
+  {
+    id: 'H22', title: 'Canal 16', player: 'saul', giver: N, via: 'taller',
+    start: {...SITIOS.taller}, hour: 22, weather: 'despejado', rate: .05,
+    hail: [[N, 'El jueves a las diez, en el taller. Viene Quiroga.'], [S, '¿Qué trae?'], [N, 'La noche entera. Diecinueve minutos.']],
+    intro: [
+      ['Quiroga', 'Son diecinueve minutos. He quitado los silencios. Si quieren que pare, paro.'],
+      [N, 'Póngalo.'],
+      ['Dani', '…canal dieciséis, aquí el Remedios. El Remedios. ¿Me oye alguien?'],
+      [QJ, 'Adelante, Remedios. Le recibo. ¿Qué le ocurre?'],
+      ['Dani', 'Hola. Buenas noches. Mira, estoy a unas dos millas al sur de Punta Carnero, estoy yo solo, y está entrando agua.'],
+      [QJ, '¿Tiene motor?'],
+      ['Dani', 'El motor va bien. El motor está perfecto. Es que no tengo la llave.'],
+      [QJ, '¿La ha perdido?'],
+      ['Dani', 'No. Se la han llevado. Me han dicho que apagara todo y que en una hora volvían.'],
+      ['Dani', 'Y de eso hace ya una hora y pico.'],
+      [QJ, '¿Quién se la ha llevado?'],
+      ['Dani', 'Un amigo.'],
+      ['Dani', 'Oye, yo no quiero buscarle un lío a nadie. ¿Podéis mandar algo?'],
+      [QJ, 'Ya he avisado. Ya van para allá. ¿Cómo te llamas?'],
+      ['Dani', 'Dani.'],
+      [QJ, 'Yo soy Marta. ¿Llevas chaleco, Dani?'],
+      ['Dani', 'Sí. Es el de mi padre. Me está enorme.'],
+      ['Dani', 'Marta. ¿Falta mucho?'],
+      [QJ, 'Ya van.'],
+      ['Dani', 'Vale. Es que ya me da en la cintura.'],
+      ['Dani', 'Oye, ¿esto se graba?'],
+      [QJ, 'Sí. Se graba.'],
+      ['Dani', 'Pues por si acaso. Que seguro que no, pero por si acaso. A la Nere, que no ha sido el motor.'],
+      ['Dani', 'Que la conozco, y se va a creer que ha sido el motor. Dile que suena como una moto.'],
+      ['Dani', 'A mi padre, que lo siento por el barco. Que se lo iba a arreglar. Y a mi hermano…'],
+      ['Dani', 'Tengo un hermano, se llama Saúl. Tiene once años. Le pregunté si iba a soplar y me dijo que no, y ahora va a estar pensando que…'],
+      ['Dani', 'Díselo bien, ¿eh? Díselo despacio. Que no ha sido el viento. Que con este viento se vuelve de sobra.'],
+      ['Dani', 'Que falló por un rato de nada y que eso le pasa a cualquiera. Que lo siga apuntando, que un día no va a fallar.'],
+      ['Dani', 'Y que aprenda a hacer un cabo, que ya le vale.'],
+      ['Dani', '¿Lo has apuntado?'],
+      [QJ, 'Se lo dices tú, Dani. En un rato se lo dices tú.'],
+      ['Dani', 'Sí. Es verdad. Se lo digo yo. ¿Ya vienen?'],
+      [QJ, 'Ya van.'],
+      ['Quiroga', 'No iba nadie. Yo no lo sabía. A los diez minutos llamó el inspector Rovira. Dijo que era una operación suya, que tenía un barco llegando.'],
+      ['Quiroga', 'Mi jefe hizo volver al de Salvamento. Y yo le seguí diciendo a su hermano que ya iban, hasta que dejó de preguntar.'],
+      ['Quiroga', 'Llevo doce años queriendo decírselo despacio. Así que ya está. No fue el viento.'],
+      [S, 'Yo le dije a Grillo que en una hora volvía.'],
+      [N, '…¿Qué?'],
+      [S, 'No cabíamos. Había mucha carga. Le dije que apagara la luz, y que en una hora volvía. Lo mismo. Con las mismas palabras. Y me dijo que vale.'],
+      [N, 'Lo de Dani no fue culpa tuya. Tenías once años, y te lo voy a repetir todas las veces que haga falta. Lo de Grillo sí.'],
+      [S, 'Ya lo sé.'],
+      [N, 'Vale. Pues con eso hay que hacer algo.'],
+      ['Quiroga', 'Con la grabación tengo a Rovira. A Peralta, no: no dice su nombre. Y hay algo peor.'],
+      ['Quiroga', 'Todo lo que tenía Peralta está a nombre de una sola persona. Si mañana detengo a alguien, es a usted.']
+    ],
+    fail: [],
+    steps: [
+      {id: 'furgo', type: 'steal', spawnAt: 200, text: 'Coge la furgoneta con Nerea', vehicle: {kind: 'van', paint: 0x8fa9b8, x: -150.5, z: 1291.5, a: -1.2, loose: true}, say: [[N, 'La que firmó los papeles contigo. La inglesa.'], [S, 'Tessa. Se guardó una copia de todo.'], [N, 'Pues es la única que puede decir de quién es ese dinero. Llámala.'], [S, 'No lo coge.'], [N, 'Entonces vamos.']]},
+      {id: 'verja', type: 'salto', x: 8040, z: -2897, a: PI / 2, title: 'La frontera', below: 'Cinco llamadas. No coge ninguna', clock: 23.4},
+      {id: 'casemates', type: 'goto', on: 'any', save: true, x: 7826, z: -1712, r: 13, text: 'Cruza la frontera y ve hasta Casemates, en Gibraltar', chat: [
+        [2, [['Quiroga', 'Barea, soy Quiroga. Yo allí no puedo entrar. Si los paran al otro lado, no los conozco.'], [N, 'Qué novedad.']]],
+        [22, [[N, 'Medrano lo ha tenido que oler. Si yo fuera él, esta noche limpiaba.'], [S, 'Ella se queda siempre hasta tarde. Dice que de noche no la interrumpe nadie.']]],
+        [44, [[N, 'Conduce. No me mires. Ya hablaremos de Grillo.'], [S, '¿Cuándo?'], [N, 'Toda la vida, Saúl. Lo vamos a hablar toda la vida.']]]
+      ]},
+      {id: 'callejon', type: 'sneak', save: true, x: 7787, z: -1461, r: 3, text: 'Llega a la puerta de servicio de la oficina sin que te vean', why: 'Os han visto llegar a la oficina', say: [[N, 'Luz en el segundo. Y uno en la puerta, fumando.'], [S, 'Hay otra puerta, por la calle de atrás. La de las basuras.'], [N, 'Por esa.']],
+        chat: [[20, [[N, 'Agáchate. Y no corras, que aquí suena todo.']]]]},
+      {id: 'oficina', type: 'talk', save: true, text: 'Sube a por Tessa', say: [
+        ['Matón', 'Las cajas, al pasillo. Lo que no quepa, a la trituradora.'],
+        ['Recadero', '¿Y la inglesa?'],
+        ['Matón', 'Medrano ha dicho vacía. Y vacía es vacía. Búscala.'],
+        ['Tessa', 'Un paso más y le grapo la cara.'],
+        [S, 'Soy yo.'],
+        ['Tessa', 'Ya sé que eres tú. Me lo sigo pensando.'],
+        [N, '¿Tiene los papeles?'],
+        ['Tessa', 'Tengo todo lo que cabía. ¿Y esta quién es?'],
+        [S, 'Mi hermana.'],
+        ['Recadero', '¡Eh! ¡Está aquí! ¡En la escalera!'],
+        ['Tessa', 'Good evening. Cerramos a las seis.'],
+        [N, '¡Abajo! ¡Corred!']
+      ]},
+      {id: 'calle', type: 'asalto', save: true, ammo: 72, allies: [], text: 'Abre paso hasta Main Street', guard: [{who: 'Tessa', at: [7779.5, -1463], hurt: [['Tessa', '¡Que son originales!'], ['Tessa', '¡Me han dado en el bolso! ¡Haz algo!']]}, {who: N, at: [7777.8, -1463], hurt: [[N, '¡Nos dan, Saúl!'], [N, '¡Quítamelos de encima!']]}],
+        say: [[N, '¡Están en la esquina!'], ['Tessa', 'Me he dejado la tetera encendida.'], [N, '¿En serio?']],
+        chat: [[18, [['Tessa', 'Doce años de facturas. Doce. Y ni una mal sumada.']]]],
+        fight: {max: 3, gap: 2, waves: [
+          {foes: [{x: 7806, z: -1461, arm: 'pistol'}, {x: 7814, z: -1466, arm: 'pistol'}, {x: 7815, z: -1455, arm: 'pistol'}]},
+          {foes: [{x: 7814, z: -1490, arm: 'smg', hp: 55}, {x: 7815, z: -1445, arm: 'pistol'}, {x: 7817, z: -1462, arm: 'pistol', hp: 55}], say: [['Matón', '¡El bolso! ¡Que no se lleve el bolso!'], ['Tessa', 'Pues que venga a por él.']]}]}},
+      {id: 'main', type: 'goto', on: 'foot', save: true, x: 7815, z: -1652, r: 9, text: 'Sal a Main Street y corre hacia Casemates', say: [[S, 'Ahora. Por el medio de la calle, hasta el arco.'], ['Tessa', 'Yo con estos zapatos no corro.'], [N, 'Pues anda deprisa.']],
+        chat: [[14, [['Tessa', 'Esa tienda es mía. Bueno, tuya. Está a tu nombre.'], [S, '¿Qué vende?'], ['Tessa', 'Nada. Nunca.']]]],
+        fight: {max: 3, gap: 4, waves: [{at: 5, foes: [{x: 7812, z: -1438, arm: 'pistol'}, {x: 7814, z: -1432, arm: 'pistol'}], say: [[N, '¡Detrás! ¡Por detrás!']]}, {at: 20, foes: [{x: 7803, z: -1628, arm: 'pistol'}, {x: 7836, z: -1660, arm: 'smg', hp: 55}], say: [[S, '¡Hay dos en la plaza!']]}]}},
+      {id: 'aeropuerto', type: 'cut', x: 8262, z: -2262, a: 0, title: 'El aeropuerto', below: 'La avenida está cortada: hay dos coches de Medrano en la barrera'},
+      {id: 'pista', type: 'pista', save: true, x: 8246, z: -2492, r: 7, from: [8262, -2262], text: 'Cruza la pista a pie, sin que os dé la luz',
+        say: [[N, 'La furgoneta, olvídala. Está rodeada.'], [S, '¿Y por dónde salimos?'], ['Tessa', 'Por ahí. Son doscientos metros. Los domingos lo cruza todo el mundo.'], [N, '¿Con dos focos?'], ['Tessa', 'Los domingos, no.']],
+        lit: [[N, '¡La luz! ¡Fuera de la luz!']],
+        half: [['Tessa', '¡Mi zapato!'], [N, 'Déjelo.'], ['Tessa', 'Es italiano.'], [N, 'Tessa. Déjelo.']],
+        lights: [{from: [8349, 3.2, -2318], a: [8222, -2322], b: [8300, -2338], r: 12, v: .62}, {from: [8178, 3.2, -2372], a: [8300, -2368], b: [8212, -2384], r: 13, v: .74, t: 2}, {from: [8330, 3.2, -2440], a: [8208, -2432], b: [8290, -2418], r: 12, v: .68, t: 4}]},
+      {id: 'robo', type: 'steal', save: true, spawnAt: 400, text: 'Roba un coche en la terminal', back: 'Vuelve al coche', vehicle: {kind: 'hatchback', paint: 0xd8a62a, x: 8268, z: -2652, a: 0, loose: true}, say: [['Tessa', 'El amarillo. El amarillo es de mi casero.'], [N, '¿Y las llaves?'], ['Tessa', 'Nunca lo cierra. Es muy confiado, para lo que cobra.']]},
+      {id: 'huida', type: 'drive', save: true, x: 8190, z: -3700, r: 26, clear: false, text: 'Cruza a España y piérdelos en La Línea',
+        chase: {wait: 2, cars: [{kind: 'saloon', paint: 0x15181c, arm: 'pistol', from: [8222, -2420]}, {kind: 'crossover', paint: 0x3a3d42, arm: 'pistol', from: [8228, -2380]}, {kind: 'taxi', arm: null, from: [8230, -2340]}], say: [[N, '¡Dos coches! No, tres. ¿Ese es un taxi?'], ['Tessa', 'Medrano paga muy bien.']], off: {x: 8190, z: -3700, r: 300, say: [[N, 'Se han parado en la rotonda. No siguen.'], [S, 'Aquí ya no es su calle.']]}},
+        chat: [[16, [['Tessa', 'No tengo nada que declarar. Nunca había dicho eso siendo verdad.']]], [34, [[N, 'Mete tercera. ¡Tercera, Saúl!'], [S, '¡Que ya va!']]]]}
+    ],
+    cast: [
+      {who: N, ride: true, from: 'furgo', to: 'casemates'},
+      {who: N, follow: [-1.6, 1.2], x: 7824, z: -1710, from: 'callejon', to: 'callejon'},
+      {who: 'LimpiaPuerta', x: 7813, z: -1530, a: 0, from: 'callejon', to: 'callejon', eye: {reach: 24, sweep: .8}},
+      {who: 'LimpiaRonda', x: 7760, z: -1461, a: PI / 2, path: [[7804, -1461.5], [7758, -1461.5]], loop: true, v: 1.2, stop: 2.5, from: 'callejon', to: 'callejon', eye: {reach: 15, sweep: .5}},
+      {who: 'LimpiaEsquina', x: 7750, z: -1532, a: 0, from: 'callejon', to: 'callejon', eye: {reach: 20, sweep: 1.2}},
+      {who: N, x: 7777.8, z: -1463, a: PI / 2, from: 'calle', to: 'calle'}, {who: 'Tessa', x: 7779.5, z: -1463, a: PI / 2, from: 'calle', to: 'calle'},
+      {who: N, follow: [-1.5, 1.3], from: 'main', to: 'robo'}, {who: 'Tessa', follow: [1.4, 1.7], from: 'main', to: 'robo'},
+      {who: N, ride: true, from: 'huida', to: 'huida'}, {who: 'Tessa', ride: true, from: 'huida', to: 'huida'}
+    ],
+    props: [{kind: 'pickup', paint: 0xe9ebe4, x: 8351, z: -2317, a: -PI / 2, from: 'pista', to: 'pista'}, {kind: 'pickup', paint: 0xe9ebe4, x: 8176, z: -2371, a: PI / 2, from: 'pista', to: 'pista'}, {kind: 'pickup', paint: 0xe9ebe4, x: 8332, z: -2441, a: -PI / 2, from: 'pista', to: 'pista'}],
+    outro: [
+      ['Tessa', 'I quit. Por si no ha quedado claro. Lo dejo.'],
+      [N, '¿Tiene las copias?'],
+      ['Tessa', 'Tengo las copias, los originales y la grapadora.'],
+      ['Tessa', 'Tú no te guardaste nada, ¿verdad?'],
+      [S, 'No.'],
+      ['Tessa', 'Nadie lo hace.'],
+      ['Tessa', 'Mira. Doscientas páginas. Hotel, naviera, naves: tuyo. Deudas: tuyas. Todos los delitos desde 2019, con fecha cambiada: tuyos.'],
+      ['Tessa', 'Y aquí, en la última, una orden de transferencia. Todo lo que vale algo sale de tus empresas y se va muy lejos. El cuatro de noviembre.'],
+      [N, '¿Por qué ese día?'],
+      [S, 'Porque se acuerda.'],
+      ['Tessa', 'Te pusieron capo y te reíste, ¿no? Me lo contó Medrano. Pues en este papel capo significa «el que firma».']
+    ],
+    sets: ['grabacion', 'papeles_tessa']
   }
 ];
 
@@ -172,7 +293,7 @@ export const scenes = {
           {on: S, from: [26, 1.25, .02], lens: 58, say: [6]},
           {on: H, from: [-28, 1.25, .02], lens: 56, say: [7], hold: .5},
           {on: S, from: [-16, 1.1, .02], lens: 62, say: [8]},
-          {cam: [-1.15, 1.42, -3.1], look: [-.2, 1.26, -1.8], lens: 38, say: [9], move: [.12, 0, .3], do: {Chano: {pose: 'sitGive'}}},
+          {cam: [1.0, 1.5, -3.2], look: [-.28, 1.24, -1.8], lens: 40, say: [9], move: [.12, 0, .3], do: {Chano: {pose: 'sitGive'}}},
           // Algo le ha cambiado en los ojos; Chano echa azúcar.
           {on: S, from: [-10, .95, .02], lens: 66, lensTo: 84, t: 3.4, do: {Saúl: {eyes: [.3, 1.2, -3.4]}, Chano: {pose: 'sitGive', eyes: 'az'}}, hand: .12},
           {cam: [-.78, 1.4, -2.75], look: [-.4, 1.02, -2.36], lens: 46, t: 2.4, things: {cu: {x: -.45, z: -2.36, y: 1.075, a: .9}}, do: {Chano: {eyes: 'c2'}}, sound: 'clink', hand: .15},
@@ -230,6 +351,144 @@ export const scenes = {
         {cam: [-1.5, .95, -6.1], look: [-1.0, .74, -4.5], lens: 46, say: [10], move: [.15, 0, .15], hand: .12},
         {on: S, from: [-18, 1.2, -.02], lens: 60, lensTo: 74, say: [11], hold: 1.4, hand: .1},
         {cam: [-3.9, 1.45, -8.1], look: [-1.3, .7, -4.6], lens: 32, t: 4.2, set: {Nerea: {x: -1.75, z: -4.75, a: PI / 2 - .3, y: 0, pose: 'crouch', eyes: S}}, do: {Saúl: {eyes: [-1.6, .1, -5.2]}}, move: [0, .1, -.2], fade: 1.2}
+      ]}
+  },
+  H22: {
+    // Alrededor de la mesa: Nerea a la izquierda, Saúl a la derecha, Quiroga al fondo. El tablero está a .75
+    // y el aparato en el medio. El lado de la puerta queda libre para la cámara. `cinta` y `mar`: ver canal16.
+    open: {set: 'taller', hour: 22.1, stage: {motor: 'montado', casco: false, puerta: 'cerrada'}, cinta: [2, 32],
+      people: {Nerea: {x: -1.56, z: -2.3, a: PI / 2, pose: 'sitTable', eyes: 'g1'}, Saúl: {x: .16, z: -2.3, a: -PI / 2, pose: 'sitTable', eyes: 'g1'}, Quiroga: {as: 'QuirogaPaisano', x: -.7, z: -3.06, a: PI, pose: 'sitTable', eyes: 'g1'}},
+      things: {g1: {kind: 'grabadora', x: -.7, z: -2.36, y: .75, a: .1}, g2: {kind: 'grabadoraViva', x: -.7, z: -2.36, y: .75, a: .1, hide: true}, cabo: {kind: 'cabo', x: -.28, z: -2.06, y: .75, a: .5}, libreta: {kind: 'libreta', x: -.3, z: -2.6, y: .75, a: -1.3}, taza: {kind: 'taza', x: -1.12, z: -2.0, y: .75, a: 2}, carpeta: {kind: 'carpeta', x: -.98, z: -2.66, y: .75, a: .2, hide: true}},
+      acts: {
+        0: {wait: 2.4, do: {Quiroga: {eyes: 'g1'}}}, 1: {wait: 2.2},
+        2: {wait: 2.6, mar: .45}, 3: {wait: 1.4, mar: .4, do: {Nerea: {pose: 'sitAgarra'}, Quiroga: {eyes: [-.7, .72, -2.0]}}}, 4: {wait: .7, mar: .45}, 5: {wait: .4, mar: .4}, 6: {wait: .6, mar: .4}, 7: {wait: .5, mar: .4}, 8: {wait: .9, mar: .5, do: {Saúl: {eyes: 'g2'}}}, 9: {wait: 2.2, mar: 1}, 10: {wait: .5, mar: .5}, 11: {wait: 1.6, mar: .4}, 12: {wait: 1.7, mar: .45},
+        13: {wait: .4, mar: .45}, 14: {wait: .5, mar: .4}, 15: {wait: .6, mar: .4}, 16: {wait: .5, mar: .4},
+        17: {wait: 1.4, mar: .7}, 18: {wait: .9, mar: .65}, 19: {wait: 1.3, mar: .7}, 20: {wait: 1.8, mar: .75}, 21: {wait: .7, mar: .6}, 22: {wait: 1, mar: .6, do: {Nerea: {eyes: 'g2'}}}, 23: {wait: .5, mar: .55}, 24: {wait: 1.6, mar: .65}, 25: {wait: 1.1, mar: .6}, 26: {wait: 1.5, mar: .6}, 27: {wait: .9, mar: .6}, 28: {wait: 1.3, mar: .7}, 29: {wait: 1.8, mar: .75}, 30: {wait: 1.8, mar: .65}, 31: {wait: 1.4, mar: .75}, 32: {wait: .9, mar: .8},
+        33: {wait: 1.5, do: {Quiroga: {eyes: [-.7, .75, -2.1]}}}, 34: {wait: 1.2, do: {Quiroga: {eyes: 'g1'}}}, 35: {wait: 1.6, do: {Quiroga: {eyes: S}}},
+        36: {wait: 1.2, do: {Saúl: {eyes: 'cabo'}}}, 37: {wait: 1.9, do: {Nerea: {eyes: S}}}, 38: {wait: 1.4, do: {Saúl: {eyes: [-.7, .75, -2.2]}}}, 39: {wait: 3.6, do: {Nerea: {eyes: S}}}, 40: {wait: 1.7, do: {Saúl: {eyes: N}}}, 41: {wait: 1.8}, 42: {wait: 1.6, do: {Quiroga: {eyes: N}}}, 43: {wait: 1, do: {Quiroga: {eyes: S}}}
+      },
+      shots: [
+        // Nadie se decide.
+        {cam: [3.4, 2.5, -1.0], look: [-1.1, .95, -3.2], lens: 24, t: 6, title: true, wait: 2, move: [-.5, -.35, .7], hand: .12},
+        {cam: [-.35, 1.12, -1.75], look: [-.7, .77, -2.4], lens: 46, t: 3.4, move: [-.08, 0, .1], hand: .12},
+        {on: 'Quiroga', from: [16, 1.25, .04], lens: 50, say: [0]},
+        {on: S, from: [-14, 1.15, .02], lens: 56, t: 2.2},
+        {on: N, from: [12, 1.1, .02], lens: 58, say: [1], hold: .5},
+        {cam: [-.98, 1.0, -2.02], look: [-.7, .77, -2.4], lens: 52, t: 2.8, hand: .15, do: {Quiroga: {pose: 'sitPulsa', eyes: 'g1'}}},
+        {cam: [-.62, .96, -1.95], look: [-.7, .765, -2.37], lens: 66, t: 2.4, mar: .4, things: {g1: {hide: true}, g2: {hide: false}}, do: {Quiroga: {pose: 'sitTable'}}, hand: .1},
+        // La voz.
+        {cam: [-.7, 1.42, -.35], look: [-.7, .98, -2.6], lens: 34, say: [2], move: [0, -.08, .45], hand: .1},
+        {on: N, from: [-16, 1.1, .02], lens: 64, t: 2.4, mar: .4, do: {Nerea: {eyes: 'g2'}}},
+        {cam: [-.6, .98, -2.0], look: [-1.18, .78, -2.3], lens: 56, say: [3], hand: .1},
+        {on: S, from: [10, 1.25, .02], lens: 54, lensTo: 66, say: [4], hand: .1},
+        {on: 'Quiroga', from: [-18, 1.1, .02], lens: 62, say: [5]},
+        // El motor está ahí mismo, limpio.
+        {cam: [-1.9, 1.25, -5.0], look: [-2.9, .9, -7.5], lens: 38, lensTo: 52, say: [6], move: [-.15, 0, .5], hand: .1},
+        {on: N, from: [30, 1.1, .02], lens: 62, say: [7], do: {Nerea: {eyes: [-2.9, .9, -7.5]}}},
+        {cam: [.75, 1.3, -1.1], look: [-.85, .98, -2.5], lens: 40, say: [8], move: [-.25, -.05, .15], hand: .12},
+        {on: S, from: [-8, 1.0, .02], lens: 70, lensTo: 84, say: [9], hold: 1.2, hand: .08},
+        {cam: [-.7, 1.18, -2.02], look: [-.7, .77, -2.37], lens: 50, lensTo: 62, say: [10], hand: .08},
+        {on: N, from: [-6, 1.0, .02], lens: 74, say: [11], do: {Nerea: {eyes: 'g2'}}, hand: .08},
+        {cam: [-2.7, 1.3, -1.35], look: [-.55, 1.0, -2.55], lens: 38, say: [12], move: [.25, 0, .1], hand: .1},
+        {on: 'Quiroga', from: [8, 1.0, .02], lens: 66, lensTo: 78, say: [13], do: {Quiroga: {eyes: [-.7, .74, -2.2]}}, hand: .08},
+        {on: S, from: [22, 1.1, .02], lens: 60, say: [14]},
+        {cam: [-.2, 1.5, -4.2], look: [-.75, .95, -2.2], lens: 36, say: [15], move: [-.2, 0, .1], hand: .1},
+        {on: N, over: S, side: -1, lens: 56, say: [16], alt: [{from: [-14, 1.2, .02]}]},
+        // Un corte en la cinta; ha pasado un rato.
+        {cam: [-.52, .92, -2.14], look: [-.7, .765, -2.38], lens: 70, t: 2.6, mar: .75, open: .5, hand: .08},
+        {cam: [-.7, 2.9, -2.2], look: [-.7, .7, -2.42], lens: 30, say: [17], move: [0, -.3, 0], hand: .06},
+        {on: 'Quiroga', from: [-10, .95, .02], lens: 74, say: [18], hand: .08},
+        {on: S, from: [-20, 1.0, .02], lens: 66, say: [19], do: {Saúl: {eyes: 'g2', pose: 'sitAgarra'}}, hand: .08},
+        {on: N, from: [18, 1.0, .02], lens: 68, say: [20], hand: .08},
+        {cam: [.9, 1.12, -3.3], look: [-.9, .98, -2.4], lens: 42, say: [21], hand: .1},
+        {on: N, from: [-4, .95, .02], lens: 70, lensTo: 86, say: [22], hold: .4, hand: .06},
+        // Se dobla sobre la mesa sin hacer ruido.
+        {cam: [-2.35, 1.3, -5.7], look: [-1.3, 1.0, -2.5], lens: 36, say: [23], move: [.1, 0, .35], do: {Nerea: {pose: 'sitDobla', eyes: null}}, hand: .1},
+        {cam: [-.55, 1.02, -1.55], look: [-1.22, .9, -2.3], lens: 52, t: 3.2, mar: .6, hand: .08},
+        {cam: [.62, 1.2, -2.95], look: [-.1, 1.12, -2.25], lens: 50, say: [24], move: [-.1, 0, 0], hand: .1},
+        {on: S, from: [-4, .95, .02], lens: 68, lensTo: 80, say: [25], do: {Saúl: {pose: 'sitTable', eyes: 'g2'}}, hand: .06},
+        {cam: [-.55, 1.0, -2.85], look: [.1, 1.1, -2.3], lens: 56, lensTo: 68, say: [26], do: {Saúl: {pose: 'sitCara', eyes: null}}, hand: .06},
+        // La libreta, en la mesa, junto a sus codos.
+        {cam: [-.62, 1.0, -2.3], look: [-.27, .78, -2.58], lens: 48, lensTo: 58, say: [27], move: [.06, 0, .04], hand: .06},
+        {cam: [-.58, .98, -1.72], look: [-.24, .8, -2.12], lens: 48, say: [28], hand: .06},
+        {cam: [-.7, 1.35, -.6], look: [-.7, 1.0, -2.5], lens: 40, say: [29], hand: .08},
+        {on: 'Quiroga', from: [6, .92, .02], lens: 76, lensTo: 88, say: [30], do: {Quiroga: {eyes: 'g2', pose: 'sitAgarra'}}, hand: .05},
+        {cam: [-.86, 1.0, -2.05], look: [-.7, .77, -2.38], lens: 60, lensTo: 74, say: [31], hand: .05},
+        {on: 'Quiroga', from: [-14, .95, .02], lens: 78, say: [32], hold: .5, hand: .05},
+        // Mucho rato de ruido.
+        {cam: [-.7, 1.6, .1 - .7], look: [-.7, .95, -2.55], lens: 38, lensTo: 48, t: 5.5, mar: 1, hand: .05},
+        {on: N, from: [0, 1.25, -.2], lens: 58, t: 3.6, mar: .95, hand: .05},
+        {on: S, from: [14, 1.1, -.04], lens: 62, t: 3.6, mar: 1, hand: .05},
+        {cam: [-.95, .98, -2.0], look: [-.7, .77, -2.4], lens: 58, t: 2.6, mar: .9, do: {Quiroga: {pose: 'sitPulsa', eyes: 'g2'}}, hand: .08},
+        {cam: [-.95, .98, -2.0], look: [-.7, .77, -2.4], lens: 58, t: 1.8, agua: true, things: {g2: {hide: true}, g1: {hide: false}}, hand: .08},
+        // El agua del muelle, al otro lado de la puerta.
+        {cam: [-3.4, 1.5, 3.4], look: [2.5, .1, 12], lens: 30, t: 4.2, agua: true, move: [.3, 0, 0], hand: .1},
+        {cam: [2.6, 1.9, -5.9], look: [-.7, .9, -2.4], lens: 30, t: 3.6, agua: true, do: {Quiroga: {pose: 'sitTable'}}, hand: .08},
+        {on: 'Quiroga', from: [12, 1.15, .02], lens: 56, lensTo: 66, say: [33], hand: .08},
+        {cam: [-1.05, 1.25, -1.2], look: [-.55, 1.05, -2.8], lens: 46, say: [34], move: [.12, 0, .12], hand: .08},
+        {on: 'Quiroga', from: [-20, 1.0, .02], lens: 68, say: [35], hold: 1, hand: .06},
+        {on: S, from: [-12, 1.1, .02], lens: 58, t: 3.6, do: {Saúl: {pose: 'sitRetira', eyes: [-.5, .75, -2.2]}}, hand: .06},
+        // La mano por encima de la mesa.
+        {cam: [-.7, 1.28, -.85], look: [-.7, .88, -2.3], lens: 42, t: 4, do: {Nerea: {pose: 'sitMano', eyes: S}, Saúl: {pose: 'sitTable'}}, hand: .08},
+        {cam: [-.42, 1.02, -1.55], look: [-.45, .82, -2.2], lens: 50, t: 3, do: {Saúl: {pose: 'sitRetira'}}, hand: .08},
+        {on: S, from: [8, 1.0, .02], lens: 64, say: [36], do: {Saúl: {eyes: 'cabo'}}, hand: .06},
+        {on: N, from: [-10, 1.0, .02], lens: 62, say: [37], do: {Nerea: {pose: 'sitTable', eyes: S}}},
+        {on: S, from: [-10, .95, .02], lens: 66, lensTo: 80, say: [38], hold: .6, hand: .05},
+        {on: N, from: [6, .95, .02], lens: 72, t: 4, hand: .05},
+        {on: N, over: S, side: 1, lens: 54, say: [39], hold: .8, alt: [{from: [16, 1.05, .02]}], hand: .08},
+        {on: S, from: [20, 1.0, .02], lens: 66, say: [40], hold: .5},
+        {on: N, from: [-18, 1.1, .02], lens: 58, say: [41]},
+        {on: 'Quiroga', from: [14, 1.2, .04], lens: 48, say: [42]},
+        {cam: [-1.3, 1.2, -1.75], look: [-.8, .82, -2.7], lens: 46, t: 2.4, things: {carpeta: {hide: false}}, do: {Quiroga: {pose: 'sitGive', eyes: 'carpeta'}, Nerea: {eyes: 'carpeta'}, Saúl: {eyes: 'carpeta'}}, sound: 'thud', hand: .1},
+        {on: 'Quiroga', over: S, side: -1, lens: 50, say: [43], alt: [{from: [-14, 1.1, .02]}], hold: .6},
+        {cam: [-.7, 2.0, .1 - .5], look: [-.7, .9, -2.5], lens: 32, t: 4, do: {Saúl: {eyes: N}, Nerea: {eyes: S}}, move: [0, .2, -.2], hand: .08, fade: 1.2}
+      ]},
+    at: {
+      // La oficina a medio vaciar. Tessa, en el pasillo, detrás de la planta.
+      oficina: {set: 'oficinaGib', hour: 23.7, stage: {papeles: 'monton', estor: true, luz: false, cajon: true},
+        people: {Matón: {x: -1.55, z: -1.7, a: -PI / 2, pose: 'work', eyes: [-2.2, 1.2, -1.8]}, Recadero: {x: .75, z: -1.9, a: -.6, pose: 'carry', eyes: 'Matón'}, Tessa: {x: -3.55, z: .62, a: PI / 2, pose: 'abrazaBolso', eyes: [-1, 1.3, -.4]}, Saúl: {x: -4.2, z: 1.0, a: PI / 2, pose: 'rest', eyes: 'Tessa', hide: true}, Nerea: {x: -4.25, z: .75, a: PI / 2, pose: 'rest', eyes: 'Tessa', hide: true}},
+        things: {bolso: {kind: 'bolsoLleno', held: 'Tessa', drop: .06}, grapa: {kind: 'grapadora', x: -.1, z: -2.3, y: .75, hide: true}, c1: {kind: 'caja', x: 1.2, z: -.9, y: 0, a: .2}, c2: {kind: 'caja', x: 1.75, z: 1.1, y: 0, a: 1.4}, c3: {kind: 'caja', x: .6, z: -1.1, y: 0, a: -.3}, h1: {kind: 'hoja', x: -.6, z: -1.2, y: .002, a: .7}, h2: {kind: 'hoja', x: .15, z: -.8, y: .002, a: 2}, h3: {kind: 'hoja', x: -1.2, z: -.7, y: .002, a: -.4}},
+        acts: {0: {wait: .8}, 1: {wait: .5, do: {Recadero: {pose: 'hips'}}}, 2: {wait: .4, do: {Matón: {face: 'Recadero', eyes: 'Recadero', pose: 'point'}}}, 3: {wait: .9}, 4: {wait: .6}, 5: {wait: 1}, 6: {wait: .3}, 7: {wait: .6}, 8: {wait: .3}, 9: {wait: .4}, 10: {wait: .5}, 11: {wait: .2}},
+        shots: [
+          {cam: [-2.3, 1.75, 1.65], look: [-.3, .95, -2.2], lens: 26, t: 4, move: [.3, -.1, .1], hand: .3},
+          {on: 'Matón', from: [-35, 1.8, .02], lens: 42, say: [0]},
+          {on: 'Recadero', from: [14, 1.6, .02], lens: 48, say: [1]},
+          {on: 'Matón', over: 'Recadero', side: 1, lens: 46, say: [2], alt: [{from: [20, 1.6, .02]}]},
+          {cam: [-2.0, 1.35, 1.5], look: [-3.55, 1.25, .65], lens: 44, t: 3, do: {Tessa: {eyes: [-1.2, 1.4, -.5]}, Recadero: {eyes: null, walk: [[1.75, -.9], [1.75, .8]], v: .8}}, hand: .4},
+          {cam: [-2.75, 1.5, .5], look: [-4.3, 1.35, .95], lens: 34, t: 2.4, set: {Saúl: {x: -4.25, z: 1.12, a: PI / 2, hide: false}, Nerea: {x: -4.38, z: .62, a: PI / 2, hide: false}}, do: {Tessa: {pose: 'aim', face: S, eyes: S}}, things: {bolso: {x: -3.5, z: .55, y: .2}, grapa: {hide: false, held: 'Tessa'}}, sound: 'thud', hand: .5},
+          {on: 'Tessa', from: [-24, 1.2, .02], lens: 50, say: [3]},
+          {on: S, from: [18, 1.1, .02], lens: 50, say: [4], do: {Saúl: {pose: 'handsUp'}}},
+          {on: 'Tessa', from: [16, 1.15, .02], lens: 54, say: [5]},
+          {on: N, from: [-16, 1.2, .02], lens: 48, say: [6], do: {Saúl: {pose: 'rest'}}},
+          {on: 'Tessa', from: [-20, 1.3, .02], lens: 46, say: [7], do: {Tessa: {pose: 'abrazaBolso', eyes: N}}, things: {grapa: {hide: true}, bolso: {held: 'Tessa', drop: .06}}},
+          {on: S, from: [-14, 1.2, .02], lens: 52, say: [8]},
+          {cam: [-2.8, 1.5, 1.6], look: [1.6, 1.3, .7], lens: 30, say: [9], set: {Recadero: {x: 1.7, z: .7, a: -PI / 2, pose: 'point', eyes: 'Tessa'}}, do: {Tessa: {face: 'Recadero', eyes: 'Recadero'}}, hand: .6},
+          {on: 'Tessa', from: [10, 1.25, .02], lens: 48, say: [10]},
+          {cam: [-1.9, 1.55, 1.5], look: [-4.1, 1.2, .8], lens: 32, say: [11], do: {Tessa: {face: null, walk: [[-4.5, .95]], v: 2.6}, Nerea: {face: 'Recadero', eyes: 'Recadero', pose: 'wave'}, Saúl: {eyes: 'Recadero'}}, hand: .8}
+        ]}
+    },
+    close: {set: 'cabina', hour: .4, stage: {coche: true, marcha: 13, fuera: 'calle'},
+      people: {Saúl: {x: -.4, z: 0, a: 0, pose: 'sitDrive', eyes: [-.2, 1.1, -8]}, Nerea: {x: .4, z: 0, a: 0, pose: 'sit', eyes: [.2, 1.1, -8]}, Tessa: {x: .1, z: 1.05, a: 0, pose: 'sitAbraza', eyes: [0, 1.1, -8]}},
+      things: {bolso: {kind: 'bolsoLleno', held: 'Tessa', drop: .1}, zapato: {kind: 'zapatoTessa', x: -.36, z: .98, y: .46, a: .7}, papel: {kind: 'papelTessa', x: .1, z: .72, y: .8, hide: true}, grapa: {kind: 'grapadora', x: .42, z: .92, y: .46, a: 1.1, hide: true}},
+      acts: {
+        0: {wait: 1.8}, 1: {wait: .9, do: {Nerea: {eyes: 'Tessa'}}}, 2: {wait: .5}, 3: {wait: 1, do: {Tessa: {eyes: S}}}, 4: {wait: .7}, 5: {wait: .6}, 6: {wait: 1.2, do: {Tessa: {pose: 'sitGive', eyes: 'papel'}}, things: {papel: {hide: false, held: 'Tessa'}}}, 7: {wait: .7}, 8: {wait: 2.2, do: {Nerea: {eyes: S}, Saúl: {eyes: N}}}, 9: {wait: 1.2, do: {Saúl: {eyes: [-.2, 1.1, -8]}}}, 10: {wait: 1.4, do: {Tessa: {eyes: S}}}
+      },
+      shots: [
+        {cam: [0, 1.38, -1.8], look: [0, 1.1, .3], lens: 28, t: 4, move: [0, 0, .12], hand: .5},
+        {cam: [-.1, 1.0, .72], look: [-.36, .5, .98], lens: 34, t: 2.2, hand: .5},
+        {on: 'Tessa', from: [-12, 1.0, .02], lens: 40, say: [0]},
+        {cam: [1.45, 1.25, -.4], look: [-.2, 1.13, .35], lens: 34, say: [1]},
+        {on: 'Tessa', from: [14, .85, .02], lens: 42, say: [2]},
+        {cam: [-1.45, 1.25, -.45], look: [.1, 1.13, .5], lens: 34, say: [3]},
+        {on: S, from: [-20, 1.1, .02], lens: 50, say: [4]},
+        {on: 'Tessa', from: [-8, .8, .02], lens: 46, say: [5]},
+        {cam: [.05, 1.42, .42], look: [.12, .86, .74], lens: 30, say: [6], hand: .5, alt: [{cam: [0, 1.35, -.2]}]},
+        {cam: [.62, 1.3, -1.35], look: [.02, 1.1, .8], lens: 38, say: [7], move: [-.12, 0, .1]},
+        {cam: [0, 1.32, -1.5], look: [0, 1.13, 0], lens: 34, t: 2.4, do: {Nerea: {eyes: S}, Saúl: {eyes: N}}},
+        {on: N, from: [22, 1.1, .02], lens: 50, say: [8]},
+        {on: S, from: [-14, 1.0, .02], lens: 58, lensTo: 68, say: [9], hold: .9},
+        {on: 'Tessa', from: [6, .85, .02], lens: 46, say: [10], hold: .8},
+        {cam: [0, 1.3, .72], look: [0, 1.08, -2.4], lens: 28, t: 3.8, do: {Tessa: {hide: true}, Nerea: {eyes: [.2, 1.1, -8]}}, things: {bolso: {hide: true}, papel: {hide: true}}, hand: .5, fade: 1.2}
       ]}
   }
 };
