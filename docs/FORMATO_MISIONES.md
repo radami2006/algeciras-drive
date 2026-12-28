@@ -135,7 +135,8 @@ Un paso `talk` con escena en `at` es una cinemática a mitad de misión. Una mis
   hour, weather  solo para la escena; al acabar vuelven los que había
   phone     quien no está en el plano se oye por teléfono
   noCar     oculta el coche del jugador (si estorba se oculta solo)
-  people    {quién: {x, z, y (absoluta, si no es el suelo), a, pose, eyes, face}}; poses en
+  people    {quién: {x, z, y (absoluta, si no es el suelo), a, pose, eyes, face, as}}; as: la
+            figura de addLooks con otra ropa que lleva en esta escena; poses en
             POSES de cinema.js. Nerea y Saúl llevan la figura del jugador
   cars      {id: {kind, paint, x, z, a, path, v, crew: {quién: asiento}}}; 0 conduce
   things    {id: {kind, x, z, y, a, held: quién, drop, hide, fly: [vx, vy, vz]}}

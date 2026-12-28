@@ -243,7 +243,7 @@ function stage() {
     if (a.follow && n.beside || n.cue === a) { actors.push(n); continue }
     n.cue = a; n.trip = a.path ? {pts: a.path, v: a.v ?? 1.3, i: 0, loop: a.loop, stop: a.stop ?? 0, t: a.wait ?? 0} : null; n.hits = 0; n.down = n.duck = false;
     const p = hub.walker || hub;
-    const by = a.follow || a.ride; n.under = null;
+    const by = a.follow || a.ride; rise(n);
     const [side, back] = Array.isArray(a.follow) ? a.follow : [-1.9, 0];
     n.x = by ? p.x + cos(hub.angle) * side - sin(hub.angle) * back : a.x; n.z = by ? p.z + sin(hub.angle) * side + cos(hub.angle) * back : a.z; n.y = a.y ?? hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.h = PI - (a.a || 0); n.head[0] = 0;
     if (!live.length) { n.acts = n.said = false; players.delete(n) }
@@ -311,8 +311,11 @@ function stride(n, dx, dz, d, v, dt) {
   n.y = hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.phase = (n.phase + v * dt / cycleLength(max(.6, v))) % 1;
   n.gait[0] = n.phase; n.gait[1] = v; n.gait[2] = 0
 }
+// Out of cover: up, and the hands where they were.
+function rise(n) { n.under = null; n.duck = false; if (n.arms) { [n.armR, n.armL] = n.arms; n.arms = null; n.gait[2] = n.head[2] = 0 } }
 // Under fire: down behind the nearest thing there is, hands over the head.
 function cower(n, p, dt) {
+  n.arms ??= [[...n.armR], [...n.armL]];
   const u = n.under, k = min(1, dt * 7);
   if (u.at && hypot(u.at[0] - n.x, u.at[1] - n.z) > .4) return stride(n, u.at[0] - n.x, u.at[1] - n.z, hypot(u.at[0] - n.x, u.at[1] - n.z), 4.6, dt);
   n.v = n.gait[1] = 0; n.duck = true; n.gait[2] += (.6 - n.gait[2]) * k; n.head[2] += (-.38 - n.head[2]) * k;
@@ -433,7 +436,7 @@ function begin(m, from = null) {
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
-  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
+  if (got && m.steps[step].type !== 'steal' && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
   // Whoever was coming behind at that point comes again.
   if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
@@ -444,6 +447,8 @@ function enter() {
   S = {t: 0, left: s.seconds ?? null, limit: s.limit ?? null, dived: false, stay: 0, talks: s.chat ? [...s.chat] : null};
   if (s.type === 'jobs') { J = {list: s.jobs, todo: s.jobs.map((q, i) => i), j: -1, i: -1}; S.left = null }
   if (s.type === 'board') S.boarding = true;
+  // A second vehicle in the same mission: the first stays where it was left.
+  if (s.type === 'steal' && car && car.v !== s.vehicle) car = null;
   if (s.type === 'errand') S.outside = s.who;
   if (s.type === 'gates') S.gate = 0;
   if (s.hour !== undefined && s.type !== 'cut') hub.setHour(s.hour, true);
@@ -480,7 +485,7 @@ function enter() {
 // Those the player looks after take cover, or go on with their work.
 function shield(s) {
   const W = hub.gunmen.wards; W.length = 0;
-  for (const n of actors) if (n.under && !s.guard?.some(g => g.who === n.who)) { n.under = null; n.duck = false }
+  for (const n of actors) if (n.under && !s.guard?.some(g => g.who === n.who)) rise(n)
   for (const g of s.guard || []) {
     const n = actors.find(n => n.who === g.who); if (!n) continue;
     n.hits = 0; n.under = g.at ? {at: g.at} : null; n.safe = 0;
@@ -827,7 +832,7 @@ function chore(s, dt) {
       const near = last.every(n => hypot(n.x - hub.x, n.z - hub.z) < 26);
       if (!near) return S.note = 'Acércales el coche';
       if (abs(hub.speed) > 1.2) return S.note = 'Para, que suban';
-      let in_ = true; last.forEach((n, i) => { const k = i ? 1.7 : -1.7, c = [hub.x + cos(hub.angle) * k, hub.z + sin(hub.angle) * k], d = hypot(c[0] - n.x, c[1] - n.z); n.under = null; n.duck = false; if (d > 1.7) { in_ = false; n.trip = {pts: [c], v: 4.4, i: 0, stop: 0, t: 0} } });
+      let in_ = true; last.forEach((n, i) => { const k = i ? 1.7 : -1.7, c = [hub.x + cos(hub.angle) * k, hub.z + sin(hub.angle) * k], d = hypot(c[0] - n.x, c[1] - n.z); rise(n); if (d > 1.7) { in_ = false; n.trip = {pts: [c], v: 4.4, i: 0, stop: 0, t: 0} } });
       if (in_ || S.t > 25) next(); return
     }
     // Between buoys, in a boat.

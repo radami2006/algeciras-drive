@@ -105,7 +105,7 @@ function shade() {
 const ik = {hip: 0, knee: 0}, figures = {};
 class Player {
   constructor(who, hero, as = who) {
-    this.n = person(as); this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = this.drop_ = 0;
+    this.n = person(as); this.n.who = who; this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = this.drop_ = 0;
     this.R = [...REST, 0]; this.L = [...REST, 0];
     if (hero) {
       // Whoever the player can be is drawn with the player's own figure.
@@ -344,6 +344,8 @@ function frameOf(s) {
 function cut(i) {
   const s = film.shots[i];
   film.i = i; film.shot = s; film.t = 0; film.line = null; film.queue = [...s.say || []]; film.off = false;
+  // Whoever has walked in since the scene began goes too.
+  if (film.sc.crowd === false && !film.set && film.spot) for (const n of npcs) if (hypot(n.x - film.spot.x, n.z - film.spot.z) < 40) n.live = false;
   for (const [who, o] of Object.entries(s.set || {})) film.cast.get(who)?.mark(o);
   for (const [who, o] of Object.entries(s.do || {})) film.cast.get(who)?.order(o);
   for (const [id, o] of Object.entries(s.cars || {})) drive(film.cars.get(id), o);
@@ -435,7 +437,7 @@ function build() {
     if (o.crew) c.crew = Object.entries(o.crew).map(([who, seat]) => seatPerson(person(who), seat, seat ? -.2 : 0)); drive(c, o)
   }
   for (const [id, o] of Object.entries(sc.things || {})) film.things.set(id, {o: {...o}, g: thing(o)});
-  if (sc.crowd === false && !film.set) for (const n of npcs) if (hypot(n.x - spot.x, n.z - spot.z) < 40) n.live = false;
+  film.spot = spot; if (sc.crowd === false && !film.set) for (const n of npcs) if (hypot(n.x - spot.x, n.z - spot.z) < 40) n.live = false;
   hub.lastChunk = film.far ? null : hub.lastChunk
 }
 const HEROES = {Nerea: 'nerea', 'Saúl': 'saul'};
@@ -574,7 +576,7 @@ function restore() {
   if (hub.camera.zoom !== 1) { hub.camera.zoom = 1; hub.camera.updateProjectionMatrix() }
   for (const c of f.cars.values()) { const i = trafficCars.indexOf(c); if (i >= 0) trafficCars.splice(i, 1) }
   for (const p of f.cast.values()) p.drop();
-  for (const {g} of f.things.values()) { world.remove(g); for (const m of g.children) { m.geometry.dispose(); m.material.dispose() } }
+  for (const {g} of f.things.values()) { g.removeFromParent(); for (const m of g.children) { m.geometry.dispose(); m.material.dispose() } }
   for (const b of f.boats.values()) { world.remove(b.g); if (b.real?.model) b.real.model.visible = true; b.g.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.uniforms?.drive) m.dispose() }) }
   f.cast.clear(); f.cars.clear(); f.boats.clear(); f.things.clear();
   if (f.far) hub.lastChunk = null
@@ -613,7 +615,7 @@ function view() {
   } else aimAt.set(mix(L[0], b[0], k), mix(L[1], b[1], k), mix(L[2], b[2], k));
   // On board, the camera goes up and down with the boat, and along with it.
   const B = film.boats.get(s.boat || !s.still && film.cast.get(s.on)?.deck && [...film.boats].find(q => q[1] === film.cast.get(s.on).deck)?.[0]);
-  if (B) { const q = film.deck?.i === film.i ? film.deck : film.deck = {i: film.i, x: B.x, z: B.z, y: B.y}, d = new THREE.Vector3(B.x - q.x, (B.y - q.y) * .8, B.z - q.z); from.add(d); aimAt.add(d) }
+  if (B) { const q = film.deck?.i === film.i ? film.deck : film.deck = {i: film.i, x: B.x, z: B.z, y: B.y}, d = new THREE.Vector3(B.x - q.x, (B.y - q.y) * .8, B.z - q.z); from.add(d); aimAt.add(d); if (s.on || s.boat) aimAt.y += (B.y - q.y) * .2 }
   const y = max(floorOf(from.x, from.z) + .15, from.y); from.y = y;
   const w = film.t, h = s.hand ?? .35;
   film.last = {p: from.clone(), a: aimAt.clone(), lens: mix(s.lens || 35, s.lensTo || s.lens || 35, k), sway: [h * .0038 * (sin(w * 1.13) + .5 * sin(w * 2.71 + 1)), h * .003 * (sin(w * .87 + 2) + .5 * sin(w * 2.29)), (s.roll || 0) + h * .0016 * sin(w * .7)]};
