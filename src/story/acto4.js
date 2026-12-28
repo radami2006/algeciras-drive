@@ -1,8 +1,6 @@
-// Acto IV: misiones y cinemáticas. El guion está en docs/historia/acto4.md y el
-// formato en docs/FORMATO_MISIONES.md. Sin importaciones ni efectos, salvo comun.js.
+// Acto IV, en dos partes: cada una con sus misiones y sus cinemáticas.
+import {missions as una, scenes as deUna} from './acto4-1.js';
+import {missions as otra, scenes as deOtra} from './acto4-2.js';
 
-export const missions = [
-];
-
-export const scenes = {
-};
+export const missions = [...una, ...otra];
+export const scenes = {...deUna, ...deOtra};
