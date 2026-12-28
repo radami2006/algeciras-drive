@@ -5,8 +5,11 @@ import { POSES } from '../cinema.js';
 import { addThings } from '../platos/util.js';
 import './acto4-1-barrio.js';
 import './acto4-1-canal16.js';
+import './acto4-1-estrecho.js';
+import './acto4-1-tanger.js';
 
 const { PI, sin, cos } = Math;
+const REPOSO = [.04, .07, .2, 0];
 
 // In the order of cinema.js. A hand at somebody's collar, a drum held in both arms,
 // and bent double against a wall.
@@ -25,7 +28,13 @@ Object.assign(POSES, {
   sitRetira: [[.42, .04, 1.0, 0], [.42, .04, 1.0, 0], -.1, -.06, .43],
   // A bag held against the chest with both arms, standing and seated.
   abrazaBolso: [[.72, -.34, 1.5, 0], [.72, -.34, 1.5, 0], -.04, .02],
-  sitAbraza: [[.72, -.34, 1.5, 0], [.72, -.34, 1.5, 0], -.04, 0, .43]
+  sitAbraza: [[.72, -.34, 1.5, 0], [.72, -.34, 1.5, 0], -.04, 0, .43],
+  // On both knees by a grave, one hand on the earth, or writing on the thigh; an open hand held out, and
+  // something small against the mouth.
+  arrodillado: [[.95, -.05, .12, 0], [.42, .02, .75, 0], -.62, -.22, .5],
+  escribe: [[.72, -.2, 1.05, 0], [.62, -.16, 1.2, 0], -.32, -.42, .5],
+  ofrece: [[1.02, .02, .42, 0], REPOSO, -.12, -.05],
+  besaReloj: [[1.12, -.16, 2.2, 0], [.5, -.3, 1.7, 0], -.1, -.3]
 });
 
 addLooks({
@@ -49,6 +58,20 @@ addLooks({
   LimpiaPuerta: {kind: 'jacket', skin: 0xc88d68, top: 0x23262d, bottom: 0x2b3036, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.1},
   LimpiaRonda: {kind: 'jacket', skin: 0xb97f58, top: 0x3a3d42, bottom: 0x23262d, hair: 0x3a241a, face: 1, tall: 1, wide: 1.02},
   LimpiaEsquina: {kind: 'flatcap', skin: 0xcb9068, top: 0x2f3b46, bottom: 0x23262d, hair: 0x8a857c, face: 7, tall: .99, wide: 1.06},
+  // Samira before dawn, and with her head covered for the wind; those who watch her, on foot and afloat; and
+  // the people of her shipyard.
+  SamiraBata: {kind: 'lalla', skin: 0xb98560, top: 0x7d4a52, bottom: 0x7d4a52, hair: 0x1d1512, face: 4, tall: .97, wide: 1, idle: true},
+  SamiraPañuelo: {kind: 'hijabjeans', skin: 0xb98560, top: 0x2f5f6a, bottom: 0x2b3036, hair: 0x54606a, face: 4, tall: .97, wide: 1, idle: true},
+  RoviraMuelle: {kind: 'jacket', skin: 0xcb9068, top: 0x2f3338, bottom: 0x2b3036, hair: 0x3a241a, face: 1, tall: 1.02, wide: 1.06},
+  RoviraAvenida: {kind: 'jacket', skin: 0xb97f58, top: 0x3a3d42, bottom: 0x23262d, hair: 0x15110f, face: 5, tall: 1, wide: 1},
+  RoviraPuerta: {kind: 'flatcap', skin: 0xc88d68, top: 0x4a4238, bottom: 0x2b3036, hair: 0x241813, face: 2, tall: .98, wide: 1.05},
+  RoviraLancha1: {kind: 'dockworker', skin: 0xcb9068, top: 0x23262d, bottom: 0x23262d, hair: 0x15110f, face: 5, tall: 1.02, wide: 1.06},
+  RoviraLancha2: {kind: 'jacket', skin: 0xb97f58, top: 0x2f3338, bottom: 0x23262d, hair: 0x3a241a, face: 1, tall: 1, wide: 1.02},
+  RoviraLancha3: {kind: 'jacket', skin: 0xc88d68, top: 0x3a3d42, bottom: 0x2b3036, hair: 0x241813, face: 6, tall: .99, wide: 1.04},
+  RoviraLancha4: {kind: 'dockworker', skin: 0xd3a07c, top: 0x2b3036, bottom: 0x23262d, hair: 0x8a857c, face: 7, tall: 1.03, wide: 1.08},
+  Idrís: {colour: '#d8b98a', kind: 'elder', skin: 0x9a6a48, top: 0x6b5a48, bottom: 0x3a3d42, hair: 0xb8b4ad, face: 7, tall: 1.01, wide: 1.1},
+  Calafate1: {kind: 'dockworker', skin: 0x9a6a48, top: 0x5f6a72, bottom: 0x39435a, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.06},
+  Calafate2: {kind: 'student', skin: 0xb97f58, top: 0x8a7a58, bottom: 0x2f3a4a, hair: 0x15110f, face: 6, tall: .98, wide: 1},
   // Loli's sister and mother, and the neighbours of her street.
   TíaLoli: {kind: 'office', skin: 0xc88d68, top: 0x2b2d33, bottom: 0x23262d, hair: 0x6b4a32, face: 4, tall: .95, wide: 1.06, idle: true},
   AbuelaLoli: {kind: 'elder', skin: 0xcf9f7c, top: 0x23252a, bottom: 0x23262d, hair: 0xc9c4ba, face: 3, tall: .88, wide: 1.04, idle: true},
