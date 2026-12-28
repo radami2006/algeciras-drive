@@ -162,7 +162,8 @@ function moveSea(dt, x, z) {
   let tall = 0;
   for (let i = 0; i < 4; i++) { mix[i] += (+(i === kindOf) - mix[i]) * ease; tall += mix[i] * HEIGHT[i] }
   swell.t += dt;
-  swell.tall = tall;
+  // hub.storm: how many times higher than a common levante, for the last night of the story.
+  swell.tall = tall *= hub.storm || 1;
   swell.rough = max(0, min(1, (tall - .27) / .78));
   swell.eyeX = x; swell.eyeZ = z;
   TRAINS.forEach((w, n) => {
