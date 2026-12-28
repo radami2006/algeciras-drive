@@ -48,6 +48,7 @@ CAST = {
     'Patrón': ('Man of 44, boat skipper. Very deep, low-pitched, thick and rough bass male voice, blunt and tired, speaks calmly, never shouting.', 'Con esta mar no sale nadie. Y el que salga, que deje las llaves en casa.', (85, 150)),
     'El de la lancha': ('Man of 39, tough boatman. Harsh, deep male voice, curt and impatient.', '¿Y este quién es? Aquí no se viene a mirar. O empujas o te bajas.', (80, 140)),
     'Matón': ('Man of 38, hired thug. Very deep, low-pitched, rough and hoarse bass male voice, blunt and threatening, never shouting.', 'El chico. Queremos hablar con el chico. Vosotros dos, cerradle por detrás.', (75, 150)),
+    'Uno de los hombres': ('Man of 33, local dock thug. Medium-low, slightly hoarse male voice, tired and unsure under a hard tone, quiet, never shouting.', 'Señora, métase en su casa. No es cosa suya. Apártese, por favor.', (85, 165)),
     'Recadero': ('Man of 28, errand man of a gang. Nasal, tense tenor male voice, dry and jittery, never shouting.', 'Subid por detrás, por las piedras. Yo no me quedo aquí. Déjalo y corre.', (105, 190)),
     'Vigilante': ('Man of 55, private security guard. Tired, thick, low-pitched male voice, more bored than angry.', 'Eh. Ahí no se puede estar. ¿Y esa alarma? Ve tú a mirar.', (95, 170)),
     'Tendero': ('Man of 61, greengrocer at a market stall. Loud, chesty, warm male voice of a street seller, haggling with good humour.', 'Cuatro cajas, de aquí allí. Quince euros. Y no me corras, que ruedan.', (90, 165)),
