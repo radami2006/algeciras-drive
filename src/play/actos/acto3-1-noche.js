@@ -23,8 +23,12 @@ addLooks({
 });
 addThings({
   // The bay on paper, held down by four stones.
-  mapaBahia: () => [[0, 0, 0, 1.02, .006, .74, 0xe9e2cc], [-.1, .004, -.06, .5, .002, .4, 0x9cc4cf], [.12, .004, .12, .3, .002, .34, 0x9cc4cf], [.34, .005, .02, .05, .002, .16, 0xb9b0a0], [-.33, .005, .02, .03, .002, .5, 0xd8b88a], [-.36, .006, -.2, .05, .003, .05, 0xc0392b], [-.2, .006, -.27, .05, .003, .05, 0xc0392b], [.1, .006, -.29, .05, .003, .05, 0xc0392b],
-    [-.46, .035, -.32, .12, .07, .1, 0x8d8a80], [.45, .04, -.31, .13, .08, .11, 0x7c786e], [-.45, .035, .32, .11, .07, .12, 0x9a968a], [.46, .03, .3, .12, .06, .1, 0x85827a]],
+  // In strips, because the bonnet under it goes up towards the windscreen (its +x).
+  mapaBahia: () => {
+    const up = x => .12 * (x + .5), o = []; for (let i = 0; i < 12; i++) { const x = -.4675 + i * .085; o.push([x, up(x), 0, .086, .012, .74, 0xe9e2cc]); if (i > 2 && i < 10) o.push([x, up(x) + .005, -.04 + .01 * (i % 3), .086, .006, .34 + .05 * (i % 4), 0x9cc4cf]) }
+    for (const [x, z, w, d, c] of [[-.4, -.2, .05, .05, 0xc0392b], [-.24, -.29, .05, .05, 0xc0392b], [.1, -.31, .05, .05, 0xc0392b], [.36, .02, .05, .18, 0xb9b0a0]]) o.push([x, up(x) + .008, z, w, .008, d, c]);
+    for (const [x, z, w, h, d, c] of [[-.44, -.3, .12, .07, .1, 0x8d8a80], [.43, -.29, .13, .08, .11, 0x7c786e], [-.43, .3, .11, .07, .12, 0x9a968a], [.43, .29, .12, .06, .1, 0x85827a]]) o.push([x, up(x) + .035, z, w, h, d, c]); return o
+  },
   bulto: () => [[0, .2, 0, .62, .4, .42, 0x6b5a3e], [0, .2, 0, .64, .05, .44, 0x3f3626], [0, .2, 0, .06, .42, .44, 0x3f3626]]
 });
 
@@ -81,13 +85,13 @@ const order = (S, api) => { const q = next(); if (q && N.t > 9) S.prompt = ['Dec
 
 // ---- the board: who, where, how much, and how long that sea has left ----
 const css = document.createElement('style');
-css.textContent = '#tablero{position:absolute;left:24px;top:168px;width:292px;font:600 14px Texto;color:#eef3ee;opacity:0;transition:opacity .3s;pointer-events:none}#tablero.on{opacity:1}#tablero div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 10px;margin-bottom:4px;background:#10222ac8;border-left:3px solid var(--c)}#tablero b{font-weight:700}#tablero i{font-style:normal;opacity:.85}#tablero u{grid-column:1/3;height:5px;background:#ffffff26;text-decoration:none;display:block}#tablero u span{display:block;height:100%;background:var(--c)}#tablero .mal{background:#7a2018d8}#tablero .bien{opacity:.55}#sheet canvas.bahia{display:block;width:100%;margin:0 0 14px;border-radius:3px}';
+css.textContent = '#tablero{position:absolute;left:24px;top:168px;width:292px;font:600 14px Texto;color:#eef3ee;opacity:0;transition:opacity .3s;pointer-events:none}#tablero.on{opacity:1}#tablero div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 10px;margin-bottom:4px;background:#10222ac8;border-left:3px solid var(--c)}#tablero b{font-weight:700}#tablero i{font-style:normal;opacity:.85}#tablero u{grid-column:1/3;height:5px;background:#ffffff26;text-decoration:none;display:block}#tablero u span{display:block;height:100%;background:var(--c)}#tablero .mal{background:#7a2018d8}#tablero .bien{opacity:.55}#sheet canvas.bahia{display:block;max-width:100%;max-height:40vh;margin:0 0 14px;border-radius:3px}';
 document.head.append(css);
 const board = document.createElement('div'); board.id = 'tablero'; document.body.append(board);
 for (let i = 0; i < 3; i++) { const d = document.createElement('div'); d.innerHTML = '<b></b><i></i><u><span></span></u>'; board.append(d) }
-let seen = 0;
+let seen = 0, clockAt = null;
 function paint() {
-  seen = performance.now(); board.classList.add('on');
+  seen = performance.now(); board.classList.add('on'); clockAt ??= document.querySelector('#job').children[2]; const under = clockAt.getBoundingClientRect().bottom; if (under) board.style.top = round(under + 10) + 'px';
   N.teams.forEach((q, i) => {
     const d = board.children[i], p = PLAYAS[q.at], left = p.shuts - N.t, bad = !out(q) && (left < 5 || q.phase === 'atascada');
     const what = { espera: 'sale en ' + Math.ceil(q.go - N.t) + ' min', va: 'en camino', carga: q.stop > 0 ? 'parados' : 'cargando', llena: 'llenos', atascada: 'ATASCADOS', sale: 'saliendo', fuera: 'dentro' }[q.phase];
@@ -130,7 +134,7 @@ function sheet(plan) {
   g.strokeStyle = '#a03a2a'; g.fillStyle = '#a03a2a'; g.lineWidth = 5; for (const z of [-1500, -500, 400 - 800]) { const [u, v] = P(6600, z); g.beginPath(); g.moveTo(u, v); g.lineTo(u - 110, v - 34); g.stroke(); g.beginPath(); g.moveTo(u - 128, v - 40); g.lineTo(u - 98, v - 46); g.lineTo(u - 106, v - 16); g.fill() } text('Levante', 6600, -900, 14, 6, 'italic 600 26px Texto', '#a03a2a');
   for (const [id, p] of Object.entries(PLAYAS)) {
     const [u, v] = P(p.x, p.z), i = plan.findIndex(q => q[1] === id), q = plan[i]; g.fillStyle = '#c0392b'; g.beginPath(); g.arc(u, v, 9, 0, 7); g.fill();
-    const L = id === 'rinconcillo' ? [-14, 62] : id === 'palmones' ? [-150, -26] : [-60, -30]; text(p.name, p.x, p.z, ...L, '700 27px Texto'); text('se cierra en ' + p.shuts + ' min', p.x, p.z, L[0], L[1] + (id === 'rinconcillo' ? 28 : -30), '500 22px Texto');
+    const L = id === 'rinconcillo' ? [-196, 4] : id === 'palmones' ? [-150, -26] : [-60, -30]; text(p.name, p.x, p.z, ...L, '700 27px Texto'); text('se cierra en ' + p.shuts + ' min', p.x, p.z, L[0], L[1] + (id === 'rinconcillo' ? 28 : -30), '500 22px Texto');
     if (q) { const [U, V] = P(3000, -2300); g.strokeStyle = EQUIPOS[q[0]].col; g.lineWidth = 7; g.setLineDash([16, 10]); g.beginPath(); g.moveTo(U, V); g.quadraticCurveTo((u + U) / 2 + 40, (v + V) / 2 + 30, u, v); g.stroke(); g.setLineDash([]); const X = (u + U) / 2 + 20, Y = (v + V) / 2 + 14; g.fillStyle = '#10222a'; g.fillRect(X - 62, Y - 20, 124, 38); g.fillStyle = EQUIPOS[q[0]].col; g.font = '700 24px Texto'; g.fillText(i + 1 + 'ª ' + q[0], X - 54, Y + 8) }
   }
   text('Peñón', 8000, -900, -40, 60); text('Algeciras', -1800, -600, 0, 0);
@@ -222,16 +226,16 @@ addStep('sacar', {
   enter(s, S, api) { bare(); load(api); team('mayorga').phase = 'atascada'; cove.k = 0; shore(s, S, api); S.n = 0; S.beat = 0 },
   play(s, S, dt, api) {
     if (tick(dt, api)) return; const q = team('mayorga'), w = hub.walker; for (const m of cove.men) m.step(dt, api);
-    const goal = S.need ? S.n / S.need : 0; cove.k += clamp(goal - cove.k, -dt * .08, dt * .16); lay(s);
+    const goal = S.need ? S.n / S.need : 0; { const z = cove.boat.z; cove.k += clamp(goal - cove.k, -dt * .08, dt * .16); lay(s); if (w && S.need && gap({ x: s.boat[0], z: z - 3 }) <= s.r + 3) { const k = hub.overWater(w.x, w.z + .8) ? 0 : cove.boat.z - z; w.z += k; if (w.lastZ !== undefined) w.lastZ += k } }
     cove.men.forEach((m, i) => { m.n.z = cove.boat.z - [3.6, 3.4, .8][i] });
-    if (!w || gap({ x: s.boat[0], z: cove.boat.z - 3 }) > s.r) { order(S, api); S.note = w ? 'Ve a la barca' : 'Baja del coche y ve a la barca'; return }
+    if (S.need && S.n >= S.need) { S.note = 'Ya flota'; if (cove.k > .985) { q.phase = 'carga'; q.stop = 99; keepIt(api); api.say(s.floats.map(([a, l]) => [a === '*' ? q.who : a, l])); api.next() } return }
+    if (!w || gap({ x: s.boat[0], z: cove.boat.z - 3 }) > s.r + (S.need ? 3 : 0)) { order(S, api); S.note = w ? 'Ve a la barca' : 'Baja del coche y ve a la barca'; return }
     if (!S.need) {
       S.note = 'Decide cómo la sacáis'; if (api.talking() || hub.mode) return;
       return hub.story.ask(q.who + ' · Puente Mayorga', 'La barca está en seco', 'Ha bajado la marea y pesa como un camión. Quedan ' + Math.floor(40 - N.t) + ' minutos.', [
         ['Empujar con todo dentro', () => { S.need = s.full; api.say(s.all.map(([a, l]) => [a === '*' ? q.who : a, l])) }, 'No se pierde nada, pero hacen falta ' + s.full + ' empujones'],
         ['Dejar media carga en la arena', () => { S.need = s.light; N.lost += q.load / 2; q.load /= 2; api.say(s.half.map(([a, l]) => [a === '*' ? q.who : a, l])) }, 'Con ' + s.light + ' empujones flota']])
     }
-    if (S.n >= S.need) { S.note = 'Ya flota'; if (cove.k > .985) { q.phase = 'carga'; q.stop = 99; keepIt(api); api.say(s.floats.map(([a, l]) => [a === '*' ? q.who : a, l])); api.next() } return }
     S.beat += dt; const c = 2.3, k = S.beat % c, now = k > c - .8; if (now && !S.now) { whoosh(); S.done = false } S.now = now;
     S.note = (now ? '¡Ahora, con la ola!' : 'Espera la ola…') + ' · ' + S.n + '/' + S.need;
     S.prompt = ['Empujar', () => { if (S.now && !S.done) { S.done = true; S.n++; thud() } else if (!S.now) { S.beat = 0; clink(.2); if (!S.scold && !api.talking()) { S.scold = true; api.say(s.early.map(([a, l]) => [a === '*' ? q.who : a, l])) } } }]
@@ -267,7 +271,7 @@ addStep('cerrar', {
     order(S, api); S.note = N.teams.every(out) ? 'Espera a que entren las tres barcas' : 'Queda gente en el agua: da la orden de salir';
     if (N.teams.every(q => q.phase === 'fuera') && !api.talking()) {
       const all = N.teams.reduce((n, q) => n + q.load, 0), pc = round(all / 36 * 100); api.deed.tags.noche = ''; api.deed.tags.carga = pc; hub.setWeather('levante', false);
-      api.say(s.end); api.next({ reward: { cash: round(all) * 260 } })
+      api.say(s.end); api.next({ reward: { cash: round(all) * 120 } })
     }
   },
   aims: (s, S) => S.shut ? [] : S.hold ? [{ x: cove.van.x - sin(cove.van.a) * 3.2, z: cove.van.z + cos(cove.van.a) * 3.2, r: 1.6 }] : (S.bags || []).filter(b => !b.in && !b.held).map(b => ({ x: b.x, z: b.z, r: .9, over: 1.4 }))

@@ -64,6 +64,7 @@ addSet({
     for (let i = 0; i < 5; i++) t.box('liso', 4.9 + i * .16, 1.55, -.095, .1, .2, .005, i % 2 ? 0xf6f2e0 : 0xf0e2e6, { skip: '' }); t.clock(5.92, 2.3, -4, .2);
     for (const [x, z] of [[-3, -4.8], [0, -4.8], [-3, -2], [3, -3.4]]) t.light4(x, H, z, 1.2, .3);
     t.lamp(-1.4, 2.6, -3.4, 0xfff0d2, 3, 9); t.lamp(2.6, 2.4, 1.8, 0xffcf8c, 2.2, 8);
+    t.box('yeso', 6.06, 0, -3.5, .1, H, 7, white, { skip: '' });
     // The terrace: boards, a rail over the car park, tables with the chairs up, and a string of bulbs.
     t.slab('madera', -W, W, .1, 5, -.002, 0xa87a4c); t.box('yeso', 0, -1.4, 5.06, 12.2, 1.4, .12, white); t.box('yeso', 6.05, -1.4, .55, .12, 1.4, 1.1, white, { skip: '' }); t.box('yeso', 6.05, -1.4, 4.5, .12, 1.4, 1.1, white, { skip: '' });
     t.rail([[-W, 0, 5], [6, 0, 5], [6, 0, 3.9]], { col: dark, hand: wood }); t.rail([[6, 0, 1.1], [6, 0, .1]], { col: dark, hand: wood });
@@ -79,7 +80,7 @@ addSet({
     t.at(12.6, -1.2, 2.5, 0, () => {
       const w = 0xeceae2, rust = 0xa8714a, tyre = 0x17191b;
       t.box('liso', 0, .42, .35, 2.0, 1.75, 4.1, w, { skip: '' }); t.box('liso', 0, .42, -2.15, 1.94, .85, 1, w, { skip: '' }); t.box('liso', 0, 1.27, -1.9, 1.86, .8, .55, 0x24323a, { skip: '' }); t.box('liso', 0, 2.05, -1.75, 1.9, .12, .7, w, { skip: '' });
-      t.box('liso', 0, .4, 0, 2.03, .14, 5.0, 0x4a4f52, { skip: '' }); t.box('liso', 0, .5, -2.68, 1.7, .22, .06, 0x3a3f42, { skip: '' }); for (const s of [-1, 1]) { t.box('luz', s * .72, .8, -2.67, .26, .2, .03, 0xd8d8c8, { skip: '' }); t.box('liso', s * 1.004, .62, 1.3, .01, .14, .7, rust, { skip: '' }); for (const z of [-1.7, 1.5]) { t.at(s * .86, .34, z, 0, () => { for (let i = 0; i < 4; i++) { const a = i * PI / 4; t.box('liso', 0, -.3 * Math.abs(cos(a)) - .02, 0, .24, .64, .64 * (i % 2 ? .72 : 1), tyre, { skip: '' }) } t.box('metal', s * .13, -.14, 0, .02, .28, .28, 0xb0b4b4, { skip: '' }) }) } }
+      t.box('liso', 0, .4, 0, 2.03, .14, 5.0, 0x4a4f52, { skip: '' }); t.box('liso', 0, .5, -2.68, 1.7, .22, .06, 0x3a3f42, { skip: '' }); for (const s of [-1, 1]) { t.box('luz', s * .72, .8, -2.67, .26, .2, .03, 0xd8d8c8, { skip: '' }); t.box('liso', s * 1.004, .62, 1.3, .01, .14, .7, rust, { skip: '' }); for (const z of [-1.7, 1.5]) { t.rod('liso', [s * .74, .34, z], [s * .98, .34, z], .34, tyre, 18); for (let i = 0; i < 6; i++) { const a = i * PI / 6; for (const [e, r, c] of [[.978, .33, tyre], [.985, .2, 0xb0b4b4]]) t.quad('liso', ...[0, 1, 2, 3].map(k => { const b = a + (k > 1 ? PI : 0) + (k % 2 ? .27 : -.27); return [s * e, .34 + r * sin(b), z - r * cos(b) * s] }), c) } } }
       // The hatch, shut, its shelf folded, and the smooth place over it where the name will go.
       t.box('liso', -1.015, 1.12, .5, .02, .78, 1.7, 0xd6d3c8, { skip: '' }); t.box('metal', -1.05, 1.08, .5, .06, .05, 1.8, steel, { skip: '' }); for (const z of [-.2, 1.2]) t.box('metal', -1.04, 1.5, z, .03, .12, .05, dark, { skip: '' }); t.box('metal', .2, 2.17, .9, .7, .3, .7, steel, { skip: '' }); t.lathe('metal', .2, 2.47, .9, [[.16, 0], [.16, .3], [.26, .36], [.2, .46], [0, .46]], steel, 12)
     });
