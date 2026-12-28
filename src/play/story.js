@@ -225,10 +225,11 @@ function shine(targets) {
 
 // ---- people and things placed by a mission ----
 // The same person, in a seat of the car.
-const seated = (who, i) => seatPerson(actor(who), i + 1, -.25);
+const seated = (who, i) => { const n = mission?.cast.find(a => a.who === who && a.ride > 1)?.ride; return seatPerson(actor(who), n || i + 1, -.25) };
 const cast = new Map();
-function actor(who) {
-  if (!cast.has(who)) cast.set(who, person(who));
+// `as`: the same person with other clothes (another name of LOOKS).
+function actor(who, as) {
+  if (!cast.has(who) || as !== undefined && cast.get(who).as !== as) cast.set(who, Object.assign(person(as || who), {who, as: as || ''}));
   return cast.get(who)
 }
 const actors = [];
@@ -236,12 +237,13 @@ let riding = [];
 function stage() {
   actors.length = 0;
   for (const a of mission?.cast || []) {
+    if (step >= a.from && step <= a.to) actor(a.who, a.as || '');
     if (step < a.from || step > a.to || a.ride && S?.outside !== a.who || a.job !== undefined && a.job !== J?.j) continue;
     const n = actor(a.who);
     if (a.follow && n.beside || n.cue === a) { actors.push(n); continue }
     n.cue = a; n.trip = a.path ? {pts: a.path, v: a.v ?? 1.3, i: 0, loop: a.loop, stop: a.stop ?? 0, t: a.wait ?? 0} : null; n.hits = 0; n.down = n.duck = false;
     const p = hub.walker || hub;
-    const by = a.follow || a.ride; n.under = null;
+    const by = a.follow || a.ride; rise(n);
     const [side, back] = Array.isArray(a.follow) ? a.follow : [-1.9, 0];
     n.x = by ? p.x + cos(hub.angle) * side - sin(hub.angle) * back : a.x; n.z = by ? p.z + sin(hub.angle) * side + cos(hub.angle) * back : a.z; n.y = a.y ?? hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.h = PI - (a.a || 0); n.head[0] = 0;
     if (!live.length) { n.acts = n.said = false; players.delete(n) }
@@ -309,8 +311,11 @@ function stride(n, dx, dz, d, v, dt) {
   n.y = hub.standHeight(n.x, n.z, elevation(n.x, n.z)); n.phase = (n.phase + v * dt / cycleLength(max(.6, v))) % 1;
   n.gait[0] = n.phase; n.gait[1] = v; n.gait[2] = 0
 }
+// Out of cover: up, and the hands where they were.
+function rise(n) { n.under = null; n.duck = false; if (n.arms) { [n.armR, n.armL] = n.arms; n.arms = null; n.gait[2] = n.head[2] = 0 } }
 // Under fire: down behind the nearest thing there is, hands over the head.
 function cower(n, p, dt) {
+  n.arms ??= [[...n.armR], [...n.armL]];
   const u = n.under, k = min(1, dt * 7);
   if (u.at && hypot(u.at[0] - n.x, u.at[1] - n.z) > .4) return stride(n, u.at[0] - n.x, u.at[1] - n.z, hypot(u.at[0] - n.x, u.at[1] - n.z), 4.6, dt);
   n.v = n.gait[1] = 0; n.duck = true; n.gait[2] += (.6 - n.gait[2]) * k; n.head[2] += (-.38 - n.head[2]) * k;
@@ -405,7 +410,9 @@ const copy = d => ({...d, tags: {...d.tags}, gains: [...d.gains], seen: 0});
 let retry = false;
 const shown = new Set();                     // scenes of steps already seen
 function begin(m, from = null) {
-  if (hub.hero !== m.player) { hub.hero = m.player; hub.rewear?.() }
+  // Some missions change hands half way: `hero` in the step where they do.
+  const hero = m.steps.slice(0, (from?.step || 0) + 1).findLast(s => s.hero)?.hero || m.player;
+  if (hub.hero !== hero) { hub.hero = hero; hub.rewear?.() }
   live = [];
   endFights(true); offered = true; handover = false;
   mission = m; step = from ? from.step : 0; armed = false; outro = null; J = null;
@@ -429,7 +436,7 @@ function begin(m, from = null) {
   enter();
   // Past the point where the mission's vehicle was taken, it waits near by.
   const got = from && m.steps.slice(0, step).findLast(s => s.type === 'steal');
-  if (got && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
+  if (got && m.steps[step].type !== 'steal' && !m.steps.slice(0, step + 1).some(s => s.leaves)) { const c = from.car; place(c ? {...got.vehicle, x: c[0], z: c[1], a: c[2], exact: true} : {...got.vehicle, x: from.x, z: from.z, a: from.a, exact: false}); if (from.car === null && !from.w && car?.body) wheel(); aim(true) }
   // Whoever was coming behind at that point comes again.
   if (from && m.steps[step].chase === undefined) { const c = m.steps.slice(0, step).findLast(s => s.chase !== undefined)?.chase; if (c) { hunt?.stop(); hunt = new Hunt(c, say) } }
 }
@@ -440,6 +447,8 @@ function enter() {
   S = {t: 0, left: s.seconds ?? null, limit: s.limit ?? null, dived: false, stay: 0, talks: s.chat ? [...s.chat] : null};
   if (s.type === 'jobs') { J = {list: s.jobs, todo: s.jobs.map((q, i) => i), j: -1, i: -1}; S.left = null }
   if (s.type === 'board') S.boarding = true;
+  // A second vehicle in the same mission: the first stays where it was left.
+  if (s.type === 'steal' && car && car.v !== s.vehicle) car = null;
   if (s.type === 'errand') S.outside = s.who;
   if (s.type === 'gates') S.gate = 0;
   if (s.hour !== undefined && s.type !== 'cut') hub.setHour(s.hour, true);
@@ -476,7 +485,7 @@ function enter() {
 // Those the player looks after take cover, or go on with their work.
 function shield(s) {
   const W = hub.gunmen.wards; W.length = 0;
-  for (const n of actors) if (n.under && !s.guard?.some(g => g.who === n.who)) { n.under = null; n.duck = false }
+  for (const n of actors) if (n.under && !s.guard?.some(g => g.who === n.who)) rise(n)
   for (const g of s.guard || []) {
     const n = actors.find(n => n.who === g.who); if (!n) continue;
     n.hits = 0; n.under = g.at ? {at: g.at} : null; n.safe = 0;
@@ -504,6 +513,8 @@ function next(gain) {
   }
   J = null;
   step = gain?.to === 'end' ? mission.steps.length : step + 1;
+  // Steps of one ending only: `when`, the tag of what was decided.
+  while (mission.steps[step]?.when && !deed.tags[mission.steps[step].when]) step++;
   if (step >= mission.steps.length) return finish();
   enter()
 }
@@ -821,7 +832,7 @@ function chore(s, dt) {
       const near = last.every(n => hypot(n.x - hub.x, n.z - hub.z) < 26);
       if (!near) return S.note = 'Acércales el coche';
       if (abs(hub.speed) > 1.2) return S.note = 'Para, que suban';
-      let in_ = true; last.forEach((n, i) => { const k = i ? 1.7 : -1.7, c = [hub.x + cos(hub.angle) * k, hub.z + sin(hub.angle) * k], d = hypot(c[0] - n.x, c[1] - n.z); n.under = null; n.duck = false; if (d > 1.7) { in_ = false; n.trip = {pts: [c], v: 4.4, i: 0, stop: 0, t: 0} } });
+      let in_ = true; last.forEach((n, i) => { const k = i ? 1.7 : -1.7, c = [hub.x + cos(hub.angle) * k, hub.z + sin(hub.angle) * k], d = hypot(c[0] - n.x, c[1] - n.z); rise(n); if (d > 1.7) { in_ = false; n.trip = {pts: [c], v: 4.4, i: 0, stop: 0, t: 0} } });
       if (in_ || S.t > 25) next(); return
     }
     // Between buoys, in a boat.
@@ -1170,13 +1181,16 @@ hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
 // A scene by itself, to look at it: tools/film.py. part: open, close, or the id of
 // a step or an option.
-function show(id, part = 'open', end = 0) {
+function show(id, name = 'open', end = 0) {
+  const [part, ...next] = name.split('.');
   const m = byId[id], sc = scenes[id] || {}, own = [...m.steps, ...m.steps.flatMap(s => s.options || [])].find(s => s.id === part), e = m.ends?.[end];
-  const what = part === 'open' ? sc.open : part === 'close' ? typeof sc.close === 'function' ? sc.close(e?.sets?.[0], {}) : sc.close : sc.at?.[part] || sc.option?.[part];
+  let what = part === 'open' ? sc.open : part === 'close' ? typeof sc.close === 'function' ? sc.close(e?.sets?.[0], {}) : sc.close : sc.at?.[part] || sc.option?.[part];
+  for (const _ of next) what = what?.then;
   if (sc.at?.[part]?.hour === undefined) hub.setHour(own?.hour ?? m.hour, true);
   return !!what && playScene(what, {lines: part === 'open' ? m.intro : part === 'close' ? e?.outro || m.outro : own.say || [], title: part === 'open' ? m.title : ''})
 }
-const partsOf = id => { const sc = scenes[id] || {}; return [sc.open && 'open', ...Object.keys(sc.at || {}), ...Object.keys(sc.option || {}), sc.close && 'close'].filter(Boolean) };
+// `open.then`: the scene that goes on from `open`.
+const partsOf = id => { const sc = scenes[id] || {}, find = p => p === 'open' ? sc.open : p === 'close' ? sc.close : sc.at?.[p] || sc.option?.[p]; return [sc.open && 'open', ...Object.keys(sc.at || {}), ...Object.keys(sc.option || {}), sc.close && 'close'].filter(Boolean).flatMap(p => { const out = [p]; for (let q = find(p)?.then; q; q = q.then) out.push(out.at(-1) + '.then'); return out }) };
 hub.story = {show, parts: partsOf, ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), again: (id, from) => again(byId[id], from || {step: 0, ...byId[id].start}), halfway, fail, saved, open, say,
   get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S }, get battle() { return battle }, get hunt() { return hunt }, get job() { return J }, get cur() { return cur() }, next,
   // Only the men of a mission shoot: the law has not noticed, or is on its way.

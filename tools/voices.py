@@ -42,6 +42,8 @@ CAST = {
     'Quiroga joven': ('Woman of 29, radio operator on night duty. Clear, light female voice, professional but anxious, hurried.', 'Embarcación, le recibo muy mal. Repita su posición, por favor. Le escucho.', (190, 260)),
     'Samira': ('Woman of 47, shipowner from Tangier who speaks perfect Spanish. Deep, elegant, unhurried female voice, serene and sharp.', 'En mi casa primero se toma el té. Los números no se enfrían, el té sí.', (155, 215)),
     'Tessa': ('Woman of 33, accountant. Light, precise, quick female voice, ironic and nervous under the surface.', 'Firma donde están las pegatinas amarillas. No hace falta que lo leas entero.', (185, 255)),
+    'Chiqui': ('Man of 27, drummer in a carnival band. Hoarse, warm, low tenor male voice, usually funny, today almost whispering.', 'El bombo pesa poco. Lo que pesa es llevarlo despacio.', (95, 160)),
+    'Idrís': ('Moroccan shipwright of 60, foreman of a boatyard. Deep, gravelly, loud male voice, Spanish with a Moroccan accent, warm under the shouting.', 'En este astillero no se dispara a los barcos. Que me los vais a pagar.', (85, 150)),
     'Quini': ('Man of 35, crooked errand man. Thin, scratchy male voice, low and confidential, almost whispering.', 'Chano está viejo. Lo que no le cuentas no le duele.'),
     'Dani': ('Young man of 22, fisherman. Warm, open, cheerful tenor male voice, cold and out of breath but trying to sound calm.', 'Oye, Cabo, si me oyes, no es culpa tuya, eh. Hoy no soplaba. Lo dijiste bien.', (110, 175)),
     'Loli': ('Woman of 50, mother and cleaner. Soft, broken, tired female voice, low, exhausted by grief, gentle.', 'Mi niño te quería mucho. Pasa, hijo, no te quedes ahí en la puerta.', (165, 230)),

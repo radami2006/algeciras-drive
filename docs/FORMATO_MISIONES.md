@@ -33,7 +33,7 @@ MISIÓN
   reward         {cash, casa, nombre, rastro}; todo opcional
   sets           marcas de historia que se guardan
   cast           gente en escena: {who, x, z, a, from, to} en pasos from..to;
-                 con `ride`, va de copiloto
+                 con `ride`, va de copiloto; un número es su asiento (2 y 3, detrás)
   buoy           boya {x, z, to} visible hasta el paso `to`
 
 ```
@@ -111,6 +111,11 @@ Además:
 - `cast` con `follow: true` va al lado del jugador; con `follow: [derecha, detrás]`, en metros, varios lo acompañan sin pisarse.
 - `steal` con `inside: true`: el jugador empieza ya al volante, porque la escena de antes lo dejó dentro.
 - `drive` y `steal`: `back` es el aviso para volver al volante; en `watch`, `verb` es lo que hace la tecla.
+- `hero: 'nerea'` en un paso: desde ahí se controla a esa persona, también al reintentar. Lo usa el paso `relevo` de `acto4-2-pasos.js`, que además lleva al sitio tras un fundido.
+- `when: 'marca'` en un paso: solo se juega si la misión tiene esa marca (`tag`); si no, se salta. Sirve para los dos finales de H25.
+- `title: 'TEXTO'` en un plano: ese texto en grande y en el centro. `as` en Saúl o Nerea deja la figura del jugador y usa la de `LOOKS`.
+- `calm: true` en un paso: sin la música de las misiones.
+- `as` en alguien de `cast` o de `people`: la misma persona con otra ropa (`{who: 'Toñi', as: 'ToñiCasa'}`), que es otro nombre de `LOOKS`.
 - `fail('texto')` y los motivos de `WHY` en `play/story.js` valen para fallar una misión.
 - Embestir a la Guardia Civil o disparar a un agente falla la misión.
 - El *Remedios* se puede llevar: barco `pesquero`, amarrado en El Saladillo.
@@ -132,8 +137,10 @@ Un paso `talk` con escena en `at` es una cinemática a mitad de misión. Una mis
   noCar     oculta el coche del jugador (si estorba se oculta solo)
   people    {quién: {x, z, y (absoluta, si no es el suelo), a, pose, eyes, face}}; poses en
             POSES de cinema.js. Nerea y Saúl llevan la figura del jugador
-  cars      {id: {kind, paint, x, z, a, path, v}}
+  cars      {id: {kind, paint, x, z, a, path, v, crew: {quién: asiento}}}; 0 conduce
   things    {id: {kind, x, z, y, a, held: quién, drop, hide, fly: [vx, vy, vz]}}
+  then      otra escena que sigue a ésta sin volver al juego (un exterior y luego un
+            decorado). Las líneas son las mismas: cada una dice las suyas
   shots     lista de planos:
     cámara  cam + look (coordenadas [x, altura sobre el suelo, z]; con un cuarto valor,
             altura absoluta) | on + from: [grados desde el frente, distancia, altura] |
