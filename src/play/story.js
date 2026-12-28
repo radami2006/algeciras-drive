@@ -757,7 +757,7 @@ function there(s, x = s.x, z = s.z, r = s.r) {
   if (s.minY !== undefined && (w?.y ?? 0) < s.minY) return false;
   const swim = !!w && w.water !== null && w.water !== undefined;
   if (s.on === 'boat') return !w && !!hub.craft?.kind.boat && hypot(p.x - x, p.z - z) < r;
-  if (s.on === 'car' && (w || hub.craft) || s.on === 'foot' && (!w || swim) || s.on === 'swim' && !swim) return false;
+  if (s.on === 'car' && (w || hub.craft) || s.on === 'foot' && (!w || swim || w.task) || s.on === 'swim' && !swim) return false;
   if (hypot(p.x - x, p.z - z) >= r) return false;
   return !!w || s.pass || s.type === 'exit' || abs(hub.speed) < 9
 }
