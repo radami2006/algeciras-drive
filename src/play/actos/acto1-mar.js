@@ -1,7 +1,8 @@
 import { hub } from '../../core/hub.js';
 import { solidBox } from '../../core/roam.js';
 import { craftModel } from '../../scene/craftmodels.js';
-import { crewMesh, seatCrew, uploadCrew } from '../../scene/crew.js';
+import { board, seatPerson } from '../../scene/crew.js';
+import { PLACES } from '../../vehicle/cabins.js';
 import { clink, thud } from '../../scene/sfx.js';
 import { T, scene } from '../../scene/world.js';
 import { painted, person } from '../staging.js';
@@ -20,12 +21,12 @@ const SEATS = {
   semirrigida: [[0, 1.02, 1.98], [-.36, 1.02, 2.98], [.36, 1.02, 2.98]],
   pesquero: [[.95, .95, 2.1], [-.95, .95, 2.1], [0, .95, 3]]
 };
-const HELM = { lancha: [.45, .7, .14], semirrigida: [0, 1.02, .98], pesquero: [0, 1.12, -1.3] };
-const sitter = (who, seat = 1) => { const l = person(who).look, c = v => new T.Color(v); return { seat, skin: c(l.skin), hair: c(l.hair), shirt: c(l.top), long: who === 'Nerea' || who === 'Encarna', size: 1, turn: -.2 } };
+const sitter = (who, seat = 1) => seatPerson(person(who), seat, -.2);
+// Seat 0 is the helm, with its wheel; the rest take the others in order.
 function crewed(model, type, people) {
-  const mesh = crewMesh(people.length); mesh.count = people.length;
-  people.forEach((p, i) => seatCrew(mesh, i, null, p.at || (p.seat === 0 ? HELM[type] : SEATS[type][people[0].seat === 0 ? i - 1 : i]), p));
-  uploadCrew(mesh); model.add(mesh); return mesh
+  const { seat, grip } = PLACES[type]; let n = 0;
+  const crew = board(people.map(p => ({ ...p, seat: p.seat ? ++n : 0 })), [seat, ...SEATS[type]], grip);
+  model.add(crew); return crew
 }
 // Whoever rides with the player (`ride` in the cast) sits in the boat too.
 const mates = { mesh: null, list: null, model: null };
@@ -231,4 +232,4 @@ addStep('recoger', {
   },
   aims: (s, S) => S.come ? [{ x: S.come.x, z: S.come.z, r: 3, over: 2.6, y: 0 }] : []
 });
-export { Nave, keep, sitter, crewed, letGo, under, swims, stone, SEATS, HELM };
+export { Nave, keep, sitter, crewed, letGo, under, swims, stone, SEATS };

@@ -392,4 +392,4 @@ function cabinOf(p) {
 }
 function paintFaces(cabin, s) { for (const { style, map } of cabin.faces) { const c = map.image; DIALS[style](c.getContext('2d'), c.width, c.height, s); map.needsUpdate = true } }
 
-export { placeOf, cabinOf, paintFaces, cabinMap };
+export { placeOf, PLACES, cabinOf, paintFaces, cabinMap };
