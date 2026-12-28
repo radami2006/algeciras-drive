@@ -186,6 +186,8 @@ shots: [{boat: 'remedios', cam: [9, 4, 6], look: [0, 1.2, 0], lens: 28, t: 3}]
 ```
 
 - `kind`: `pesquero` (el *Remedios*; cubierta en y .5, puente en z -2.6 a -1, timón en {x: 0, z: -1.3, a: 0}), `lancha` (y .26), `semirrigida` (y .5), `patrullera`, `velero`, `motoagua`. `berth: true` lo pone donde está amarrado el que se puede llevar.
+- Con `berth: true` y además `x, z, a`, se esconde el que lleva el jugador y el de la escena sale en ese punto, en alta mar.
+- `swell`: cuánto sube y baja con las olas de verdad (1, entero). Hace falta fuera de puerto con temporal.
 - `sea`: cuánto se mueve (.35 en puerto, 1 con temporal). `list`: escora. `sink`: metros hundido.
 - La gente y los objetos con `on` usan las coordenadas del barco (-z es la proa) y se mueven con él. Un plano con `boat` da `cam`, `look`, `to` y `lookTo` en esas coordenadas.
 

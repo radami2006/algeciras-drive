@@ -258,14 +258,15 @@ addSet({
       const d = t.day; night.setRGB(.13, .16, .24).lerp(base, d); for (const m of [this.rayas, this.farolas, this.casas, this.campo, this.mar]) m.material.color.copy(night);
       this.luces.visible = this.farolas.visible && d < .5; this.ventanas.visible = this.casas.visible && d < .5;
       // The lamps of the street sweep over the faces.
-      const near = ((gone % 21) + 21) % 21, k = this.farolas.visible && d < .5 ? max(0, 1 - abs(near - 10.5) / 5) : 0; lamp.userData.power = .35 + 1.5 * k; lamp.intensity = lamp.userData.power * (d < .5 ? 1 : .2);
+      const near = ((gone % 21) + 21) % 21, k = this.farolas.visible && d < .5 ? max(0, 1 - abs(near - 10.5) / 5) : 0; lamp.userData.power = .35 + 1.5 * k + this.luz; lamp.intensity = lamp.userData.power * (d < .5 ? 1 : .2);
       shake += dt * v; kit.scene.position.y = v ? .006 * sin(shake * .9) + .004 * sin(shake * 2.3) : 0;
       if (this.lluvia.visible) { drops.forEach((q, i) => { q[1] -= 9 * dt; if (q[1] < -.4) q[1] += 4.4; this.lluvia.setMatrixAt(i, m4.setPosition(q[0], q[1], q[2])) }); this.lluvia.instanceMatrix.needsUpdate = true }
     });
     t.lamp(.9, 1.5, -1.1, 0xffd2a0, .5, 4); const lamp = t.lights.at(-1);
     t.done(); this.stage({})
   },
-  stage({ marcha = 0, carga = null, lluvia = false, fuera = 'calle' }) {
+  stage({ marcha = 0, carga = null, lluvia = false, fuera = 'calle', luz = 0 }) {
+    this.luz = luz;
     this.marcha = marcha; this.garrafas.visible = carga === 'garrafas'; this.latas.visible = carga === 'latas'; this.atras.visible = !carga; this.lluvia.visible = lluvia;
     this.casas.visible = fuera === 'calle'; this.farolas.visible = fuera !== 'campo'; this.campo.visible = fuera === 'campo'; this.mar.visible = fuera === 'mar'
   }
