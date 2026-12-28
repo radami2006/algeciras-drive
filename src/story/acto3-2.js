@@ -658,8 +658,8 @@ export const scenes = {
         people: {Saúl: {on: 'mia', x: .55, z: 1.7, y: .5, a: PI / 2, pose: 'grita', eyes: G}, Grillo: {as: GC, on: 'suya', x: 0, z: 1.7, y: .26, a: PI, pose: 'stoop', eyes: [9402.6, .3, 603.6, 1]}},
         things: {
           agua: {kind: 'anegada', on: 'suya', x: 0, z: 0, y: .6}, barrido: {kind: 'barrido', x: 9720, z: 930, y: 6, abs: true, from: -.75, wide: .45, hide: true}, esfera152: {kind: 'esfera152', x: 9380, z: 590, y: 4, abs: true, hide: true}, apagado: {kind: 'apagado', on: 'suya', x: 0, z: 0, hide: true},
-          m1: {kind: 'fardo', on: 'mia', x: -.4, z: -1.6, y: .5}, m2: {kind: 'fardo', on: 'mia', x: .35, z: -1.6, y: .5}, m3: {kind: 'fardo', on: 'mia', x: -.02, z: -1.55, y: .9}, m4: {kind: 'fardo', on: 'mia', x: -.4, z: 3.0, y: .5}, m5: {kind: 'fardo', on: 'mia', x: .4, z: 3.0, y: .5},
-          a: {kind: 'fardo', on: 'suya', x: -.35, z: -.2, y: .45}, b: {kind: 'fardo', on: 'suya', x: .4, z: -.2, y: .45}, c: {kind: 'fardo', on: 'suya', x: .02, z: -.8, y: .45}, d: {kind: 'fardo', on: 'suya', x: .02, z: -.35, y: .85}
+          m1: {kind: 'fardoGoma', on: 'mia', x: -.4, z: -1.6, y: .5}, m2: {kind: 'fardoGoma', on: 'mia', x: .35, z: -1.6, y: .5}, m3: {kind: 'fardoGoma', on: 'mia', x: -.02, z: -1.55, y: .9}, m4: {kind: 'fardoGoma', on: 'mia', x: -.4, z: 3.0, y: .5}, m5: {kind: 'fardoGoma', on: 'mia', x: .4, z: 3.0, y: .5},
+          a: {kind: 'fardoGoma', on: 'suya', x: -.35, z: -.2, y: .45}, b: {kind: 'fardoGoma', on: 'suya', x: .4, z: -.2, y: .45}, c: {kind: 'fardoGoma', on: 'suya', x: .02, z: -.8, y: .45}, d: {kind: 'fardoGoma', on: 'suya', x: .02, z: -.35, y: .85}
         },
         acts: {
           0: {do: {Grillo: {pose: 'grita', face: S, eyes: S}}, wait: .3},

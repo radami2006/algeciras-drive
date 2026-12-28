@@ -18,7 +18,7 @@ SEATS.patrullera ??= [];
 
 const FARDO = [[0, .2, 0, .62, .4, .44, 0x6d6552], [0, .2, 0, .64, .05, .46, 0x3a3a34], [0, .2, 0, .06, .42, .46, 0x3a3a34]];
 addThings({
-  fardo: () => FARDO.map(b => [...b]),
+  fardoGoma: () => FARDO.map(b => [...b]),
   // Water inside a boat, up to the shins.
   anegada: () => [[0, 0, .6, 1.5, .02, 3.9, 0x1c3a42], [0, 0, -1.7, 1.0, .02, .8, 0x1c3a42]],
   vacia: () => [[0, .0, 0, .26, .3, .18, 0xd8dcd6], [0, .18, 0, .08, .07, .08, 0x2f5f9a], [0, .16, .05, .05, .04, .12, 0xd8dcd6]],
