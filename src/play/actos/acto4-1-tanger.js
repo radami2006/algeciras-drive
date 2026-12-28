@@ -42,7 +42,7 @@ addSet({
         const y = p.getY(i) / 74, e = p.getX(i) / 74, up = min(1, max(0, y) * 1.7);
         c.setHex(0xf0b48c).lerp(d.setHex(0xcfa9a8), min(1, max(0, .55 - e * .9))).lerp(d.setHex(0x5f7fa6), up ** .62); if (y < 0) c.setHex(0xb99a94); k.push(c.r, c.g, c.b)
       }
-      g.setAttribute('color', new T.Float32BufferAttribute(k, 3)); const m = put(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false }))); m.frustumCulled = false; m.renderOrder = -3
+      g.setAttribute('color', new T.Float32BufferAttribute(k, 3)); const m = put(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }))); m.position.z = -9; m.scale.setScalar(.84); m.frustumCulled = false; m.renderOrder = -3
     }
     const sun = new T.DirectionalLight(0xffb98a, 1.25); sun.position.set(20, 6, -6); put(sun);
     // The sea, up to a horizon at the height of the eyes, and the hills of Spain on it.

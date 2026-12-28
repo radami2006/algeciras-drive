@@ -13,6 +13,7 @@ const al = (u, v = 0) => { const p = cem(u, v); return [p.x, p.z] };
 const cam = (u, h, v = 0) => { const p = cem(u, v); return [p.x, h, p.z] };
 const ESTE = 1.397, OESTE = ESTE + PI;
 const CALLE = 2.734;                                        // rumbo de la calle de Loli, hacia el sur
+const alto = (x, y, z) => [x, y, z, 1];                       // a esa altura absoluta
 const PORTAL = {x: -749.5, z: -1315.9}, FURGO = {x: -742.1, z: -1312.6, a: CALLE};
 const chirigota = [[44.6, -2.5], [45.6, 2.5], [43.2, -1.6], [43.4, 1.7], [42, -2.7], [41.6, 2.6], [46.8, -2.9], [46.9, 2.9], [40.6, -1.8]];
 const deLuto = {
@@ -453,7 +454,7 @@ export const scenes = {
           {cam: [3.4, 4.6, -.6], look: [-.4, .5, -4], lens: 24, t: 3.6, move: [0, -.5, .5], hand: .1, set: {[S]: {x: 2.6, z: .1}}, do: {[S]: {walk: [[2.45, -1.05], [1.15, -2.0]], v: 1}}},
           {cam: [-2.7, 1.55, -5.5], look: [1.2, 1.25, -1.9], lens: 34, t: 2.6, hand: .15},
           // La muñeca desnuda.
-          {cam: [.35, 1.0, -2.75], look: [1.0, .82, -2.1], lens: 52, t: 2.6, move: [0, -.04, .1], hand: .15, set: {[S]: {x: 1.15, z: -2.05, a: -.85, pose: 'rest'}}},
+          {cam: [.35, 1.0, -2.75], look: [.84, .84, -1.94], lens: 66, t: 2.6, move: [0, -.04, .1], hand: .15, set: {[S]: {x: 1.15, z: -2.05, a: -.85, pose: 'rest'}}},
           {on: SM, over: S, side: 1, lens: 46, say: [0], alt: [{from: [-20, 1.7, 0]}]},
           {on: S, from: [-18, 1.35, .02], lens: 60, say: [1]},
           {on: SM, from: [16, 1.2, .02], lens: 62, say: [2]},
@@ -472,59 +473,60 @@ export const scenes = {
           11: {wait: .9}, 12: {wait: 1, do: {[SM]: {eyes: [.2, .4, -5.8]}}}, 13: {wait: 1.4}, 14: {wait: 1.6}
         },
         shots: [
-          {cam: [-6.5, 3.6, 3.2], look: [1.5, .9, -12], lens: 25, t: 5, move: [1.2, -.3, .6], hand: .1, open: .8, do: {[SM]: {walk: [[-.9, -3.45]], v: .75}, [S]: {walk: [[.45, -3.3]], v: .8}}},
+          {cam: [-3.4, 3.1, 6.6], look: [1.6, .7, -7], lens: 24, t: 5, move: [.9, -.25, .5], hand: .1, open: .8, do: {[SM]: {walk: [[-.9, -3.45]], v: .75}, [S]: {walk: [[.45, -3.3]], v: .8}}},
           {cam: [1.5, .8, -8.4], look: [-.2, 1.25, -3], lens: 36, t: 3.6, hand: .15, set: {[SM]: {x: -.92, z: -3.2}, [S]: {x: .5, z: -2.9}}, do: {[SM]: {walk: [[-.92, -3.5]], v: .6, eyes: [0, .4, -5.9]}, [S]: {walk: [[.4, -3.3]], v: .6, eyes: [0, .4, -5.9]}}},
           {cam: [.12, .85, -4.5], look: [0, .36, -6], lens: 34, to: [.06, .62, -4.95], t: 3.8, hand: .08},
           {on: SM, from: [-24, 1.45, .02], lens: 50, say: [0], hand: .12},
           // La caja, y dentro el reloj parado a las cinco y diez.
-          {cam: [-1.55, 1.6, -4.55], look: [-.3, 1.05, -3.3], lens: 38, t: 3, set: {[SM]: {x: -.75, z: -3.45, a: PI / 2 - .5, pose: 'hold', eyes: 'cerrada'}, [S]: {x: .35, z: -3.35, a: -PI / 2 + .3, eyes: 'cerrada'}}, things: {cerrada: {hide: false}}, hand: .15},
+          {cam: [-1.55, 1.6, -4.55], look: [-.3, 1.05, -3.3], lens: 38, t: 3, set: {[SM]: {x: -.75, z: -3.45, a: PI / 2 - .5, pose: 'hold', eyes: [-.3, 1.05, -3.4]}, [S]: {x: .35, z: -3.35, a: -PI / 2 + .3, eyes: [-.3, 1.05, -3.4]}}, things: {cerrada: {hide: false}}, hand: .15},
           {on: S, from: [-16, 1.3, .02], lens: 62, t: 2.2, things: {cerrada: {hide: true}, caja: {hide: false}}, sound: 'clink'},
           {cam: [-.2, 1.2, -3.3], look: [-.22, 1.035, -3.42], lens: 44, t: 3.6, things: {detalle: {hide: false}, caja: {hide: true}}, move: [0, -.01, .03], hand: .06},
-          {cam: [0, 1.006, -2.075], look: [0, .998, -2.2], lens: 40, t: 4.2, stage: {reverso: true}, move: [0, 0, .012], hand: .05, things: {detalle: {hide: true}, reloj: {hide: false}}, set: {[S]: {pose: 'hold', eyes: 'reloj'}, [SM]: {pose: 'rest', eyes: S}}},
+          {cam: [0, 1.006, -2.075], look: [0, .998, -2.2], lens: 40, t: 4.2, stage: {reverso: true}, move: [0, 0, .012], hand: .05, things: {detalle: {hide: true}, reloj: {hide: false}}, set: {[S]: {pose: 'hold', eyes: [.1, 1.05, -3.45]}, [SM]: {pose: 'rest', eyes: S}}},
           {on: S, from: [20, 1.15, .02], lens: 64, stage: {reverso: false}, say: [1], hand: .1},
           {cam: [-2.4, 1.4, -5.3], look: [.1, 1.2, -3.2], lens: 40, say: [2, 3], hand: .12},
           {on: SM, over: S, side: 1, lens: 54, say: [4], alt: [{from: [18, 1.5, 0]}]},
           // Se arrodilla. Pone la mano en la tierra. Tarda en hablar.
-          {cam: [3.6, 1.05, -3.1], look: [.3, .75, -5.1], lens: 36, t: 4.6, move: [-.3, -.05, 0], hand: .1, set: {[S]: {x: .82, z: -4.75, a: -PI / 2, pose: 'arrodillado', eyes: [0, .1, -4.9], face: null}, [SM]: {x: -1.0, z: -3.55, a: .5, eyes: S}}, things: {reloj: {hide: true}}},
+          {cam: [3.6, 1.05, -3.1], look: [.3, .75, -5.1], lens: 36, t: 4.6, move: [-.3, -.05, 0], hand: .1, set: {[S]: {x: .7, z: -4.75, a: -PI / 2, pose: 'arrodillado', eyes: [0, .1, -4.9], face: null}, [SM]: {x: -1.0, z: -3.55, a: .5, eyes: S}}, things: {reloj: {hide: true}}},
           {cam: [-.62, .42, -4.35], look: [.25, .12, -4.95], lens: 48, t: 3, hand: .1},
-          {on: S, from: [30, .8, .02], lens: 58, say: [5], hand: .1},
+          {cam: [-.8, .72, -5.5], look: [.25, .92, -4.78], lens: 50, say: [5], hand: .1},
           {cam: [1.7, .85, -5.7], look: [-.75, 1.3, -3.6], lens: 46, say: [6], hand: .12},
           {cam: [2.5, 1.0, -2.0], look: [-.7, .95, -8], lens: 32, say: [7], move: [.3, 0, .1], hand: .1},
           {on: SM, from: [20, 1.4, .02], lens: 66, say: [8]},
-          {on: S, from: [-28, 1.0, .02], lens: 60, say: [9], hand: .12},
+          {cam: [-.95, 1.2, -4.15], look: [.3, 1.0, -4.78], lens: 50, say: [9], set: {[S]: {pose: 'arrodilladoMira', eyes: SM, face: null}}, hand: .12},
           {on: SM, from: [-12, 1.35, .02], lens: 70, say: [10], hold: .8},
           {on: SM, from: [14, 1.1, .02], lens: 58, lensTo: 72, say: [11], hand: .1},
           {cam: [-.25, .5, -4.7], look: [.2, .32, -5.9], lens: 44, say: [12], move: [.05, 0, -.1], hand: .08},
           // Arranca la hoja, escribe, la dobla y la deja bajo una piedra.
-          {cam: [-.55, 1.0, -5.25], look: [.7, .62, -4.75], lens: 42, t: 4.4, set: {[S]: {pose: 'escribe', eyes: 'pagina'}, [SM]: {eyes: S}}, things: {pagina: {hide: false}}, hand: .12},
+          {cam: [-.55, 1.0, -5.25], look: [.7, .62, -4.75], lens: 42, t: 4.4, set: {[S]: {pose: 'escribe', eyes: [.45, .5, -4.75]}, [SM]: {eyes: S}}, things: {pagina: {hide: false}}, hand: .12},
           {cam: [-.42, .5, -4.35], look: [.08, .14, -4.75], lens: 46, t: 3.4, stage: {hoja: true}, things: {pagina: {hide: true}}, set: {[S]: {pose: 'arrodillado', eyes: [.05, .1, -4.75]}}, move: [.05, -.03, -.08], hand: .08},
           {on: SM, from: [-20, 1.3, .02], lens: 60, say: [13]},
-          {on: S, from: [18, .85, .02], lens: 66, say: [14], hold: 1.2, set: {[S]: {eyes: [0, .4, -5.9]}}},
+          {cam: [-.75, .85, -5.3], look: [.28, .98, -4.78], lens: 56, say: [14], hold: 1.2, set: {[S]: {pose: 'arrodilladoMira', eyes: [0, .4, -5.9]}}},
           {cam: [2.6, 1.7, -.6], look: [-.4, .9, -9], lens: 28, to: [3.1, 2.5, .8], t: 5, hand: .08, fade: 1.2}
         ]}
     },
-    // Costado de la lancha contra el muelle, con la proa al norte.
+    // Costado de la lancha contra el muelle, con la proa al norte. El muelle está a 2,7 m del agua: ella se
+    // agacha en el borde y él, de pie en la lancha, levanta la mano. `alto(x, y, z)`: altura absoluta.
     close: {at: {x: -128, z: 1236}, hour: 20.8, weather: 'poniente', noCar: true, crowd: false,
-      boats: {lancha: {kind: 'lancha', x: -125.3, z: 1236, a: 0, sea: .3}},
-      people: {[N]: {x: -129.6, z: 1236.5, a: PI / 2, pose: 'crossed', eyes: S}, [Q]: {as: 'QuirogaPaisano', x: -131.2, z: 1234.6, a: PI / 2, pose: 'pockets', eyes: S}, [S]: {on: 'lancha', x: .1, z: .5, y: .26, a: -PI / 2, eyes: N}},
+      boats: {lancha: {kind: 'lancha', x: -126.2, z: 1236, a: 0, sea: .3}},
+      people: {[N]: {x: -128.5, z: 1236.6, a: PI / 2, pose: 'crossed', eyes: S}, [Q]: {as: 'QuirogaPaisano', x: -130, z: 1235, a: PI / 2, pose: 'pockets', eyes: S}, [S]: {on: 'lancha', x: -.1, z: .5, y: .26, a: -PI / 2, eyes: N}},
       things: {reloj: {kind: 'relojDani', held: S, hide: true}},
       acts: {0: {wait: 1.4}, 1: {wait: 1.2, do: {[S]: {eyes: Q}}}, 2: {wait: .8}, 3: {wait: 3}, 4: {wait: 1.8, do: {[S]: {eyes: [60, 1, 1500]}}}},
       shots: [
-        {cam: [-119.5, 3.4, 1245], look: [-128.6, 1.2, 1235], lens: 28, t: 4.4, move: [.5, -.4, .6], hand: .15},
-        {cam: [-124.2, 2.0, 1238.4], look: [-130.4, 1.35, 1235.4], lens: 42, t: 2.8, hand: .25},
+        {cam: alto(-119.5, 4.8, 1246), look: alto(-128, 2.7, 1236), lens: 30, t: 4.4, move: [.5, -.4, .6], hand: .15},
+        {cam: alto(-125.4, 2.5, 1238.6), look: alto(-129.2, 4.0, 1235.8), lens: 36, t: 2.8, hand: .25},
         {on: Q, from: [16, 1.6, .02], lens: 56, t: 1.9, hand: .15},
         {on: S, from: [-16, 1.6, .02], lens: 56, t: 2, hand: .3, do: {[S]: {eyes: Q}}},
         {on: N, from: [18, 1.4, .02], lens: 54, say: [0], hand: .2},
         {on: S, from: [20, 1.3, .02], lens: 62, say: [1], hand: .25},
-        {cam: [-127.6, 1.6, 1233.4], look: [-129.8, 1.35, 1236.2], lens: 38, say: [2], hand: .2},
+        {cam: alto(-127.9, 4.25, 1233.6), look: alto(-129.1, 4.1, 1236.4), lens: 38, say: [2], hand: .2},
         // La mano abierta, y dentro el reloj de Dani.
-        {cam: [-128.3, 1.75, 1239.2], look: [-126.6, 1.05, 1236.4], lens: 40, t: 3.4, set: {[N]: {x: -128.35, z: 1236.45, pose: 'rest'}, [S]: {x: -.75, z: .45, pose: 'ofrece', eyes: N}}, things: {reloj: {hide: false}}, hand: .2},
-        {cam: [-126.75, 1.62, 1236.75], look: [-126.6, 1.25, 1236.45], lens: 60, t: 2.6, hand: .1},
-        {on: N, from: [-14, 1.3, .02], lens: 60, t: 2.8, do: {[N]: {eyes: 'reloj'}}, hand: .15},
+        {cam: alto(-125.4, 3.6, 1239.6), look: alto(-127.4, 2.5, 1236.5), lens: 40, t: 3.6, set: {[N]: {x: -127.95, z: 1236.5, pose: 'agachada', eyes: [-127.3, 0, 1236.5]}, [S]: {x: -.62, z: .5, pose: 'alza', eyes: N}}, things: {reloj: {hide: false}}, hand: .2},
+        {cam: alto(-127.25, 2.78, 1236.95), look: alto(-127.38, 2.36, 1236.55), lens: 44, t: 2.6, hand: .1},
+        {on: N, from: [-14, 1.3, .02], lens: 60, t: 2.6, hand: .15},
         {on: N, from: [26, 1.15, .02], lens: 62, t: 3.6, set: {[N]: {pose: 'besaReloj', eyes: null}, [S]: {pose: 'rest'}}, things: {reloj: {held: N}}, hand: .15},
-        {on: N, over: S, side: 1, lens: 56, say: [3], do: {[N]: {eyes: S}}, alt: [{from: [22, 1.3, 0]}], hand: .2},
+        {cam: alto(-126.1, 2.3, 1237.9), look: alto(-128, 3.45, 1236.5), lens: 52, say: [3], do: {[N]: {eyes: S}}, hand: .2},
         {on: S, from: [-20, 1.15, .02], lens: 64, say: [4], hold: 1, hand: .2},
-        {cam: [-133.5, 2.6, 1231.5], look: [-124, 1.0, 1239], lens: 30, t: 4, to: [-134.4, 3.4, 1230], hand: .12, fade: 1.2}
+        {cam: alto(-134.5, 5.2, 1231), look: alto(-126, 3, 1238), lens: 30, t: 4, to: alto(-135.4, 6.2, 1229.6), hand: .12, fade: 1.2}
       ]}
   },
   H22: {

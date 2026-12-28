@@ -29,12 +29,12 @@ Object.assign(POSES, {
   // A bag held against the chest with both arms, standing and seated.
   abrazaBolso: [[.72, -.34, 1.5, 0], [.72, -.34, 1.5, 0], -.04, .02],
   sitAbraza: [[.72, -.34, 1.5, 0], [.72, -.34, 1.5, 0], -.04, 0, .43],
-  // On both knees by a grave, one hand on the earth, or writing on the thigh; an open hand held out, and
-  // something small against the mouth.
-  arrodillado: [[.95, -.05, .12, 0], [.42, .02, .75, 0], -.62, -.22, .5],
+  // On both knees by a grave, one hand on the earth, or writing on the thigh; a hand held up from
+  // a boat, somebody down on the edge of the quay, and something small against the mouth.
+  arrodillado: [[1.42, -.05, .06, 0], [.42, .02, .75, 0], -.68, -.22, .55], arrodilladoMira: [[1.0, -.05, .1, 0], [.42, .02, .75, 0], -.4, .22, .52],
   escribe: [[.72, -.2, 1.05, 0], [.62, -.16, 1.2, 0], -.32, -.42, .5],
-  ofrece: [[1.02, .02, .42, 0], REPOSO, -.12, -.05],
-  besaReloj: [[1.12, -.16, 2.2, 0], [.5, -.3, 1.7, 0], -.1, -.3]
+  alza: [[2.05, .02, .3, 0], REPOSO, .05, .3], agachada: [[.75, -.05, .3, 0], [.6, .05, .9, 0], -.5, -.2, .5],
+  besaReloj: [[1.12, -.16, 2.2, 0], [.5, -.3, 1.7, 0], -.22, -.3, .5]
 });
 
 addLooks({
@@ -61,7 +61,7 @@ addLooks({
   // Samira before dawn, and with her head covered for the wind; those who watch her, on foot and afloat; and
   // the people of her shipyard.
   SamiraBata: {kind: 'lalla', skin: 0xb98560, top: 0x7d4a52, bottom: 0x7d4a52, hair: 0x1d1512, face: 4, tall: .97, wide: 1, idle: true},
-  SamiraPañuelo: {kind: 'hijabjeans', skin: 0xb98560, top: 0x2f5f6a, bottom: 0x2b3036, hair: 0x54606a, face: 4, tall: .97, wide: 1, idle: true},
+  SamiraPañuelo: {kind: 'hijabjeans', skin: 0xb98560, top: 0x2f5f6a, bottom: 0x2b3036, hair: 0x2c2632, face: 4, tall: .97, wide: 1, idle: true},
   RoviraMuelle: {kind: 'jacket', skin: 0xcb9068, top: 0x2f3338, bottom: 0x2b3036, hair: 0x3a241a, face: 1, tall: 1.02, wide: 1.06},
   RoviraAvenida: {kind: 'jacket', skin: 0xb97f58, top: 0x3a3d42, bottom: 0x23262d, hair: 0x15110f, face: 5, tall: 1, wide: 1},
   RoviraPuerta: {kind: 'flatcap', skin: 0xc88d68, top: 0x4a4238, bottom: 0x2b3036, hair: 0x241813, face: 2, tall: .98, wide: 1.05},
