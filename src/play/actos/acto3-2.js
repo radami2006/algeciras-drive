@@ -5,6 +5,8 @@ import { addThings } from '../platos/util.js';
 import { POSES } from '../cinema.js';
 import './acto3-2-motor.js';
 import './acto3-2-tierra.js';
+import './acto3-2-atico.js';
+import './acto3-2-fiesta.js';
 
 addLooks({
   // Toñi at home, without the helmet of the port.
@@ -24,5 +26,9 @@ Object.assign(POSES, {
   sitMira: [[1.5, -.02, .95, 0], [.75, .02, .6, 0], -.02, .22, .78], sitLlora: [[1.0, -.18, 2.1, 0], [1.0, -.18, 2.1, 0], -.3, -.45, .78], sitMece: [[1.3, -.12, .5, 0], [1.2, -.2, .7, 0], -.12, -.16, .78], sitSuelo: [[.7, .02, .75, 0], [.7, .02, .75, 0], -.12, -.2, .78],
   sitDuerme: [[-.06, .03, .12, 0], [-.06, .03, .12, 0], 1.42, -.1, .43],
   callada: [[1.15, -.2, 2.0, 0], [.95, .05, .95, 0], -.42, .1, .4],
-  toca: [[1.2, .02, .16, 0], [.6, .08, .7, 0], -.38, .1, .5]
+  toca: [[1.2, .02, .16, 0], [.6, .08, .7, 0], -.38, .1, .5],
+  // H18: tying a tie on somebody, signing, an arm over a shoulder, a toast, hands shown, a gun at the water, the empty pocket.
+  corbata: [[1.12, -.16, .62, 0], [1.12, -.16, .62, 0], -.02, -.16], firma: [[.95, -.02, .5, 0], [.8, .1, .45, 0], -.5, -.1, .06], abrazo: [[1.25, .72, .35, 0], [1.25, .72, .35, 0]],
+  cheer: [[2.35, .16, .35, 0], [.2, .1, .4, .3]], manos: [[1.2, .06, .5, 0], [1.2, .06, .5, 0], .02, -.2], agua: [[1.0, .16, .05, 0], [.1, .08, .2, 0], -.04, -.15], bolsillo: [[.35, -.1, 1.95, 0], [.3, .05, .6, 0], -.16, -.3],
+  sitBolsillo: [[.35, -.1, 1.95, 0], [.55, .05, .75, 0], -.1, -.3, .43]
 })
