@@ -25,8 +25,8 @@ addThings({
   // The bay on paper, held down by four stones.
   // In strips, because the bonnet under it goes up towards the windscreen (its +x).
   mapaBahia: () => {
-    const up = x => .12 * (x + .5), o = []; for (let i = 0; i < 12; i++) { const x = -.4675 + i * .085; o.push([x, up(x), 0, .086, .012, .74, 0xe9e2cc]); if (i > 2 && i < 10) o.push([x, up(x) + .005, -.04 + .01 * (i % 3), .086, .006, .34 + .05 * (i % 4), 0x9cc4cf]) }
-    for (const [x, z, w, d, c] of [[-.4, -.2, .05, .05, 0xc0392b], [-.24, -.29, .05, .05, 0xc0392b], [.1, -.31, .05, .05, 0xc0392b], [.36, .02, .05, .18, 0xb9b0a0]]) o.push([x, up(x) + .008, z, w, .008, d, c]);
+    const up = x => .12 * (x + .5), o = []; for (let i = 0; i < 12; i++) { const x = -.4675 + i * .085; o.push([x, up(x), 0, .086, .012, .74, 0xe9e2cc]); if (i > 2 && i < 10) o.push([x, up(x) + .009, -.04 + .01 * (i % 3), .086, .014, .34 + .05 * (i % 4), 0x9cc4cf]) }
+    for (const [x, z, w, d, c] of [[-.4, -.2, .05, .05, 0xc0392b], [-.24, -.29, .05, .05, 0xc0392b], [.1, -.31, .05, .05, 0xc0392b], [.36, .02, .05, .18, 0xb9b0a0]]) o.push([x, up(x) + .014, z, w, .012, d, c]);
     for (const [x, z, w, h, d, c] of [[-.44, -.3, .12, .07, .1, 0x8d8a80], [.43, -.29, .13, .08, .11, 0x7c786e], [-.43, .3, .11, .07, .12, 0x9a968a], [.43, .29, .12, .06, .1, 0x85827a]]) o.push([x, up(x) + .035, z, w, h, d, c]); return o
   },
   bulto: () => [[0, .2, 0, .62, .4, .42, 0x6b5a3e], [0, .2, 0, .64, .05, .44, 0x3f3626], [0, .2, 0, .06, .42, .44, 0x3f3626]]

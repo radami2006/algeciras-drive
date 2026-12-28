@@ -19,7 +19,7 @@ addLooks({
   Guarda1: {kind: 'jacket', skin: 0xc88d68, top: 0xd8b23a, bottom: 0x23304a, hair: 0x241813, face: 6, tall: 1.01, wide: 1.08, idle: true},
   Guarda2: {kind: 'jacket', skin: 0xb97f58, top: 0xd8b23a, bottom: 0x23304a, hair: 0x3a2a1e, face: 5, tall: .98, wide: 1.02, idle: true},
   Guarda3: {kind: 'jacket', skin: 0xd8a680, top: 0xd8b23a, bottom: 0x23304a, hair: 0x15100d, face: 3, tall: 1.03, wide: 1, idle: true},
-  ToñiCalle: {kind: 'office', skin: 0xc88d68, top: 0x7d3f4a, bottom: 0x2b3a52, hair: 0x6a4630, face: 4, tall: .98, wide: 1, idle: true},
+  ToñiCalle: {kind: 'nurse', skin: 0xc88d68, top: 0x7d3f4a, bottom: 0x2b3a52, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
   Camarero16: {kind: 'jacket', skin: 0xcb9068, top: 0xf0ede4, bottom: 0x23262d, hair: 0x15100d, face: 3, tall: 1, wide: .98, idle: true}
 });
 const orange = 0xb8562f, tyre = 0x1b1d1f;

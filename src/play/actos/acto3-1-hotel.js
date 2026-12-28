@@ -24,6 +24,7 @@ addThings({
 Object.assign(POSES, {
   baileA: [[1.9, .35, .9, 0], [1.2, .55, 1.3, 0], .04],
   baileB: [[1.2, .55, 1.3, 0], [1.9, .35, .9, 0], -.04],
+  brinda: [[1.2, .32, 1.05, 0], [.04, .1, .25, 0], .04],
   brazos: [[2.75, .3, .25, 0], [2.75, .3, .25, 0], .06],
   aplauso: [[1.15, -.12, .95, 0], [1.15, -.12, .95, 0], .02],
   abrazo: [[1.35, -.05, .55, 0], [1.2, -.1, .7, 0], -.12],
@@ -32,8 +33,8 @@ Object.assign(POSES, {
 });
 
 addLooks({
-  Cocinero1: {kind: 'office', skin: 0xb97f58, top: 0xf2f2ec, bottom: 0x2b3036, hair: 0x15100d, face: 6, tall: 1.03, wide: 1.14, idle: true},
-  Cocinero2: {kind: 'office', skin: 0xd8a680, top: 0xf2f2ec, bottom: 0x4a4f52, hair: 0x3a2a1e, face: 3, tall: .95, wide: 1.02, idle: true}
+  Cocinero1: {kind: 'jacket', skin: 0xb97f58, top: 0xf2f2ec, bottom: 0x2b3036, hair: 0x15100d, face: 6, tall: 1.03, wide: 1.14, idle: true},
+  Cocinero2: {kind: 'jacket', skin: 0xd8a680, top: 0xf2f2ec, bottom: 0x4a4f52, hair: 0x3a2a1e, face: 3, tall: .95, wide: 1.02, idle: true}
 });
 addSet({
   id: 'hotelMar',
