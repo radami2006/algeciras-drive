@@ -10,6 +10,7 @@ import { archetypes, createHero, cycleLength, dutyOf, legIK, BONE, HIP, ANKLE, W
 import { utter, prepare, silence } from './voices.js';
 import { person, painted, sendOff, COLOURS } from './staging.js';
 import { openSet, inSolid, interior } from './rooms.js';
+import * as sfx from '../scene/sfx.js';
 import { craftModel } from '../scene/craftmodels.js';
 
 // Plays the scenes of src/story/scenes.js in the world of the game: shots,
@@ -85,6 +86,8 @@ export const POSES = {
   // Seated: the seat is DOWN below where the hips are when one stands.
   sit: [[.55, .05, .75, 0], [.55, .05, .75, 0], .03, 0, .43], sitTable: [[.62, -.05, 1.32, 0], [.62, -.05, 1.32, 0], -.12, 0, .43], sitSlump: [[.5, .02, .7, 0], [.5, .02, .7, 0], -.38, -.3, .43], sitBack: [[.3, .2, .9, 0], [.3, .2, .9, 0], .16, .05, .43],
   sitDrive: [[1.02, .02, .62, 0], [1.02, .02, .62, 0], .06, 0, .43], sitPhone: [[.6, .38, 2.66, 0, .25], [.55, .05, .75, 0], .03, 0, .43], sitGive: [[1.0, .02, .5, 0], [.62, -.05, 1.32, 0], -.16, 0, .43], sitEat: [[.75, -.1, 1.75, 0], [.62, -.05, 1.32, 0], -.16, -.12, .43], sitFloor: [[.7, .02, .5, 0], [.7, .02, .5, 0], -.2, -.1, .78],
+  // Flat on the back, across a bed: the hips at the mark, the shins inside the mattress.
+  sitLie: [[.12, .16, .5, 0], [.12, .16, .5, 0], 1.42, -.1, .43],
   steer: [[.95, .02, .6, 0], [.95, .02, .6, 0]], drink: [[.85, -.08, 1.9, 0], REST], overhead: [[2.35, .12, .75, 0], [2.2, .05, .95, 0], .06, .3], work: [[.75, -.1, 1.0, 0], [.75, -.1, 1.0, 0], -.22, -.3], hug: [[1.25, -.2, .55, 0], [1.25, -.2, .55, 0], -.1], weep: [[1.0, -.18, 2.1, 0], [1.0, -.18, 2.1, 0], -.25, -.45], aim: [[1.45, -.05, .08, 0], [1.4, -.2, .3, 0]], handsUp: [[2.5, .3, .6, 0], [2.5, .3, .6, 0]],
   behind: [[-.42, -.1, .7, 0], [-.42, -.1, .7, 0]], notes: [[.7, -.12, 1.35, 0], [.5, -.12, 1.5, 0], -.04, -.2], wave: [[2.5, .35, .5, 0], REST]
 };
@@ -345,6 +348,7 @@ function cut(i) {
   for (const [id, o] of Object.entries(s.boats || {})) film.boats.get(id)?.order(o);
   for (const [id, o] of Object.entries(s.things || {})) Object.assign(film.things.get(id).o, {held: undefined}, o);
   if (s.stage) dressSet(s.stage);
+  if (s.weather || s.sound) happen({weather: s.weather, now: s.now, sound: s.sound});
   for (const p of film.cast.values()) p.step(.001, near);
   for (const o of film.things.values()) lay(o);
   focus(s);
@@ -474,7 +478,8 @@ function happen(o) {
   for (const [id, q] of Object.entries(o.boats || {})) film.boats.get(id)?.order(q);
   for (const [id, q] of Object.entries(o.things || {})) Object.assign(film.things.get(id).o, {held: undefined}, q);
   if (o.stage) dressSet(o.stage);
-  o.sound?.()
+  if (o.weather) hub.setWeather(o.weather, !!o.now);
+  if (typeof o.sound === 'string') sfx[o.sound]?.(); else o.sound?.()
 }
 function pace(dt) {
   for (const b of film.boats.values()) { b.step(dt); if (b.real?.model) b.real.model.visible = false }
@@ -553,7 +558,7 @@ function restore() {
   silence(); sub.hidden = true; card.style.opacity = 0;
   if (f.set) { const c = f.set.camera; f.set.t.cast = null; f.set.stage?.({}); if (c.zoom !== 1) { c.zoom = 1; c.updateProjectionMatrix() } if (interior.room) interior.room.t?.enter(); f.set = null }
   else hub.walker = f.real;
-  if (f.sc.weather && f.sc.weather !== f.weather) hub.setWeather(f.weather, true);
+  if (hub.weather.kind !== f.weather) hub.setWeather(f.weather, true);
   hub.clock.rate = f.rate;
   if (hub.clock.hour !== f.hour) hub.setHour(f.hour, true);
   hub.police.god = f.god; hub.car.visible = f.carSeen;
