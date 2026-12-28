@@ -629,7 +629,7 @@ function put(o) {
 }
 
 // Whether a scene may be shown now; if not, the mission goes on in words.
-const ready = () => !hub.cinema.off && !film && !hub.police.stars && !(hub.craft && !hub.craft.kind.boat) && !hub.flight && !hub.airborne && !hub.walker?.task && !hub.lost;
+const ready = () => !hub.cinema.off && !film && !hub.police.stars && !(hub.craft && !hub.craft.kind.boat) && !hub.flight && !(hub.airborne && !hub.craft) && !hub.walker?.task && !hub.lost;
 function play(sc, ctx) {
   if (!sc || !ready()) return false;
   try { return start(sc, ctx) } catch (error) { console.error('cinema', error); film && (film.ctx.done = null); close(); return false }
