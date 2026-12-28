@@ -110,6 +110,144 @@ export const missions = [
       [E, 'Pues sube. Que estás muy flaco y tengo mucho que decirte.']
     ],
     sets: ['barrio']
+  },
+  {
+    id: 'H24', title: 'Lo que no dije', player: 'saul', giver: E, via: 'llamada',
+    start: {x: -603, z: -78, r: 9, place: 'Portal de Encarna'}, hour: 14, weather: 'despejado', rate: .06,
+    hail: [[E, 'Saúl, son cincuenta y cuatro días durmiendo en mi sofá y hoy es el último. A las dos se come.'], [S, 'Voy, Encarna.'], [E, 'Ponte la chaqueta vieja, que la otra no me gusta. Y no traigas nada, que bastante traes ya.']],
+    intro: [
+      [TE, '¿Falta alguien?'],
+      [E, 'El de Nicolás.'],
+      [E, 'Es una manía. Se lo come luego el gato.'],
+      [T, 'Se ha jubilado otro. En la terminal.'],
+      [S, 'Toñi, yo voy a ir a la cárcel.'],
+      [T, 'Ya lo sé. Digo que cuando salgas. No me mires así, que no te he perdonado. Es que se me queda la lista coja.'],
+      [S, 'Mañana declaro. Todo. Lo del puerto, lo de Cotán, lo de Grillo. Quiero que me lo oigáis antes a mí.'],
+      [E, 'Eso está bien.'],
+      [S, 'Y Quiroga me ha conseguido una visita para hoy.'],
+      [E, 'Croquetas. No le dejan pasarlas. Tú inténtalo.']
+    ],
+    fail: ['vehicleDestroyed'],
+    props: [{kind: 'guardia', x: 552, z: -5186, a: .6, from: 'huida', to: 'entrega'}, {kind: 'guardia', x: -152, z: 1296, a: -1.2, from: 'medrano', to: 'azotea'}],
+    steps: [
+      {id: 'coche', type: 'steal', spawnAt: 200, text: 'Coge el coche del taller', vehicle: {kind: 'saloon', paint: 0x8c3b2e, x: -603.4, z: -87.4, a: 2.8}, say: [[N, 'Llévate el del taller. Y ve despacio, que hoy no tienes prisa, tienes miedo. No es lo mismo.']]},
+      {id: 'carretera', type: 'drive', save: true, x: -3853, z: -1558, r: 12, text: 'Ve a la cárcel de Botafuegos', back: 'Vuelve al coche', chat: [
+        [16, [[Q, 'Barea, soy Quiroga. Tiene cuarenta minutos con su padre. Después lo necesito.'], [S, '¿Quién falta?'], [Q, 'Dos. Los que más han visto y los que menos quieren verme.']]],
+        [46, [[S, 'Hola, papá. No. Papá, soy yo. Eso ya lo ve, que eres tú.'], [S, 'Hola, papá. Ya está. Hola, y luego lo que salga.']]]]},
+      {id: 'entrada', type: 'visit', on: 'foot', save: true, r: 4, text: 'Entra a la visita', verb: 'Enseñar el táper', doing: 'Está mirando las croquetas', seconds: 4,
+        spots: [{x: -3891.4, z: -1554.6, start: [['Vigilante', 'Eso no pasa.'], [S, 'Son croquetas.'], ['Vigilante', 'Ya veo que son croquetas.']], say: [['Vigilante', 'No pasan. Se quedan aquí, conmigo.'], [S, 'Son de puchero.'], ['Vigilante', 'Cabina dos. Y dígale a su madre que gracias.'], [S, 'No es mi madre. Bueno. Se lo digo.']]}]},
+      {id: 'visita', type: 'talk', save: true, hour: 15.4, text: 'Cabina dos', say: [
+        [S, 'Hola, papá.'],
+        [C, 'Hola, hijo.'],
+        [S, 'El barco está bien. Lo arranca Nerea los domingos.'],
+        [C, 'Me lo cuenta Encarna.'],
+        [S, 'El año pasado te colgué.'],
+        [C, 'Sí.'],
+        [S, 'Me ibas a decir quién te dio el dinero.'],
+        [C, 'Sí.'],
+        [S, 'Fue Chano.'],
+        [S, 'Dímelo ahora. Aunque ya lo sepa. Quiero que me lo cuentes tú.'],
+        [C, 'Vino a casa. Tú estabas durmiendo. Me dijo que Dani trabajaba para él, que se lo había tragado el mar y que lo sentía. Y yo le creí. No sabía que lo habían dejado allí. Eso me lo quiso contar Cotán un mes después y no lo dejé entrar, porque ya había firmado, y si lo dejaba entrar…'],
+        [C, 'Te vi dormir con la libreta esa encima. Pensé: con esto come un año. Eso pensé. Y luego ya no supe cómo decírtelo. Cada año que pasaba era más feo. Y cuando te vi el reloj… Tenía que haberte contado todo en ese momento. Preferí ir a pedírselo a él antes que decírtelo a ti. A él, Saúl. Me daba menos vergüenza.'],
+        [S, 'Yo tampoco te lo ponía fácil.'],
+        [C, 'Eras un crío.'],
+        [S, 'Papá, lo he encontrado.'],
+        [S, 'Está en Tánger. Está enterrado, hay flores. Se ve la bahía. Lo vamos a traer.'],
+        [S, 'Y dejó dicho que lo sentía por el barco.'],
+        [C, 'El barco… Me cago en el barco.'],
+        [S, 'Tengo que contarte una cosa de Grillo. Y luego igual no quieres que venga más.'],
+        [C, 'Cuéntamela. Yo no cuelgo.']
+      ]},
+      {id: 'garaje', type: 'drive', save: true, limit: 330, x: -4520, z: -6018, r: 11, text: 'Llega al taller de Los Barrios antes que los hombres de Medrano', back: 'Vuelve al coche', say: [[Q, 'El primero es Quini. Ha vuelto a escondidas, con su mujer y su hija. Trabaja en un taller de Los Barrios, con la persiana bajada.']], chat: [
+        [18, [[S, '¿Y cómo lo sabe usted?'], [Q, 'Porque lo saben ellos. Los últimos de Medrano van para allá. Dos coches.'], [S, '¿Tiene a alguien más cerca?'], [Q, 'A usted.']]],
+        [58, [[S, 'No ha colgado. Se lo he contado entero y no ha colgado.']]],
+        [100, [[Q, 'Barea, ya han pasado la estación. Se le acaba el rato.']]]]},
+      {id: 'quini', type: 'talk', save: true, text: 'Habla con Quini', say: [
+        ['Quini', 'No. Otra vez no. Por favor, que está la niña.'],
+        [S, 'Vengo solo. Los que vienen detrás no son míos.'],
+        ['Quini', '¿Y cómo sé yo que no son tuyos?'],
+        [S, 'Porque la otra vez te di la espalda para que corrieras. Hoy he venido a buscarte de frente.'],
+        ['Rosa', 'Joaquín. Que suba la niña.'],
+        ['Quini', '¿Adónde?'],
+        [S, 'Con una guardia civil. A contarlo.'],
+        ['Quini', 'Contarlo. Llevo tres meses durmiendo con una llave inglesa.'],
+        ['Rosa', 'Pues lo cuentas. Y luego duermes.']
+      ]},
+      {id: 'familia', type: 'board', who: ['Quini', 'Rosa', 'La niña'], text: 'Que suban Quini, su mujer y su hija', say: [['Rosa', 'Cinturón, cariño. Fuerte.']]},
+      {id: 'huida', type: 'drive', save: true, x: 548, z: -5176, r: 12, text: 'Que no os saquen de la carretera: llévalos con Quiroga, a Palmones', back: 'Vuelve al coche, que están dentro', chase: {cars: [{kind: 'crossover', paint: 0x15181c, arm: null}, {kind: 'saloon', paint: 0x2b2f36, arm: null}], say: [['Matón', 'Ese es el coche. Pégate, que lleva a la niña y no va a correr.']], off: {x: 548, z: -5176, r: 430, say: [[Q, 'Barea, los veo detrás de usted. Siga recto. A esos dos los paro yo.']]}},
+        say: [['Quini', '¡Ya están ahí! ¡Los dos de atrás!']], chat: [
+          [12, [['Rosa', 'No mires para atrás. Tú cuéntame los árboles.'], ['Quini', 'Saúl. Por lo que más quieras.']]],
+          [34, [['Quini', 'Aquella noche dejaste la puerta sin echar.'], [S, 'Sí.'], ['Quini', 'Pensé que era una trampa. Corrí igual.']]],
+          [62, [['Rosa', 'Dice la niña que si tú eres el del barco.'], [S, 'Mi hermano era el del barco.'], ['Rosa', 'Dice que vale.']]],
+          [96, [['Quini', 'Me regaló un reloj en mi boda. Chano. Lo tengo en un cajón y lo oigo.']]]]},
+      {id: 'entrega', type: 'talk', save: true, text: 'Déjalos con Quiroga', say: [
+        [Q, 'Joaquín, suba a ese coche. Y usted, señora. La niña delante, que hoy manda ella.'],
+        ['Quini', 'Yo lo cuento todo. Pero una vez. No me lo haga contar dos.'],
+        [Q, 'Una vez.'],
+        ['Rosa', 'Tú. El del barco. Gracias.'],
+        [Q, 'Queda Medrano. Un vecino del puerto deportivo de El Saladillo dice que hay un señor con traje insultando a un velero.']
+      ]},
+      {id: 'puerto', type: 'drive', save: true, x: -152, z: 1288, r: 14, text: 'Busca a Medrano en El Saladillo', back: 'Vuelve al coche', chat: [
+        [20, [[S, 'Un velero. ¿Sabe navegar?'], [Q, 'Según el vecino, no sabe ni bajar la escalera.']]],
+        [52, [[N, '¿Has comido algo desde el potaje?'], [S, 'No.'], [N, 'Mamá pregunta por las croquetas.'], [S, 'Se las ha quedado el de la puerta.'], [N, 'Le va a encantar.']]]]},
+      {id: 'cabos', type: 'visit', on: 'foot', save: true, r: 2.6, seconds: 3, verb: 'Asegurar el cabo', doing: 'Vuelta, vuelta y otra vuelta', text: 'Medrano tira de los cabos con el motor a fondo: asegúralos antes de que arranque un noray', say: [['Medrano', '¡Suéltate! ¡Suéltate, barco!'], [S, 'Lo va a partir por la mitad.']], spots: [
+        {x: -128.6, z: 1273.4, say: [[S, 'El nudo no me sale. Nunca me ha salido. Le doy vueltas y ya está.'], ['Medrano', '¡Eh! ¡Eh, tú! ¿Me lo estás soltando?']]},
+        {x: -128.6, z: 1263, say: [[S, 'Este tampoco. Pero aguanta.'], ['Medrano', '¡Dale, dale, que ya casi! ¡Noto que se mueve!'], [S, 'Es el muelle, Medrano.']]}
+      ]},
+      {id: 'medrano', type: 'talk', save: true, hour: 17.9, text: 'Habla con Medrano', say: [
+        ['Medrano', 'No me sale. Arrancar, arranca. Lo que no hace es irse.'],
+        [S, 'Está amarrado.'],
+        ['Medrano', '¿Por dónde?'],
+        [S, 'Por delante y por detrás.'],
+        ['Medrano', 'A mí me dijeron que era muy intuitivo.'],
+        ['Medrano', 'Chano sale mañana por la noche.'],
+        [S, 'No le he preguntado nada.'],
+        ['Medrano', 'Ya. Es que si espero a que me preguntes me pongo nervioso. Por mar, desde La Atunara. Dos lanchas, y lo que queda del dinero en bolsas. A mí no me lo ha dicho: me pidió billetes pequeños. ¿Para qué quiere billetes pequeños un hombre que no coge taxis?'],
+        [S, '¿Con quién va?'],
+        ['Medrano', 'Con los que quedan. Y no se fía de ninguno. Duerme en la tienda, con la persiana echada y todos los relojes en marcha. De mí tampoco se fía, y ahí ha estado fino.'],
+        [S, 'Baje de ahí, ande.'],
+        ['Medrano', '¿Me vas a pegar?'],
+        [S, 'Le voy a dar la mano. Que hay un escalón.'],
+        ['Medrano', 'Eres buen chico. Yo siempre lo he dicho. Bueno, lo dije una vez, y bajito.']
+      ]},
+      {id: 'azotea', type: 'goto', on: 'any', save: true, hour: 19.3, x: -512, z: -112, r: 9, text: 'Ve a la azotea de la primera vez, en la avenida, antes de las ocho', say: [[Q, 'Ya lo tenemos todo menos a él. Y él ya no llama a nadie.'], [S, 'A mí me va a llamar. A las ocho.'], [Q, '¿Cómo lo sabe?'], [S, 'Porque yo también miraría el teléfono.']], chat: [
+        [30, [[Q, '¿Dónde lo espera?'], [S, 'Donde empecé. En una azotea de la avenida, con unos prismáticos y ochenta euros.']]]]},
+      {id: 'plantas', type: 'cut', title: 'Las ocho menos diez', below: 'Cuatro plantas por la escalera del portal, como la primera vez', hour: 19.83, x: -533, z: -141, y: 16.2, a: PI / 2},
+      {id: 'viento', type: 'mirar', save: true, lentes: true, x: -533, z: -141, r: 14, minY: 16.2, text: 'Apunta el viento de mañana en la libreta', back: 'Vuelve a la azotea', say: [[S, 'Venga. Como siempre. Nube, bandera y agua.']], list: [
+        {at: 'nube', name: 'la cima del Peñón, al este', doing: 'Mira la nube', wide: .07, say: [[S, 'Limpia. Ni una hebra. Demasiado limpia.']]},
+        {at: 'bandera', name: 'la bandera del Llano, al noreste', doing: 'Mira la bandera', wide: .06, say: [[S, 'Colgando. No le entra ni gota por ningún lado.']]},
+        {at: [-60, 3, -160], name: 'el agua del puerto, detrás del Llano', doing: 'Mira el agua', wide: .12, say: [[S, 'Un plato. Esto ya lo he visto. Lo tengo apuntado, con letra de once años.']]}
+      ]}
+    ],
+    cast: [
+      {who: 'Quini', x: -4512, z: -6026, a: -1.6, from: 'garaje', to: 'familia'}, {who: 'Rosa', x: -4511.4, z: -6028, a: -1.4, from: 'garaje', to: 'familia'}, {who: 'La niña', x: -4511, z: -6029, a: -1.4, from: 'garaje', to: 'familia'},
+      {who: 'Quini', ride: true, from: 'familia', to: 'huida'}, {who: 'Rosa', ride: true, from: 'familia', to: 'huida'}, {who: 'La niña', ride: true, from: 'familia', to: 'huida'},
+      {who: Q, x: 555, z: -5181, a: 2.6, from: 'huida', to: 'entrega'}, {who: 'Agente', x: 550, z: -5189, a: 2.4, from: 'huida', to: 'entrega'},
+      {who: 'Quini', x: 552.6, z: -5180.6, a: 1.2, from: 'entrega', to: 'entrega'}, {who: 'Rosa', x: 551.4, z: -5182, a: 1.2, from: 'entrega', to: 'entrega'}, {who: 'La niña', x: 550.8, z: -5181, a: 1.2, from: 'entrega', to: 'entrega'},
+      {who: 'Medrano', x: -121.2, z: 1272.1, y: 1.05, a: -PI / 2, from: 'puerto', to: 'cabos'}
+    ],
+    outro: [
+      [CH, 'Son las ocho.'],
+      [S, 'Ya.'],
+      [CH, 'A las ocho me dabas el parte. He probado con la radio y no es lo mismo.'],
+      [CH, '¿Has ido a verlo?'],
+      [S, 'Tiene una fecha y un número. Tenía.'],
+      [CH, 'Yo pagué la piedra. Eso no te lo ha dicho Samira.'],
+      [S, '¿Qué quiere?'],
+      [CH, 'Mañana por la noche. ¿A qué hora entra?'],
+      [S, 'Como aquella noche. Igual. A la una y media. Va a estar en calma y a la una y media se cierra de golpe. No salga.'],
+      [CH, '«No salga».'],
+      [S, 'No salga, don Chano.'],
+      [CH, 'Si quisieras cogerme aquí en tierra, me dirías eso.'],
+      [S, 'Y si fuera verdad, también.'],
+      [CH, '¿Ves? Ese es el problema. Te he enseñado yo.'],
+      [CH, 'Cuídate, hijo.'],
+      [Q, '¿Es verdad lo que le ha dicho?'],
+      [S, 'Clavado.'],
+      [Q, '¿Y se lo ha creído?'],
+      [S, 'No.']
+    ],
+    sets: ['testigos', 'parte_final']
   }
 ];
 
@@ -227,6 +365,165 @@ export const scenes = {
         {on: S, from: [22, 1.4, 0], lens: 58, say: [9], alt: [{from: [-22, 1.4, 0]}]},
         {cam: [7.4, 1.6, 2.4], look: [4.4, 1.3, -.8], lens: 42, say: [10], hold: .6, do: {Encarna: {face: S, eyes: S}}},
         {cam: [6, 2, 4], look: [3, 2, -6], to: [16, 10, 14], lookTo: [0, 5, -14], lens: 26, t: 6.5, do: {Encarna: {walk: [[1.5, -4], [.4, -16]], v: 1}, Saúl: {walk: [[2.4, -3.2], [1.2, -16]], v: 1.05}}, fade: 1.4}
+      ]
+    }
+  },
+  H24: {
+    open: {
+      set: 'comedor', hour: 14, stage: {platos: 'llenos', puerta: 'cerrada'},
+      people: {Encarna: {x: 1.02, z: -1.28, a: -.35, pose: 'give', eyes: [.6, .8, -1.85]}, Toñi: {x: -.92, z: -2.2, a: PI / 2, pose: 'sitTable', eyes: [.6, .8, -1.85]}, Tessa: {x: -.94, z: -1.58, a: PI / 2, pose: 'sitTable', eyes: E}, Nerea: {x: 1.12, z: -2.45, a: -PI / 2, pose: 'sitTable', eyes: [.6, .8, -1.85]}, Saúl: {x: .1, z: -1.22, a: 0, pose: 'sitTable', eyes: [.6, .8, -1.85]}},
+      things: {banco: {kind: 'taburete', x: -.94, z: -1.58, y: -.12}, taper: {kind: 'taper', held: E, hide: true}, suyo: {kind: 'plato', x: -.44, z: -1.6, y: .76}},
+      acts: {
+        1: {wait: .7, sound: 'clink'}, 2: {wait: .5, do: {Encarna: {eyes: TE}}},
+        3: {do: {Toñi: {eyes: [-.42, .78, -2.2]}}, wait: 1.8}, 4: {do: {Saúl: {eyes: T}}, wait: .6}, 5: {wait: .3},
+        6: {do: {Saúl: {eyes: E}, Encarna: {eyes: S}, Toñi: {eyes: S}, Nerea: {eyes: S}, Tessa: {eyes: S}}, sound: 'clink', wait: 1.2}, 7: {wait: 1}, 8: {wait: .4},
+        9: {wait: 1}
+      },
+      shots: [
+        {cam: [-2.25, 2.1, -.3], look: [.45, .95, -2.2], lens: 23, move: [.5, -.2, .3], t: 4, title: true},
+        {cam: [1.75, 1.3, -2.6], look: [.62, .8, -1.8], lens: 46, move: [-.2, .1, .1], t: 2.6},
+        {on: TE, from: [18, 1.3, .03], lens: 50, say: [0]},
+        {cam: [-.45, 1.45, -2.75], look: [.95, 1.15, -1.45], lens: 36, say: [1, 2]},
+        {cam: [-.1, 1.55, -3.6], look: [.1, .9, -1.6], lens: 26, move: [.3, 0, .2], t: 3.6, set: {Encarna: {x: .1, z: -3.05, a: PI, pose: 'sitTable', eyes: [.1, .78, -2.6]}, Saúl: {pose: 'sitEat', eyes: [.1, .8, -1.68]}, Nerea: {pose: 'sitEat', eyes: [.6, .8, -2.45]}, Tessa: {eyes: [-.44, .8, -1.6]}, Toñi: {pose: 'sitEat', eyes: [-.42, .8, -2.2]}}, sound: 'clink'},
+        {on: T, from: [-20, 1.25, .04], lens: 54, say: [3], do: {Toñi: {pose: 'sitTable'}}},
+        {on: S, from: [16, 1.25, .03], lens: 54, say: [4], do: {Saúl: {pose: 'sitTable'}}},
+        {on: T, from: [10, 1.2, .04], lens: 60, lensTo: 68, say: [5]},
+        {cam: [.62, 1.12, -1.18], look: [.1, .8, -1.72], lens: 50, t: 1.8, do: {Saúl: {eyes: [.1, .8, -1.68]}}},
+        {on: S, from: [-14, 1.2, .03], lens: 58, say: [6]},
+        {cam: [-1.9, 1.6, -.6], look: [.5, 1, -2.4], lens: 30, move: [.25, 0, .1], t: 2.8},
+        {on: E, from: [8, 1.35, .03], lens: 56, say: [7]},
+        {on: S, over: E, side: 1, lens: 46, say: [8], alt: [{from: [14, 1.25, .03]}]},
+        {cam: [-1.35, 1.6, -1.3], look: [.45, 1.15, -1.75], lens: 32, t: 2.4, do: {Encarna: {pose: 'rest', x: .75, z: -3.4, a: 2.8, walk: [[1.72, -3], [1.75, -1.1], [.95, -.75]], v: 1.5}, Saúl: {eyes: E}}},
+        {cam: [-.95, 1.55, -2.1], look: [.5, 1.32, -.95], lens: 34, say: [9], set: {Encarna: {x: .74, z: -.72, a: -1.1, pose: 'give', eyes: S}, Saúl: {pose: 'sitGive', eyes: 'taper'}}, things: {taper: {hide: false}}},
+        {cam: [.72, 1.4, -1.95], look: [.36, .8, -1.52], lens: 42, t: 2.6, things: {taper: {held: null, x: .42, z: -1.52, y: .77, a: .1}}, do: {Saúl: {pose: 'sitTable', eyes: 'taper'}}, set: {Encarna: {pose: 'hips'}}},
+        {cam: [-.35, 1.5, -2.95], look: [1.0, 1.12, -1.75], lens: 34, move: [.2, -.15, .3], t: 3, fade: .8}
+      ]
+    },
+    at: {
+      visita: {
+        set: 'locutorio', hour: 15.4, stage: {visita: true, preso: true, mano: false},
+        people: {Saúl: {x: 0, z: .82, a: 0, pose: 'sit', eyes: C}, Curro: {x: -2.5, z: -3.3, a: PI, eyes: null}, Funcionario: {x: -1.5, z: -3.1, a: PI, pose: 'crossed'}},
+        things: {t1: {kind: 'auricular', held: S, hide: true}, t2: {kind: 'auricular', held: C, hide: true}},
+        acts: {
+          0: {wait: 2.2, do: {Saúl: {pose: 'sitPhone'}, Curro: {pose: 'sitPhone'}}, stage: {visita: false, preso: false}, things: {t1: {held: S, hide: false}, t2: {held: C, hide: false}}},
+          1: {wait: .8}, 3: {wait: .3}, 4: {wait: 1.4, do: {Saúl: {eyes: [0, 1.02, .1]}}}, 5: {wait: .6}, 6: {do: {Saúl: {eyes: C}}}, 7: {wait: .5}, 8: {wait: .9},
+          9: {wait: 1.8, do: {Curro: {eyes: [0, .98, .1]}}}, 10: {wait: 2.4, do: {Curro: {eyes: [.3, 1.05, .2]}}},
+          11: {wait: 1.8, do: {Curro: {eyes: S}}}, 12: {wait: 1.2}, 14: {wait: 1.6}, 15: {wait: .8},
+          16: {wait: 1.4}, 17: {wait: 1.2, do: {Curro: {pose: 'sitPhone', eyes: S}}, stage: {preso: false}, things: {t2: {held: C, hide: false}}}, 18: {wait: 2.2, do: {Saúl: {eyes: [0, 1, .1]}}}, 19: {wait: 1.4, do: {Curro: {eyes: S}, Saúl: {eyes: C}}}
+        },
+        shots: [
+          // Entra, ve quién es, y se queda de pie.
+          {cam: [2.2, 1.7, 2.7], look: [-1, 1.2, -1.6], lens: 28, move: [-.5, -.1, -.4], t: 3.2, do: {Curro: {walk: [[-1.4, -2.2], [-.3, -1.35]], v: .8}}},
+          {cam: [.35, 1.35, .45], look: [-.35, 1.45, -1.6], lens: 40, t: 2.6, do: {Curro: {eyes: S, face: S}}},
+          {on: S, from: [-10, .85, 0], lens: 42, t: 2, do: {Saúl: {eyes: C}}},
+          {cam: [.62, 1.55, 2.3], look: [-.05, 1.1, -.6], lens: 38, say: [0], set: {Curro: {x: 0, z: -.82, y: 0, a: PI, pose: 'sit', eyes: S}}},
+          {on: C, from: [10, .85, 0], lens: 44, say: [1]},
+          {cam: [0, 1.25, -.5], look: [0, 1.15, .8], lens: 42, say: [2]},
+          {on: C, over: S, side: 1, lens: 46, say: [3]},
+          {on: S, from: [-16, .85, 0], lens: 44, say: [4], hold: .3},
+          {cam: [0, 1.25, .5], look: [0, 1.15, -.8], lens: 44, say: [5]},
+          {on: S, over: C, side: -1, lens: 48, say: [6]},
+          {on: C, from: [-14, .82, 0], lens: 46, say: [7]},
+          {on: S, from: [6, .8, .02], lens: 48, say: [8]},
+          {on: C, from: [4, .8, 0], lens: 46, lensTo: 54, t: 2.6, do: {Curro: {eyes: [0, .98, .1]}}},
+          {cam: [-.55, 1.5, -2.2], look: [.05, 1.12, .6], lens: 40, say: [9]},
+          {on: C, from: [14, .84, 0], lens: 44, lensTo: 52, say: [10]},
+          {on: S, from: [20, .85, 0], lens: 46, t: 1.8},
+          {on: C, from: [-8, .8, 0], lens: 48, lensTo: 58, say: [11], hold: .6},
+          {on: S, over: C, side: 1, lens: 50, say: [12]},
+          {on: C, over: S, side: -1, lens: 50, say: [13]},
+          {on: S, from: [-4, .8, 0], lens: 50, say: [14]},
+          {on: C, from: [6, .82, 0], lens: 46, t: 2.8, do: {Curro: {pose: 'sit', eyes: S}}, stage: {preso: true}, things: {t2: {hide: true}}},
+          {cam: [-.6, 1.5, 1.9], look: [.05, 1.12, -.6], lens: 42, say: [15], move: [.2, 0, .3]},
+          // La frente en el cristal, y la mano al otro lado.
+          {cam: [.6, 1.42, .62], look: [-.02, 1.1, -.3], lens: 34, move: [-.12, 0, .05], t: 4.4, do: {Curro: {pose: 'sitCristal', eyes: null}, Saúl: {pose: 'sitGive'}}, stage: {mano: true}},
+          {on: S, from: [14, .82, 0], lens: 46, say: [16]},
+          {cam: [-.58, 1.3, -.02], look: [0, 1.14, -.55], lens: 36, say: [17], hold: 1.4},
+          {cam: [-.9, 1.6, -1.7], look: [-1.5, 1.45, -3.1], lens: 42, t: 2.6, do: {Funcionario: {pose: 'brow', eyes: [-1.2, 1.2, -2.6]}}},
+          {on: S, from: [12, .82, 0], lens: 48, say: [18], do: {Saúl: {pose: 'sitPhone'}, Funcionario: {pose: 'crossed', eyes: null}}, stage: {mano: false}, hold: .4},
+          {on: C, from: [4, .8, 0], lens: 48, lensTo: 60, say: [19], hold: 1.2, fade: 1}
+        ]
+      },
+      quini: {
+        at: {x: -4513, z: -6024}, hour: 16.3, noCar: true,
+        people: {Quini: {x: -4511.2, z: -6027.6, a: -PI / 2, pose: 'handsUp', eyes: S}, Rosa: {x: -4510.4, z: -6029.4, a: -1.3, eyes: S}, 'La niña': {x: -4512.4, z: -6029.4, a: -1.2, eyes: S}, Saúl: {x: -4517.4, z: -6024.6, a: 1.9, eyes: 'Quini'}},
+        cars: {nuestro: {kind: 'saloon', paint: 0x8c3b2e, x: -4520.4, z: -6022, a: .3}},
+        acts: {1: {do: {Quini: {eyes: [-4524, 1.2, -6060]}}}, 2: {do: {Quini: {pose: 'rest', eyes: S}}}, 3: {wait: .5}, 4: {do: {Rosa: {eyes: 'Quini'}}, wait: .4}, 5: {do: {Quini: {eyes: S}}}, 7: {do: {Quini: {pose: 'brow'}}, wait: .4}, 8: {do: {Rosa: {eyes: 'Quini', face: 'Quini'}, Quini: {pose: 'rest', eyes: 'Rosa'}}}},
+        shots: [
+          {cam: [-4524, 3, -6018], look: [-4511, 1.3, -6028], lens: 30, move: [.8, -.4, 1], t: 2.8, do: {Saúl: {walk: [[-4514.2, -6026.4]], v: 1.3}}},
+          {on: 'Quini', from: [14, 1.6, .02], lens: 46, say: [0]},
+          {on: S, from: [-18, 1.7, .02], lens: 42, say: [1]},
+          {on: 'Quini', over: S, side: 1, lens: 48, say: [2], alt: [{from: [-20, 1.5, 0]}]},
+          {on: S, over: 'Quini', side: -1, lens: 50, say: [3], alt: [{from: [16, 1.5, 0]}]},
+          {cam: [-4513.4, 1.3, -6032.4], look: [-4510.6, 1.1, -6028.8], lens: 38, say: [4]},
+          {on: 'Quini', from: [22, 1.5, .02], lens: 50, say: [5]},
+          {on: S, from: [10, 1.4, .02], lens: 56, say: [6]},
+          {on: 'Quini', from: [-10, 1.35, .02], lens: 58, say: [7]},
+          {on: 'Rosa', from: [-22, 1.4, .02], lens: 50, say: [8]},
+          {cam: [-4516.6, 1.5, -6030.6], look: [-4512, 1, -6026.4], lens: 32, t: 1.8, do: {'La niña': {walk: [[-4515.6, -6025.4], [-4519, -6023.6]], v: 2}, Rosa: {walk: [[-4515.6, -6026], [-4518.6, -6024.6]], v: 1.9}}}
+        ]
+      },
+      medrano: {
+        at: {x: -128, z: 1268}, hour: 17.9, noCar: true,
+        boats: {velero: {kind: 'velero', berth: true}},
+        people: {Medrano: {on: 'velero', x: 0, z: 4.1, y: .88, a: 1.2, pose: 'steer', eyes: [-126, 1, 1262]}, Saúl: {x: -127.9, z: 1270.4, a: PI / 2, pose: 'pockets', eyes: 'Medrano'}, Agente: {x: -140, z: 1284, a: .6}, Agente2: {x: -141.6, z: 1283, a: .6}},
+        acts: {
+          0: {do: {Medrano: {pose: 'rest', eyes: S, face: S}}}, 2: {do: {Medrano: {eyes: [-119, 1.4, 1262]}}, wait: .4}, 3: {do: {Medrano: {eyes: S}}, wait: .4}, 4: {wait: .9}, 5: {wait: 1.4}, 6: {wait: .5},
+          8: {wait: .3}, 10: {do: {Saúl: {pose: 'rest'}}}, 11: {do: {Medrano: {pose: 'handsUp'}}, wait: .3}, 12: {do: {Saúl: {pose: 'give'}, Medrano: {pose: 'rest'}}}, 13: {do: {Medrano: {eyes: S}}}
+        },
+        shots: [
+          {cam: [-137, 3.4, 1280], look: [-120, 1.4, 1267], lens: 28, move: [.8, -.4, 1.2], t: 3},
+          {cam: [-127.8, 2.1, 1268.4], look: 'Medrano', lens: 52, say: [0]},
+          {on: S, from: [-20, 1.7, 0], lens: 44, say: [1]},
+          {cam: [-126.8, 1.9, 1272.4], look: 'Medrano', lens: 74, say: [2]},
+          {cam: [-122.4, 2.6, 1273.6], look: S, lens: 40, say: [3]},
+          {cam: [-126.6, 1.8, 1270], look: 'Medrano', lens: 88, say: [4], hold: .4},
+          {cam: [-131, 1.9, 1271.4], look: 'Medrano', lens: 38, say: [5]},
+          {on: S, from: [16, 1.5, 0], lens: 54, say: [6]},
+          {cam: [-127.2, 1.9, 1268.2], look: 'Medrano', lens: 72, lensTo: 90, say: [7]},
+          {on: S, from: [-24, 1.5, 0], lens: 50, say: [8]},
+          {cam: [-129.4, 2.1, 1273], look: 'Medrano', lens: 56, say: [9]},
+          {cam: [-122.6, 2.7, 1268.6], look: S, lens: 44, say: [10]},
+          {cam: [-126.8, 1.9, 1271.8], look: 'Medrano', lens: 84, say: [11]},
+          {on: S, from: [12, 1.6, 0], lens: 48, say: [12]},
+          {cam: [-131.4, 2, 1266.2], look: [-124.4, 1.6, 1271], lens: 32, say: [13], hold: .6, do: {Agente: {walk: [[-131, 1273.6]], v: 1.5, eyes: 'Medrano'}, Agente2: {walk: [[-132.4, 1272.2]], v: 1.5, eyes: 'Medrano'}}, fade: .6}
+        ]
+      }
+    },
+    close: {
+      at: {x: -533, z: -141}, hour: 20, weather: 'despejado', noCar: true, phone: [CH],
+      people: {Saúl: {x: -530.95, z: -141.4, y: 16.2, a: PI / 2, pose: 'notes', eyes: 'cuaderno'}, Quiroga: {x: -533.4, z: -139.7, y: 16.2, a: 1.9, pose: 'pockets', eyes: S}},
+      things: {cuaderno: {kind: 'abierta', x: -530.3, z: -141.42, y: 17.12, a: PI / 2, abs: true}, hoja: {kind: 'hojaVieja', x: -530.3, z: -141.42, y: 17.12, a: PI / 2, abs: true, hide: true}},
+      acts: {
+        0: {wait: 1.2, do: {Saúl: {pose: 'phone', eyes: [-400, 20, -160]}}}, 1: {wait: .8}, 2: {wait: .6},
+        3: {wait: 3, sound: 'tick'}, 4: {wait: .8}, 5: {wait: .6}, 7: {wait: .4},
+        8: {wait: 3.4, do: {Saúl: {eyes: [-400, 21, -165]}}}, 9: {wait: .9}, 11: {wait: 1}, 13: {wait: .6}, 14: {wait: 1.8, sound: 'tick'},
+        15: {wait: 2, do: {Saúl: {pose: 'rest', eyes: [-400, 19, -150]}}}, 16: {do: {Saúl: {eyes: Q}}, wait: .4}, 17: {wait: .7}, 18: {wait: 1.4, do: {Saúl: {eyes: [-400, 21, -165]}}}
+      },
+      shots: [
+        {cam: [-538, 18.8, -136.2, 1], look: [-526, 17.2, -144, 1], lens: 27, move: [.7, -.2, .8], t: 4},
+        {cam: [-531.5, 18.1, -140.75, 1], look: [-530.4, 17.2, -141.45, 1], lens: 40, t: 2.4},
+        {on: Q, from: [20, 1.5, 0], lens: 48, t: 2.6, sound: 'ring', do: {Quiroga: {eyes: S, pose: 'give'}}},
+        {on: S, from: [-26, 1.5, .02], lens: 50, t: 2.2, sound: 'ring', do: {Saúl: {eyes: Q}, Quiroga: {pose: 'rest'}}, things: {cuaderno: {hide: true}}},
+        {on: S, from: [18, 1.4, .02], lens: 54, say: [0, 1]},
+        {cam: [-529.2, 17.7, -139.2, 1], look: [-532, 17.4, -141, 1], lens: 40, say: [2]},
+        {on: S, from: [-40, 1.3, .02], lens: 60, say: [3]},
+        {on: S, from: [8, 1.3, .02], lens: 62, say: [4]},
+        {cam: [-533.2, 17.9, -142.6, 1], look: [-515, 18.4, -141, 1], lens: 32, move: [.1, .1, .5], say: [5, 6]},
+        {on: S, from: [-14, 1.25, .02], lens: 64, say: [7]},
+        {on: Q, from: [-14, 1.4, 0], lens: 58, t: 2.2, do: {Saúl: {eyes: Q}, Quiroga: {eyes: S}}},
+        {cam: [-532.6, 18.4, -141.9, 1], look: [-480, 26, -152, 1], lens: 40, t: 2.4, do: {Saúl: {eyes: [-400, 22, -165]}}},
+        {cam: [-530.85, 17.65, -141.42, 1], look: [-530.3, 17.12, -141.44, 1], lens: 60, move: [0, 0, .12], t: 3.2, things: {cuaderno: {hide: true}, hoja: {hide: false}}},
+        {on: S, from: [20, 1.35, .02], lens: 58, say: [8], things: {hoja: {hide: true}}},
+        {on: S, from: [-20, 1.2, .02], lens: 70, say: [9, 10]},
+        {cam: [-535, 17.9, -140.6, 1], look: [-531, 17.3, -141.4, 1], lens: 34, move: [0, 0, .5], say: [11]},
+        {on: S, from: [10, 1.25, .02], lens: 66, say: [12]},
+        {on: S, from: [-30, 1.3, .02], lens: 62, say: [13, 14], hold: .8},
+        {on: Q, from: [16, 1.4, 0], lens: 54, say: [15]},
+        {on: S, over: Q, side: 1, lens: 50, say: [16], alt: [{from: [14, 1.4, 0]}]},
+        {on: Q, over: S, side: -1, lens: 52, say: [17], alt: [{from: [-16, 1.4, 0]}]},
+        {on: S, from: [-8, 1.25, .02], lens: 62, lensTo: 72, say: [18], hold: 1},
+        {cam: [-534.8, 18.2, -140.4, 1], look: [-500, 20.5, -146, 1], lens: 28, move: [0, .5, -.6], t: 4, fade: 1.2}
       ]
     }
   }
