@@ -28,7 +28,7 @@ addLooks({
   Paco: {kind: 'flatcap', skin: 0xbf8259, top: 0x3a4a3e, bottom: 0x2d3138, hair: 0x8a857c, face: 7, tall: .99, wide: 1.08},
   Nando: {kind: 'jacket', skin: 0xa9704c, top: 0x33363c, bottom: 0x3a4658, hair: 0x15110f, face: 1, tall: 1.05, wide: 1},
   Funcionario: {colour: '#b8b0a0', kind: 'policia', skin: 0xc88d68, top: 0x5a7a94, bottom: 0x23304a, hair: 0x241813, face: 6, tall: 1.01, wide: 1.06, idle: true},
-  Señora: {kind: 'office', skin: 0xc88d68, top: 0x7a3a34, bottom: 0x2b3036, hair: 0x6b655c, face: 3, tall: .94, wide: 1.12, idle: true},
+  Castañera: {colour: '#c9b38a', kind: 'office', skin: 0xc88d68, top: 0x7a3a34, bottom: 0x2b3036, hair: 0x6b655c, face: 3, tall: .94, wide: 1.12, idle: true},
   // Neighbours Encarna greets on the way.
   Vecina: {kind: 'office', skin: 0xcf9470, top: 0x9a4a5a, bottom: 0x2f4a70, hair: 0x3a241a, face: 4, tall: .98, wide: 1, idle: true},
   Vecino: {kind: 'elder', skin: 0xd3a07c, top: 0x6d6a5a, bottom: 0x3a3d42, hair: 0xb8b4ad, face: 7, tall: .96, wide: 1.05, idle: true}

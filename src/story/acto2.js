@@ -319,7 +319,7 @@ export const missions = [
     cast: [
       {who: E, follow: [1.5, 1.2], from: 'salida', to: 'plaza'}, {who: N, follow: [-1.5, 1.4], from: 'salida', to: 'plaza'}, {who: G, follow: [.2, 3], from: 'salida', to: 'plaza'},
       {who: 'Vecina', x: -634.5, z: -41.5, a: 2.6, from: 'salida', to: 'cuesta'}, {who: 'Vecino', x: -668.6, z: -12, a: 1.6, from: 'salida', to: 'cuesta'},
-      {who: 'Señora', x: -671.6, z: -119.2, a: PI / 2, from: 'cuesta', to: 'plaza'},
+      {who: 'Castañera', x: -671.6, z: -119.2, a: PI / 2, from: 'cuesta', to: 'plaza'},
       {who: E, follow: [1.5, 1.2], from: 'vuelta', to: 'vuelta'}, {who: N, follow: [-1.5, 1.4], from: 'vuelta', to: 'vuelta'}, {who: G, follow: [.2, 3], from: 'vuelta', to: 'vuelta'}
     ],
     steps: [
@@ -336,7 +336,7 @@ export const missions = [
         snag: [[E, 'Despacio, hijo, que no nos echa nadie.'], [N, 'Otra vez. Ven, que te las suelto.'], [G, 'El bombo no se engancha. Lo digo por decir.']], loud: [[G, '¡Hemos despertado a la Virgen!'], [E, 'Ella ya estaba despierta.']]},
       {id: 'castanas', type: 'visit', on: 'foot', save: true, r: 4.5, text: 'Compra castañas en la Plaza Alta', verb: 'Pedir castañas', doing: 'Te las están envolviendo', seconds: 4,
         say: [[E, 'Huele a castañas. A mí no me mires, que yo no he dicho nada.']],
-        spots: [{x: -668, z: -119.2, cash: -6, start: [[S, 'Cuatro cucuruchos.'], ['Señora', '¿Para los cuatro, o para el del bombo?'], [G, 'Señora, el arte da hambre.']], say: [['Señora', 'Queman. Y feliz noche de Reyes.'], [E, 'Yo me siento un ratito en el banco, que ya he sonado bastante.']]}]},
+        spots: [{x: -668, z: -119.2, cash: -6, start: [[S, 'Cuatro cucuruchos.'], ['Castañera', '¿Para los cuatro, o para el del bombo?'], [G, 'Señora, el arte da hambre.']], say: [['Castañera', 'Queman. Y feliz noche de Reyes.'], [E, 'Yo me siento un ratito en el banco, que ya he sonado bastante.']]}]},
       {id: 'plaza', type: 'latas', also: [E, N], drum: true, text: 'Una vuelta más alrededor de la fuente',
         say: [[N, 'Déjala que descanse. Una vuelta nosotros.']],
         spots: [{x: -662, z: -121, r: 6, say: [[G, 'Lo de la hamburguesa va en serio, ¿eh? Ya tengo pensado el toldo.'], [S, '¿De qué color?'], [G, 'Del que sobre.']]}, {x: -651, z: -141, r: 6, say: [[N, 'Te has reído.'], [S, 'Se me ha escapado.']]}, {x: -637, z: -122, r: 6}],
