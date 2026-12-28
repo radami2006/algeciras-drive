@@ -225,7 +225,7 @@ function shine(targets) {
 
 // ---- people and things placed by a mission ----
 // The same person, in a seat of the car.
-const seated = (who, i) => seatPerson(actor(who), i + 1, -.25);
+const seated = (who, i) => { const n = mission?.cast.find(a => a.who === who && a.ride > 1)?.ride; return seatPerson(actor(who), n || i + 1, -.25) };
 const cast = new Map();
 function actor(who) {
   if (!cast.has(who)) cast.set(who, person(who));
@@ -1170,13 +1170,16 @@ hub.on('chase', result => { if (mission && result !== 'escape') fail(result) });
 
 // A scene by itself, to look at it: tools/film.py. part: open, close, or the id of
 // a step or an option.
-function show(id, part = 'open', end = 0) {
+function show(id, name = 'open', end = 0) {
+  const [part, ...next] = name.split('.');
   const m = byId[id], sc = scenes[id] || {}, own = [...m.steps, ...m.steps.flatMap(s => s.options || [])].find(s => s.id === part), e = m.ends?.[end];
-  const what = part === 'open' ? sc.open : part === 'close' ? typeof sc.close === 'function' ? sc.close(e?.sets?.[0], {}) : sc.close : sc.at?.[part] || sc.option?.[part];
+  let what = part === 'open' ? sc.open : part === 'close' ? typeof sc.close === 'function' ? sc.close(e?.sets?.[0], {}) : sc.close : sc.at?.[part] || sc.option?.[part];
+  for (const _ of next) what = what?.then;
   if (sc.at?.[part]?.hour === undefined) hub.setHour(own?.hour ?? m.hour, true);
   return !!what && playScene(what, {lines: part === 'open' ? m.intro : part === 'close' ? e?.outro || m.outro : own.say || [], title: part === 'open' ? m.title : ''})
 }
-const partsOf = id => { const sc = scenes[id] || {}; return [sc.open && 'open', ...Object.keys(sc.at || {}), ...Object.keys(sc.option || {}), sc.close && 'close'].filter(Boolean) };
+// `open.then`: the scene that goes on from `open`.
+const partsOf = id => { const sc = scenes[id] || {}, find = p => p === 'open' ? sc.open : p === 'close' ? sc.close : sc.at?.[p] || sc.option?.[p]; return [sc.open && 'open', ...Object.keys(sc.at || {}), ...Object.keys(sc.option || {}), sc.close && 'close'].filter(Boolean).flatMap(p => { const out = [p]; for (let q = find(p)?.then; q; q = q.then) out.push(out.at(-1) + '.then'); return out }) };
 hub.story = {show, parts: partsOf, ask, tick, chart, hit, get actors() { return hub.cinema.on ? hub.cinema.actors : actors }, begin: (id, from) => begin(byId[id], from), again: (id, from) => again(byId[id], from || {step: 0, ...byId[id].start}), halfway, fail, saved, open, say,
   get active() { return !!(mission || ending || hub.cinema.on) }, get mission() { return mission }, get step() { return step }, get prompt() { return S?.prompt }, get deed() { return deed }, get veil() { return veil }, get car() { return car }, get state() { return S }, get battle() { return battle }, get hunt() { return hunt }, get job() { return J }, get cur() { return cur() }, next,
   // Only the men of a mission shoot: the law has not noticed, or is on its way.
