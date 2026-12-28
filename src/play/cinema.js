@@ -105,7 +105,7 @@ function shade() {
 const ik = {hip: 0, knee: 0}, figures = {};
 class Player {
   constructor(who, hero, as = who) {
-    this.n = person(as); this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = this.drop_ = 0;
+    this.n = person(as); this.n.who = who; this.who = who; this.t = Math.random() * 9; this.walk = null; this.pose = 'rest'; this.talk = 0; this.face = this.eyes = null; this.nod = this.turn = this.lean = this.twist = this.drop_ = 0;
     this.R = [...REST, 0]; this.L = [...REST, 0];
     if (hero) {
       // Whoever the player can be is drawn with the player's own figure.
@@ -344,6 +344,8 @@ function frameOf(s) {
 function cut(i) {
   const s = film.shots[i];
   film.i = i; film.shot = s; film.t = 0; film.line = null; film.queue = [...s.say || []]; film.off = false;
+  // Whoever has walked in since the scene began goes too.
+  if (film.sc.crowd === false && !film.set && film.spot) for (const n of npcs) if (hypot(n.x - film.spot.x, n.z - film.spot.z) < 40) n.live = false;
   for (const [who, o] of Object.entries(s.set || {})) film.cast.get(who)?.mark(o);
   for (const [who, o] of Object.entries(s.do || {})) film.cast.get(who)?.order(o);
   for (const [id, o] of Object.entries(s.cars || {})) drive(film.cars.get(id), o);
@@ -435,7 +437,7 @@ function build() {
     if (o.crew) c.crew = Object.entries(o.crew).map(([who, seat]) => seatPerson(person(who), seat, seat ? -.2 : 0)); drive(c, o)
   }
   for (const [id, o] of Object.entries(sc.things || {})) film.things.set(id, {o: {...o}, g: thing(o)});
-  if (sc.crowd === false && !film.set) for (const n of npcs) if (hypot(n.x - spot.x, n.z - spot.z) < 40) n.live = false;
+  film.spot = spot; if (sc.crowd === false && !film.set) for (const n of npcs) if (hypot(n.x - spot.x, n.z - spot.z) < 40) n.live = false;
   hub.lastChunk = film.far ? null : hub.lastChunk
 }
 const HEROES = {Nerea: 'nerea', 'Saúl': 'saul'};
@@ -574,7 +576,7 @@ function restore() {
   if (hub.camera.zoom !== 1) { hub.camera.zoom = 1; hub.camera.updateProjectionMatrix() }
   for (const c of f.cars.values()) { const i = trafficCars.indexOf(c); if (i >= 0) trafficCars.splice(i, 1) }
   for (const p of f.cast.values()) p.drop();
-  for (const {g} of f.things.values()) { world.remove(g); for (const m of g.children) { m.geometry.dispose(); m.material.dispose() } }
+  for (const {g} of f.things.values()) { g.removeFromParent(); for (const m of g.children) { m.geometry.dispose(); m.material.dispose() } }
   for (const b of f.boats.values()) { world.remove(b.g); if (b.real?.model) b.real.model.visible = true; b.g.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.uniforms?.drive) m.dispose() }) }
   f.cast.clear(); f.cars.clear(); f.boats.clear(); f.things.clear();
   if (f.far) hub.lastChunk = null

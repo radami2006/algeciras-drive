@@ -69,7 +69,6 @@ addLooks({
   RoviraLancha2: {kind: 'jacket', skin: 0xb97f58, top: 0x2f3338, bottom: 0x23262d, hair: 0x3a241a, face: 1, tall: 1, wide: 1.02},
   RoviraLancha3: {kind: 'jacket', skin: 0xc88d68, top: 0x3a3d42, bottom: 0x2b3036, hair: 0x241813, face: 6, tall: .99, wide: 1.04},
   RoviraLancha4: {kind: 'dockworker', skin: 0xd3a07c, top: 0x2b3036, bottom: 0x23262d, hair: 0x8a857c, face: 7, tall: 1.03, wide: 1.08},
-  Idrís: {colour: '#d8b98a', kind: 'flatcap', skin: 0x9a6a48, top: 0x6b5a48, bottom: 0x3a3d42, hair: 0xb8b4ad, face: 7, tall: 1.01, wide: 1.1},
   Calafate1: {kind: 'dockworker', skin: 0x9a6a48, top: 0x5f6a72, bottom: 0x39435a, hair: 0x15110f, face: 5, tall: 1.03, wide: 1.06},
   Calafate2: {kind: 'student', skin: 0xb97f58, top: 0x8a7a58, bottom: 0x2f3a4a, hair: 0x15110f, face: 6, tall: .98, wide: 1},
   // Loli's sister and mother, and the neighbours of her street.

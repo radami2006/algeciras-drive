@@ -158,14 +158,14 @@ export const missions = [
           {at: 14, foes: [{x: 1415, z: 15868, arm: 'pistol'}, {x: 1436, z: 15886, arm: 'pistol'}], say: [[S, 'Dos delante.']]},
           {at: 34, foes: [{x: 1532, z: 15920, arm: 'pistol'}, {x: 1544, z: 15934, arm: 'smg', hp: 50}]}]}},
       {id: 'avenida', type: 'goto', on: 'foot', save: true, keepFight: true, x: 1752, z: 16034, r: 8, text: 'Cruza la avenida hasta el astillero de Samira', say: [[S, 'El astillero. Allí me conocen. Creo.']]},
-      {id: 'astillero', type: 'asalto', save: true, ammo: 90, text: 'Abre paso hasta la lancha con la gente del astillero', allies: [['Idrís', 1761, 16027], ['Calafate1', 1766, 16044], ['Calafate2', 1771, 16007]],
-        say: [['Idrís', '¡Tú! ¡El de la señora! ¡Agáchate y ven!'], [S, '¿Cómo sabes que vengo de verla?'], ['Idrís', 'Ha llamado. Ha dicho: que salga. Y lo que ella dice, sale.']],
-        chat: [[16, [['Idrís', '¡Detrás del casco azul! ¡Ese aguanta, que lo he hecho yo!']]], [34, [['Idrís', '¡En este astillero no se dispara a los barcos, hijos de perra! ¡Que me los vais a pagar!']]]],
+      {id: 'astillero', type: 'asalto', save: true, ammo: 90, text: 'Abre paso hasta la lancha con la gente del astillero', allies: [['Hamido', 1761, 16027], ['Calafate1', 1766, 16044], ['Calafate2', 1771, 16007]],
+        say: [['Hamido', '¡Tú! ¡El de la señora! ¡Agáchate y ven!'], [S, '¿Cómo sabes que vengo de verla?'], ['Hamido', 'Ha llamado. Ha dicho: que salga. Y lo que ella dice, sale.']],
+        chat: [[16, [['Hamido', '¡Detrás del casco azul! ¡Ese aguanta, que lo he hecho yo!']]], [34, [['Hamido', '¡En este astillero no se dispara a los barcos, hijos de perra! ¡Que me los vais a pagar!']]]],
         fight: {max: 4, gap: 2.5, waves: [
           {foes: [{x: 1794, z: 16004, arm: 'pistol'}, {x: 1808, z: 16021, arm: 'pistol'}, {x: 1790, z: 15988, arm: 'pistol'}]},
           {foes: [{x: 1824, z: 16008, arm: 'smg', hp: 50}, {x: 1812, z: 15982, arm: 'pistol'}, {x: 1828, z: 16032, arm: 'pistol'}], say: [['Matón', '¡La lancha! ¡Que no llegue a la lancha!']]},
-          {foes: [{x: 1836, z: 15962, arm: 'pistol'}, {x: 1829, z: 15985, arm: 'smg', hp: 50}], say: [['Idrís', '¡Quedan los del muelle!']]}]}},
-      {id: 'barca', type: 'zarpar', save: true, boat: [1854.6, 15934, 0], text: 'Corre a la lancha', say: [['Idrís', '¡Vete! ¡Y vuelve un día a tomar té, no a esto!'], [S, 'Dale las gracias a ella.'], ['Idrís', 'Dáselas tú. Está viva.']]},
+          {foes: [{x: 1836, z: 15962, arm: 'pistol'}, {x: 1829, z: 15985, arm: 'smg', hp: 50}], say: [['Hamido', '¡Quedan los del muelle!']]}]}},
+      {id: 'barca', type: 'zarpar', save: true, boat: [1854.6, 15934, 0], text: 'Corre a la lancha', say: [['Hamido', '¡Vete! ¡Y vuelve un día a tomar té, no a esto!'], [S, 'Dale las gracias a ella.'], ['Hamido', 'Dáselas tú. Está viva.']]},
       {id: 'espigon', type: 'goto', on: 'boat', x: 3080, z: 15290, r: 80, text: 'Sal del puerto por la punta del espigón', chat: [[10, [[S, 'Las cinco y diez. Lleva doce años siendo las cinco y diez.']]]]},
       {id: 'vuelta', type: 'acosado', save: true, from: [3080, 15290, 0], lejos: 420, x: 2700, z: 10900, r: 400, text: 'Piérdelos: que se metan donde rompe',
         lanchas: [{from: [2960, 15490], crew: 'RoviraLancha1 RoviraLancha2', v: 32.5}, {from: [3130, 15560], crew: 'RoviraLancha3 RoviraLancha4', v: 31.5}],
@@ -179,7 +179,7 @@ export const missions = [
       {who: 'RoviraMuelle', x: 1757, z: 15984, a: PI / 2, from: 'tierra', to: 'sigilo', eye: {reach: 26, sweep: 1}},
       {who: 'RoviraAvenida', x: 1700, z: 15972, a: PI, path: [[1700, 16012], [1700, 15972]], loop: true, v: 1.3, stop: 2, from: 'tierra', to: 'sigilo', eye: {reach: 19, sweep: .7}},
       {who: 'RoviraPuerta', x: 1612, z: 15988, a: PI / 2, path: [[1623, 15987], [1629, 15999], [1616, 16015], [1611, 16024], [1616, 16015], [1629, 15999], [1623, 15987], [1613, 15988]], loop: true, v: 1.25, from: 'tierra', to: 'sigilo', eye: {reach: 15, sweep: .6}},
-      {who: 'Idrís', x: 1758, z: 16031, a: PI / 2, from: 'avenida', to: 'barca'}, {who: 'Calafate1', x: 1762, z: 16046, a: PI / 2, from: 'avenida', to: 'barca'}, {who: 'Calafate2', x: 1764, z: 16009, a: PI / 2, from: 'avenida', to: 'barca'}
+      {who: 'Hamido', x: 1758, z: 16031, a: PI / 2, from: 'avenida', to: 'barca'}, {who: 'Calafate1', x: 1762, z: 16046, a: PI / 2, from: 'avenida', to: 'barca'}, {who: 'Calafate2', x: 1764, z: 16009, a: PI / 2, from: 'avenida', to: 'barca'}
     ],
     outro: [
       [N, 'Antes de que salgas corriendo. Llevo hablando con ella desde mayo.'],
