@@ -54,6 +54,9 @@ CAST = {
     'Radio': ('Woman of 35, local radio announcer reading the weather forecast. Clear, bright, even and professional female voice.', 'Poniente flojo en el Estrecho. Buen día para salir a la mar.', (165, 250)),
     'Chico': ('Chico español de 20 años, voz masculina joven y clara, nervioso y educado. Castellano peninsular nativo, sin acento extranjero.', 'Buenas tardes. Me han dicho que aquí hacía falta alguien que supiera estar callado.', (105, 190)),
     'Castañera': ('Mujer española de 58 años, vendedora de castañas en la calle. Voz femenina madura, cálida y algo ronca, con sorna y cariño. Castellano peninsular nativo, sin acento extranjero.', 'Castañas calentitas, que el frío no perdona. ¿Cuántos cucuruchos te pongo?', (150, 225)),
+    'Ferrer': ('Man of 36, plain-clothes Civil Guard officer. Clear, even baritone male voice, patient, tired and firm, never shouting.', 'Llevo tres semanas comiendo bocadillos en el coche. No me lo pongas más difícil.', (90, 150)),
+    'Pitaluga': ('Man of 67, shopkeeper from Gibraltar who speaks Andalusian Spanish. Hoarse, jolly, thick male voice, teasing.', 'Esta calle la he visto yo con burros, con marineros y con cruceros.', (85, 150)),
+    'Bossano': ('Woman of 70, elegant lady from Gibraltar who speaks Andalusian Spanish. Thin, bright, polite female voice with irony.', 'El reloj de pared lo arregló él, y desde entonces no discute con nadie.', (165, 240)),
     'Agente': ('Man of 38, Civil Guard officer. Loud, firm and commanding male voice, official tone.', '¡Alto, Guardia Civil! Pare el motor y ponga las manos donde pueda verlas.'),
     # The street (src/story/street.js): passers-by, police and the keepers of the gun shops.
     'Señora': ('Woman of 66, neighbour who says what she thinks. Mature, slightly raspy, chesty female voice, brisk and scolding with affection.', 'Yo a este barrio lo quiero mucho, pero hay días que se merece una regañina.', (150, 225)),

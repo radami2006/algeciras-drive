@@ -2,3 +2,4 @@
 // and the looks of people (addLooks). The data is in story/acto3-1.js.
 import './acto3-1-patio.js';
 import './acto3-1-oficina.js';
+import './acto3-1-penon.js';
