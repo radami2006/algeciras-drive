@@ -35,6 +35,7 @@ body.film > :not(#game,#overlay,#cine,#intro,#curtain,#sheet,script,style){visib
 #cine p{position:absolute;left:50%;bottom:13.5vh;transform:translateX(-50%);margin:0;width:max-content;max-width:min(800px,56vw);text-align:center;font:650 25px/1.28 Texto;color:#fff;text-shadow:0 1px 2px #06191e,0 0 6px #06191e,0 0 16px #06191e}
 #cine p b{font-weight:800}
 #cine .card{position:absolute;left:6vw;bottom:17vh;color:var(--cal);text-shadow:var(--edge2);opacity:0}
+#cine .card.mid{left:0;right:0;bottom:44vh}#cine .card.mid h1{text-align:center;font-size:clamp(90px,15vw,240px);letter-spacing:.06em}
 #cine .card small{display:block;font:650 22px Texto;color:var(--mint);margin:0 0 4px}
 #cine .card h1{font:850 clamp(56px,7.4vw,120px)/.88 Rotulo;margin:0;text-transform:none;text-align:left}
 #cine .skip{position:absolute;right:3vw;bottom:3.4vh;font:650 17px Texto;color:var(--cal);opacity:0;transition:opacity .25s}
@@ -423,7 +424,7 @@ function build() {
   if (sc.hour !== undefined) hub.setHour(sc.hour, true);
   if (sc.weather) hub.setWeather(sc.weather, true);
   for (const [id, o] of Object.entries(sc.boats || {})) film.boats.set(id, new Boat(o));
-  for (const [who, o] of Object.entries(sc.people || {})) { const p = new Player(who, HEROES[who], o.as); film.cast.set(who, p); p.mark(o); p.step(.001, at) }
+  for (const [who, o] of Object.entries(sc.people || {})) { const p = new Player(who, HEROES[o.as || who], o.as); film.cast.set(who, p); p.mark(o); p.step(.001, at) }
   for (const [id, o] of Object.entries(sc.cars || {})) {
     const k = streetKinds.findIndex(q => q.name === o.kind);
     for (let i = trafficCars.length - 1; i >= 0; i--) if (!film.own.has(trafficCars[i]) && hypot(trafficCars[i].x - o.x, trafficCars[i].z - o.z) < 7) trafficCars.splice(i, 1);
@@ -531,7 +532,9 @@ function advance(dt) {
     pace(dt);
     const s = film.shot, talking = s.wait > film.t ? true : speak(dt);
     const long = max(s.t || 0, s.say?.length ? 0 : s.t || 2.5), last = film.i === film.shots.length - 1;
-    if (s.title && !film.titled && film.ctx.title) { film.titled = true; card.children[0].textContent = film.ctx.small || ''; card.children[1].textContent = film.ctx.title; film.card = 0 }
+    // `title: 'LEVANTE'`: words of its own, in the middle of the picture.
+    const words = typeof s.title === 'string' ? s.title : film.titled ? '' : film.ctx.title;
+    if (s.title && words && film.carded !== s) { film.carded = s; film.titled = true; const own = typeof s.title === 'string'; card.classList.toggle('mid', own); card.children[0].textContent = own ? '' : film.ctx.small || ''; card.children[1].textContent = words; film.card = 0 }
     if (film.card !== undefined) { film.card += dt; card.style.opacity = clamp(film.card / .6, 0, 1) * clamp((min(4.2, long) - film.card) / .6, 0, 1) * (s.title ? 1 : 0) }
     if (!talking) film.rest = (film.rest || 0) + dt; else film.rest = 0;
     const over = !talking && film.t >= long && film.rest > (s.hold ?? .15);

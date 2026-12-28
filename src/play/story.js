@@ -410,7 +410,9 @@ const copy = d => ({...d, tags: {...d.tags}, gains: [...d.gains], seen: 0});
 let retry = false;
 const shown = new Set();                     // scenes of steps already seen
 function begin(m, from = null) {
-  if (hub.hero !== m.player) { hub.hero = m.player; hub.rewear?.() }
+  // Some missions change hands half way: `hero` in the step where they do.
+  const hero = m.steps.slice(0, (from?.step || 0) + 1).findLast(s => s.hero)?.hero || m.player;
+  if (hub.hero !== hero) { hub.hero = hero; hub.rewear?.() }
   live = [];
   endFights(true); offered = true; handover = false;
   mission = m; step = from ? from.step : 0; armed = false; outro = null; J = null;
@@ -511,6 +513,8 @@ function next(gain) {
   }
   J = null;
   step = gain?.to === 'end' ? mission.steps.length : step + 1;
+  // Steps of one ending only: `when`, the tag of what was decided.
+  while (mission.steps[step]?.when && !deed.tags[mission.steps[step].when]) step++;
   if (step >= mission.steps.length) return finish();
   enter()
 }

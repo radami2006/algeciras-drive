@@ -111,6 +111,9 @@ Además:
 - `cast` con `follow: true` va al lado del jugador; con `follow: [derecha, detrás]`, en metros, varios lo acompañan sin pisarse.
 - `steal` con `inside: true`: el jugador empieza ya al volante, porque la escena de antes lo dejó dentro.
 - `drive` y `steal`: `back` es el aviso para volver al volante; en `watch`, `verb` es lo que hace la tecla.
+- `hero: 'nerea'` en un paso: desde ahí se controla a esa persona, también al reintentar. Lo usa el paso `relevo` de `acto4-2-pasos.js`, que además lleva al sitio tras un fundido.
+- `when: 'marca'` en un paso: solo se juega si la misión tiene esa marca (`tag`); si no, se salta. Sirve para los dos finales de H25.
+- `title: 'TEXTO'` en un plano: ese texto en grande y en el centro. `as` en Saúl o Nerea deja la figura del jugador y usa la de `LOOKS`.
 - `calm: true` en un paso: sin la música de las misiones.
 - `as` en alguien de `cast` o de `people`: la misma persona con otra ropa (`{who: 'Toñi', as: 'ToñiCasa'}`), que es otro nombre de `LOOKS`.
 - `fail('texto')` y los motivos de `WHY` en `play/story.js` valen para fallar una misión.
