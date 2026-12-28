@@ -9,6 +9,7 @@ import './acto1-mar.js';
 import './acto1-tierra.js';
 import './acto1-rescate.js';
 import './acto1-marisma.js';
+import './acto1-puerto.js';
 
 addThings({
   // Breakfast, a life jacket, field glasses, and what there is on a quay with a bar.

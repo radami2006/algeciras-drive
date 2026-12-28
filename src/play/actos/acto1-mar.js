@@ -149,6 +149,12 @@ const near = c => gap(c) < 11;
 const climb = c => hub.takeWheel(hub.craft === c ? { src: 'own', car: hub } : { src: 'craft', car: c });
 const swims = w => !!w && w.water !== null && w.water !== undefined;
 
+// `boat: [x, z, a]` in a step that begins at sea: tried again from there, the player is back at the helm.
+function afloat(s, S) {
+  if (S.helm) return; S.helm = true; if (!s.boat || hub.craft && !hub.walker) return;
+  const [x, z, a] = s.boat, c = (hub.fleet || []).filter(c => c.type === 'semirrigida').sort((p, q) => hypot(p.x - x, p.z - z) - hypot(q.x - x, q.z - z))[0]; if (!c) return;
+  if (hub.craft === c) hub.shedCraft(); hub.leaveCraft(c, { x, z, a }); hub.takeWheel({ src: 'craft', car: c })
+}
 // {type: 'embarcar', boat: [x, z]}: aboard the boat that waits near that point.
 addStep('embarcar', {
   play(s, S, dt, api) {
@@ -231,4 +237,4 @@ addStep('recoger', {
   },
   aims: (s, S) => S.come ? [{ x: S.come.x, z: S.come.z, r: 3, over: 2.6, y: 0 }] : []
 });
-export { Nave, keep, sitter, crewed, letGo, under, swims, stone, SEATS, HELM };
+export { Nave, afloat, keep, sitter, crewed, letGo, under, swims, stone, SEATS, HELM };
