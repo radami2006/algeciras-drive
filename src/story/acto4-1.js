@@ -517,14 +517,14 @@ export const scenes = {
         {on: Q, from: [16, 1.6, .02], lens: 56, t: 1.9, hand: .15},
         {on: S, from: [-16, 1.6, .02], lens: 56, t: 2, hand: .3, do: {[S]: {eyes: Q}}},
         {on: N, from: [18, 1.4, .02], lens: 54, say: [0], hand: .2},
-        {on: S, from: [20, 1.3, .02], lens: 62, say: [1], hand: .25},
+        {on: S, from: [20, 1.75, .02], lens: 54, say: [1], hand: .25},
         {cam: alto(-127.9, 4.25, 1233.6), look: alto(-129.1, 4.1, 1236.4), lens: 38, say: [2], hand: .2},
         // La mano abierta, y dentro el reloj de Dani.
         {cam: alto(-124.9, 3.1, 1239.4), look: alto(-127.5, 2.45, 1236.5), lens: 34, t: 3.6, set: {[N]: {x: -128.1, z: 1236.5, y: 2.7, pose: 'agachada', eyes: [-127.3, 0, 1236.5]}, [S]: {x: -.62, z: .5, pose: 'alza', eyes: N}}, things: {reloj: {hide: false, held: S}}, hand: .2},
         {cam: alto(-126.95, 2.12, 1236.62), look: alto(-127.27, 1.77, 1236.33), lens: 52, t: 2.6, hand: .1},
         {on: N, from: [-14, 1.3, .02], lens: 60, t: 2.6, hand: .15},
         {on: N, from: [26, 1.15, .02], lens: 62, t: 3.6, set: {[N]: {pose: 'besaReloj', eyes: null}, [S]: {pose: 'rest'}}, things: {reloj: {held: N}}, hand: .15},
-        {cam: alto(-126.1, 2.3, 1237.9), look: alto(-128, 3.45, 1236.5), lens: 52, say: [3], do: {[N]: {eyes: S}}, hand: .2},
+        {cam: alto(-125.6, 3.75, 1238.9), look: alto(-128.1, 3.35, 1236.4), lens: 40, say: [3], do: {[N]: {eyes: S}}, hand: .2},
         {on: S, from: [-20, 1.15, .02], lens: 64, say: [4], hold: 1, hand: .2},
         {cam: alto(-134.5, 5.2, 1231), look: alto(-126, 3, 1238), lens: 30, t: 4, to: alto(-135.4, 6.2, 1229.6), hand: .12, fade: 1.2}
       ]}

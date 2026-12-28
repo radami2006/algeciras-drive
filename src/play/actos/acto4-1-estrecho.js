@@ -141,7 +141,10 @@ addStep('acosado', {
       const rough = broken(s.filas, b.x, b.z), lead = clamp(d / 40, 0, 3), side = n === S.naves[0] ? 5 : -5;
       n.wake = rough ? 2.2 : max(0, n.wake - dt);
       b.path = [[hub.x + sin(hub.angle) * hub.speed * lead + cos(hub.angle) * side, hub.z - cos(hub.angle) * hub.speed * lead + sin(hub.angle) * side]];
-      b.top = n.wake ? 11 : d < 16 ? min(n.o.v, Math.abs(hub.speed)) : n.o.v; if (rough && b.v > 12) b.v *= 1 - min(1, dt * 1.3);
+      // They cut straight across instead of looking for the gap: the first at any row, the second from the third on.
+      const f = s.filas.findIndex(f => hub.z < f.z + f.d / 2 + 330 && b.z > f.z - f.d / 2), i = S.naves.indexOf(n);
+      if (f >= i * 2 && f >= 0) { const [X, W] = s.filas[f].pasos[0]; b.path = [[X + (i ? -1 : 1) * (W / 2 + 60), min(b.z - 60, s.filas[f].z + s.filas[f].d / 2 - 40)]] }
+      b.top = n.wake ? 11 : d < 45 ? min(n.o.v, Math.abs(hub.speed) + max(0, d - 6) * .6) : n.o.v; if (rough && b.v > 12) b.v *= 1 - min(1, dt * 1.3);
       n.far = d > s.lejos ? n.far + dt : 0;
       if (n.far > 1.6) { n.out = true; b.path = [[b.x + 900 * side, b.z + 300]]; b.top = 14; api.say(s.lost?.[S.gone++]); continue }
       n.by = d < 11 ? n.by + dt : max(0, n.by - dt * 2); if (n.by > 4.5) return api.fail('Te han abordado');
