@@ -61,6 +61,13 @@ export function addSet(def) {
   sets.push(room);
   return room
 }
+// Something more in a set that other acts share: build(kit) runs after its own, and
+// stage(options) too, with `this` the set. Nothing of the set itself is touched.
+export function growSet(id, { build, stage }) {
+  const room = sets.find(r => r.id === id), first = room.build, dress = room.stage; let grown = false;
+  room.stage = function (o) { dress?.call(this, o); if (grown) stage.call(this, o) };
+  room.build = function (kit) { first.call(this, kit); build.call(this, kit); grown = true; this.stage({}) }
+}
 // A room or a set by its name, built and ready to be filmed.
 export function openSet(id) {
   const room = sets.find(r => r.id === id) || rooms.find(r => r.id === id);
