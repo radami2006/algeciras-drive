@@ -17,7 +17,7 @@ the same name is never overwritten. When a line's text changes, delete its file
 and run this again. To change a voice, delete its file in tools/voces too.
 With --stage, new readings wait in DIR and move to the game when all are done.
 """
-import argparse, difflib, gc, json, os, re, shutil, subprocess, sys, time, unicodedata
+import argparse, difflib, gc, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata
 import imageio_ffmpeg, librosa, numpy as np, soundfile as sf, torch
 from faster_whisper import WhisperModel
 from qwen_tts import Qwen3TTSModel
@@ -149,6 +149,9 @@ def main(every, stage, cast_only):
     os.makedirs(OUT, exist_ok=True); os.makedirs(REFS, exist_ok=True)
     stage = stage or OUT
     os.makedirs(stage, exist_ok=True)
+    # Tells tools/lines.mjs --write to wait while the numbers are in use.
+    with open(os.path.join(tempfile.gettempdir(), 'levante-voices.pid'), 'w') as f:
+        f.write(str(os.getpid()))
     lines = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'lines.mjs')], capture_output=True, encoding='utf-8', check=True).stdout)
     for who in {line['who'] for line in lines} - set(CAST):
         print('sin voz:', who)
