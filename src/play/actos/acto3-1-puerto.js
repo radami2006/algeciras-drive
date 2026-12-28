@@ -4,9 +4,8 @@ import { beep, clink, horn, thud, whoosh } from '../../scene/sfx.js';
 import { T, scene } from '../../scene/world.js';
 import { addLooks } from '../staging.js';
 import { addThings, boxes } from '../platos/util.js';
-import { parts } from '../cinema.js';
 import { addStep } from '../pasos.js';
-import { bare, gap, lend } from './acto1-pasos.js';
+import { bare, copy, lend } from './acto1-pasos.js';
 import { Extra, dots } from './acto3-1-penon.js';
 
 // H16: the terminal at night. Machines that do not look where they go, a number to be read
@@ -20,7 +19,8 @@ addLooks({
   Guarda1: {kind: 'jacket', skin: 0xc88d68, top: 0xd8b23a, bottom: 0x23304a, hair: 0x241813, face: 6, tall: 1.01, wide: 1.08, idle: true},
   Guarda2: {kind: 'jacket', skin: 0xb97f58, top: 0xd8b23a, bottom: 0x23304a, hair: 0x3a2a1e, face: 5, tall: .98, wide: 1.02, idle: true},
   Guarda3: {kind: 'jacket', skin: 0xd8a680, top: 0xd8b23a, bottom: 0x23304a, hair: 0x15100d, face: 3, tall: 1.03, wide: 1, idle: true},
-  Camarero16: {kind: 'office', skin: 0xcb9068, top: 0xf0ede4, bottom: 0x23262d, hair: 0x15100d, face: 3, tall: 1, wide: .98, idle: true}
+  ToñiCalle: {kind: 'office', skin: 0xc88d68, top: 0x7d3f4a, bottom: 0x2b3a52, hair: 0x6a4630, face: 4, tall: .98, wide: 1, idle: true},
+  Camarero16: {kind: 'jacket', skin: 0xcb9068, top: 0xf0ede4, bottom: 0x23262d, hair: 0x15100d, face: 3, tall: 1, wide: .98, idle: true}
 });
 const orange = 0xb8562f, tyre = 0x1b1d1f;
 addThings({
@@ -31,7 +31,8 @@ addThings({
   canaVacia: () => [[0, .012, 0, .06, .024, .06, 0xd9a83a], [0, .07, 0, .062, .1, .062, 0xcfdadb]],
   gafasVer: () => [[0, .02, 0, .13, .008, .012, 0x2b2226], [-.036, .012, 0, .05, .032, .008, 0x9fb8c0], [.036, .012, 0, .05, .032, .008, 0x9fb8c0], [-.066, .018, .05, .006, .008, .1, 0x2b2226], [.066, .018, .05, .006, .008, .1, 0x2b2226]],
   dineroMesa: () => [[0, .004, 0, .13, .006, .066, 0x7fa3b8], [.03, .012, .012, .024, .006, .024, 0xc9a24a], [.055, .012, -.012, .022, .006, .022, 0xc9a24a]],
-  bandejaBar: () => [[0, .01, 0, .36, .015, .28, 0x3a2f2a]],
+  // The plate with the number of a container, and its red seal.
+  chapa: () => [[0, .5, 0, .62, .34, .05, 0xf2efe2], [0, .5, .03, .5, .07, .01, 0x23262d], [0, .39, .03, .36, .05, .01, 0x23262d], [0, .5, -.03, .5, .07, .01, 0x23262d], [0, .39, -.03, .36, .05, .01, 0x23262d], [0, .2, 0, .06, .4, .06, 0x6d777a], [.36, .52, .02, .08, .1, .08, 0xd23a2e]],
   // A straddle carrier: four legs on wheels, a cab up there, and a container hanging between them.
   grua: () => [...[-2.1, 2.1].flatMap(s => [[s, 1, 0, .8, 1, 9.6, orange], [s, 9, 0, .7, .8, 9.4, orange], ...[-3.6, -1.2, 1.2, 3.6].map(z => [s, .55, z, .5, 1.1, 1.1, tyre]), ...[-3.8, 3.8].map(z => [s, 5.1, z, .5, 7.3, .6, orange])]),
     ...[-3.8, 0, 3.8].map(z => [0, 9.1, z, 4.6, .6, .7, orange]), [1.5, 7.6, -4.9, 1.7, 2, 1.6, 0xe4dfcd], [1.5, 7.8, -4.95, 1.76, 1, 1.66, 0x203842], [0, 3.1, 0, 2.44, 2.59, 12.19, 0x2f7f74], [0, 4.6, 0, 2.3, .35, 11.8, 0xd9a427]]
@@ -45,7 +46,7 @@ addStep('maquinas', {
   enter(s, S) {
     bare(); S.brake = 0;
     S.m = s.lanes.map((l, i) => {
-      const g = new T.Group(), body = boxes(scene, parts.grua()), glow = boxes(scene, [[-1.6, 1.5, -4.95, .35, .25, .1, 0xfff0c8], [1.6, 1.5, -4.95, .35, .25, .1, 0xfff0c8], [-1.8, 9.7, 3.6, .3, .3, .3, 0xffa030]], { glow: true });
+      const g = new T.Group(), body = copy('grua'), glow = boxes(scene, [[-1.6, 1.5, -4.95, .35, .25, .1, 0xfff0c8], [1.6, 1.5, -4.95, .35, .25, .1, 0xfff0c8], [-1.8, 9.7, 3.6, .3, .3, .3, 0xffa030]], { glow: true });
       const beam = new T.Mesh(new T.CircleGeometry(17, 14, PI / 2 - .3, .6).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide, fog: false }));
       beam.position.set(0, .3, -4.8); g.add(body, glow, beam); scene.add(g); return { g, lamp: glow, l, z: l.z0 + (l.z1 - l.z0) * l.k, d: i % 2 ? 1 : -1, v: l.v, wait: 0, t: i * 1.7 }
     });
@@ -79,7 +80,7 @@ addStep('maquinas', {
 addStep('precinto', {
   enter(s, S) {
     bare(); S.bad = 0; S.seen = new Set();
-    S.g = s.plates.map(p => { const g = boxes(scene, [[0, .5, 0, .62, .34, .05, 0xf2efe2], [0, .5, .03, .5, .07, .01, 0x23262d], [0, .39, .03, .36, .05, .01, 0x23262d], [0, .2, 0, .06, .4, .06, 0x6d777a], [.36, .52, .02, .08, .1, .08, 0xd23a2e]], { x: p.x, y: p.y, z: p.z, a: p.a || 0 }); return g });
+    S.g = s.plates.map(p => { const g = copy('chapa'); g.position.set(p.x, p.y, p.z); g.rotation.y = p.a || 0; return g });
     lend(S, () => { for (const g of S.g) g.removeFromParent() })
   },
   play(s, S, dt, api) {
@@ -102,7 +103,7 @@ addStep('precinto', {
 addStep('debajo', {
   enter(s, S, api) {
     bare(); S.heard = 0; S.risk = 0; S.i = 1; S.told = 0;
-    S.f = s.who.map((q, i) => new Extra(q, s.path[0][0] + i * 1.1, s.path[0][1] + i * .8, 0)); S.car = api.prop(s.car.kind, s.car.x, s.car.z, s.car.a, s.car.paint)
+    S.f = s.who.map((q, i) => new Extra(q, s.path[0][0] + i * 1.1, s.path[0][1] + i * .8, 0)); S.car = hub.trafficCars.find(c => c.loose && hypot(c.x - s.car.x, c.z - s.car.z) < 3) || api.prop(s.car.kind, s.car.x, s.car.z, s.car.a, s.car.paint)
   },
   play(s, S, dt, api) {
     const w = hub.walker, [a, b] = S.f; a.step(dt, api); b.step(dt, api); if (!w) return;
