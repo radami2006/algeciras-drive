@@ -40,7 +40,7 @@ for (const m of list) {
   const ends = m.ends || [{outro: m.outro}];
   for (const e of [...ends, {outro: m.outro}]) if (e.outro?.length && sc.close) scene(m.id + ' close', typeof sc.close === 'function' ? sc.close(e.sets?.[0], {}) : sc.close, e.outro)
 }
-function scene(name, sc, list) {
+function scene(name, sc, list, before = []) {
   if (!sc) return;
   if (sc.set && !SETS.includes(sc.set)) say(name, 'set', sc.set);
   const people = Object.keys(sc.people || {}), things = Object.keys(sc.things || {}), boats = Object.keys(sc.boats || {});
@@ -54,7 +54,8 @@ function scene(name, sc, list) {
   });
   for (const [k, o] of Object.entries(sc.acts || {})) { if (+k >= list.length) say(name, 'acts', k, 'of', list.length); orders(o, 'acts ' + k) }
   // Every line once, and in order.
-  const said = sc.shots.flatMap(s => s.each ? list.map((l, i) => i).slice(s.first || 0, s.last) : (s.say || []).filter(Number.isInteger));
+  const said = before.concat(sc.shots.flatMap(s => s.each ? list.map((l, i) => i).slice(s.first || 0, s.last) : (s.say || []).filter(Number.isInteger)));
+  if (sc.then) return scene(name + '.then', sc.then, list, said);
   said.forEach((i, n) => { if (i >= list.length) say(name, 'line', i, 'of', list.length); if (n && i <= said[n - 1]) say(name, 'line', i, 'after', said[n - 1]) });
   list.forEach((l, i) => { if (!said.includes(i)) say(name, 'silent', i, l[1]) })
 }

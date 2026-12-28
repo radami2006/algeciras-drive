@@ -12,6 +12,7 @@ import { person, painted, sendOff, COLOURS } from './staging.js';
 import { openSet, inSolid, interior } from './rooms.js';
 import * as sfx from '../scene/sfx.js';
 import { craftModel } from '../scene/craftmodels.js';
+import { seatPerson } from '../scene/crew.js';
 
 // Plays the scenes of src/story/scenes.js in the world of the game: shots,
 // people who walk and talk, cars, subtitles and fades. While one runs a double
@@ -429,7 +430,9 @@ function build() {
     const k = streetKinds.findIndex(q => q.name === o.kind);
     for (let i = trafficCars.length - 1; i >= 0; i--) if (!film.own.has(trafficCars[i]) && hypot(trafficCars[i].x - o.x, trafficCars[i].z - o.z) < 7) trafficCars.splice(i, 1);
     const c = loosen(k, streetKinds[k].fixed ? streetKinds[k].coat : o.paint ?? 0xf2f2ef, o.x, o.z, o.a || 0);
-    film.own.add(c); film.cars.set(id, c); c.film = true; drive(c, o)
+    film.own.add(c); film.cars.set(id, c); c.film = true;
+    // Who rides in it: {name: seat}, 0 at the wheel.
+    if (o.crew) c.crew = Object.entries(o.crew).map(([who, seat]) => seatPerson(person(who), seat, seat ? -.2 : 0)); drive(c, o)
   }
   for (const [id, o] of Object.entries(sc.things || {})) film.things.set(id, {o: {...o}, g: thing(o)});
   if (sc.crowd === false && !film.set) for (const n of npcs) if (hypot(n.x - spot.x, n.z - spot.z) < 40) n.live = false;
@@ -522,7 +525,7 @@ function advance(dt) {
   held = spaceDown ? held + dt : 0;
   skip.classList.toggle('on', hintT > 0 || held > 0);
   skip.lastChild.style.transform = `scaleX(${min(1, held / HOLD)})`;
-  if (held > HOLD && film.phase !== 'out') { film.phase = 'out'; held = 0; film.dark = max(film.dark, .6); silence(); sub.hidden = true }
+  if (held > HOLD && film.phase !== 'out') { film.phase = 'out'; film.skipped = true; held = 0; film.dark = max(film.dark, .6); silence(); sub.hidden = true }
   if (film.phase === 'in') {
     // Down to black, set the stage, wait for the streets, and open.
     film.dark = min(1, film.dark + dt / .3);
@@ -549,6 +552,8 @@ function advance(dt) {
     if (film.built) pace(dt);
     if (film.dark === 1) {
       if (!film.back) { film.back = true; film.wait = 0; restore() }
+      // Another scene goes on from this one (`then`), without the game in between.
+      if (film.sc.then && !film.skipped) { const f = film; film = null; start(f.sc.then, {...f.ctx, title: f.titled ? '' : f.ctx.title, done: (titled, broken) => f.ctx.done?.(titled || f.titled, broken)}); film.dark = 1; film.far ||= f.far; return }
       film.wait += dt;
       if (!film.far || film.wait > .1 && loaded() || film.wait > 7) return close()
     }
@@ -637,6 +642,6 @@ function play(sc, ctx) {
 // A set is drawn by itself; until it is built, and once it is left, the city or
 // the room the player is in.
 function render() { view(); hub.post.draw(film.set.scene, film.set.camera, true) }
-hub.cinema = {off: false, render, get set() { return film?.built && film.set }, get covers() { return !!film?.built && !film.back }, play, step, stop, get ready() { return ready() }, view: () => !!view(), Player, skip() { if (film) { film.phase = 'out'; silence() } }, cut,
+hub.cinema = {off: false, render, get set() { return film?.built && film.set }, get covers() { return !!film?.built && !film.back }, play, step, stop, get ready() { return ready() }, view: () => !!view(), Player, skip() { if (film) { film.phase = 'out'; film.skipped = true; silence() } }, cut,
   get on() { return !!film }, get film() { return film }, get actors() { return film && !film.set ? [...film.cast.values()].filter(p => !p.fig && !p.hidden).map(p => p.n) : [] }};
 export { play, stop, Player, at };
