@@ -257,13 +257,13 @@ class Boat {
   constructor(o) {
     // `berth`: the one the player can take, at its mooring; that one is put away meanwhile.
     const own = o.berth && (hub.fleet || []).find(c => c.type === o.kind && (o.berth === true || c.place === o.berth));
-    if (own) { o = {...o, x: own.home.x, z: own.home.z, a: own.home.a}; this.real = own; if (own.model) { this.was = own.model.visible; own.model.visible = false } }
+    if (own) { o = {x: own.home.x, z: own.home.z, a: own.home.a, ...o}; this.real = own; if (own.model) { this.was = own.model.visible; own.model.visible = false } }
     Object.assign(this, {x: o.x, z: o.z, a: o.a || 0, y: 0, roll: 0, pitch: 0, v: 0, t: Math.random() * 9, sea: o.sea ?? .35, list: o.list || 0, sink: o.sink || 0});
     this.g = craftModel(o.kind, {paint: o.paint, crew: o.crew}); this.g.rotation.order = 'YXZ'; world.add(this.g); this.order(o); this.step(0)
   }
   order(o) {
     if (o.x !== undefined) { this.x = o.x; this.z = o.z; this.path = null }
-    for (const k of ['a', 'sea', 'list', 'sink']) if (o[k] !== undefined) this[k] = o[k];
+    for (const k of ['a', 'sea', 'list', 'sink', 'swell']) if (o[k] !== undefined) this[k] = o[k];
     if (o.path) { this.path = o.path.map(p => [...p]); this.top = o.v || 6 } else if (o.v !== undefined) this.top = o.v;
     if (o.hide !== undefined) this.g.visible = !o.hide
   }
@@ -278,7 +278,7 @@ class Boat {
     if (this.path) this.a += clamp(wrap(atan2(this.path[0][0] - this.x, -(this.path[0][1] - this.z)) - this.a), -dt * .7, dt * .7);
     this.x += sin(this.a) * this.v * dt; this.z -= cos(this.a) * this.v * dt;
     const t = this.t, k = this.sea;
-    this.y = (hub.tide?.(this.x, this.z) || 0) + k * (.16 * sin(t * 1.1) + .09 * sin(t * 1.9 + 1)) - this.sink;
+    this.y = (hub.tide?.(this.x, this.z) || 0) + (this.swell ? this.swell * (hub.waveHeight?.(this.x, this.z) || 0) : 0) + k * (.16 * sin(t * 1.1) + .09 * sin(t * 1.9 + 1)) - this.sink;
     this.roll = k * (.07 * sin(t * .93) + .04 * sin(t * 1.63 + 2)) + this.list; this.pitch = k * (.05 * sin(t * .81 + 1)) + min(.06, this.v * .006);
     this.g.position.set(this.x, this.y, this.z); this.g.rotation.set(this.pitch, -this.a, this.roll)
   }
