@@ -20,14 +20,16 @@ register({ get colores() { return colores } });
 // no front here is the portrait of a real one.
 const W = 0xffffff;
 // [name, x0, z0, x1, z1, walls of the houses, walls of the blocks, plinths,
-//  share with a tiled eave, share of bare cement]. The first match wins.
+//  share with a tiled eave, share of bare cement, and only where it was counted
+//  share of the brick fronts that stay, share of party walls in red lead].
+// The first match wins.
 const QUARTERS = [
   ['La Reconquista', -1140, -1015, -850, -640, [W, 0xe9d6bd, 0xe6c3a4], [0xf1e3cb, 0xeccbb0, 0xe5d8c2, 0xf3ead8], [0x7a5a46, 0x8a5a44], .1, 0],
-  ['La Piñera', -1500, 850, -900, 2150, [0xe9e0cf, 0xd9d1c3, W, 0xdba088, 0xc4725c, 0xcfc8bc, 0xecd6b4], [0xf0e4cf, 0xeacbb0, 0xe2d8c6], [0x7a5644, 0x8f8a80, 0x8a4a38], .2, .22],
-  ['El Saladillo', -900, 900, -350, 2150, [W, W, W, 0xeac67e, 0xe0b48a, 0xd3d0d3, 0xc97a64, 0xeee3cc], [0xf6efe0, 0xe9c9a4, 0xe6dccb], [0x8a5a44, 0xd8d4ca, 0x8f8a80], .34, .14],
-  ['San García', -350, 1450, 1400, 2700, [W, W, 0xf0cf8c, 0xf4ead6, 0xe9ab7e], [0xf8f3e8, 0xf0dcb8], [0xb89a70, 0xcdbb98], .16, 0],
-  ['La Juliana', -900, 2150, -350, 2700, [W, 0xf4e3c0, 0xecc58a, W], [0xf6efe0, 0xecd0ae], [0xb89a70, 0x9a958b], .2, 0],
-  ['Getares', -1500, 2700, 700, 4400, [W, W, 0xf4ead6, 0xeec889, 0xe5b27e], [0xf8f3e8, 0xf0dcc0], [0xb89a70, 0x9a958b, 0xa87a5a], .24, .03],
+  ['La Piñera', -1500, 850, -900, 2150, [W, 0xf1e6d0, W, 0xeec079, 0xce7565, 0xe9cfae, 0xe3a684, 0xdfe6cf], [W, 0xf6efe2, 0xf0d2a4, W, 0xe7b48c], [0x7a4a38, 0x8f8a80, 0x8a4a38], .22, .16, .12, .3],
+  ['El Saladillo', -900, 900, -350, 2150, [W, W, W, W, 0xf0cd86, 0xeabf94, 0xf6ecd6, 0xcf7d66], [W, 0xf8f3e6, 0xf3dcb8, W], [0x8a5a44, 0xd8d4ca, 0x8f8a80, 0x7a4a38], .34, .12, .1, .16],
+  ['San García', -350, 1450, 1400, 2700, [W, W, W, 0xf7efdc, 0xf3d9a4, 0xe8a487], [W, 0xf8f3e8, 0xf0dcb8], [0xb89a70, 0xcdbb98], .2, 0, .06, 0],
+  ['La Juliana', -900, 2150, -350, 2700, [W, W, 0xeab0a4, 0xd98a78, 0xf1cf98, 0xf0c39c, 0xf7ecd4], [0xf0bf92, 0xd98873, W, 0xf3cfa4], [0xb89a70, 0x9a958b, 0x8a5a44], .24, .02, .06, .06],
+  ['Getares', -1500, 2700, 700, 4400, [W, W, W, 0xf7efdc, 0xf0cb92, 0xe9a987], [W, 0xf8f3e8, 0xf2d3a8], [0xb89a70, 0x9a958b, 0xa87a5a], .26, .03, .08, 0],
   ['Costa norte', -1600, -4400, 700, -2650, [0xe8be78, W, 0xecc48a, 0xf4ead6, 0xdf9f58, W], [0xf8f3e8, 0xf0dcb8], [0xc2a57c, 0xb59468], .3, .03],
   ['Las Flores', -3200, -2650, -1450, -950, [W, W, 0xf3e6cc, 0xcb7c62, 0xe9c88c, 0xead2b8], [0xf3e8d4, 0xeac6a4, 0xe8dcc6], [0x8f8a82, 0x8a5a44, 0xa89274], .3, .07],
   ['La Granja', -1450, -2650, -300, -950, [W, W, W, 0xc9765e, 0xf0dfc0, 0xdcb482, 0xe8c9b0], [0xf6efe2, 0xefd2b2, 0xe8dcc8], [0x8f8a82, 0x8a5a44, 0xa04c3c, 0xa89274], .36, .08]
@@ -38,6 +40,8 @@ const quarterOf = (x, z) => inCentre(x, z) ? null : QUARTERS.find(q => within(q,
 const town = (x, z) => x > -5000 && x < 1400 && z > -4400 && z < 4400 && !inCentre(x, z);
 const EAVES = [0xf4efe2, 0xb0563e, 0xe9dcc0, 0xd9d2c3];
 
+const TERRACED = ['San García', 'La Juliana', 'Getares'];
+const SCHOOLS = [[-138, 2243], [-890, 2640], [-957, 3137], [-472, 2494], [149, 2330], [-305, 1629], [-644, 2807], [-29, 2227]];
 const seen = new WeakSet();
 function colour(h, p, style) {
   if (seen.has(p)) return;
@@ -46,8 +50,15 @@ function colour(h, p, style) {
   const q = quarterOf(p[0], p[1]);
   if (!q || onSlope(p[0], p[1])) return;
   const plan = planOf(h, p, style), { family, floors } = plan;
-  if (plan.look !== undefined || family === 'nave' || family === 'civic') return;
+  if (plan.look !== undefined || family === 'nave') return;
+  if (family === 'civic') {
+    // Long and shallow is a terrace of houses, not a public building.
+    if (!TERRACED.includes(q[0]) || plan.box.dep > 17 || plan.box.len < 40 || SCHOOLS.some(([x, z]) => hypot(plan.box.cx - x, plan.box.cz - z) < 80)) return;
+    plan.family = 'adosado'
+  }
   const a = luck(p[1], p[0], 61), b = luck(p[0], p[1], 67);
+  // Bare brick is the exception in the south: most fronts are rendered.
+  if (q[10] !== undefined && family === 'ladrillo' && luck(p[0], p[1], 69) > q[10]) plan.family = floors > 2 ? 'bloque' : 'obra';
   // The blocks of Sierra Morena are of red brick with rendered gables.
   if (q[0] === 'La Reconquista' && floors > 3 && a < .6) plan.family = 'ladrillo';
   const look = plan.look = { trim: pick(b, q[0] === 'La Reconquista' && floors > 3 ? [0x587a62, 0x6b8a6e, 0xe6dcc8] : EAVES) };
@@ -78,17 +89,17 @@ function relief(h, p, plan) {
   if (!['pesca', 'chalet', 'bloque', 'ladrillo', 'adosado', 'obra'].includes(family)) return;
   const q = quarterOf(p[0], p[1]), ground = min(h - .18, 3.25), dice = k => luck(p[0], p[1], k);
   const plinth = floors < 4 && dice(71) < .5 ? pick(dice(73), q?.[7] || [0x8f8a80, 0x8a5a44, 0xb89a70]) : null, stony = dice(74) < .4;
-  const iron = pick(dice(75), IRON), eave = floors === 2 && family !== 'chalet' && dice(76) < (q?.[8] ?? .22), hooded = dice(77) < .3, cement = dice(78) < (q?.[9] ?? .12);
+  const iron = pick(dice(75), IRON), eave = floors === 2 && family !== 'chalet' && dice(76) < (q?.[8] ?? .22), hooded = dice(77) < .3, cement = dice(78) < (q?.[9] ?? .12), lead = !cement && dice(80) < (q?.[11] ?? .2);
   const lowPanel = look?.low ?? (family === 'obra' || family === 'adosado' ? ID[family] + 2 : ID[family] + 1), rect = WINDOW[lowPanel];
   for (const e of plan.edges) {
     if (e.kind === 'none' || e.kind === 'hidden' || e.d < 2.1) continue;
     const { x, z, d, u, v } = e, light = .8 + .24 * (v - u * .65) * n;
     const pt = (t, y, r = 0) => [x + u * t + v * n * r, y, z + v * t - u * n * r];
     if (e.kind !== 'front') {
-      // Party walls that nobody has painted, up to the parapet.
-      if (cement && floors < 4 && (e.kind === 'party' || e.kind === 'gable') && d < 16) {
+      // Party walls that nobody has painted, or only with red waterproofing.
+      if ((cement || lead) && floors < 4 && (e.kind === 'party' || e.kind === 'gable') && d < 16) {
         const from = max(e.from > -1e9 ? e.from : 0, 0) + .02;
-        if (h - from > .5) sheet(pt(0, from, .025), pt(d, from, .025), pt(d, h - .16, .025), pt(0, h - .16, .025), ID.render, d / 3.4, max(1, (h - from) / 3.05), 0xb9b5ac, light, n > 0, own)
+        if (h - from > .5) sheet(pt(0, from, .025), pt(d, from, .025), pt(d, h - .16, .025), pt(0, h - .16, .025), ID.render, d / 3.4, max(1, (h - from) / 3.05), lead ? 0xa8483a : 0xb9b5ac, light, n > 0, own)
       }
       continue
     }
