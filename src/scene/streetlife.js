@@ -299,10 +299,11 @@ for (const [hedge,p] of urbanData.rows) {
     // One kerb of a street is for parking; the wide ones use both.
     const first = luck(s.name.length, s.name.charCodeAt(0)) < .5 ? 1 : -1;
     for (const side of s.w > 8 ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
-      if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : s.x > -1310 && s.z > 850 ? .28 : .56)) continue;
-      const p = kerb(s, side, t, .88, .86);
+      if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : s.x > -1310 && s.z > 850 ? .62 : .7)) continue;
+      // Where the pavement is narrow the car stands a little further out.
+      const p = kerb(s, side, t, .88, .86) || kerb(s, side, t, .6, .8);
       // North of the centre there are gaps along the kerb. There and in the south a person still has to pass behind the car.
-      if (p && north(p.x, p.z) && luck(s.z + t, s.x - side) > .5) continue;
+      if (p && north(p.x, p.z) && luck(s.z + t, s.x - side) > .72) continue;
       if (p && (north(p.x, p.z) || p.x > -1310 && p.z > 850) && blockedAt(p.x + p.nx * 1.7, p.z + p.nz * 1.7, .5)) continue;
       if (!p || !p.home || abs(elevation(p.x + s.dx * 2, p.z + s.dz * 2) - elevation(p.x - s.dx * 2, p.z - s.dz * 2)) > .7) continue;
       if (blockedAt(p.x + s.dx * 1.9, p.z + s.dz * 1.9, .86) || blockedAt(p.x - s.dx * 1.9, p.z - s.dz * 1.9, .86) || !clear(p.x + s.dx * 2, p.z + s.dz * 2, 1) || !clear(p.x - s.dx * 2, p.z - s.dz * 2, 1)) continue;

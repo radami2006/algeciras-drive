@@ -32,12 +32,12 @@ const pick = (r, list) => list[min(list.length - 1, floor(r * list.length))];
 // Each has its walls, its plinths and its share of bare brick and shops.
 const LIME = 0xffffff;
 const QUARTERS = {
-  bajadilla: { walls: [LIME, 0xf4e3b4, 0xf0c9a0, 0xcfe0d6, LIME, 0xe9b9a0, 0xd4e0ea, 0xf6efdc], plinth: [0xa9673f, 0x7d8784, 0x3f7f86, 0xc9a86a, 0x8c4a3a], raw: .06, trade: .16 },
-  perlita: { walls: [LIME, LIME, 0xfbf4e2, 0xf3dcae, 0xdfeaf0, 0xf6d3c0], plinth: [0x3a6f92, 0xa85a3c, 0xd0b070, 0x8f9793], raw: .08, trade: .08 },
-  arcos: { walls: [0xf7d9c4, LIME, 0xf5ebc0, 0xd6e6d2, 0xf0e2d0, 0xe9dcc4], plinth: [0x6c8a68, 0xb27a50, 0x7f8a90, 0xa04c3c], raw: .1, trade: .12 },
-  canada: { walls: [LIME, LIME, 0xf7f0de, 0xefd2a2, 0xe2b48c, 0xe4eadc], plinth: [0xb5773f, 0x4f7f62, 0x8d9290, 0x35708f], raw: .16, trade: .07 },
-  cobre: { walls: [0xe9b48a, LIME, 0xf2d3a0, 0xd99a74, 0xfaf3e0, 0xe7c7a6, 0xcddcd4, LIME], plinth: [0x8c4a30, 0xb8763f, 0x6f7a74, 0x4d7f80, 0xd2b47c], raw: .15, trade: .15 },
-  pastores: { walls: [LIME, 0xe3ecd2, 0xf7ecba, LIME, 0xf3dcc2, 0xd3e4e2], plinth: [0x4f7a4c, 0xb98a48, 0x8f8a80, 0xa5583e], raw: .09, trade: .12 }
+  bajadilla: { walls: [LIME, LIME, LIME, 0xf3ead6, 0xe4c078, 0xd2cdc3, 0xc97a64, 0xf0dcae], plinth: [0x9a958b, 0x8a5a44, 0x7f7a72, 0xb89a70, 0x8c4a3a], raw: .06, trade: .1 },
+  perlita: { walls: [LIME, LIME, LIME, 0xfbf4e2, 0xecca8a, 0xd8d2c6, 0xe9c0a2], plinth: [0x9a958b, 0xa85a3c, 0xb89a70, 0x8f9793], raw: .08, trade: .06 },
+  arcos: { walls: [LIME, LIME, 0xf2dfc4, 0xe9c98e, 0xd9b08c, 0xe3dccd, 0xcb7c66], plinth: [0x8a5a44, 0xb27a50, 0x8f8a82, 0xa04c3c], raw: .1, trade: .09 },
+  canada: { walls: [LIME, LIME, 0xf7f0de, 0xe9c587, 0xd9a47c, 0xd6d1c6], plinth: [0xb5773f, 0x8f8a80, 0x8d9290, 0x7a5a46], raw: .16, trade: .05 },
+  cobre: { walls: [0xecc9b6, LIME, 0xf4e2bd, 0xdfb566, 0xefd9c4, 0xc4705a, LIME, 0x9fd0c0], plinth: [0x8c4a30, 0xa87a5a, 0x8f8a80, 0xc2a57c], raw: .12, trade: .1 },
+  pastores: { walls: [LIME, LIME, LIME, 0xf3e6c6, 0xe6d5b8, 0xd08872], plinth: [0xb59468, 0xb98a48, 0x8f8a80, 0xa5583e], raw: .14, trade: .07 }
 };
 const quarterAt = (x, z) => QUARTERS[x > -2110 && z < 115 ? 'bajadilla' : x > -1640 && z < 1700 ? 'arcos' : x > -2110 && z < 900 ? 'perlita' : x > -2250 && z > 1450 ? 'pastores' : z < 1000 ? 'canada' : x < -2250 ? 'cobre' : 'arcos'];
 

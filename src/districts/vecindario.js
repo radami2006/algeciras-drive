@@ -49,8 +49,8 @@ const vecindario = (() => {
   const pick = (r, list) => list[min(list.length - 1, floor(r * list.length))];
   // Place of the door in the panel of each family: middle, half width, top.
   const LEAF = { pesca: [.5, .14, .83], chalet: [.5, .2, .72], bloque: [.5, .25, .775], ladrillo: [.5, .26, .81], adosado: [.5, .19, .775], obra: [.504, .17, .83] };
-  const PAINT = [0x6b3f26, 0x7d5233, 0x1f5a68, 0x3f5f45, 0x8c3b2b, 0xe9e6dc, 0x39434a, 0x9a6a3a, 0x2b4a63, 0xb0b5b2];
-  const PLINTH = [0xb9aa92, 0x8d9290, 0xa9673f, 0x4f7a86, 0xd9cdb4, 0x7d6a58];
+  const PAINT = [0x6b3f26, 0x7d5233, 0x5a3a28, 0x3f5f45, 0x8c3b2b, 0xe9e6dc, 0x39434a, 0x9a6a3a, 0x2b4a63, 0xb0b5b2];
+  const PLINTH = [0xb9aa92, 0x8d9290, 0xa9673f, 0x96705a, 0xd9cdb4, 0x7d6a58];
 
   function dress(h, p, plan) {
     const { family, floors, own, main, n, level } = plan, leaf = LEAF[family];

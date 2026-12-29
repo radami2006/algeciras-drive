@@ -215,3 +215,19 @@ sobre la calzada del puerto cerca de (-75, 780) que ninguna de estas piezas ha p
 - **`src/districts/publicos.js`:** rótulos de Los Pinos y Los Milagros; García Lorca y Saladillo, en su sitio según OpenStreetMap.
 - Los «muros» sobre la calzada del puerto cerca de (-75, 780) son la reserva de las vías del tren. Están desactivados y no frenan a nadie.
 - Las parcelas vacías de El Cobre también lo están en la ortofoto.
+
+## Los barrios como en la calle (29-12-2026)
+
+Repaso calle a calle con Google Street View, solo como referencia visual: Sierra Morena (La Reconquista), Barbate (La Piñera), Murcia (La Bajadilla), Hernando de Soto (El Saladillo), Nazaret (La Granja), Maestro Luis Cano Toba (Pastores), carretera del Cobre, avenida del Hospital (San García), avenida de España (San José Artesano) y Cabo Ventós (El Rinconcillo).
+
+- **Paneles de `src/scene/barrios.js`:** fuera los zócalos azules, las contraventanas turquesa y los azulejos de las casas bajas, que allí no existen. Ahora hay persianas enrollables, rejas blancas o negras, zócalos grises y gres pardo.
+- **`src/districts/colores.js` (nuevo):** una paleta por barrio para casas y otra para bloques; rejas con relieve, aleros de teja entre plantas y bajo la azotea, tejadillos, zócalos de piedra o lisos, medianeras de cemento sin pintar y cables de fachada a fachada.
+- **La Reconquista:** los bloques al este de x = -1000 usaban las fachadas del centro. Ahora son de ladrillo con remates verdes y testeros beis.
+- **Laderas (`ladera.js`) y El Rinconcillo:** paletas nuevas, con más blanco, albero, teja y cemento.
+- **Coches aparcados:** más plazas ocupadas en las calles de barrio.
+
+Es aproximado: qué casa lleva cada color, reja o alero sale por sorteo, no retrata fachadas concretas. Se miró una calle por barrio.
+
+Pendiente: en las calles más estrechas no caben coches aparcados sin invadir el carril del tráfico; en El Rinconcillo hay calles de tierra que el juego asfalta; no se han mirado Getares, La Perlita ni Las Colinas en Street View.
+
+Comprobado: 877.098 puntos de carril sin obstáculos, puntos de misión y guion de la historia sin fallos nuevos, unos 12 ms por fotograma.

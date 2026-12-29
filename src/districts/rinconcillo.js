@@ -624,7 +624,7 @@ const rinconcillo = (() => {
   }
 
   // ------------------------------------------------------------------- houses
-  const renders = [0xf8f5ec, 0xf8f5ec, 0xf8f5ec, 0xf4f1ea, 0xf4f1ea, 0xf6efdc, 0xfbf7ee, 0xf1e3bf,
+  const renders = [0xf8f5ec, 0xf8f5ec, 0xe8bd76, 0xf4f1ea, 0xe6b880, 0xf6efdc, 0xe9b98c, 0xf1e3bf,
     0xefd58c, 0xedc0a6, 0xe2b46a, 0xf6f3ec, 0xdfe8ea];
   const tiles = [0xc96a48, 0xb75a3f, 0xd57f57, 0xa95440, 0xc2714f];
   const porto = h => h.cx > -250 && h.cx < -128 && h.cz > -3492 && h.cz < -3340;

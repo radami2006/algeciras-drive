@@ -237,33 +237,32 @@ function barrioAtlas() {
     fill(0, 0, 256, 256, '#fbfaf5');
     for (let i = 0; i < 26; i++) oval(r() * 256, r() * 256, 14 + r() * 40, 8 + r() * 24, r() < .5 ? '#ffffff70' : '#b8b09c16')
   };
+  // Grey and stone-coloured plinths, roller blinds and white or black ironwork,
+  // as in the streets of La Bajadilla, La Granja and El Saladillo.
+  const blind = (x, y, w, h, k = '#e9e6dc', line = '#c2beb2') => slats(x, y, w, h, k, line, 7);
   art[8] = () => {
-    lime(); plinth(206, '#2f6d8c'); fill(68, 26, 120, 230, '#d9b25a');
-    for (let y = 28; y < 256; y += 14) for (const x of [70, 174]) { fill(x, y, 12, 12, '#f3edd9'); oval(x + 6, y + 6, 4, 4, '#2f6d8c') }
-    door(92, 44, 72, '#25607c', '#174557', 2)
+    lime(); plinth(206, '#b3aa9b'); fill(74, 30, 108, 226, '#d9d1c1'); fill(68, 24, 120, 9, '#efe9da');
+    door(92, 44, 72, '#6e4527', '#492b17', 2)
   };
-  art[9] = () => { lime(); plinth(206, '#2f6d8c'); win(82, 74, 92, 104, '#25607c'); bars(76, 62, 104, 122); fill(66, 184, 124, 9, '#e9e3d2') };
+  art[9] = () => { lime(); plinth(206, '#b3aa9b'); win(82, 74, 92, 104, '#ecebe4'); blind(82, 74, 92, 38); bars(76, 62, 104, 122, '#f1f0ea'); fill(66, 184, 124, 9, '#cfc7b8') };
   art[10] = () => {
-    lime(); win(94, 76, 68, 90, '#25607c');
-    for (const x of [58, 166]) slats(x, 74, 32, 94, '#2f7391', '#1b5068', 8);
-    for (let i = 0; i < 5; i++) { oval(92 + i * 18, 180, 11, 9, '#4c7a3b'); oval(90 + i * 18, 175, 4, 4, '#c5473f') }
-    fill(82, 187, 92, 11, '#b3603f')
+    lime(); fill(82, 64, 92, 114, '#e3dbca'); win(94, 76, 68, 90, '#ecebe4'); blind(94, 76, 68, 46);
+    fill(78, 178, 100, 8, '#cfc7b8')
   };
   art[11] = () => {
-    lime(); fill(104, 96, 48, 58, '#d8d1be'); mosaic(107, 99, 42, 52, ['#2f6d8c', '#e8c25d', '#f7f3e4'], 7);
-    for (const x of [40, 208]) { oval(x, 126, 13, 9, '#4c7a3b'); fill(x - 9, 130, 18, 15, '#b3603f') }
+    lime(); win(104, 88, 48, 56, '#ecebe4', 1); bars(100, 82, 56, 68, '#33383a', 11); ac(176, 104);
+    curve([[0, 40], [90, 46], [200, 41], [256, 40]], '#4a4743', 2)
   };
-  // 2. Detached chalets, with a rubble plinth and green shutters.
+  // 2. Detached chalets, with a rubble plinth and roller blinds.
   const stone = () => {
     plaster('#fbf6ea', .3);
     for (let y = 200, j = 0; y < 256; y += 19, j++) for (let x = -(j % 2) * 20; x < 256; x += 38)
       fill(x + 1, y + 1, 35, 16, choose(r(), ['#b19a78', '#c2ad8b', '#9e8868']))
   };
   art[12] = () => { stone(); fill(58, 34, 140, 222, '#c2ad8b'); oval(128, 66, 58, 44, '#4f3524'); door(76, 72, 104, '#7a4d2e', '#532f1a') };
-  art[13] = () => { stone(); win(70, 56, 116, 130, '#6b4830'); for (const x of [26, 190]) slats(x, 52, 40, 138, '#4e7059', '#33503f', 8) };
+  art[13] = () => { stone(); fill(54, 40, 148, 160, '#efe4cc'); win(70, 56, 116, 130, '#f1efe8'); blind(70, 56, 116, 44) };
   art[14] = () => {
-    plaster('#fbf6ea', .3); win(88, 62, 80, 104, '#6b4830');
-    for (const x of [46, 172]) slats(x, 58, 38, 112, '#4e7059', '#33503f', 8);
+    plaster('#fbf6ea', .3); fill(74, 48, 108, 132, '#efe4cc'); win(88, 62, 80, 104, '#f1efe8'); blind(88, 62, 80, 52);
     fill(34, 40, 188, 9, '#b8643f'); fill(34, 49, 188, 4, '#4c433850')
   };
   art[15] = () => {
@@ -272,7 +271,7 @@ function barrioAtlas() {
     fill(22, 30, 212, 12, '#b8643f')
   };
   // 3. Rendered blocks of the sixties and seventies.
-  const gres = ['#5f7a78', '#4c6664', '#6f8a86'];
+  const gres = ['#94806a', '#857160', '#a08c75'];
   art[16] = () => {
     plaster('#f1ede2', 1.5); mosaic(0, 192, 256, 64, gres);
     fill(48, 22, 160, 22, '#cfcabd'); fill(48, 44, 160, 5, '#4c433860');
@@ -284,8 +283,8 @@ function barrioAtlas() {
   art[18] = () => { plaster('#f1ede2', 1.5); win(46, 62, 118, 98, '#d3d5d0'); ac(186, 116); fill(0, 0, 256, 7, '#cdc6b6'); fill(0, 7, 256, 3, '#4c433845') };
   art[19] = () => {
     plaster('#f1ede2', 1); fill(0, 0, 256, 10, '#cdc6b6'); win(14, 24, 228, 132, '#d3d5d0', 4, false);
-    fill(8, 160, 240, 80, '#9fb3b0');
-    for (let x = 12; x < 246; x += 16) fill(x, 160, 2, 80, '#6b827e');
+    fill(8, 160, 240, 80, '#cdbfa8');
+    for (let x = 12; x < 246; x += 16) fill(x, 160, 2, 80, '#a39580');
     fill(4, 156, 248, 7, '#e9e6dc')
   };
   // 4. Brick estates with pale lintels and floor bands.
@@ -342,14 +341,14 @@ function barrioAtlas() {
     for (let v = 130, j = 0; v < 256; v += 21, j++) for (let i = 0; i < 13; i++) {
       const x = i * 21;
       fill(x + 1, v + 1, 19, 19, '#e8e2cf');
-      shape([[x + 10, v + 3], [x + 17, v + 10], [x + 10, v + 17], [x + 3, v + 10]], (i + j) % 2 ? '#5e8f80' : '#c98b47')
+      shape([[x + 10, v + 3], [x + 17, v + 10], [x + 10, v + 17], [x + 3, v + 10]], (i + j) % 2 ? '#9a6a4c' : '#c98b47')
     }
   };
   art[32] = () => { azulejo(); door(86, 44, 86, '#c7cbc8', '#7c8382', 1); fill(70, 24, 118, 10, '#c5bba6') };
-  art[33] = () => { azulejo(); roller(30, 52, 196, '#5b8f86', '#3e6b64'); write('VADO', 128, 34, 60, 15, '#a63c2c') };
+  art[33] = () => { azulejo(); roller(30, 52, 196, '#9b9f9c', '#6f7472'); write('VADO', 128, 34, 60, 15, '#a63c2c') };
   art[34] = () => {
     plaster('#f6eedc', 1.2); win(62, 64, 132, 96, '#c7cbc8');
-    mosaic(50, 178, 156, 26, ['#5e8f80', '#e8e2cf', '#c98b47'], 13);
+    mosaic(50, 178, 156, 26, ['#9a6a4c', '#e8e2cf', '#c98b47'], 13);
     curve([[0, 34], [90, 42], [180, 36], [256, 34]], '#2f2c29', 3)
   };
   art[35] = () => {
@@ -963,6 +962,7 @@ const QUARTERS = [
   ['El Saladillo', -900, 900, -350, 2150, [10, 0, 1, 1, 0, 3, 6], [1, 0, 9, 5, 2, 0, 2]],
   ['La Piñera', -1500, 850, -900, 2150, [3, 0, 3, 3, 0, 2, 6], [0, 0, 10, 7, 1, 0, 1]],
   ['La Juliana', -900, 2150, -350, 2700, [2, 3, 0, 1, 2, 9, 1], [0, 0, 3, 4, 6, 3, 0]],
+  ['La Reconquista', -1140, -1015, -850, -640, [3, 0, 2, 3, 1, 0, 1], [0, 0, 5, 9, 2, 0, 0]],
   ['Bajadilla', -2100, -950, -900, 850, [7, 0, 1, 1, 0, 1, 10], [1, 0, 8, 5, 2, 0, 5]],
   ['El Cobre', -4600, 0, -1500, 2700, [8, 2, 0, 1, 1, 3, 7], [1, 0, 6, 5, 2, 1, 4]],
   ['Costa norte', -1600, -4400, 700, -2650, [5, 6, 0, 0, 2, 8, 2], [0, 0, 3, 3, 9, 3, 0]],
@@ -977,7 +977,8 @@ const draw = (weights, r) => {
   for (let i = 0; i < weights.length; i++) if ((t -= weights[i]) < 0) return i;
   return 0
 };
-const inCentre = (x, z) => x > -1000 && x < -250 && z > -950 && z < 700;
+// La Reconquista reaches into this square, but its blocks are those of an estate.
+const inCentre = (x, z) => x > -1000 && x < -250 && z > -950 && z < 700 && !(x < -850 && z < -640);
 
 // Bay width, wall tints, trim colour, cornice depth and roof of each family.
 const STYLE = {
