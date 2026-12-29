@@ -1834,7 +1834,6 @@ const caridad = (() => {
     [-539.6, 112.2], [-546.9, 100.9]];
   const JUAN = [[-702.4, 254.9], [-696.8, 246.1], [-675.5, 261.8], [-687.2, 281], [-698.8, 273.2], [-707.6, 262.6]];
   const WEST_GARDEN = [[-780, 262], [-754, 251], [-733, 270], [-742, 288], [-776, 287]];
-  const MORET = [[-480, 331], [-436, 321], [-378, 334], [-360, 350], [-366, 366], [-410, 370], [-452, 364], [-480, 360]];
   const HISPANO = [[-717.2, 319.7], [-719, 340.3], [-719.6, 348.3], [-641.6, 353.6], [-644.8, 360.1], [-635.9, 364.6],
     [-649.8, 389.1], [-643.2, 388.5], [-635, 387.9], [-622.6, 385.6], [-604.8, 382.4], [-580.2, 369.2], [-584.5, 358.4],
     [-594.9, 353.9], [-679.1, 296.6], [-693.3, 322.6]];
@@ -1927,8 +1926,6 @@ const caridad = (() => {
     c.moveTo(-773, 270);
     c.bezierCurveTo(-762, 258, -754, 290, -741, 272);
     c.stroke();
-    fillRing(c, MORET, '#b3b1ab');
-    grid(c, MORET, .12, detail ? 1.5 : 7, '#8f8e89');
     fillRing(c, HISPANO, '#66676a');
     fillRing(c, STATION_LOT, '#6b6c6e');
     fillRing(c, COACH_YARD, '#77787a');
@@ -2168,35 +2165,6 @@ const caridad = (() => {
     if (free(bx, bz, 1.2, 1) && insideRing(bx, bz, PALMA.flat())) {
       if (k % 2) bench(bx, bz, atan2(ez, ex) + PI / 2);
       else litter(bx, bz)
-    }
-  }
-
-  // Plaza de Moret and Atarazanas: washingtonias, weathering-steel lamps, benches.
-  for (let i = 0; i < 9; i++) {
-    const x = -470 + i * 12.5, z = 331 + (i % 2) * 25 + i * .6;
-    if (insideRing(x, z, MORET.flat()) && free(x, z, 1.2, 1.3)) tree(x, z, 'fan', i);
-    const lx = x + 6, lz = 343 + i * .9;
-    if (insideRing(lx, lz, MORET.flat()) && free(lx, lz, .5, 1)) {
-      if (i % 2) cortenLamp(lx, lz, i);
-      else bench(lx, lz, .12)
-    }
-  }
-  {
-    // Low stone screen walls with a weathering-steel fin by the Atarazanas.
-    const a = [-470, 352], b = [-449, 355.5], F = framer(b, a);
-    const ok = [0, .25, .5, .75, 1].every(t => {
-      const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
-      return roadGap(x, z) > 1.2 && !occupant(x, z)
-    });
-    if (ok) {
-      site(-460, 354, () => {
-        const [lo, hi] = floorOf([a, b]);
-        skinFace(F, 0, F.d, lo - .4, hi + 1.15, 29, F.d / 2, 1, .18);
-        tx(F.pt(F.d, lo - .4, -.18), F.pt(0, lo - .4, -.18), F.pt(0, hi + 1.15, -.18), F.pt(F.d, hi + 1.15, -.18), 29, F.d / 2, 1, .8);
-        quad(F.pt(0, hi + 1.15, -.18), F.pt(0, hi + 1.15, .18), F.pt(F.d, hi + 1.15, .18), F.pt(F.d, hi + 1.15, -.18), 0x8d8f91, 1.05);
-        tri(F.pt(F.d * .2, hi + 1.15, 0), F.pt(F.d * .85, hi + 1.15, 0), F.pt(F.d * .8, hi + 3.6, 0), 0x7b4528, 1)
-      });
-      localObstacle([...a, ...b])
     }
   }
 

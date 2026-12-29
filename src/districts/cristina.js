@@ -1250,10 +1250,10 @@ const cristina = (() => {
   }
 
   // ------------------------------------------- Audiencia Provincial --
-  // Rose rendered walls with ochre bands, window surrounds, cornice and the
+  // Salmon walls, surrounds in the same tone, a tiled roof over the cornice and the
   // curved entrance gable with the shield facing Virgen del Carmen.
   function court(detail) {
-    const pink = 0xe7c3b4, ochre = 0xd3ad62, darkOchre = 0xb48c45, glassC = 0x2c3438;
+    const pink = 0xeaa883, ochre = 0xe09d78, darkOchre = 0xc4825f, glassC = 0x2c3438;
     const B = 2.15, top = B + 10.2;
     for (const p of buildings) {
       const [h, f] = p;
@@ -1271,8 +1271,9 @@ const cristina = (() => {
         quad(e.pt(0, Y - .45, .35), e.pt(e.d, Y - .45, .35), e.pt(e.d, Y, .35), e.pt(0, Y, .35), ochre, e.light);
         quad(e.pt(0, Y, .35), e.pt(e.d, Y, .35), e.pt(e.d, Y), e.pt(0, Y), ochre, 1.1);
         quad(e.pt(0, Y - .45), e.pt(e.d, Y - .45), e.pt(e.d, Y - .45, .35), e.pt(0, Y - .45, .35), darkOchre, .7);
-        quad(e.pt(0, Y), e.pt(e.d, Y), e.pt(e.d, Y + .55), e.pt(0, Y + .55), pink, e.light);
-        quad(e.pt(0, Y + .55, .08), e.pt(e.d, Y + .55, .08), e.pt(e.d, Y + .55, -.25), e.pt(0, Y + .55, -.25), ochre, 1.1);
+        // Tiles all round, falling to the eaves.
+        const slope = min(3, e.d * .4);
+        quad(e.pt(-.3, Y, .55), e.pt(e.d + .3, Y, .55), e.pt(e.d - slope, Y + 1.5, -slope), e.pt(slope, Y + 1.5, -slope), 0xb0684a, e.light * 1.05);
         if (!tall || e.d < 2.4) continue;
         // Floor bands and quoins.
         for (const y of [B + 3.55, B + 6.85]) {

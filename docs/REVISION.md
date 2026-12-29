@@ -295,3 +295,15 @@ de (-76, -1629), que falta en los datos (770 m); y viales del puerto que cruzan 
 - **Azulejos (`barrios.js`, `colores.js`):** algunas casas de La Piñera y El Saladillo van alicatadas de arriba abajo, como en Paterna de Rivera. Cuáles, por sorteo.
 
 Aproximado: las plazas de cada aparcamiento y cuántas están ocupadas. Pendiente: coches en las calles más estrechas, que cortarían el carril.
+
+## Avenida Virgen del Carmen, de la Cámara al Consulado (30-12-2026)
+
+Recorrida en Street View cada 25 m, por los dos lados, y contrastada con la ortofoto PNOA.
+
+- **`src/districts/virgendelcarmen.js`:** fachada propia para unos 70 edificios: alturas, colores, orden de terrazas, miradores y pilares, bajos y entreplantas. Rótulos solo en los edificios con nombre; el resto de comercios son del juego.
+- **`src/districts/avenidacarmen.js`:** mediana con setos, conos, bolas, cipreses y palmeras; aparcamiento en batería, jardineras y naranjos; tapias ocre, crema y roja; la obra parada del número 31 y la placita con las letras de ALGECIRAS.
+- **`src/districts/moret.js`:** plaza del Consulado con una treintena de palmeras, céspedes, árboles, farolas de acero corten y oficina de turismo; cipreses en la mediana de Segismundo Moret y solar vallado junto al hotel.
+- **Fuera:** la mediana de grava blanca, el jardín inventado del paseo, la fuente de la rotonda pequeña, los muretes junto al centro comercial y la verja del colegio, que es una tapia larga.
+
+Aproximado: medidas de vuelos y bajos, número exacto de plantas y plazas, y altura de las palmeras.
+Las casas del lado sur de la plaza y de avenida Villanueva siguen con fachada genérica en parte.

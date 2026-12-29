@@ -23,8 +23,8 @@ register({ get barriadasnorte() { return barriadasnorte } });
 const barriadasnorte = (() => {
   const inNorth = (x, z) => x > -3200 && x < 300 && z > -4800 && z < -950;
   // Drawn piece by piece in rinconcillo.js, principe.js, reconquista.js,
-  // italia.js, mirador.js and the car park of Las Palomas.
-  const made = (x, z) => x > -935 && z < -2480 || x > -800 && z > -2190 && z < -1330 || x > -1140 && x < -930 && z > -1015 ||
+  // italia.js, avenidacarmen.js, mirador.js and the car park of Las Palomas.
+  const made = (x, z) => x > -720 && z > -1210 || x > -935 && z < -2480 || x > -800 && z > -2190 && z < -1330 || x > -1140 && x < -930 && z > -1015 ||
     x > -2070 && x < -1700 && z > -1640 && z < -1330 || !!hub.principe?.inZone?.(x, z);
   // Plots kept free for the sports hall, the football ground and the buildings
   // that the cadastre leaves out.

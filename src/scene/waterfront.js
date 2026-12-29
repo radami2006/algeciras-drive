@@ -392,38 +392,14 @@ add(-573, -824, () => localFrame(-573, -824, .28, () => {
   for (let i = 0; i < 12; i++) box(-5 + i * .32, .24 + i * .39, 0, .47, .12, 1.52, 0x966147)
 }));
 
-// White aggregate median beds on the paired carriageways.
+// Palms and benches on the bay side. The median is in avenidacarmen.js.
 for (const s of segments) {
   if (s.name !== 'Avenida Virgen del Carmen' || s.z < -470 || s.z > 2 || s.Z > s.z || s.d < 10) continue;
   const dx = (s.X - s.x) / s.d,
     dz = (s.Z - s.z) / s.d;
   const count = Math.floor(s.d / 5.5);
   for (let i = 0; i < count; i++) {
-    const t = (i + .5) * s.d / count;
-    const x = s.x + dx * t + dz * 5.6,
-      z = s.z + dz * t - dx * 5.6;
-    if (nearest(x, z).dist < 4.87 || abs(z + 274) < 4.4 || abs(z + 380) < 4) continue;
-    const n = Math.abs(Math.round(z / 6));
-    add(x, z, detail => {
-      const a = atan2(-dx, dz),
-        len = s.d / count;
-      box(x, 0, z, 1.87, .23, len + .02, 0xc0bcae, a);
-      box(x, .227, z, 1.61, .045, len, 0xeee7d3, a);
-      if (!detail) return;
-      if (n % 5 === 0) waterfrontLight(x, z, 9.3);
-      else if (n % 4 === 0) palm(x, z, 7.65);
-      else if (n % 3 === 0)
-        for (let k = 0; k < 4; k++) shrub(x, .22 + k * .71, z, .63 - k * .09, 1.37, true);
-      for (const side of [-1, 1]) {
-        const X = x + side * dx * 1.82,
-          Z = z + side * dz * 1.82;
-        shrub(X, .24, Z, .64, .59, true);
-        if (n % 3 === 2)
-          for (let j = 0; j < 6; j++)
-            blob(X + .38 * cos(j * 2.4), .76 + sin(7 * j) * .109, Z + .32 * sin(j * 2.4), .14, .13, .14,
-              side > 0 ? 0xc64b60 : 0x995aa2, 4)
-      }
-    });
+    const t = (i + .5) * s.d / count, z = s.z + dz * t - dx * 5.6;
     if (i % 2 === 0) {
       const setback = z < -246 && z > -424 ? 11.6 : 6.3;
       const X = s.x + dx * t - dz * setback,
@@ -557,16 +533,11 @@ function paintNorthApproach(c) {
 add(-506.4, -476.45, () => localFrame(-506.4, -476.45, 0, () => {
   cylinder(0, 0, 0, 7.72, .17, 0xc0b897, 64);
   disc(0, .19, 0, 7.46, 7.46, 0x699043, 64);
-  // Monument in the middle (OpenStreetMap node, artwork): a white block between
-  // two dark red hedges, with pale gravel on both sides. Its relief is approximate.
-  disc(0, .2, 0, 4.1, 3.9, 0xcfc9bb, 32);
-  for (const side of [-1, 1]) for (let i = -3; i <= 3; i++) {
-    const first = hub.frontTint.length;
-    shrub(i * .92, .15, side * (3.1 - .09 * i * i), .8, .86);
-    hub.foliageTint(first, 1.15, .5, .5)
-  }
-  box(0, .2, 0, 2.9, .35, 2.5, 0xdedace); box(0, .55, 0, 2.1, 1.7, .8, 0xf3f0e8);
-  for (const u of [-.62, 0, .62]) box(u, .75, .43, .34, 1.3, .08, 0xb9b3a5);
+  // Sheets of weathering steel among grasses (Street View, 2026). The shape of
+  // the piece is approximate.
+  disc(0, .2, 0, 5.2, 4.6, 0x8d8768, 32);
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 1.9 + 2.9 * Math.sqrt(i / 26); if (i % 3) tuft(r * cos(a), .18, r * sin(a), .9 + .4 * sin(i)); else shrub(r * cos(a), .15, r * sin(a), .6, .7) }
+  for (const [u, v, w, h, a] of [[-.5, 0, 1.5, 3.3, .3], [.45, .25, 1.1, 2.6, -.5], [.1, -.6, .8, 2, 1.1]]) box(u, .2, v, w, h, .09, 0x7a4027, a);
   cylinder(0, -1.2, .15, .088, 12.4, 0xb5baba, 8);
   for (let i = 0; i < 18; i++) {
     const pt = (j, k) => [j * .29, 12.46 - k - .26 * sin(j * .22) + k * .06 * sin(j * .46), -1.2 + .51 * sin(

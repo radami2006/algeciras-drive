@@ -9,7 +9,7 @@ import { localFrame } from '../scene/landmarks.js';
 import { parked, parkingColors } from '../scene/streets.js';
 import { roadGap } from '../roads/verge.js';
 import { avenueBays, tube } from '../scene/waterfront.js';
-register({ get seafrontWays() { return seafrontWays }, get seafrontNorth() { return seafrontNorth }, get seafrontSouth() { return seafrontSouth }, get streetPoint() { return streetPoint }, set streetPoint(v) { streetPoint = v }, get opposing() { return opposing }, set opposing(v) { opposing = v }, get northWalk() { return northWalk }, get southWalk() { return southWalk }, get cycleTrack() { return cycleTrack }, get paintPaseo() { return paintPaseo }, set paintPaseo(v) { paintPaseo = v }, get foliageTint() { return foliageTint }, set foliageTint(v) { foliageTint = v }, get cypress() { return cypress }, set cypress(v) { cypress = v }, get avenueLamp() { return avenueLamp }, set avenueLamp(v) { avenueLamp = v }, get medianGarden() { return medianGarden }, set medianGarden(v) { medianGarden = v }, get pavementFence() { return pavementFence }, set pavementFence(v) { pavementFence = v }, get populatePaseo() { return populatePaseo }, set populatePaseo(v) { populatePaseo = v }, get solidAtBay() { return solidAtBay }, set solidAtBay(v) { solidAtBay = v } });
+register({ get seafrontWays() { return seafrontWays }, get seafrontNorth() { return seafrontNorth }, get seafrontSouth() { return seafrontSouth }, get streetPoint() { return streetPoint }, set streetPoint(v) { streetPoint = v }, get opposing() { return opposing }, set opposing(v) { opposing = v }, get northWalk() { return northWalk }, get southWalk() { return southWalk }, get cycleTrack() { return cycleTrack }, get paintPaseo() { return paintPaseo }, set paintPaseo(v) { paintPaseo = v }, get foliageTint() { return foliageTint }, set foliageTint(v) { foliageTint = v }, get cypress() { return cypress }, set cypress(v) { cypress = v }, get avenueLamp() { return avenueLamp }, set avenueLamp(v) { avenueLamp = v }, get pavementFence() { return pavementFence }, set pavementFence(v) { pavementFence = v }, get populatePaseo() { return populatePaseo }, set populatePaseo(v) { populatePaseo = v }, get solidAtBay() { return solidAtBay }, set solidAtBay(v) { solidAtBay = v } });
 
 // On the dual carriageway north of the flag the road database uses its
 // national reference. Follow both alignments when fitting the planted median.
@@ -96,40 +96,6 @@ function avenueLamp(x,z,a,h) {
   })
 }
 
-function medianGarden(p, width, length, i, detail) {
-  localFrame(p.x,p.z,p.a,() => {
-    box(0,0,0,width,.325,length+.04,0xb6b0a1);
-    box(0,.325,0,width-.22,.028,length,0xeae7da);
-    if (!detail) {
-      shrub(0,.31,0,min(width*.51,1.4),.96,false);
-      if (i%6===2) cypress(0,0,.34,5.9,false);
-      return
-    }
-    const half = width*.5-.25;
-    if (i%7===1) avenueLamp(0,0,0,10.43);
-    else if (i%6===2) cypress(0,0,.34,5.52+1.2*rand(),true);
-    else if (i%12===7) palm(0,0,4.27);
-    else if (i%9===3) {
-      box(0,.35,0,min(1.37,width-.34),.6,1.62,0x75463b);
-      grove(0,0,true,.56,true)
-    }
-    for (let k=0; k<5; k++) {
-      const t = (k-2)*.75;
-      const X = min(.67,half*.61)*sin(2.68*k+i);
-      const first = frontTint.length;
-      shrub(X,.32,t,min(half,.62+.42*rand()),.49+.44*rand(),true);
-      if (i%7===4) foliageTint(first,1.34,.33,.52);
-      else if (i%9===6) foliageTint(first,1.68,1.23,.9);
-      else foliageTint(first,.59,.78,.62);
-      if (!low && k%2===0) tuft(-X,.33,t,.66+rand()*.41)
-    }
-    if (!low) for (let j=0; j<15; j++) {
-      const x = (rand()*2-1)*half, z = (rand()-.5)*length;
-      disc(x,.361,z,.09+rand()*.08,.096,pick([0xb4b3ad,0xd4cbbc,0xfffcf4]),5)
-    }
-  })
-}
-
 // Light pedestrian railings with arched ends. Leave gaps at the crossings.
 function pavementFence(route, start, end, side) {
   for (let t=start; t<end; t+=2.56) {
@@ -162,13 +128,6 @@ function populatePaseo() {
     const delta = max(0,min(1,(p.z+715)/25,(-p.z-481)/24));
     const bike = streetPoint(n,t,7.65+delta*5.45);
     cycleTrack.lineTo(bike.x,bike.z)
-  }
-  for (let i=0; i*3.85<n.length-22; i++) {
-    const p = streetPoint(n,11+i*3.85), q = opposing(p.x,p.z,s);
-    const width = min(5.83,q.dist-9.97);
-    if (width < .85 || q.dist>16 || abs(p.z+615)<4.4 || abs(p.z+818)<5) continue;
-    const mid = {x:(p.x+q.x)/2,z:(p.z+q.z)/2,a:p.a};
-    add(mid.x,mid.z,detail => medianGarden(mid,width,3.98,i,detail))
   }
   for (const r of [n,s]) {
     const east = r===n;
@@ -226,4 +185,4 @@ function solidAtBay(x,z,yaw) {
 
 populatePaseo();
 
-export { seafrontWays, seafrontNorth, seafrontSouth, streetPoint, opposing, northWalk, southWalk, cycleTrack, paintPaseo, foliageTint, cypress, avenueLamp, medianGarden, pavementFence, populatePaseo, solidAtBay };
+export { seafrontWays, seafrontNorth, seafrontSouth, streetPoint, opposing, northWalk, southWalk, cycleTrack, paintPaseo, foliageTint, cypress, avenueLamp, pavementFence, populatePaseo, solidAtBay };

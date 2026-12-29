@@ -17,7 +17,7 @@ register({ get barrios() { return barrios } });
 // The character of each quarter is an interpretation of its period and building
 // type. No particular house is copied, and no photograph or map tile is used.
 // Shops, murals and the stadium name are inventions of this game.
-const FIRST = 112, ROWS = 23;
+const FIRST = 112, ROWS = 24;
 const ID = {
   render: 0, patch: 1, vents: 2, ghost: 3, rear: 4, gallery: 5, foam: 6, kitchen: 7,
   pesca: 8, chalet: 12, bloque: 16, ladrillo: 20, reciente: 24, adosado: 28, obra: 32, nave: 36,
@@ -30,7 +30,12 @@ const ID = {
   // Estates of the north: districts/coloresnorte.js.
   azules: 168, verdes: 169, rojos: 170, franjaAzul: 171, franjaRoja: 172, cocheras: 173, celosia: 174, ventanuco: 175,
   // Fronts tiled from top to bottom, in La Piñera and El Saladillo.
-  azulejo: 176
+  azulejo: 176,
+  // Avenida Virgen del Carmen: districts/virgendelcarmen.js. A window without
+  // its wall, a glazed gallery, the back of a terrace, a plain window, a strip.
+  hueco: 179, galeria: 180, fondo: 181, lisa: 182, corrida: 183,
+  // Clipped hedges, plain and variegated, and the bush of a planter.
+  seto: 184, setoclaro: 185, setopardo: 186
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -919,6 +924,21 @@ function barrioAtlas() {
   art[176] = () => { glazed(); fill(66, 56, 124, 122, '#f2efe6'); win(76, 66, 104, 100, '#eeece4'); slats(76, 66, 104, 44, '#f3f1ea', '#c9c5b9', 7); fill(62, 176, 132, 8, '#e4dfd2') };
   art[177] = () => { glazed(); fill(70, 64, 116, 116, '#f2efe6'); win(80, 74, 96, 96, '#eeece4'); slats(80, 74, 96, 36, '#f3f1ea', '#c9c5b9', 7); bars(74, 66, 108, 112, '#2f3436') };
   art[178] = () => { glazed(); win(48, 62, 160, 194, '#eeece4', 2) };
+  art[179] = () => { fill(0, 0, 256, 256, '#eeece4'); win(12, 12, 232, 232, '#eeece4', 2, false) };
+  art[180] = () => {
+    smooth(); fill(0, 0, 256, 14, '#d9d6cb'); win(6, 18, 244, 142, '#f2f1ea', 5, false);
+    fill(0, 164, 256, 92, '#efeee7'); for (let x = 0; x < 256; x += 51) fill(x, 168, 3, 84, '#c9c8bf'); fill(0, 162, 256, 5, '#c9c8bf')
+  };
+  art[181] = () => { smooth(); fill(0, 0, 256, 20, '#8a857a'); win(24, 44, 132, 212, '#eeece4', 2, false); fill(182, 84, 54, 74, '#eeece4'); glass(187, 89, 44, 64) };
+  art[182] = () => { smooth(); win(62, 66, 132, 106, '#eeece4', 2) };
+  art[183] = () => { smooth(); win(0, 70, 256, 96, '#9a9c98', 3, false); fill(0, 168, 256, 7, '#d3d0c6') };
+  const clipped = (base, ks) => () => {
+    fill(0, 0, 256, 256, base);
+    for (let i = 0; i < 2600; i++) { const k = choose(r(), ks); c.fillStyle = k; c.save(); c.translate(r() * 256, r() * 256); c.rotate(r() * 6.3); c.fillRect(-5, -1.7, 10, 3.4); c.restore() }
+  };
+  art[184] = clipped('#2c3f1e', ['#3d5a2a', '#4d6f35', '#5f8440', '#35502a', '#70964c']);
+  art[185] = clipped('#4c5a2c', ['#7d8f4a', '#a3b063', '#c3ca86', '#66793b', '#d8dba6']);
+  art[186] = clipped('#3a2a20', ['#5a4030', '#74543e', '#49352a', '#8a674c']);
   for (id = 0; id < ROWS * 8; id++) {
     if (!art[id]) continue;
     c.save(); c.translate(id % 8 * 256, floor(id / 8) * 256);

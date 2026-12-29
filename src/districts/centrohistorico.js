@@ -1604,7 +1604,7 @@ const centro = (() => {
       }
     }
   }
-  for (const rec of homes) if (!rec.skip) site(rec.cx, rec.cz, detail => house(rec, detail));
+  for (const rec of homes) if (!rec.skip) site(rec.cx, rec.cz, detail => hub.ownFronts?.has(rec.p) || house(rec, detail));
   const homesByP = new Set(homes.map(r => r.p));
   const cadastral = hub.building;
   hub.building = (h, p, detail, style) => {

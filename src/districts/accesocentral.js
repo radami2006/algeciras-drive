@@ -214,23 +214,6 @@ for (const [x, z] of [[-371.8, 97.8], [-369.3, 103], [-366.5, 108], [-363.9, 113
   add(x, z, detail => { palm(x, z, 5.2 + 1.3 * luck(x, z)); if (detail) shrub(x - .9, -.05, z + .5, .7, .75, true) })
 }
 
-// The median of the avenue south of the small roundabout: a kerbed bed with a
-// palm every sixteen metres. It follows the widest point between both ways.
-const WEST = [[25, -436], [38.2, -430.7], [68.2, -421], [131.5, -408.2], [146.1, -405.2], [178.3, -397.1], [190.5, -394.6]], EAST = [[25, -425.4], [48.8, -416.2], [68.3, -411.3], [143.3, -395.5], [177.4, -387.2], [183.9, -384.5], [189.3, -380.3]];
-const along = (list, z) => { for (let i = 1; i < list.length; i++) if (z <= list[i][0]) { const [a, x] = list[i - 1], [b, X] = list[i]; return x + (X - x) * (z - a) / (b - a) } return list.at(-1)[1] };
-for (let z = 32, k = 0; z < 187; z += 2.7, k++) {
-  const x = (along(WEST, z) + along(EAST, z)) / 2, best = roadGap(x, z);
-  if (best < .16) continue;
-  if (blockedAt(x, z, .2)) continue;
-  const w = min(3.4, best * 2), a = 1.35, tall = k % 6 === 2;
-  if (tall) solidCircle(x, z, .22);
-  add(x, z, detail => {
-    box(x, -.1, z, 2.72, .3, w, 0xd0cabd, a); box(x, .2, z, 2.7, .03, max(.1, w - .3), 0x7a6547, a);
-    if (tall) palm(x, z, 6 + luck(z, 1));
-    else if (k % 6 === 3 || luck(z, 2) < .62) shrub(x, .12, z, .62, .5 + .5 * luck(z, 3), detail)
-  })
-}
-
 // White stone benches of the squares.
 for (const [x, z] of SLABS) {
   solidBox(x, z, 7.2, 2.1, -.47, 'wall');
@@ -259,13 +242,18 @@ const curb = (x, z, r, w = .34, h = .32, k = 0xd9d5ca) => { for (let i = 0; i < 
 const isle = (x, z, r, type) => localObstacle(Array.from({ length: 48 }, (_, i) => i % 2 ? z + r * sin((i - 1) * PI / 24) : x + r * cos(i * PI / 24)), type);
 {
   const { x, z } = RINGS[0];
-  curb(x, z, 6.3); curb(x, z, 5.2, .22, .4, 0xece8dd); isle(x, z, 6.4, 'kerb'); solidCircle(x, z, 1.3);
-  (hub.fountainSounds ||= []).push({ x, z });
+  // A seabird of steel on a concrete plinth, with an anchor at its foot, among
+  // grasses (Street View, 2026). Its shape is approximate.
+  curb(x, z, 6.3); isle(x, z, 6.4, 'kerb'); solidCircle(x, z, 1.5);
   add(x, z, detail => {
-    const n = detail ? 20 : 10;
-    for (let i = 0; i < 22; i++) { const a = i * 2.4, q = 2 + 2.6 * Math.sqrt(i / 22); if (i % 4 === 3) { const first = hub.frontTint.length; shrub(x + q * cos(a), 0, z + q * sin(a), .7, .6, detail); hub.foliageTint(first, 1.3, .7, .6) } else shrub(x + q * cos(a), 0, z + q * sin(a), .62, .45 + .3 * luck(i, 1), detail) }
-    cylinder(x, z, 0, 1.45, .55, 0xf1eee6, n); disc(x, .57, z, 1.25, 1.25, 0x6fa7b4, n);
-    cylinder(x, z, .3, .24, 1.2, 0xf1eee6, 10); cylinder(x, z, 1.5, .75, .14, 0xf4f1ea, n); cylinder(x, z, 1.6, .15, .7, 0xf1eee6, 8); cylinder(x, z, 2.3, .38, .1, 0xf4f1ea, n)
+    disc(x, .2, z, 6, 6, 0x7d8455, detail ? 28 : 12);
+    for (let i = 0; i < 40; i++) { const a = i * 2.4, q = 2 + 3.4 * Math.sqrt(i / 40); if (i % 4) tuft(x + q * cos(a), .15, z + q * sin(a), .8 + .5 * luck(i, 3)); else shrub(x + q * cos(a), .1, z + q * sin(a), .6, .6, detail) }
+    localFrame(x, z, .5, () => {
+      const steel = 0x7f8a90;
+      box(0, 0, 0, 2.6, .9, 2.2, 0xb9b5aa); box(0, .9, 0, .34, 4.6, .3, steel);
+      for (const s of [-1, 1]) { quad([0, 4.2, -.1], [s * 2.6, 5.3, -.1], [s * 2.9, 5.8, .1], [0, 5.2, .1], steel, s > 0 ? 1.05 : .85); quad([s * .1, 5.1, 0], [s * .7, 5.9, 0], [s * .5, 6.1, 0], [0, 5.6, 0], steel) }
+      cylinder(1, 1.5, .1, .09, 2, 0x3a3f42, 6); box(1, .3, 1.5, 1.4, .16, .16, 0x3a3f42); box(1, 1.7, 1.5, .8, .12, .12, 0x3a3f42)
+    })
   })
 }
 export const mast = (x, z, h) => {

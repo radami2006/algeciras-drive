@@ -224,6 +224,8 @@ function mappedTree(x,z,kind) {
   if (x<-625 && x>-704 && z<-905 && z>-1405) return;
   if (hypot(x+683,z+862)<22 || hypot(x+506,z+476)<9) return;
   if (cristina.planted(x,z)) return;
+  // moret.js: the square has its own palms, set on the orthophoto.
+  if (x>-514 && x<-357 && z>300 && z<372) return;
   // principe.js: the Millennium lawn, the bullring and its stairway.
   if (hypot(x+1459,z+1218.75)<19 || hypot(x+1749,z+1019.8)<52 || x>-1689 && x<-1649 && z>-1050 && z<-1019) return;
   if (x>-522 && x<-330 && z>-828 && z<-417) return;
