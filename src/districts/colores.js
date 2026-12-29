@@ -29,7 +29,9 @@ const QUARTERS = [
   ['La Juliana', -900, 2150, -350, 2700, [W, 0xf4e3c0, 0xecc58a, W], [0xf6efe0, 0xecd0ae], [0xb89a70, 0x9a958b], .2, 0],
   ['Getares', -1500, 2700, 700, 4400, [W, W, 0xf4ead6, 0xeec889, 0xe5b27e], [0xf8f3e8, 0xf0dcc0], [0xb89a70, 0x9a958b, 0xa87a5a], .24, .03],
   ['Costa norte', -1600, -4400, 700, -2650, [0xe8be78, W, 0xecc48a, 0xf4ead6, 0xdf9f58, W], [0xf8f3e8, 0xf0dcb8], [0xc2a57c, 0xb59468], .3, .03],
-  ['Las Flores', -3200, -2650, -1450, -950, [W, W, 0xf3e6cc, 0xcb7c62, 0xe9c88c, 0xead2b8], [0xf3e8d4, 0xeac6a4, 0xe8dcc6], [0x8f8a82, 0x8a5a44, 0xa89274], .3, .07],
+  ['Las Colinas', -3200, -2650, -1450, -1700, [W, W, W, 0xf0c677, 0xe8b58c, 0xc26a56, 0xf3e6cc, 0xc9c2b6], [W, 0xf6e6c4, 0xf0cdaa], [0xc9b48c, 0x8a5a44, 0x8f8a82, 0xa04c3c], .42, .1],
+  ['Las Flores', -3200, -1700, -1450, -950, [W, W, 0xf3e6cc, 0xca7462, 0xe9c06c, 0xe6a880], [W, 0xf0c98a, 0xefc7a4], [0x9c968a, 0x8a5a44, 0xa89274], .34, .04],
+  ['San José Artesano', -1450, -2650, -300, -1650, [W, W, W, 0xbf6654, 0xeeb98e, 0xe9bd74, 0xf0dfc0], [W, 0xf6e3ba, 0xf2cf9c], [0xa85a40, 0x4b4d50, 0x8f8a82, 0x8a5a44], .36, .08],
   ['La Granja', -1450, -2650, -300, -950, [W, W, W, 0xc9765e, 0xf0dfc0, 0xdcb482, 0xe8c9b0], [0xf6efe2, 0xefd2b2, 0xe8dcc8], [0x8f8a82, 0x8a5a44, 0xa04c3c, 0xa89274], .36, .08]
 ];
 const within = (q, x, z) => x > q[1] && z > q[2] && x < q[3] && z < q[4];
@@ -145,7 +147,7 @@ const roofNear = (x, z) => {
   for (const o of solids.get(floor(x / 20) * 10000 + floor(z / 20)) || []) if (o.type === 'building' && o.rise && insideRing(x, z, o.p)) return elevation(o.p[0], o.p[1]) + o.rise;
   return null
 };
-const WIRED = ['La Piñera', 'El Saladillo', 'La Granja', 'Las Flores', 'Getares'];
+const WIRED = ['La Piñera', 'El Saladillo', 'La Granja', 'San José Artesano', 'Las Flores', 'Las Colinas', 'Getares'];
 for (const s of segments) {
   if (s.d < 14 || s.w > 9.5 || s.route.structure || s.route.highwayRef || onSlope(s.x, s.z) || !WIRED.includes(quarterOf(s.x, s.z)?.[0])) continue;
   const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d;

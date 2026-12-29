@@ -144,7 +144,7 @@ function shade(p) {
   const ring = []; for (let i = 0; i < p.length; i += 2) ring.push(new T.Vector2(p[i], p[i + 1])); for (const f of T.ShapeUtils.triangulateShape(ring, [])) for (const k of [2.85, 3.03]) face(f.map(i => [ring[i].x, y + k, ring[i].y]), k > 3 ? 0xe4e6e1 : 0xb9bdb9);
   for (const e of edgesOf(p)) block(e.mx, y + 2.8, e.mz, e.d, .28, .08, 0xf4f4ef, e.a); for (let s = s0 + 5; s < s1 - 3; s += 13) { const q = P(s, t); lampAt(q[0], y + 2.3, q[1]) }
 }
-for (const [x0, z0, x1, z1] of [[-2035, -1560, -1660, -1340], [-1400, 1960, -1235, 2052], [-1345, -1962, -1275, -1890], [-205, 1585, -170, 1603]])
+for (const [x0, z0, x1, z1] of [[-2035, -1560, -1740, -1340], [-1400, 1960, -1235, 2052], [-1345, -1962, -1275, -1890], [-205, 1585, -170, 1603]])
   for (const [, p] of [...buildings]) { const c = dim(p); if (c.x > x0 && c.x < x1 && c.z > z0 && c.z < z1 && c.area > 60 && c.area < 1200 && !insideRing(-1242, 1954, p)) shade(p) }
 
 // ------------------------------------------------ supermarkets on their plots

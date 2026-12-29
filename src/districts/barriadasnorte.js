@@ -255,16 +255,17 @@ const barriadasnorte = (() => {
   // ------------------------------------------------------------ garden walls
   // The streets of houses had no plots: a wall on the building line, with a
   // gate to each home, a railing or a hedge according to its owner.
-  const RENDER = [0xf8f5ec, 0xf8f5ec, 0xf1dfb6, 0xecc9a6, 0xe3e8e2, 0xf0e7d2];
+  const RENDER = [0xf8f5ec, 0xf8f5ec, 0xf8f5ec, 0xf1dfb6, 0xecc9a6, 0xe9c07c, 0xc27058, 0xf0e7d2];
+  const BLOCKS = 0xd6d1c6; // bare concrete blocks, not rendered
   const base = (A, B, h, w, k, light = 1) => {
     // Render on both faces and a coping.
     const d = hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / d * w, nz = (B[0] - A[0]) / d * w, y = elevation(...A), Y = elevation(...B), F = (e, H, s, t = 1) => [e[0] + nx * s * t, H, e[1] + nz * s * t];
-    for (const s of [-1, 1]) sheet(F(A, y - .5, s), F(B, Y - .5, s), F(B, Y + h, s), F(A, y + h, s), ID.render, d / 3.4, h / 3, k, light * (s > 0 ? .97 : .84));
+    for (const s of [-1, 1]) sheet(F(A, y - .5, s), F(B, Y - .5, s), F(B, Y + h, s), F(A, y + h, s), k === BLOCKS ? ID.concrete : ID.render, d / 3.4, h / 3, k, light * (s > 0 ? .97 : .84));
     return { F, y, Y, d }
   };
   function run(A, B, style, q) {
     const d = hypot(B[0] - A[0], B[1] - A[1]); if (d < .4) return;
-    const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], k = pick(q, RENDER), H = [1.75, 1.05, .75, 1.2, 1.95][style];
+    const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], k = pick(q, RENDER), H = [1.9, 1.05, .75, 1.2, 1.95, 1.9][style];
     counts.walls++;
     solidBox(...m, d, .3, atan2(B[1] - A[1], B[0] - A[0]), 'wall');
     site(...m, detail => {
@@ -274,7 +275,7 @@ const barriadasnorte = (() => {
         quad([A[0], y - .4, A[1]], [B[0], Y - .4, B[1]], [B[0], Y + h, B[1]], [A[0], y + h, A[1]], h > H ? 0x4f6b3c : style === 4 ? 0xb98d6f : k, .9);
         return
       }
-      const { F, y, Y } = base(A, B, H, .11, style === 4 ? 0xd2a07c : k), cap = style === 0 || style === 4 ? 0xb9694c : 0xe6dcc8;
+      const { F, y, Y } = base(A, B, H, .11, style === 4 ? 0xd2a07c : style === 5 ? BLOCKS : k), cap = style === 0 || style === 4 ? 0xb9694c : 0xe6dcc8;
       quad(F(A, y + H, -1.5), F(B, Y + H, -1.5), F(B, Y + H + .05, 1.5), F(A, y + H + .05, 1.5), cap, 1.05);
       if (detail) for (const s of [-1.5, 1.5]) quad(F(A, y + H - .07, s), F(B, Y + H - .07, s), F(B, Y + H + .03, s), F(A, y + H + .03, s), cap, .9);
       if (style === 1 || style === 2) hub.front(F(A, y + H, 0), F(B, Y + H, 0), F(B, Y + H + .8, 0), F(A, y + H + .8, 0), 64, max(1, Math.round(d / 1.8)), 1, 1);
@@ -306,7 +307,7 @@ const barriadasnorte = (() => {
         const flush = () => {
           for (let i = 0; line.length > 5 && i < line.length - 2;) {
             const A = line[i], r = luck(floor(A[0] / 9), floor(A[1] / 9) + side), left = line.length - 1 - i, take = left < 11 ? left : 6 + floor(r * 4), q = luck(A[1], A[0]);
-            const style = quarter(...A) === 1 ? pick(r, [0, 1, 1, 4]) : pick(r, [0, 0, 1, 2, 3, 1, 4]), E = line[i + take];
+            const style = quarter(...A) === 1 ? pick(r, [0, 1, 1, 4, 5]) : pick(r, [0, 0, 0, 1, 2, 5, 3, 1, 4, 0]), E = line[i + take];
             // The pavement goes on to the foot of the wall.
             { const f = e => [e[0] - nx * 1.2, e[1] - nz * 1.2], [a, b] = [f(A), f(E)], n = quarter(...A); paint([min(a[0], b[0]) - 2, min(a[1], b[1]) - 2, max(a[0], b[0]) + 2, max(a[1], b[1]) + 2], 1.3, c => { c.strokeStyle = PAVING[n][0]; c.lineCap = 'butt'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke() }) }
             // Gate for the car on some plots, for people on the rest.

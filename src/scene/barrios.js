@@ -13,11 +13,11 @@ register({ get barrios() { return barrios } });
 // Neighbourhood architecture. Every cadastral footprint keeps its outline and
 // height; its position, storeys, area and neighbours choose one of ten families
 // of building, and each wall is read as street front, rear, party wall, blind
-// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 19 panels.
+// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 22 panels.
 // The character of each quarter is an interpretation of its period and building
 // type. No particular house is copied, and no photograph or map tile is used.
 // Shops, murals and the stadium name are inventions of this game.
-const FIRST = 112, ROWS = 21;
+const FIRST = 112, ROWS = 22;
 const ID = {
   render: 0, patch: 1, vents: 2, ghost: 3, rear: 4, gallery: 5, foam: 6, kitchen: 7,
   pesca: 8, chalet: 12, bloque: 16, ladrillo: 20, reciente: 24, adosado: 28, obra: 32, nave: 36,
@@ -26,7 +26,9 @@ const ID = {
   stand: 60, gate: 61, concrete: 62, lamps: 63, mural: 64, souk: 80, pub: 88, mural2: 96, uralita: 112, citara: 113, advert: 114, piece: 118, slit: 124,
   georgian: 128, regency: 132, estate: 136, tower: 140, yard: 144, barrack: 146, rubble: 147, high: 148,
   // Tangier, across the Strait.
-  souk2: 125, medina: 152, ville: 156, douar: 160, deco: 164
+  souk2: 125, medina: 152, ville: 156, douar: 160, deco: 164,
+  // Estates of the north: districts/coloresnorte.js.
+  azules: 168, verdes: 169, rojos: 170, franjaAzul: 171, franjaRoja: 172, cocheras: 173, celosia: 174, ventanuco: 175
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -872,6 +874,39 @@ function barrioAtlas() {
       for (let i = 0; i < 7; i++) for (const q of [-1, 1]) curve([[256 + q * 18, 486 - i * 8], [256 + q * (90 + i * 16), 440 - i * 18], [256 + q * (150 + i * 18), 462 - i * 12]], '#f7f4e8', 7)
     }
   ];
+  // 22. The estates of the north. White render that takes the colour of the
+  // block, and windows joined up and down by a painted panel, or by a band.
+  const smooth = () => { fill(0, 0, 256, 256, '#fbf9f2'); fade(0, 0, 256, 256, '#8a7d6a00', '#8a7d6a14') };
+  const column = (k, dark) => () => {
+    smooth(); fill(56, 0, 144, 256, k); fill(56, 0, 3, 256, dark); fill(197, 0, 3, 256, dark);
+    win(66, 62, 124, 100, '#eeece4'); slats(66, 62, 124, 34, '#f3f1ea', '#c9c5b9', 7)
+  };
+  art[168] = column('#5b7db2', '#3f5a86');
+  art[169] = column('#8b9d62', '#66764a');
+  art[170] = column('#c0705a', '#96503e');
+  const strip = (k, dark) => () => {
+    smooth(); fill(0, 58, 256, 112, k); fill(0, 58, 256, 4, dark); fill(0, 168, 256, 4, dark);
+    win(60, 64, 136, 98, '#eeece4'); slats(60, 64, 136, 38, '#f3f1ea', '#c9c5b9', 7)
+  };
+  // On the blue towers the band runs under the windows instead.
+  art[171] = () => {
+    smooth(); fill(0, 0, 256, 54, '#8fb2de'); fill(0, 172, 256, 84, '#8fb2de'); fill(0, 52, 256, 3, '#6f90bb'); fill(0, 171, 256, 3, '#6f90bb');
+    win(60, 64, 136, 98, '#eeece4'); slats(60, 64, 136, 38, '#f3f1ea', '#c9c5b9', 7)
+  };
+  art[172] = strip('#be6553', '#924638');
+  // Lock-ups under a block, below a course of open brickwork.
+  art[173] = () => {
+    smooth(); fill(0, 0, 256, 38, '#a75f45');
+    for (let x = 4; x < 256; x += 21) for (let y = 5; y < 34; y += 11) fill(x, y, 13, 7, '#41291f');
+    fill(26, 74, 204, 182, '#6d7f93'); slats(32, 80, 192, 176, '#8fa3b8', '#6f8398', 12); fill(126, 80, 4, 176, '#5b6c7e')
+  };
+  // Concrete lattice of a staircase.
+  art[174] = () => {
+    smooth(); fill(28, 0, 200, 256, '#5a5048');
+    for (let x = 28; x < 228; x += 25) for (let y = 0; y < 256; y += 32) { fill(x, y, 25, 5, '#cfc6b6'); fill(x, y, 5, 32, '#cfc6b6'); fill(x + 10, y + 5, 5, 27, '#b5ab9a') }
+  };
+  // The blind end of a block: one small window to each floor.
+  art[175] = () => { smooth(); win(100, 72, 56, 66, '#eeece4', 1) };
   for (id = 0; id < ROWS * 8; id++) {
     if (!art[id]) continue;
     c.save(); c.translate(id % 8 * 256, floor(id / 8) * 256);
@@ -1229,6 +1264,14 @@ function backWall(e, plan, pt, y0, h, detail, light) {
     at(0, e.d, y0, h - .15, e.kind === 'party' && id !== ID.rubble ? ID.yard + 1 : id, cols, rows, id === ID.rubble ? 0xffffff : wall);
     return
   }
+  if (plan.look?.side !== undefined && e.kind !== 'party' && e.d > 2.4) {
+    // An estate block: smooth ends in one colour, and its own windows behind.
+    const k = plan.look.side ?? wall;
+    if (e.d > 16) { at(0, e.d, y0, h - .15, plan.look.win, cols, rows, wall); return }
+    quad(pt(0, y0), pt(e.d, y0), pt(e.d, h - .15), pt(0, h - .15), k, light);
+    if (e.d > 5) for (const t of e.d > 11 ? [e.d * .3, e.d * .7] : [e.d / 2]) at(t - 1.6, t + 1.6, y0, h - .15, ID.ventanuco, 1, rows, k, .02);
+    return
+  }
   if (e.kind === 'rear' && e.d > 2.4) {
     at(0, e.d, y0, h - .15, !south ? ID.rear : plan.family === 'deco' ? ID.ville + 2 : ID[plan.family] >= ID.medina ? ID[plan.family] + 2 : ID.rear, cols, rows, wall);
     if (!detail) return;
@@ -1392,8 +1435,8 @@ function balcony(pt, a, b, y, out, family, light, st) {
   quad(pt(a, y, out), pt(b, y, out), pt(b, top, out), pt(a, top, out), k, light);
   quad(pt(a, y), pt(b, y), pt(b, y, out), pt(a, y, out), k, light * .62);
   quad(pt(a, top), pt(b, top), pt(b, top, out), pt(a, top, out), 0xc9b9a4, light);
-  if (family === 'ladrillo' || family === 'panel') {
-    const w = family === 'panel' ? 0xc9744a : 0xa9583c, H = top + .9;
+  if (family === 'ladrillo' || family === 'panel' || st.rail !== undefined) {
+    const w = st.rail ?? (family === 'panel' ? 0xc9744a : 0xa9583c), H = top + .9;
     quad(pt(a, top, out), pt(b, top, out), pt(b, H, out), pt(a, H, out), w, light);
     for (const t of [a, b]) quad(pt(t, y), pt(t, y, out), pt(t, H, out), pt(t, H), w, light * .8);
     return
@@ -1546,7 +1589,7 @@ function house(h, p, detail, style) {
       }
       if (nave ? h > 6.4 : floors > 1) {
         const top = h - .15, rows = nave ? max(1, Math.round((top - ground) / 5)) : e.plot ? max(1, Math.round((top - ground) / 3.05)) : floors - 1, step = (top - ground) / rows;
-        const win = garrison ? (e.kind === 'front' && plan.area > 2500 && e.d > 60 ? ID.georgian + 1 : ID.rubble) : nave ? 37 : civic ? base + 1 : panel ? base : look?.win ?? base + 2, alt = panel ? base + 1 : base + 3, groups = [];
+        const win = garrison ? (e.kind === 'front' && plan.area > 2500 && e.d > 60 ? ID.georgian + 1 : ID.rubble) : nave ? 37 : civic ? base + 1 : panel ? base : look?.win ?? base + 2, alt = panel ? base + 1 : look?.alt ?? base + 3, groups = [];
         if (nave || civic || garrison || cols < 2 || family === 'obra' || family === 'douar' && (floors < 3 || own * 41 % 1 < .06) || e.kind === 'rear' && floors < 4)
           groups.push([0, cols, (family === 'obra' || family === 'douar') && own * 41 % 1 < (south ? .015 : .22) ? 35 : win]);
         else {

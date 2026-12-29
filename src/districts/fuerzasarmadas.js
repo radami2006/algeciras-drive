@@ -753,6 +753,9 @@ const fuerzasArmadas = (() => {
     if (x > -1082 && x < -984 && z > -794 && z < -638 && tall >= 4 && tall <= 6) {
       // "Pisos Azules", the blocks the avenue's bus stops are named after.
       Object.assign(s, { pattern: 1, tint: 0xa8c1d9, trim: 0x4f77a3, balcony: 0x5b82ae, rails: false })
+    } else if (x > -1082 && x < -984 && z > -810 && z < -638 && tall > 6 && tall < 11) {
+      // The towers of Pedro Ponce: cream or white between blue bands.
+      Object.assign(s, { pattern: 1, tint: k < .6 ? 0xf6e2b0 : 0xf4f3ee, trim: 0x7fa6dc, balcony: 0x86abdf, rails: false })
     } else if (x < -1120 && z > -665) {
       Object.assign(s, tall > 8 ? { pattern: 1, tint: 0xf1ede2, trim: 0xb9755b, balcony: 0xe9e2d2, rails: false } :
         { pattern: 0, tint: 0xb4634a, trim: 0xe9e0cf, balcony: 0xece5d6, rails: true })

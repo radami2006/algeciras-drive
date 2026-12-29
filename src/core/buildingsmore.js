@@ -94,9 +94,19 @@ export const MORE = [
   [3.6, [-560.2, 2428.9, -557.1, 2427.9, -559.9, 2419.3, -565.5, 2421.2, -564.3, 2424.6, -561.9, 2423.8], 0],
   [3.6, [-573.6, 2433.4, -562.6, 2429.7, -565.5, 2421.2, -576.4, 2424.8], 0],
   [3.6, [-469.9, 354.6, -450.3, 359.2, -432.4, 359.3, -432.0, 351.9, -447.1, 347.9], 0],
-  [6.7, [-916.5, -2795.5, -884, -2790.8, -888, -2766, -876.3, -2763.5, -867.5, -2802.3, -915.5, -2808], 2] // gallery of Los Alamillos: cadastre outline simplified, height approximate
+  [6.7, [-916.5, -2795.5, -884, -2790.8, -888, -2766, -876.3, -2763.5, -867.5, -2802.3, -915.5, -2808], 2], // gallery of Los Alamillos: cadastre outline simplified, height approximate
+  // Verdiales street, Las Flores: blocks of flats that city.js has as sheds of
+  // 3 m, and the low parish of San José at the end of one. Storeys counted by
+  // eye in Google Street View; where the parish begins is approximate.
+  [12.8, [-1670.6, -1382.2, -1676.9, -1388.3, -1704.1, -1360.2, -1697.8, -1354.1], 0],
+  [12.8, [-1684.1, -1341.6, -1690.2, -1347.5, -1676.6, -1361.8, -1670.4, -1355.9], 0],
+  [12.8, [-1670.4, -1355.9, -1656.9, -1370.1, -1663.1, -1375.9, -1676.6, -1361.8], 0],
+  [12.8, [-1701.8, -1344.4, -1719.3, -1361.1, -1725.5, -1354.6, -1705.1, -1335.2, -1698.9, -1341.7, -1697.1, -1343.6, -1700.1, -1346.4], 0],
+  [4.2, [-1698.9, -1341.7, -1705.1, -1335.2, -1697.1, -1327.6, -1690.9, -1334], 0]
 ];
 // Rows of city.js that no longer stand on the orthophoto, by their first corner:
-// two in the container yard and ten car shades taken down at Las Palomas.
+// two in the container yard and ten car shades taken down at Las Palomas. The
+// last four are the ones of Verdiales street that MORE brings back taller.
 export const GONE = [[-23.7, -1179.9], [-39.1, -1179.6], [-1949.5, -1504.8], [-1963.7, -1499.1], [-1962.8, -1434.4], [-1991.5, -1488],
-  [-1921.1, -1436.8], [-1918.6, -1368.4], [-1924.9, -1366], [-1970.8, -1416.1], [-1983.9, -1369.5], [-1964.1, -1360.7]];
+  [-1921.1, -1436.8], [-1918.6, -1368.4], [-1924.9, -1366], [-1970.8, -1416.1], [-1983.9, -1369.5], [-1964.1, -1360.7],
+  [-1670.6, -1382.2], [-1684.1, -1341.6], [-1670.4, -1355.9], [-1701.8, -1344.4]];

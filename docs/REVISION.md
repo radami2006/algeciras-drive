@@ -231,3 +231,20 @@ Es aproximado: qué casa lleva cada color, reja o alero sale por sorteo, no retr
 Pendiente: en las calles más estrechas no caben coches aparcados sin invadir el carril del tráfico; en El Rinconcillo hay calles de tierra que el juego asfalta; no se han mirado Getares, La Perlita ni Las Colinas en Street View.
 
 Comprobado: 877.098 puntos de carril sin obstáculos, puntos de misión y guion de la historia sin fallos nuevos, unos 12 ms por fotograma.
+
+## La mitad norte, barrio a barrio (29-12-2026)
+
+La Reconquista, La Granja, Las Flores, San José Artesano, Las Colinas y El Rinconcillo, mirados enteros en Google Street View (unos 250 puntos), solo como referencia visual, y comparados con el juego desde los mismos sitios.
+
+- **`src/districts/coloresnorte.js` (nuevo):** cada barriada con lo que comparten sus bloques: dos o tres colores, en columnas o en bandas, testeros y terrazas. Las hileras de adosados y las zonas de casas con jardín van aparte.
+- **Paneles de `src/scene/barrios.js`:** ocho nuevos (168 a 175): ventanas con paños azules, verdes o rojos, bandas bajo las ventanas, cocheras, celosía y ventanucos de testero. Los que ya había no cambian.
+- **San José Artesano:** torres de la avenida de España con sus paños de color y las cocheras en la planta baja.
+- **La Reconquista:** las torres de Pedro Ponce eran de ladrillo; ahora son claras con bandas azules.
+- **El Rinconcillo:** más ocre, alguna teja azul vidriada, recercos y tapias más variadas. Tierra en El Buitre (extremo este), El Búho, El Reyezuelo, El Abejaruco y una vía sin nombre; hormigón con juntas en diez calles, casi todas de los Cabos.
+- **Las Colinas:** tapias más altas, algunas de bloque visto, y hormigón en Geranio, Nardo, Yedra y Azucena.
+- **Las Flores:** tres bloques de la calle Verdiales salían como marquesinas del hipermercado (`comercios.js` cogía una caja demasiado ancha). Vuelven a ser pisos, con la parroquia de San José, baja, en el extremo de uno.
+- **Situación comprobada en Google Maps:** parroquia de San José, IES Levante y CEIP Juan Sebastián Elcano. Los dos centros ya estaban en su sitio.
+
+Es aproximado: los límites de cada barriada, las plantas de los bloques de Verdiales y dónde empieza la parroquia. Dentro de una barriada, qué bloque o casa lleva cada color sale por sorteo; no retrata fachadas.
+
+Pendiente: algunas casas de Las Colinas siguen sin tapia; las calles de tierra y de hormigón solo cambian de aspecto, agarran y suenan como asfalto; quedan rincones sin imagen de Street View.
