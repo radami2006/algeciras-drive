@@ -31,6 +31,8 @@ function arc(s, dir) {
   const own = one ? s.route.lanes : dir > 0 ? s.route.fore : s.route.back || 1, all = one ? own : s.route.lanes, half = W / 2 - (ring ? 0 : s.route.inset || 0), share = 2 * half / max(1, all);
   const n = max(1, min(own, Math.floor(own * share / LANE + .15))), off = [];
   for (let i = 0; i < n; i++) off.push(half - own * share + (i + .5) * own * share / n);
+  // Past the cars that stand along one kerb of a narrow street.
+  if (one && n === 1 && s.route.parkSide) off[0] -= s.route.parkSide * dir * .82;
   // Everybody keeps to the outer lane of a roundabout.
   if (ring && n > 1) off.splice(0, n - 1);
   const {kind, limit, open, link, highwayRef: ref} = s.route, main = 'mtpse'.includes(kind);

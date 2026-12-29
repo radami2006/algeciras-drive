@@ -72,6 +72,34 @@ for (let i = 0; i < 8; i += 2) {
   }
 }
 
+// White block wall of the empty ground in avenida Villanueva, and the red
+// railing of the consulate's yard.
+const along = (a, b, h, draw) => {
+  const [x, z] = at(...a), [X, Z] = at(...b), d = hypot(X - x, Z - z), t = atan2(Z - z, X - x), n = Math.ceil(d / 5), w = d / n;
+  for (let k = 0; k < n; k++) {
+    const mx = x + (X - x) * (k + .5) / n, mz = z + (Z - z) * (k + .5) / n;
+    if (roadGap(mx, mz) < .5 || blockedAt(mx, mz, .25)) continue;
+    solidBox(mx, mz, w, .3, t); add(mx, mz, detail => draw(mx, mz, w, t, h, detail))
+  }
+};
+const blocks = (x, z, w, a, h) => {
+  const u = cos(a) * w / 2, v = sin(a) * w / 2;
+  // Courses of bare blocks, painted white long ago.
+  for (const s of [-1, 1]) for (let y = -.5, k = 0; y < h - .01; y += .4, k++) {
+    const X = -sin(a) * .12 * s, Z = cos(a) * .12 * s, top = min(h, y + .37);
+    quad([x - u + X, y, z - v + Z], [x + u + X, y, z + v + Z], [x + u + X, top, z + v + Z], [x - u + X, top, z - v + Z], [0xdededa, 0xd6d6d1, 0xe2e2de][k % 3], s > 0 ? 1 : .92);
+    quad([x - u + X, top, z - v + Z], [x + u + X, top, z + v + Z], [x + u + X, y + .4, z + v + Z], [x - u + X, y + .4, z - v + Z], 0xb9b8b2, s > 0 ? 1 : .92)
+  }
+  box(x, h, z, w, .1, .34, 0xb9b8b2, a)
+};
+const railing = (x, z, w, a, h, detail) => {
+  box(x, -.4, z, w, 1, .24, 0xb4594a, a);
+  if (detail) for (let k = -w / 2 + .15; k < w / 2; k += .3) box(x + cos(a) * k, .6, z + sin(a) * k, .05, h - .6, .05, 0x9c3a34, a);
+  box(x, h, z, w, .07, .08, 0x9c3a34, a)
+};
+along([338, 713], [420, 716], 3.1, blocks); along([420, 716], [592, 744], 3.1, blocks); along([338, 713], [342, 850], 2.6, blocks);
+along([104, 722], [205, 706], 2.1, railing); along([104, 722], [136, 868], 2.1, railing);
+
 // --------------------------------------------------------- the tourist office
 const office = buildings.find(b => b[1].length === 10 && insideRing(-447, 356, b[1]))?.[1], under = hub.building;
 hub.building = (h, p, detail, style) => {

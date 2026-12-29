@@ -3,7 +3,7 @@ import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, routes, segments, sin } from '../core/network.js';
 import { solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
-import { add, box, cover, cylinder, quad, tri } from './world.js';
+import { add, box, cover, cylinder, pavement, quad, tri } from './world.js';
 import { bayTown, blockedAt, grove, palm, shrub } from './vegetation.js';
 import { arcFace, localFrame } from './landmarks.js';
 import { crossingNear, parked, parkedCars, parkingColors, zebra } from './streets.js';
@@ -12,6 +12,7 @@ import { urbanData } from '../data/urban.js';
 import { roadGap, signalPost } from '../roads/verge.js';
 import { major, partnerOf } from '../roads/profile.js';
 import { placeMarkings, roadEnd, roadWidth } from './markings.js';
+import { flow } from './oneways.js';
 import { streetPoint } from '../districts/paseo.js';
 import { cristina } from '../districts/cristina.js';
 register({ get cityPoints() { return cityPoints }, set cityPoints(v) { cityPoints = v }, get paintPaths() { return paintPaths }, set paintPaths(v) { paintPaths = v }, get giveWaySign() { return giveWaySign }, set giveWaySign(v) { giveWaySign = v }, get roundaboutSign() { return roundaboutSign }, set roundaboutSign(v) { roundaboutSign = v }, get placeYield() { return placeYield }, set placeYield(v) { placeYield = v }, get paintYield() { return paintYield }, set paintYield(v) { paintYield = v }, get trafficSignal() { return trafficSignal }, set trafficSignal(v) { trafficSignal = v }, get markedCrossing() { return markedCrossing }, set markedCrossing(v) { markedCrossing = v }, get busPole() { return busPole }, set busPole(v) { busPole = v }, get mappedTree() { return mappedTree }, set mappedTree(v) { mappedTree = v } });
@@ -304,6 +305,7 @@ for (const [hedge,p] of urbanData.rows) {
       }
     })
   });
+  const used = new Set();
   streets.forEach(s => {
     // One kerb of a street is for parking; the wide ones use both.
     const { route } = s, median = major(route) && route.oneWay && !!partnerOf(s, (s.x + s.X) / 2, (s.z + s.Z) / 2, 22);
@@ -320,9 +322,39 @@ for (const [hedge,p] of urbanData.rows) {
       if (blockedAt(p.x + s.dx * 1.9, p.z + s.dz * 1.9, .86) || blockedAt(p.x - s.dx * 1.9, p.z - s.dz * 1.9, .86) || !clear(p.x + s.dx * 2, p.z + s.dz * 2, 1) || !clear(p.x - s.dx * 2, p.z - s.dz * 2, 1)) continue;
       const count = parkedCars.length, shade = luck(p.x, p.z);
       parked(p.x, p.z, atan2(s.dx, -s.dz) + (side > 0 || s.route.oneWay ? 0 : PI), parkingColors[floor(shade * parkingColors.length)]);
-      if (parkedCars.length > count) parkedCars.at(-1).bay = true
+      if (parkedCars.length > count) { parkedCars.at(-1).bay = true; used.add(route) }
     }
-  })
+  });
+  // One-way streets whose pavement has no room for a car: they stand on the
+  // roadway along one kerb, and the traffic keeps to what is left of it
+  // (lanes.js reads route.parkSide).
+  const tight = new Map();
+  streets.forEach(s => {
+    const r = s.route, w = roadWidth(s);
+    if (used.has(r) || !flow(s) || r.lanes > 1 || major(r) || r.link || r.open || w < 4.9 || w > 7.2) return;
+    if (!tight.has(r)) tight.set(r, []);
+    tight.get(r).push(s)
+  });
+  for (const [r, parts] of tight) {
+    const spotsOf = side => parts.flatMap(s => {
+      const list = [];
+      for (let t = 9.5; t < s.d - 9; t += 5.6) {
+        if (luck(s.x + t, s.z - side) > .74) continue;
+        const p = kerb(s, side, t, -.75, .5);
+        // Not across the mouth of another street.
+        if (p && (pavement.get(key(p.x, p.z))?.streets || []).some(q => { const k = max(0, min(q.d, (p.x - q.x) * q.dx + (p.z - q.z) * q.dz)); return q.route !== r && !q.route.structure && hypot(p.x - q.x - q.dx * k, p.z - q.z - q.dz * k) < roadWidth(q) / 2 + 3 })) continue;
+        // Nor inside a bend, where the next stretch passes closer.
+        if (p && parts.some(q => { const k = max(0, min(q.d, (p.x - q.x) * q.dx + (p.z - q.z) * q.dz)); return q !== s && hypot(p.x - q.x - q.dx * k, p.z - q.z - q.dz * k) < roadWidth(q) / 2 - .5 })) continue;
+        if (p?.home && abs(elevation(p.x + s.dx * 2, p.z + s.dz * 2) - elevation(p.x - s.dx * 2, p.z - s.dz * 2)) < .7 &&
+          [-2.1, 2.1].every(e => !blockedAt(p.x + s.dx * e, p.z + s.dz * e, .75) && clear(p.x + s.dx * e, p.z + s.dz * e, .8))) list.push([p.x, p.z, atan2(s.dx, -s.dz)])
+      }
+      return list
+    });
+    const a = spotsOf(1), b = spotsOf(-1), list = a.length >= b.length ? a : b;
+    if (list.length < 2) continue;
+    r.parkSide = list === a ? 1 : -1;
+    for (const [x, z, h] of list) parked(x, z, h, parkingColors[floor(luck(x, z) * parkingColors.length)], true)
+  }
 }
 
 export { cityPoints, paintPaths, giveWaySign, roundaboutSign, placeYield, paintYield, trafficSignal, markedCrossing, busPole, mappedTree };

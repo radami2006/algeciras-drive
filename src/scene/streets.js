@@ -30,18 +30,18 @@ function noStopping({ s, dist }, x, z, a) {
 // Repeated quay furniture and parked vehicles, batched into nearby cells.
 const parkedCars = [];
 
-function parked(x, z, a, paint) {
+function parked(x, z, a, paint, inLane) {
   // Keep the driveway and both kiosk counters accessible.
   if ((Math.abs(x+166)<4 && Math.abs(z-2500.4)<6) ||
       (Math.abs(x+160)<4 && Math.abs(z-2350)<6) ||
       (Math.abs(x+175)<4 && Math.abs(z-2590)<6)) return;
   // Never across the middle of a street or an access lane.
   const lane = nearest(x, z);
-  if (lane && lane.dist < (lane.s.w <= 5 ? 3.3 : 2)) return;
+  if (!inLane && lane && lane.dist < (lane.s.w <= 5 ? 3.3 : 2)) return;
   if (lane && noStopping(lane, x, z, a)) return;
   const kind = pickKind(x, z), {length, wide} = streetKinds[kind];
   // Nor with a corner out in the traffic.
-  for (const i of [-.5, .5]) for (const j of [-.5, 0, .5])
+  if (!inLane) for (const i of [-.5, .5]) for (const j of [-.5, 0, .5])
     if (laneGap(x + i * wide * cos(a) - j * length * sin(a), z + i * wide * sin(a) + j * length * cos(a)) < -.4) return;
   const solid = solidBox(x, z, wide, length, a, 'vehicle');
   const car = {

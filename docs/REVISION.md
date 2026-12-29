@@ -306,4 +306,16 @@ Recorrida en Street View cada 25 m, por los dos lados, y contrastada con la orto
 - **Fuera:** la mediana de grava blanca, el jardín inventado del paseo, la fuente de la rotonda pequeña, los muretes junto al centro comercial y la verja del colegio, que es una tapia larga.
 
 Aproximado: medidas de vuelos y bajos, número exacto de plantas y plazas, y altura de las palmeras.
-Las casas del lado sur de la plaza y de avenida Villanueva siguen con fachada genérica en parte.
+
+## Pendientes de carreteras, Villanueva y Las Colinas (30-12-2026)
+
+- **Avenida Villanueva y paseo de la Conferencia:** seis edificios con su fachada, la tapia de bloque blanco del solar y la verja del Consulado, vistos en Street View y situados con la ortofoto.
+- **Coches en calles estrechas (`streetlife.js`, `lanes.js`):** 195 calles de sentido único (14 km, bahía incluida) tienen fila de coches en la calzada; el tráfico se arrima al otro lado. Cuáles y cuántos, por sorteo. En las de doble sentido no caben.
+- **Las Colinas:** unos 820 m más de tapia, también en parcelas de fachada corta.
+- **Puerto (`repairs.js`):** los 140 m que faltaban entre la calzada norte y el puente del acceso norte, trazados sobre la ortofoto. El resto de los 770 m apuntados es el propio puente, que ya estaba.
+- **`src/roads/islets.js`:** 171 islotes de 2 a 16 m² que salían como acera son ahora calzada con cebreado.
+- **Pasos de cebra:** unido el de (-1892, -998), que en la foto es una sola banda. El de (-2350, -1211) hace ángulo también en la realidad y se queda así.
+
+Corrección: no hay viales del puerto bajo naves. Lo que se contaba como edificio son las losas del borde del muelle.
+
+Pendiente: esas losas tapan el asfalto de algún vial junto al cantil, como en (30, -313).

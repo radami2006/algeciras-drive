@@ -87,6 +87,13 @@ const FRONTS = {
   '-398.1,229.6': { base: 7.2, mezz: 1, run: 'TTT', wall: 0xf0e2b4, rail: 0x7da3cf, trim: 0xdba052, side: 0xefe0b4, shops: [luna, puerta, luna], fascia: [0xd3a04e, 0x4a6ea8], ground: 0xc9a468 },
   '-408.3,246.7': { base: 7.2, mezz: 1, run: 'TT', wall: 0xb95b41, rail: 0xc56a4e, trim: 0xa34c35, side: 0xb95b41, shops: [luna, puerta], fascia: [0x23508f], ground: 0xb95b41 },
   '-393,251.9': { base: 4.6, run: 'OTTO', wall: 0x7cb4dc, rail: 0xf5f5f2, trim: 0xf5f5f2, side: 0xf0efeb, shops: [luna, puerta, luna], fascia: [0x9c2a26], ground: 0xeeeae0, frame: 0xf5f5f2, blind: 1, sign: 'HOTEL MARINA VICTORIA', ink: ['#c02a26', '#f4f3ee'] },
+  // ---- avenida Villanueva and paseo de la Conferencia
+  '-342.7,433.8': { base: 7.4, mezz: 1, run: 'WGWT', wall: 0xe8b741, alt: 0x7b5038, rail: 0x7b5038, trim: 0x7b5038, side: 0xe3b54a, shops: [luna, luna, puerta], fascia: [0xc7282e], ground: 0x75645a, all: 1 },
+  '-343,387.7': { base: 7.4, mezz: 1, run: 'WGWT', wall: 0xe8b741, alt: 0x7b5038, rail: 0x7b5038, trim: 0x7b5038, side: 0xe3b54a, shops: [luna, luna, puerta], fascia: [0xc7282e], ground: 0x75645a, all: 1 },
+  '-381.1,385.7': { base: 3.5, run: 'WTW', wall: 0xf1f0ea, rail: 0xf7f6f1, trim: 0xf7f6f1, side: 0xe9e7df, shops: [reja, cierre, reja], ground: 0xeceae2, all: 1 },
+  '-405.5,378.2': { base: 7.2, mezz: 1, run: 'WTOW', wall: 0xa9bbca, rail: 0xe6e8ea, trim: 0x7d8792, side: 0xb4c3cf, shops: [luna, luna, puerta], fascia: [0xb9332f, 0x2b4f9b, 0x2a8a8c], ground: 0x8d9298, all: 1 },
+  '-413.3,397.5': { base: 3.6, run: 'W', wall: 0xb4c3cf, trim: 0x7d8792, side: 0xb4c3cf, shops: [cierre, reja], ground: 0x8d9298, all: 1 },
+  '-320.2,365.2': { base: 3.6, run: 'WWW', wall: 0xf4f3ee, alt: 0xc3aa82, trim: 0xc3aa82, side: 0xf0efe9, shops: [reja, reja, puerta], ground: 0xf0efe9, all: 1 },
   // ---- calle Segismundo Moret and the square of the consulate
   '-384.8,343': { base: 3.6, run: 'W', wall: 0xc86a42, trim: 0xe0a07c, side: 0xc86a42, shops: [luna, luna, puerta], fascia: [0x3b2a24], awn: 0xd98a3a, ground: 0xc86a42, all: 1 },
   '-358.4,369': { base: 3.6, run: 'W', wall: 0xa34f38, trim: 0xd9cbb4, side: 0xa34f38, shops: [luna, cierre, puerta], ground: 0xcbb994, all: 1 },
@@ -173,7 +180,7 @@ function dress(h, p, detail, style, S0) {
       const n = max(1, Math.round(d / 4.3)), w = d / n;
       for (let k = 0; k < n; k++) {
         const a = k * w + .22, b = (k + 1) * w - .22, s = max(street(a), street(b)) + .08, top = min(B - .5, s + 2.75);
-        const q = front ? k : k * 2 + 1, id = front || luck(x + k, z) < .4 ? S.shops[q % S.shops.length] : cierre;
+        const q = front ? k : k * 2 + 1, id = front || S.all || luck(x + k, z) < .4 ? S.shops[q % S.shops.length] : cierre;
         if (top - s < 1.6) continue;
         pane(a, b, s, top, id, 1, 1, 0xffffff, .04);
         const f = S.fascia?.[q % S.fascia.length];

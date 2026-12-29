@@ -66,6 +66,7 @@ const turns = [
   () => import('../districts/virgendelcarmen.js'),
   () => import('../districts/avenidacarmen.js'),
   () => import('../districts/moret.js'),
+  () => import('../roads/islets.js'),
   () => import('../roads/unpavedpaint.js'),
   () => import('../districts/tapias.js'),
   () => import('../districts/arboledas.js'),

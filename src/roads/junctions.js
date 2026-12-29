@@ -323,8 +323,9 @@ function levelCrossings() {
       if (d.joined || c.joined) continue;
       const [X, Z, H] = middle(d), u = Math.cos(c.angle), v = sin(c.angle), U = Math.cos(d.angle), V = sin(d.angle), turn = u * V - v * U;
       const dx = X - x, dz = Z - z, across = abs(dx * u + dz * v), ahead = dz * u - dx * v;
-      if (abs(turn) > .25 || across > h + H + 2.6 || abs(ahead) > 4) continue;
-      if (across < h + H - .5) { (h < H ? c : d).joined = true; continue }
+      const skew = abs(turn) > .25; // two that meet at an angle, one band in the street
+      if (abs(turn) > .75 || skew && across > h + H - 1 || across > h + H + 2.6 || abs(ahead) > (skew ? 4.5 : 4)) continue;
+      if (!skew && across < h + H - .5) { (h < H ? c : d).joined = true; continue }
       if (c.mate || d.mate) continue;
       const same = u * U + v * V > 0 ? 1 : -1, l = hypot(u + same * U, v + same * V), p = (u + same * U) / l, q = (v + same * V) / l, off = (dz * p - dx * q) / 2;
       c.x -= q * off; c.z += p * off;

@@ -524,6 +524,9 @@ const tees = joinTees();
 // The northbound A-7 over the Palmones: the two extracts of the map stop on
 // either bank.
 addWay(routes[4612], [[-1737, -3594.5], [-1729.5, -3621], [-1717.9, -3655.4]]);
+// The carriageway of the port that climbs to the bridge of the northern access
+// stopped 140 m short of it. Drawn on the PNOA orthophoto.
+addWay(routes[923], [[-76.6, -1620.5], [-76.3, -1660], [-76.6, -1700], [-77.8, -1730], [-81, -1748], [-85.8, -1757]]);
 bridgeSagradoCorazon();
 addDeck(routes, transport.spans);
 layCrossings(reroute, addWay);

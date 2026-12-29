@@ -297,6 +297,7 @@ const barriadasnorte = (() => {
     })
   }
   {
+    const colinas = (x, z) => x > -3200 && x < -1450 && z > -2650 && z < -1700;
     const laid = new Map(), claimed = (x, z) => { for (const [X, Z] of around(laid, x, z)) if (hypot(X - x, Z - z) < 1.4) return true; return false };
     for (const s of segments) {
       if (s.d < 5 || s.w < 3.5 || s.w > 10.5 || s.route.structure || s.route.highwayRef || s.route.ring || !mine(s.x, s.z)) continue;
@@ -305,7 +306,9 @@ const barriadasnorte = (() => {
         const nx = -v * side, nz = u * side, n = max(2, Math.round(s.d / 1.5));
         let line = [];
         const flush = () => {
-          for (let i = 0; line.length > 5 && i < line.length - 2;) {
+          // In Las Colinas even a plot between two lamp posts has its wall.
+          const least = line.length && colinas(...line[0]) ? 2 : 5;
+          for (let i = 0; line.length > least && i < line.length - (least > 2 ? 2 : 1);) {
             const A = line[i], r = luck(floor(A[0] / 9), floor(A[1] / 9) + side), left = line.length - 1 - i, take = left < 11 ? left : 6 + floor(r * 4), q = luck(A[1], A[0]);
             const style = quarter(...A) === 1 ? pick(r, [0, 1, 1, 4, 5]) : pick(r, [0, 0, 0, 1, 2, 5, 3, 1, 4, 0]), E = line[i + take];
             // The pavement goes on to the foot of the wall.
