@@ -1,5 +1,4 @@
 import { hub, register } from '../core/hub.js';
-import { floor, key, max, min, segments } from '../core/network.js';
 import { ID, inCentre, planOf } from '../scene/barrios.js';
 import { luck, pick } from './ladera.js';
 register({ get coloresnorte() { return coloresnorte } });
@@ -107,7 +106,7 @@ const VILLAS = [[-2110, -2650, -1450, -2270], [-2480, -2650, -2290, -2520]];
 const within = (q, x, z) => x > q[0] && z > q[1] && x < q[2] && z < q[3];
 const north = (x, z) => !inCentre(x, z) && (x > -1140 && x < -850 && z > -1015 && z < -640 || x > -3200 && x < -700 && z > -2650 && z < -950);
 
-const counts = { blocks: 0, rows: 0, houses: 0, lanes: 0 }, seen = new WeakSet();
+const counts = { blocks: 0, rows: 0, houses: 0 }, seen = new WeakSet();
 function dress(h, p, style) {
   if (seen.has(p)) return;
   seen.add(p);
@@ -143,65 +142,6 @@ const before = hub.building;
 hub.building = (h, p, detail, style) => {
   if (north(p[0], p[1])) dress(h, p, style);
   before(h, p, detail, style)
-};
-
-// ------------------------------------------------- lanes without asphalt
-// Seen in Street View: beaten earth at the end of El Buitre, El Búho, El
-// Reyezuelo, the track of El Abejaruco and the lane west of Cabo Finisterre;
-// worn concrete in the older lanes of El Rinconcillo and Las Colinas. It is
-// painted over the carriageway: grip and noise stay those of a street.
-const EARTH = s => /Abejaruco|Reyezuelo|El Buho/.test(s.name) || /del Buitre/.test(s.name) && s.x > -1025 || !s.name && s.X < -60 && s.X > -170 && s.Z < -3915 && s.Z > -3940 && s.z < -3915;
-const CONCRETE = /Cabo (de Roca|de Cros|Ortegal|Salines|Ventos|del Agua|Mayor|Lastres)\b|Cabo Roig|del Gavilan|Geranio|^Nardo|Calle Yedra|Azucena/;
-const lanes = new Map(), laid = new Set(), ends = new Map(), node = (x, z) => x.toFixed(1) + ',' + z.toFixed(1);
-for (const s of segments) {
-  if (s.route.structure || s.x < -3000 || s.x > 260 || s.z > -1700 || s.z < -4100) continue;
-  if (EARTH(s) || CONCRETE.test(s.name || '')) laid.add(s);
-  for (const k of [node(s.x, s.z), node(s.X, s.Z)]) { if (!ends.has(k)) ends.set(k, []); ends.get(k).push(s) }
-}
-for (const s of laid) {
-  counts.lanes++;
-  const earth = EARTH(s), u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, w = s.w / 2;
-  // It stops at the edge of a paved street and runs on into the next stretch.
-  const [cut, join] = [[s.x, s.z], [s.X, s.Z]].map(e => {
-    const other = ends.get(node(...e)).filter(q => q !== s), paved = other.filter(q => !laid.has(q));
-    return paved.length ? max(...paved.map(q => q.w / 2)) : other.length ? -.01 : 0
-  });
-  const from = max(0, cut), to = s.d - max(0, join);
-  if (to - from < .5) continue;
-  const P = (t, o) => [s.x + u * t - v * o, s.z + v * t + u * o];
-  const line = (c, o, wide, ink) => { c.lineWidth = wide; c.strokeStyle = ink; c.beginPath(); c.moveTo(...P(from, o)); c.lineTo(...P(to, o)); c.stroke() };
-  const draw = (c, detail) => {
-    // A neutral grey: the ground shader takes a warmer one for paving stones.
-    const ink = earth ? '#c2a47c' : '#a9a9a7';
-    c.lineCap = 'butt';
-    line(c, 0, s.w, ink);
-    c.fillStyle = ink;
-    for (const [bend, t] of [[cut, 0], [join, s.d]]) if (bend < 0) { c.beginPath(); c.arc(...P(t, 0), w, 0, 7); c.fill() }
-    if (!detail) return;
-    if (earth) {
-      // Paler ruts, a stony crown and puddle hollows.
-      for (const o of [-.85, .85]) line(c, o, .7, '#d3b88f');
-      line(c, 0, .5, '#ab8f69')
-    } else line(c, 0, .06, '#8b867b');
-    for (let t = from + 1.5, i = 0; t < to - .5; t += earth ? 2.3 : 5, i++) {
-      const o = (luck(s.x + i, s.z, 5) - .5) * s.w * .8, r = .3 + luck(s.z, s.x + i, 7) * .9;
-      c.fillStyle = earth ? (i % 3 ? '#a98c66' : '#dcc6a0') : '#98989688';
-      c.beginPath(); c.ellipse(...P(t, o), r, r * .55, i, 0, 7); c.fill();
-      // Joints between the slabs.
-      if (!earth) { c.lineWidth = .06; c.strokeStyle = '#8b867b'; c.beginPath(); c.moveTo(...P(t, w)); c.lineTo(...P(t, -w)); c.stroke() }
-    }
-  };
-  for (let i = floor((min(s.x, s.X) - w) / 120); i <= floor((max(s.x, s.X) + w) / 120); i++) for (let j = floor((min(s.z, s.Z) - w) / 120); j <= floor((max(s.z, s.Z) + w) / 120); j++) {
-    const k = i * 10000 + j;
-    if (!lanes.has(k)) lanes.set(k, []);
-    lanes.get(k).push(draw)
-  }
-}
-// After the asphalt, which world.js lays over every carriageway.
-const finish = hub.finishRinconcillo;
-hub.finishRinconcillo = (c, x, z, detail) => {
-  finish?.(c, x, z, detail);
-  for (const draw of lanes.get(key(x, z)) || []) { c.save(); draw(c, detail); c.restore() }
 };
 
 const coloresnorte = { counts, ESTATES };

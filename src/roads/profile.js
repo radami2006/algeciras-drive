@@ -146,6 +146,7 @@ function squeeze() {
 function profileWays() {
   for (const r of routes) {
     Object.assign(r, sectionOf(r));
+    r.plain ||= r.earth;
     r.base = r.w;
     r.lanes = r.fore + r.back;
     // Open road: with shoulders and edge lines in place of kerbs.

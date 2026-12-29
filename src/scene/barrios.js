@@ -13,11 +13,11 @@ register({ get barrios() { return barrios } });
 // Neighbourhood architecture. Every cadastral footprint keeps its outline and
 // height; its position, storeys, area and neighbours choose one of ten families
 // of building, and each wall is read as street front, rear, party wall, blind
-// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 22 panels.
+// gable or hidden. Doors, windows and dirt live in one sheet of 8 x 23 panels.
 // The character of each quarter is an interpretation of its period and building
 // type. No particular house is copied, and no photograph or map tile is used.
 // Shops, murals and the stadium name are inventions of this game.
-const FIRST = 112, ROWS = 22;
+const FIRST = 112, ROWS = 23;
 const ID = {
   render: 0, patch: 1, vents: 2, ghost: 3, rear: 4, gallery: 5, foam: 6, kitchen: 7,
   pesca: 8, chalet: 12, bloque: 16, ladrillo: 20, reciente: 24, adosado: 28, obra: 32, nave: 36,
@@ -28,7 +28,9 @@ const ID = {
   // Tangier, across the Strait.
   souk2: 125, medina: 152, ville: 156, douar: 160, deco: 164,
   // Estates of the north: districts/coloresnorte.js.
-  azules: 168, verdes: 169, rojos: 170, franjaAzul: 171, franjaRoja: 172, cocheras: 173, celosia: 174, ventanuco: 175
+  azules: 168, verdes: 169, rojos: 170, franjaAzul: 171, franjaRoja: 172, cocheras: 173, celosia: 174, ventanuco: 175,
+  // Fronts tiled from top to bottom, in La Piñera and El Saladillo.
+  azulejo: 176
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -907,6 +909,16 @@ function barrioAtlas() {
   };
   // The blind end of a block: one small window to each floor.
   art[175] = () => { smooth(); win(100, 72, 56, 66, '#eeece4', 1) };
+  // 23. Glazed tiles over the whole front, as wide as two hands.
+  const glazed = () => {
+    fill(0, 0, 256, 256, '#f6f4ec');
+    for (let y = 0, j = 0; y < 256; y += 16, j++) for (let x = -16 * (j % 2); x < 256; x += 32) {
+      fill(x + 1, y + 1, 30, 14, ['#fdfcf7', '#efede4', '#e6e3d9', '#f5f3eb'][floor(r() * 4)]); fill(x + 1, y + 1, 30, 2, '#ffffffa0')
+    }
+  };
+  art[176] = () => { glazed(); fill(66, 56, 124, 122, '#f2efe6'); win(76, 66, 104, 100, '#eeece4'); slats(76, 66, 104, 44, '#f3f1ea', '#c9c5b9', 7); fill(62, 176, 132, 8, '#e4dfd2') };
+  art[177] = () => { glazed(); fill(70, 64, 116, 116, '#f2efe6'); win(80, 74, 96, 96, '#eeece4'); slats(80, 74, 96, 36, '#f3f1ea', '#c9c5b9', 7); bars(74, 66, 108, 112, '#2f3436') };
+  art[178] = () => { glazed(); win(48, 62, 160, 194, '#eeece4', 2) };
   for (id = 0; id < ROWS * 8; id++) {
     if (!art[id]) continue;
     c.save(); c.translate(id % 8 * 256, floor(id / 8) * 256);

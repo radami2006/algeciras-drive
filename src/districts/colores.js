@@ -65,6 +65,13 @@ function colour(h, p, style) {
   if (q[0] === 'La Reconquista' && floors > 3 && a < .6) plan.family = 'ladrillo';
   const look = plan.look = { trim: pick(b, q[0] === 'La Reconquista' && floors > 3 ? [0x587a62, 0x6b8a6e, 0xe6dcc8] : EAVES) };
   if (q[0] === 'La Reconquista') look.trade = .22;
+  // Some houses were tiled all over, with whatever the shop had left.
+  if ((q[0] === 'La Piñera' ? .13 : q[0] === 'El Saladillo' ? .06 : 0) > luck(p[0], p[1], 83) && floors < 4) {
+    plan.family = 'adosado';
+    look.win = look.alt = ID.azulejo; look.low = ID.azulejo + 1; look.plinth = 1;
+    look.walls = [pick(luck(p[1], p[0], 87), [0xa9bfa0, 0xa9bfa0, 0xe6d3ae, 0xc9977c, 0xd9d8d0, 0x9fb4c4])];
+    return
+  }
   // The brick panel keeps its own colour; a second one over it turns it black.
   if (plan.family !== 'ladrillo') look.walls = [pick(a * 7 % 1, floors > 3 ? q[6] : q[5])]
 }

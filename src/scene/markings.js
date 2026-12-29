@@ -10,6 +10,7 @@ import { urbanData } from '../data/urban.js';
 import { low, lite } from '../core/graphics.js';
 import { wheelMarks } from '../roads/asphalt.js';
 import { COBBLES } from '../roads/cobbles.js';
+import { EARTH } from '../roads/unpaved.js';
 import { layCarParks, paintLots } from '../roads/carpark.js';
 import { roadGap } from '../roads/verge.js';
 import { FITTED, laneBox, major, partnerOf, profileWays, seafront } from '../roads/profile.js';
@@ -78,6 +79,7 @@ function prepareWays() {
     route.country = route.name === 'Avenida de Punta Carnero' ||
       route.parts[0].x < -4120 || route.parts[0].z > 4870 || lonely(route);
     route.setts = COBBLES.has(route.from ?? route.id);
+    route.earth = EARTH.has(route.from ?? route.id);
     route.path = new Path2D();
     for (const s of route.parts) {
       s.dx = (s.X-s.x) / s.d;
@@ -350,7 +352,7 @@ function shadeUnderDecks(c, tile) {
 // One asphalt for every road, from the motorway to the docks and the bridges.
 // Only the setts of the old centres are stone, which the ground shader draws
 // as pavers.
-const surface = path => path.setts ? '#a79f91' : '#696969';
+const surface = path => path.setts ? '#a79f91' : path.earth ? '#b59e7b' : '#696969';
 
 // What traffic and road works leave on asphalt, in the axes of the segment:
 // wheel tracks and joints of the paving machine.
@@ -417,7 +419,8 @@ function paintStreets(c, tile, x, z, detail) {
   ]) {
     // Car parks lie over the pavements and under the carriageways.
     if (!extra) paintLots(c,x,z,0);
-    for (const path of roads) {
+    // Asphalt lies over the end of an earth track.
+    for (const path of extra ? roads : [...roads].sort((a,b) => !!b.earth-!!a.earth)) {
       // The lanes of a car park are part of its surface.
       if (path.lane && extra) continue;
       // On the concrete of the docks a road is asphalt with a painted edge.
@@ -431,7 +434,7 @@ function paintStreets(c, tile, x, z, detail) {
         c.stroke(path.path);
         continue
       }
-      const shoulder = path.country && extra>.17;
+      const shoulder = (path.country || path.earth) && extra>.17;
       c.strokeStyle = shoulder ? (extra>1?'#9a8765':'#8b7a5b') : extra ? color : surface(path);
       const wide = shoulder ? extra*.52 : extra;
       c.lineWidth = roadWidth(path)+wide;
@@ -471,8 +474,8 @@ function paintStreets(c, tile, x, z, detail) {
     c.strokeStyle = color;
     c.stroke()
   }
-  if (detail) for (const s of tile.streets) if (!s.route.structure && !s.route.lane) roadWear(c,s,line);
-  if (detail && !lite) for (const s of tile.streets) if (!s.route.structure && !s.route.lane) asphaltWear(c,s);
+  if (detail) for (const s of tile.streets) if (!s.route.structure && !s.route.lane && !s.route.earth) roadWear(c,s,line);
+  if (detail && !lite) for (const s of tile.streets) if (!s.route.structure && !s.route.lane && !s.route.earth) asphaltWear(c,s);
   c.strokeStyle = laneInk;
   for (const m of tile.markings) {
     if (m.dash) {

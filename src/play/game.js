@@ -13,6 +13,7 @@ import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamer
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
 import { setTyres, deceleration, downshift, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
 import { streetKinds } from '../vehicle/kinds.js';
+import { groundOf } from '../roads/unpaved.js';
 register({ get x() { return x }, set x(v) { x = v }, get z() { return z }, set z(v) { z = v }, get angle() { return angle }, set angle(v) { angle = v }, get camAngle() { return camAngle }, set camAngle(v) { camAngle = v }, get speed() { return speed }, set speed(v) { speed = v }, get steer() { return steer }, set steer(v) { steer = v }, get near() { return near }, set near(v) { near = v }, get mode() { return mode }, set mode(v) { mode = v }, get view() { return view }, set view(v) { view = v }, get keys() { return keys }, set keys(v) { keys = v }, get overview() { return overview }, set overview(v) { overview = v }, get spawn() { return spawn }, set spawn(v) { spawn = v }, get reset() { return reset }, set reset(v) { reset = v }, get moved() { return moved }, set moved(v) { moved = v }, get drag() { return drag }, set drag(v) { drag = v }, get orbit() { return orbit }, set orbit(v) { orbit = v }, get flight() { return flight }, set flight(v) { flight = v }, get playerPosition() { return playerPosition }, set playerPosition(v) { playerPosition = v }, get playerHeading() { return playerHeading }, set playerHeading(v) { playerHeading = v }, get playing() { return playing }, set playing(v) { playing = v }, get toggleFlight() { return toggleFlight }, set toggleFlight(v) { toggleFlight = v }, get fly() { return fly }, set fly(v) { fly = v }, get clickOrigin() { return clickOrigin }, set clickOrigin(v) { clickOrigin = v }, get lookAround() { return lookAround }, set lookAround(v) { lookAround = v }, get releaseMouse() { return releaseMouse }, set releaseMouse(v) { releaseMouse = v }, get braking() { return braking }, set braking(v) { braking = v }, get turningCamera() { return turningCamera }, set turningCamera(v) { turningCamera = v }, get setBrake() { return setBrake }, set setBrake(v) { setBrake = v }, get drive() { return drive }, set drive(v) { drive = v }, get render() { return render }, set render(v) { render = v }, get chaseCamera() { return chaseCamera }, set chaseCamera(v) { chaseCamera = v }, get mapCanvas() { return mapCanvas }, get mapX() { return mapX }, set mapX(v) { mapX = v }, get mapZ() { return mapZ }, set mapZ(v) { mapZ = v }, get contours() { return contours }, set contours(v) { contours = v }, get getContours() { return getContours }, set getContours(v) { getContours = v }, get drawMap() { return drawMap }, set drawMap(v) { drawMap = v }, get mapHome() { return mapHome }, get atlasView() { return atlasView }, set atlasView(v) { atlasView = v }, get pins() { return pins }, set pins(v) { pins = v }, get gps() { return gps }, set gps(v) { gps = v }, get gaugeSpeed() { return gaugeSpeed }, set gaugeSpeed(v) { gaugeSpeed = v }, get miniX() { return miniX }, set miniX(v) { miniX = v }, get miniZ() { return miniZ }, set miniZ(v) { miniZ = v }, get miniAngle() { return miniAngle }, set miniAngle(v) { miniAngle = v }, get setText() { return setText }, set setText(v) { setText = v }, get hud() { return hud }, set hud(v) { hud = v }, get updateMini() { return updateMini }, set updateMini(v) { updateMini = v }, get updateControls() { return updateControls }, set updateControls(v) { updateControls = v }, get closeMenu() { return closeMenu }, set closeMenu(v) { closeMenu = v }, get menu() { return menu }, set menu(v) { menu = v }, get changeCamera() { return changeCamera }, set changeCamera(v) { changeCamera = v }, get frameId() { return frameId }, set frameId(v) { frameId = v }, get last() { return last }, set last(v) { last = v }, get hudTime() { return hudTime }, set hudTime(v) { hudTime = v }, get dirty() { return dirty }, set dirty(v) { dirty = v }, get stopFrames() { return stopFrames }, set stopFrames(v) { stopFrames = v }, get wake() { return wake }, set wake(v) { wake = v }, get invalidate() { return invalidate }, set invalidate(v) { invalidate = v }, get frame() { return frame }, set frame(v) { frame = v }, get places() { return places }, get mapPosition() { return mapPosition }, set mapPosition(v) { mapPosition = v }, get chosen() { return chosen }, set chosen(v) { chosen = v }, get mapDrag() { return mapDrag }, set mapDrag(v) { mapDrag = v }, get mapHelp() { return mapHelp }, get zoomAtlas() { return zoomAtlas }, set zoomAtlas(v) { zoomAtlas = v }, get toastTimer() { return toastTimer }, set toastTimer(v) { toastTimer = v }, get teleportNotice() { return teleportNotice }, set teleportNotice(v) { teleportNotice = v }, get clearTarget() { return clearTarget }, set clearTarget(v) { clearTarget = v }, get targetAt() { return targetAt }, set targetAt(v) { targetAt = v }, get placeMarker() { return placeMarker }, set placeMarker(v) { placeMarker = v }, get chooseTarget() { return chooseTarget }, set chooseTarget(v) { chooseTarget = v }, get teleport() { return teleport }, set teleport(v) { teleport = v } });
 
 // Vertical state: the car's height, its vertical speed and whether it is in
@@ -23,6 +24,7 @@ let vAng = 0, burnT = 0, launch = 0, burning = false, burnLevel = 0, slipNow = 0
 // The rear grip and the handbrake's extra yaw ease in and out, so a drift
 // starts and ends progressively instead of snapping.
 let gripNow = 30, handK = 0;
+let dirt = 1, underT = 1;
 let cy = null, vy = 0, airborne = false, airPitch = 0, sunk = false;
 register({ get cy() { return cy }, set cy(v) { cy = v }, get vy() { return vy }, set vy(v) { vy = v }, get airborne() { return airborne }, set airborne(v) { airborne = v } });
 // The body on its springs: roll, pitch and heave, each with its speed. The
@@ -395,7 +397,9 @@ function drive(dt, updateRoad=true) {
   setBrake(!airborne && !!(hand || brake && speed>.2 || gas && speed<-.2));
   // Steering: a turning circle at a crawl, then whatever the tyres hold.
   // Beyond that the front washes wide.
-  const v=abs(speed), hold=D.grip*1.42;
+  // Beaten earth holds less than asphalt, and a loose rear takes longer to catch.
+  if (!(underT-=1)) { underT=8; const n=hub.carPassage ? null : nearest(x,z); dirt=n && n.dist<n.s.w*.5+.6 && groundOf(n.s)==='earth' ? .8 : 1 }
+  const v=abs(speed), hold=D.grip*1.42*dirt;
   const yawRate=min(v*D.turn,hold/max(1,v)*(brake && v>12 ? .86 : 1));
   const before=angle;
   if (burn) angle+=steer*.8*dt;
@@ -407,7 +411,7 @@ function drive(dt, updateRoad=true) {
   else {
     // Tyres line the car up with its nose; locked or overloaded ones let the
     // rear step out. Better tyres let go later and catch sooner.
-    const loose=D.grip/9.2;
+    const loose=D.grip/9.2*dirt;
     let grip=26;
     if (hand && v>6) grip=1.5*loose;
     else if (abs(steer)>.9 && v>19*loose) grip=max(3.2,11-(v-19*loose)*.3)*(gas ? .85 : 1);

@@ -63,6 +63,7 @@ const turns = [
   () => import('../districts/patios.js'),
   () => import('../districts/colores.js'),
   () => import('../districts/coloresnorte.js'),
+  () => import('../roads/unpavedpaint.js'),
   () => import('../districts/tapias.js'),
   () => import('../districts/arboledas.js'),
   () => import('../roads/medians.js'),

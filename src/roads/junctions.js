@@ -116,7 +116,7 @@ function solveJunctions(roadWidth) {
       const [a, b] = arms[0].h < arms[1].h ? arms : [arms[1], arms[0]];
       if (b.h - a.h > .2 && a.dx * b.dx + a.dz * b.dz < -.7 && a.s.d > 3) {
         const t = min(9, a.s.d), x = j.a + a.dx * t, z = j.b + a.dz * t;
-        file(tapers, j.a, j.b, { x: j.a, z: j.b, X: x, Z: z, dx: a.dx, dz: a.dz, h: b.h, H: a.h, country: a.s.route.country })
+        file(tapers, j.a, j.b, { x: j.a, z: j.b, X: x, Z: z, dx: a.dx, dz: a.dz, h: b.h, H: a.h, country: a.s.route.country || a.s.route.earth, earth: a.s.route.earth })
       }
       continue
     }
@@ -151,9 +151,9 @@ function solveJunctions(roadWidth) {
       trim(b.s, b.end, sideOf(b, a), cb + T);
       if (!ok) continue;
       const X = j.a + cx, Z = j.b + cz, A = [X + a.dx * T, Z + a.dz * T], B = [X + b.dx * T, Z + b.dz * T];
-      const country = a.s.route.country && b.s.route.country, plain = a.s.route.lane && b.s.route.lane;
+      const rural = p => p.s.route.country || p.s.route.earth, country = rural(a) && rural(b), earth = a.s.route.earth && b.s.route.earth, plain = a.s.route.lane && b.s.route.lane;
       const far = r / sin(theta / 2);
-      file(corners, X, Z, { x: j.a, z: j.b, X, Z, A, B, r, ox: X + bx / bl * far, oz: Z + bz / bl * far, country, plain });
+      file(corners, X, Z, { x: j.a, z: j.b, X, Z, A, B, r, ox: X + bx / bl * far, oz: Z + bz / bl * far, country, earth, plain });
       const kerbed = p => (p.s.w >= 9 || p.s.route.ring) && p.s.route.urban && !p.s.route.country;
       if (kerbed(a) || kerbed(b)) {
         const o = r / sin(theta / 2), ox = X + bx / bl * o, oz = Z + bz / bl * o, pts = [], R = r - .11;
@@ -369,14 +369,14 @@ function traceCorner(c, q) {
 function paintCorners(c, id, extra, color, shoulder) {
   for (const q of corners.get(id) || []) {
     if (extra && (q.plain || (q.yard ??= hub.inYard(q.x, q.z)))) continue;
-    c.fillStyle = c.strokeStyle = q.country && extra > .17 ? shoulder : color;
+    c.fillStyle = c.strokeStyle = q.country && extra > .17 ? shoulder : q.earth && !extra ? '#b59e7b' : color;
     traceCorner(c, q);
     c.fill();
     if (extra) { c.lineWidth = q.country ? extra * .52 : extra; c.stroke() }
   }
   for (const q of tapers.get(id) || []) {
     if (extra && (q.yard ??= hub.inYard(q.x, q.z))) continue;
-    c.fillStyle = q.country && extra > .17 ? shoulder : color;
+    c.fillStyle = q.country && extra > .17 ? shoulder : q.earth && !extra ? '#b59e7b' : color;
     const e = extra / 2 * (q.country ? .52 : 1), h = q.h + e, H = q.H + e;
     c.beginPath();
     c.moveTo(q.x - q.dz * h, q.z + q.dx * h);

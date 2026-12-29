@@ -8,6 +8,7 @@ import { front } from '../scene/facades.js';
 import { planOf } from '../scene/barrios.js';
 import { localFrame } from '../scene/landmarks.js';
 import { roadWidth } from '../scene/markings.js';
+import { carparks } from '../roads/carparks.js';
 import { parked, parkedCars, parkingColors } from '../scene/streets.js';
 import { blockedAt, shrub } from '../scene/vegetation.js';
 import { bench, lamp, luck, paint, pathOf, roadGap, site, tables, tree } from './campo.js';
@@ -111,6 +112,7 @@ const room = new Float32Array(W * H), trodden = new Uint8Array(W * H);
   const worn = c.getImageData(0, 0, W, H).data;
   for (let i = 0; i < W * H; i++) trodden[i] = worn[i * 4 + 3] > 60 ? 1 : 0;
   c.fillStyle = c.strokeStyle = '#000'; c.lineCap = c.lineJoin = 'round';
+  for (const [rings] of carparks) for (const p of rings) if (p[0] > X0 - 200 && p[0] < X1 + 200 && p[1] > Z0 - 200 && p[1] < Z1 + 200) c.fill(pathOf(p));
   const solid = new Set();
   for (const list of solids.values()) for (const o of list) if (o.type !== 'limit' && o.right > X0 && o.left < X1 && o.bottom > Z0 && o.top < Z1) solid.add(o);
   for (const o of solid) { c.beginPath(); c.moveTo(o.p[0], o.p[1]); for (let i = 2; i < o.p.length; i += 2) c.lineTo(o.p[i], o.p[i + 1]); c.closePath(); c.fill(); c.lineWidth = 1; c.stroke() }
@@ -445,7 +447,6 @@ for (const b of houses) {
 
 // By hand, the two wide grounds of El Saladillo: under the towers of Antonio
 // Machado and between Reyes Católicos and the houses of Federico Mayo.
-make('court', -765, 1345, .98);
 make('square', -722, 1396, .1);
 make('court', -648, 992, 1.35);
 make('square', -628, 1066, 1.2);

@@ -104,8 +104,19 @@ function fillNotches(pts, rings, closed) {
 carparks.push([[[-3927.0, -1643.0, -3857.5, -1634.7, -3843.3, -1753.9, -3912.8, -1762.2]], [[-3925.9, -1646.9, -1.4525, 19, 1], [-3910.0, -1645.0, -1.4525, 19, -1], [-3910.0, -1645.0, -1.4525, 19, 1], [-3893.8, -1643.1, -1.4525, 19, -1], [-3880.3, -1641.5, -1.4525, 19, -1], [-3872.9, -1640.6, -1.4525, 19, 1], [-3918.9, -1706.5, -1.4525, 21, 1], [-3903.0, -1704.6, -1.4525, 21, -1], [-3903.0, -1704.6, -1.4525, 21, 1], [-3886.7, -1702.7, -1.4525, 21, -1], [-3873.2, -1701.1, -1.4525, 21, -1], [-3865.8, -1700.2, -1.4525, 21, 1]], [[-3920.3, -1699.6, -3927.0, -1643.0, -3881.3, -1637.6], [-3919.3, -1707.5, -3912.8, -1762.2, -3867.2, -1756.7], [-3858.2, -1755.7, -3843.3, -1753.9, -3849.7, -1700.3], [-3851.0, -1689.4, -3857.5, -1634.7, -3873.4, -1636.6]], [], [2582, 2584, 2585], []]);
 // The harbour of Tangier: cars that wait for the ferry, in three double rows.
 carparks.push([[[1874, 15692.5, 1990, 15692.5, 1990, 15739.5, 1874, 15739.5]], [15701, 15716.5, 15732].flatMap(z => [[1882, z, 0, 40, 1], [1882, z, 0, 40, -1]]), [], [], [], []]);
+// La Piñera, El Saladillo and the hospital, from the PNOA orthophoto: open
+// ground where people park without lines (dirt), and rows with no islands
+// (bare). full is the share of bays with a car. Bays are fitted, not surveyed.
+carparks.push(
+  [[[-1339.1, 972, -1319.7, 986.6, -1340, 1013.5, -1359.5, 998.8]], [[-1322.5, 986.5, 2.217, 8, 1], [-1352, 991, -.93, 6, 1]], [], [], [3125], [], { dirt: true, bare: true, full: .7 }],
+  [[[-775, 1308.7, -746.2, 1311.5, -748.1, 1344.7, -780.2, 1342.2]], [[-774, 1310.5, .08, 8, 1], [-775, 1323, .08, 7, 1], [-779, 1341.5, .08, 7, -1]], [], [], [], [], { dirt: true, bare: true, full: .75 }],
+  [[[-911.6, 1357.7, -873.2, 1360.2, -875.1, 1385.7, -913.6, 1383.5]], [[-912, 1360, 1.571, 8, -1], [-894.5, 1363, 1.571, 7, 1], [-894.5, 1363, 1.571, 7, -1], [-875, 1362.5, 1.571, 8, 1]], [], [], [2998, 2999], [], { bare: true, full: .8 }],
+  [[[-894.5, 986, -905.7, 1019.2, -911, 1017.4, -899.6, 984.3]], [[-896.4, 985.8, 1.895, 13, 1]], [], [], [], [], { bare: true, full: .8 }],
+  [[[-940, 1630, -924, 1630, -924, 1651, -938, 1653]], [[-939, 1631, 0, 5, 1], [-937.5, 1651, 0, 5, -1]], [], [], [], [], { bare: true, full: .7 }],
+  [[[-511, 2078, -479.6, 2074, -448.9, 2199, -481, 2206]], [[-509, 2082.5, 1.332, 48, -1], [-492.3, 2085.7, 1.332, 46, 1], [-492.3, 2085.7, 1.332, 46, -1], [-480.2, 2078.5, 1.332, 47, 1]], [], [], [], [], { bare: true, full: .9 }]
+);
 function layCarParks() {
-  for (const [rawRings, runs, rawKerbs, arrows, lanes, ways] of carparks) {
+  for (const [rawRings, runs, rawKerbs, arrows, lanes, ways, { dirt, bare, full = .33 } = {}] of carparks) {
     // Rows of bays that end at an angle leave a sawtooth outline: pave over it.
     const rings = rawRings.map(r => fillNotches(r, rawRings, true)), kerbs = rawKerbs.map(k => fillNotches(k, rawRings, false));
     const path = new Path2D(), inner = new Path2D();
@@ -118,8 +129,8 @@ function layCarParks() {
       path.closePath()
     }
     for (const w of ways) for (let i = 0; i < w.length; i += 2) inner[i ? 'lineTo' : 'moveTo'](w[i], w[i + 1]);
-    const lot = { path, inner, runs, arrows, rings };
-    cover(x0, z0, x1, z1, 'zones', { path, color: '#696969' });
+    const lot = { path, inner, runs, arrows, rings, dirt, bare };
+    cover(x0, z0, x1, z1, 'zones', { path, color: dirt ? '#b59e7b' : '#696969' });
     for (let i = floor((x0 - 9) / 120); i <= floor((x1 + 9) / 120); i++)
       for (let j = floor((z0 - 9) / 120); j <= floor((z1 + 9) / 120); j++) {
         const k = i * 10000 + j;
@@ -139,12 +150,14 @@ function layCarParks() {
     let planted = 0;
     for (const [x, z, a, n, side] of runs) for (let k = 0; k < n; k++) {
       const u = cos(a), v = sin(a), t = (k + .5) * BAY, X = x + u * t - v * side * DEEP / 2, Z = z + v * t + u * side * DEEP / 2;
-      if (isle(k, n)) { island(X, Z, a, planted++ % 3 === 1); continue }
+      if (!bare && isle(k, n)) { island(X, Z, a, planted++ % 3 === 1); continue }
       const r = hash(X, Z), heading = atan2(-v * side, -u * side);
       // Cars nose in, a few of them backed in.
-      if (r < .33 && elevation(X, Z) > .4)
-        parked(X + u * (r - .16) * .5, Z + v * (r - .16) * .5, heading + (hash(Z, X) < .3 ? PI : 0) + (r - .16) * .09,
+      if (r < full && elevation(X, Z) > .4) {
+        const e = r / full * .33 - .16, off = dirt ? 2.4 : 1;
+        parked(X + u * e * .5 * off, Z + v * e * .5 * off, heading + (hash(Z, X) < .3 ? PI : 0) + e * .09 * off,
           parkingColors[floor(hash(X * 1.7, Z) * parkingColors.length)])
+      }
     }
   }
 }
@@ -155,7 +168,21 @@ function paintLots(c, x, z, stage) {
   c.save();
   c.lineJoin = 'miter';
   c.lineCap = 'butt';
-  for (const { path, inner, runs, arrows } of list) {
+  for (const { path, inner, runs, arrows, dirt, bare } of list) {
+    if (dirt) {
+      if (stage) continue;
+      // Trodden earth with a ragged edge, darker where the cars drip.
+      c.fillStyle = c.strokeStyle = '#b59e7b'; c.lineWidth = 1.6; c.lineJoin = 'round';
+      c.fill(path, 'evenodd'); c.stroke(path);
+      c.save(); c.clip(path, 'evenodd');
+      for (const [X, Z, a, n, side] of runs) for (let k = 0; k < n * 2; k++) {
+        const h = hash(X + k, Z), t = (k / 2 + .5) * BAY, q = side * DEEP * (.2 + h * 1.6);
+        c.fillStyle = k % 3 ? '#a9936f' : '#c6ae86';
+        c.beginPath(); c.ellipse(X + cos(a) * t - sin(a) * q, Z + sin(a) * t + cos(a) * q, .5 + h * 1.3, .4 + h * .6, h * 6, 0, 2 * PI); c.fill()
+      }
+      c.restore();
+      continue
+    }
     if (!stage) {
       for (const [w, color] of [[2.6, '#c2b198'], [.67, '#aba79c'], [.48, '#d3cbbb'], [.16, '#414141']]) {
         c.lineWidth = w;
@@ -182,7 +209,7 @@ function paintLots(c, x, z, stage) {
       c.fillStyle = LINE;
       for (let k = 0; k <= n; k++) c.fillRect(k * BAY - .055, side > 0 ? 0 : -DEEP, .11, DEEP);
       for (let k = 0; k < n; k++) {
-        if (isle(k, n)) continue;
+        if (!bare && isle(k, n)) continue;
         // An oil stain where engines stand.
         if (hash(X + k, Z) < .4) {
           c.fillStyle = '#2a2a2a26';

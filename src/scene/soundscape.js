@@ -1,3 +1,4 @@
+import { groundOf } from '../roads/unpaved.js';
 import { navigation } from './interactions.js';
 import { minarets } from './minarets.js';
 import { localSound } from './localAudio.js';
@@ -106,7 +107,7 @@ function surroundings(p, room) {
   const beach=coast?.kind>.65 && Math.abs(coast.far)<72;
   const dock=coast?.kind<.38 && Math.abs(coast.far)<155;
   const place=hub.acoustics.place;
-  hub.groundSound=p.track || hub.carPassage && !hub.walker || road && road.dist<=road.s.w*.5 ? 'road'
+  hub.groundSound=p.track || hub.carPassage && !hub.walker || road && road.dist<=road.s.w*.5 ? !p.track && !hub.carPassage && groundOf(road.s)==='earth' ? 'earth' : 'road'
     : beach ? 'sand' : dock && Math.abs(coast.far)<7 ? 'metal' : place==='campo' && (!road || road.dist>road.s.w*.5+3) ? 'earth' : 'paving';
   if (place==='tunel') return place;
   if (beach) return 'playa';

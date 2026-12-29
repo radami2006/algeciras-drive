@@ -262,7 +262,7 @@ for (const [hedge,p] of urbanData.rows) {
     return true
   };
   const streets = segments.filter(s => s.name && s.d > 13 && s.w >= 4.5 && s.w <= 10 && !s.route.structure && !s.route.highwayRef &&
-    !s.route.ring && !s.route.lane && !s.route.country && (north((s.x + s.X) / 2, (s.z + s.Z) / 2) || west((s.x + s.X) / 2, (s.z + s.Z) / 2) || bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)));
+    !s.route.ring && !s.route.lane && !s.route.country && !s.route.earth && (north((s.x + s.X) / 2, (s.z + s.Z) / 2) || west((s.x + s.X) / 2, (s.z + s.Z) / 2) || bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)));
   // A place o metres out from the kerb, or nothing where it cannot stand.
   const kerb = (s, side, t, o, r) => {
     const nx = -s.dz * side, nz = s.dx * side, w = roadWidth(s) / 2 + o, x = s.x + s.dx * t + nx * w, z = s.z + s.dz * t + nz * w;

@@ -287,3 +287,11 @@ plantas de las medianas, el punto exacto de cada poste y todo Tánger, que no ti
 Pendiente: islotes pequeños dentro de algún cruce con ramales, como (-1650, -660), que salen como acera
 sin pintar; siete parejas de pasos contiguos de calles distintas, sin alinear; el vial del puerto cerca
 de (-76, -1629), que falta en los datos (770 m); y viales del puerto que cruzan bajo naves, ya de antes.
+
+## Caminos de tierra, solares con coches y azulejos (29-12-2026)
+
+- **`src/roads/unpaved.js` y `unpavedpaint.js`:** 66 vías de tierra (unos 14 km) y ocho de hormigón. El firme viene de OpenStreetMap y se comprobó vía a vía en la ortofoto; El Rinconcillo y Las Colinas, de Street View. Roderas, bordes comidos por la hierba, sin líneas. En la tierra el coche agarra menos y suena distinto.
+- **`src/roads/carpark.js`:** dos solares de tierra y cuatro aparcamientos con coches en La Piñera, El Saladillo y el hospital, donde el juego tenía una pista inventada y dos marquesinas que ya no existen.
+- **Azulejos (`barrios.js`, `colores.js`):** algunas casas de La Piñera y El Saladillo van alicatadas de arriba abajo, como en Paterna de Rivera. Cuáles, por sorteo.
+
+Aproximado: las plazas de cada aparcamiento y cuántas están ocupadas. Pendiente: coches en las calles más estrechas, que cortarían el carril.
