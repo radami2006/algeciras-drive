@@ -228,7 +228,7 @@ Repaso calle a calle con Google Street View, solo como referencia visual: Sierra
 
 Es aproximado: qué casa lleva cada color, reja o alero sale por sorteo, no retrata fachadas concretas. Se miró una calle por barrio.
 
-Pendiente: en las calles más estrechas no caben coches aparcados sin invadir el carril del tráfico; en El Rinconcillo hay calles de tierra que el juego asfalta; no se han mirado Getares, La Perlita ni Las Colinas en Street View.
+Pendiente: en las calles más estrechas no caben coches aparcados sin invadir el carril del tráfico; en El Rinconcillo hay calles de tierra que el juego asfalta; la mitad norte se está repasando entera aparte.
 
 Comprobado: 877.098 puntos de carril sin obstáculos, puntos de misión y guion de la historia sin fallos nuevos, unos 12 ms por fotograma.
 
@@ -248,3 +248,21 @@ La Reconquista, La Granja, Las Flores, San José Artesano, Las Colinas y El Rinc
 Es aproximado: los límites de cada barriada, las plantas de los bloques de Verdiales y dónde empieza la parroquia. Dentro de una barriada, qué bloque o casa lleva cada color sale por sorteo; no retrata fachadas.
 
 Pendiente: algunas casas de Las Colinas siguen sin tapia; las calles de tierra y de hormigón solo cambian de aspecto, agarran y suenan como asfalto; quedan rincones sin imagen de Street View.
+
+Comprobado, ya con la mitad sur: 877.098 puntos de carril sin obstáculos; misiones y guion sin fallos nuevos; portátil de 101 MB; mismo tiempo por fotograma que antes en San José Artesano, con las dos versiones recién cargadas.
+
+## La mitad sur, barrio entero, y el acueducto (29-12-2026)
+
+Nueve puntos repartidos por cada barrio en Google Street View (La Piñera, El Saladillo, San García, La Juliana, Getares, La Bajadilla, La Perlita, Los Arcos, El Cobre y Pastores), comparados con la misma vista en el juego. Cuatro de los noventa puntos no tenían imagen y otro, en Getares, no llegó a cargar.
+
+- **`src/districts/acueducto.js` (nuevo):** el Acueducto de Algeciras, que faltaba. En El Cobre, la arquería con contrafuertes, su jardín y el muro del arranque, con el trazado de OpenStreetMap; las dos calles pasan por debajo. En La Bajadilla, el arco sobre la calle Vicente de Paul y los pilares altos junto a la avenida Agua Marina.
+- **`src/districts/tapias.js` (nuevo):** unos 24 km de tapias de jardín en San García, Getares, La Juliana y El Saladillo: encaladas con teja, de piedra con seto, con pilares y reja, con celosía, cocheras, buganvillas y árboles detrás. Cada parcela tiene una puerta abierta para entrar a pie. También postes de madera u hormigón con sus cables en los barrios viejos.
+- **`colores.js` y `ladera.js`:** mucho menos ladrillo visto en el sur; bloques blancos, rosas en La Juliana, granates y amarillos en La Piñera y La Bajadilla, medianeras con pintura impermeable roja.
+- **Adosados:** las hileras largas de San García, La Juliana y Getares ya no parecen edificios públicos.
+- **Coches aparcados:** más plazas ocupadas en el sur y el oeste.
+
+Aproximado: luz, grosor y número de arcos del acueducto (ninguna fuente los da) y la posición de los pilares junto a las calzadas; qué parcela lleva cada tapia y qué casa cada color, por sorteo.
+
+Pendiente: fachadas enteras de azulejo y solares con coches de La Piñera; caminos de tierra de El Cobre que el juego asfalta; coches en las calles más estrechas.
+
+Comprobado: 877.098 puntos de carril sin obstáculos; puntos de misión y guion sin fallos nuevos; mismo tiempo por fotograma que antes en seis sitios del sur, medidos alternando las dos versiones.

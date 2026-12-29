@@ -32,11 +32,11 @@ const pick = (r, list) => list[min(list.length - 1, floor(r * list.length))];
 // Each has its walls, its plinths and its share of bare brick and shops.
 const LIME = 0xffffff;
 const QUARTERS = {
-  bajadilla: { walls: [LIME, LIME, LIME, 0xf3ead6, 0xe4c078, 0xd2cdc3, 0xc97a64, 0xf0dcae], plinth: [0x9a958b, 0x8a5a44, 0x7f7a72, 0xb89a70, 0x8c4a3a], raw: .06, trade: .1 },
+  bajadilla: { walls: [LIME, LIME, LIME, 0xf3ead6, 0xe9bf74, 0xce7565, 0xe6b592, 0xf0dcae, 0xd3b896], plinth: [0x9a958b, 0x8a5a44, 0x7f7a72, 0xb89a70, 0x8c4a3a], raw: .06, trade: .1 },
   perlita: { walls: [LIME, LIME, LIME, 0xfbf4e2, 0xecca8a, 0xd8d2c6, 0xe9c0a2], plinth: [0x9a958b, 0xa85a3c, 0xb89a70, 0x8f9793], raw: .08, trade: .06 },
   arcos: { walls: [LIME, LIME, 0xf2dfc4, 0xe9c98e, 0xd9b08c, 0xe3dccd, 0xcb7c66], plinth: [0x8a5a44, 0xb27a50, 0x8f8a82, 0xa04c3c], raw: .1, trade: .09 },
   canada: { walls: [LIME, LIME, 0xf7f0de, 0xe9c587, 0xd9a47c, 0xd6d1c6], plinth: [0xb5773f, 0x8f8a80, 0x8d9290, 0x7a5a46], raw: .16, trade: .05 },
-  cobre: { walls: [0xecc9b6, LIME, 0xf4e2bd, 0xdfb566, 0xefd9c4, 0xc4705a, LIME, 0x9fd0c0], plinth: [0x8c4a30, 0xa87a5a, 0x8f8a80, 0xc2a57c], raw: .12, trade: .1 },
+  cobre: { walls: [0xecc9b6, LIME, 0xf4e2bd, 0xdfb566, 0xefd9c4, 0xc4705a, LIME, 0xf0cf98, 0xb9d3dc], plinth: [0x8c4a30, 0xa87a5a, 0x8f8a80, 0xc2a57c], raw: .12, trade: .1 },
   pastores: { walls: [LIME, LIME, LIME, 0xf3e6c6, 0xe6d5b8, 0xd08872], plinth: [0xb59468, 0xb98a48, 0x8f8a80, 0xa5583e], raw: .14, trade: .07 }
 };
 const quarterAt = (x, z) => QUARTERS[x > -2110 && z < 115 ? 'bajadilla' : x > -1640 && z < 1700 ? 'arcos' : x > -2110 && z < 900 ? 'perlita' : x > -2250 && z > 1450 ? 'pastores' : z < 1000 ? 'canada' : x < -2250 ? 'cobre' : 'arcos'];
@@ -52,7 +52,10 @@ function restyle(h, p, style) {
   const plan = planOf(h, p, style);
   if (plan.look !== undefined || style === 3) return plan;
   plan.look = null;
-  const { family, own, floors } = plan;
+  const { own, floors } = plan;
+  // Bare brick is the exception on these streets: most fronts are rendered.
+  if (plan.family === 'ladrillo' && luck(p[0], p[1], 49) > .16) plan.family = floors > 2 ? 'bloque' : 'obra';
+  const { family } = plan;
   if (family === 'nave' || family === 'civic' || family === 'panel') return plan;
   const q = quarterAt(p[0], p[1]), a = luck(p[1], p[0], 41), b = luck(p[0], p[1], 43), look = plan.look = { plinth: null };
   if (FRONTS[family]) {

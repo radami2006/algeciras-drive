@@ -299,7 +299,7 @@ for (const [hedge,p] of urbanData.rows) {
     // One kerb of a street is for parking; the wide ones use both.
     const first = luck(s.name.length, s.name.charCodeAt(0)) < .5 ? 1 : -1;
     for (const side of s.w > 8 ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
-      if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : s.x > -1310 && s.z > 850 ? .62 : .7)) continue;
+      if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : s.x > -1310 && s.z > 850 ? .8 : .82)) continue;
       // Where the pavement is narrow the car stands a little further out.
       const p = kerb(s, side, t, .88, .86) || kerb(s, side, t, .6, .8);
       // North of the centre there are gaps along the kerb. There and in the south a person still has to pass behind the car.
