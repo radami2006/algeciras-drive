@@ -2,12 +2,14 @@
 // build made with `--mode portable` (no module preload, see vite.config.js).
 //
 // Browsers do not load module scripts from file:// URLs, so every chunk is
-// embedded as text. A classic bootstrap turns each chunk into a blob URL and
-// maps the chunk names through an import map. Relative imports between
-// chunks become bare `@chunk/` specifiers, which import maps resolve from
-// any base URL, including blob: modules.
+// embedded in the page, compressed: GitHub refuses files over 100 MB. A classic
+// bootstrap turns each chunk into a blob URL and maps the chunk names through
+// an import map. Relative imports between chunks become bare `@chunk/`
+// specifiers, which import maps resolve from any base URL, including blob:
+// modules.
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,18 +27,18 @@ const relative = /(["'`])\.\/([\w.-]+\.js)\1/g;
 const embedded = chunks.map(name => {
   let code = fs.readFileSync(path.join(assets, name), 'utf8');
   code = code.replace(relative, (m, quote, file) => names.has(file) ? `${quote}@chunk/${file}${quote}` : m);
-  if (/<\/script/i.test(code)) code = code.replace(/<\/script/gi, '<\\/script');
-  return `<script type="text/plain" data-chunk="${name}">${code}</script>`;
+  return `<script type="text/plain" data-chunk="${name}">${gzipSync(code, { level: 9 }).toString('base64')}</script>`;
 }).join('\n');
 
 const bootstrap = `<script>
-(() => {
+(async () => {
   const imports = {};
-  for (const chunk of document.querySelectorAll('script[data-chunk]')) {
-    imports['@chunk/' + chunk.dataset.chunk] =
-      URL.createObjectURL(new Blob([chunk.textContent], { type: 'text/javascript' }));
+  await Promise.all([...document.querySelectorAll('script[data-chunk]')].map(async chunk => {
+    const packed = Uint8Array.from(atob(chunk.textContent), c => c.charCodeAt(0));
     chunk.remove();
-  }
+    const code = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    imports['@chunk/' + chunk.dataset.chunk] = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  }));
   const map = document.createElement('script');
   map.type = 'importmap';
   map.textContent = JSON.stringify({ imports });
@@ -69,4 +71,6 @@ const output = path.join(root, 'dist', 'Algeciras Drive.html');
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, html);
 fs.rmSync(dist, { recursive: true, force: true });
-console.log(output, fs.statSync(output).size, 'bytes');
+const size = fs.statSync(output).size;
+console.log(output, size, 'bytes');
+if (size > 100 * 2 ** 20) throw Error('The portable file is over 100 MiB: GitHub would refuse to publish it.');
