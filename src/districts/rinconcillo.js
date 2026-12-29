@@ -625,8 +625,9 @@ const rinconcillo = (() => {
 
   // ------------------------------------------------------------------- houses
   const renders = [0xf8f5ec, 0xf8f5ec, 0xe8bd76, 0xf4f1ea, 0xe6b880, 0xf6efdc, 0xe9b98c, 0xf1e3bf,
-    0xefd58c, 0xedc0a6, 0xe2b46a, 0xf6f3ec, 0xdfe8ea];
-  const tiles = [0xc96a48, 0xb75a3f, 0xd57f57, 0xa95440, 0xc2714f];
+    0xefd58c, 0xedc0a6, 0xe2b46a, 0xf6f3ec, 0xf8f5ec, 0xe5a884, 0xc27058, 0xf2dcb4];
+  // One roof in twelve is of blue glazed tile.
+  const tiles = [0xc96a48, 0xb75a3f, 0xd57f57, 0xa95440, 0xc2714f, 0xc96a48, 0xb75a3f, 0x8a6a58, 0xa95440, 0xc2714f, 0xbd6a4c, 0x4a6ea8];
   const porto = h => h.cx > -250 && h.cx < -128 && h.cz > -3492 && h.cz < -3340;
 
   function wallBand(e, y0, y1, cell, hex, out = 0, scale = 3, f = 1) {
@@ -694,7 +695,7 @@ const rinconcillo = (() => {
     const block = h.area > 420 || h.floors >= 3;
     const coast = porto(h);
     const tint = coast ? 0xf7f6f0 : block ? choose(r, [0xf6f2e8, 0xf6f2e8, 0xf1e6cc, 0xeeeae2]) : choose(r, renders);
-    const trim = coast ? 0x243f86 : choose(r, [0xe8c67a, 0xc96f4e, 0xf7f4ec, 0xf7f4ec, 0x8c5138, 0xd7a84e]);
+    const trim = coast ? 0x243f86 : choose(r, [0xe8c67a, 0xc96f4e, 0xf7f4ec, 0xf7f4ec, 0xf7f4ec, 0xefe3cc, 0x8c5138, 0xb9694a, 0x6f8fc4]);
     const roofTile = choose(r, tiles);
     const floor0 = h.level, storey = h.floors === 1 ? 3.15 : 3.08;
     const top = floor0 + h.floors * storey + .12, foot = h.foot - .5;
@@ -705,7 +706,7 @@ const rinconcillo = (() => {
     const parapet = pitched ? 0 : h.area < 30 ? .25 : block ? 1 : .86;
     const plinth = !block && r() < .34 ? choose(r, [14, 16]) : 0;
     const plinthTint = plinth === 14 ? 0xffffff : choose(r, [0xc9b07c, 0xb98a6a, 0x9c9a92]);
-    const windowCell = coast ? 8 : block ? choose(r, [2, 2, 9, 8]) : choose(r, [1, 1, 2, 2, 3]);
+    const windowCell = coast ? 8 : block ? choose(r, [2, 2, 9, 8]) : choose(r, [1, 1, 2, 2, 2, 2, 2, 1, 3]);
     // The longest street wall carries the front door.
     let front = null;
     for (const s of e) if (s.street && s.d > 2.4 && (!front || s.d > front.d)) front = s;
@@ -1078,6 +1079,16 @@ const rinconcillo = (() => {
           face(.62, 1.18, 0, 0xf8f6f0, 1);
           cap(1.18, 0xc96a48, 13);
           face(1.2, 1.85, FENCE, 0xffffff, .2, .9)
+        } else if (style === 7) {   // bare concrete blocks
+          face(-.4, 2.02, 16, 0xc3beb4, 1, 1.6);
+          cap(2.02, 0xb5b0a6)
+        } else if (style === 8) {   // tall render in the colour of the house
+          face(-.4, .7, 14, 0xffffff, 1.06, 1.4);
+          face(.7, 2, 0, seedValue % 3 ? 0xe9bd84 : 0xc27058, 1);
+          cap(2, 0xc96a48, 13)
+        } else if (style === 9) {   // split blocks, ochre
+          face(-.4, 1.95, 16, 0xe3c590, 1, 1.6);
+          cap(1.95, 0xd2b27c)
         } else if (style === 5) {   // the tall ochre blockwork of Cabo Salou
           face(-.4, 2.85, 16, 0xdda942, 1, 2);
           cap(2.86, 0xc89434)
@@ -1152,7 +1163,7 @@ const rinconcillo = (() => {
             const end = min(run.length - 1, start + 3 + floor(r() * 5));
             const last = run[end];
             const ochre = isSalou && side > 0;
-            const style = isSalou ? ochre ? 5 : 0 : choose(r, [0, 1, 1, 2, 3, 4, 1, 2]);
+            const style = isSalou ? ochre ? 5 : 0 : choose(r, [0, 1, 1, 7, 3, 4, 1, 2, 8, 9]);
             let from = first;
             if (!ochre && end - start >= 3 && r() < .72) {
               from = run[start + 2];
