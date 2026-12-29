@@ -85,7 +85,7 @@ function crossing({ x, z, s: at0, dx, dz, slant, road }, line) {
   for (const e of single ? [1] : [1, -1]) {
     // Right-hand kerb before the rails, looking along the way of travel.
     let right = road.w / 2 + .5, px, pz;
-    for (const most = right + 5; right < most; right += .5) { px = x - dx * e * back - dz * e * right; pz = z - dz * e * back + dx * e * right; if (roadGap(px, pz) > .4) break }
+    for (const most = right + 9; right < most; right += .5) { px = x - dx * e * back - dz * e * right; pz = z - dz * e * back + dx * e * right; if (roadGap(px, pz) > .4) break }
     arms.push({ x: px, z: pz, y: elevation(px, pz), a: atan2(-dx * e, dz * e), l: reach + right - road.w / 2 - .5, c });
     c.stops.push([x - dx * e * (back + 1), z - dz * e * (back + 1), dx * e, dz * e, road.w / 2 + 1]);
     solidCircle(px, pz, .3);

@@ -4,7 +4,7 @@ import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, s
 import { insideRing, insideTown, localObstacle, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
-import { T, box, cylinder, quad, rand, scene, tri } from './world.js';
+import { T, box, cylinder, pavement, quad, rand, scene, tri } from './world.js';
 import { hillMaterial, horizon } from './panorama.js';
 import { landAt, matchHills } from './landcover.js';
 register({ get scannedLeaves() { return scannedLeaves }, set scannedLeaves(v) { scannedLeaves = v }, get branchTile() { return branchTile }, set branchTile(v) { branchTile = v }, get fanLeaf() { return fanLeaf }, set fanLeaf(v) { fanLeaf = v }, get plantAtlas() { return plantAtlas }, set plantAtlas(v) { plantAtlas = v }, get plantFaces() { return plantFaces }, get foliage() { return foliage }, get leafQuad() { return leafQuad }, set leafQuad(v) { leafQuad = v }, get freshTrees() { return freshTrees }, get paintTreeWells() { return paintTreeWells }, set paintTreeWells(v) { paintTreeWells = v }, get stem() { return stem }, set stem(v) { stem = v }, get spray() { return spray }, set spray(v) { spray = v }, get tuft() { return tuft }, set tuft(v) { tuft = v }, get shrub() { return shrub }, set shrub(v) { shrub = v }, get grove() { return grove }, set grove(v) { grove = v }, get fanPalm() { return fanPalm }, set fanPalm(v) { fanPalm = v }, get palm() { return palm }, set palm(v) { palm = v }, get oleander() { return oleander }, set oleander(v) { oleander = v }, get plantSteps() { return plantSteps }, get plantLand() { return plantLand }, set plantLand(v) { plantLand = v } });
@@ -665,6 +665,9 @@ function plantLand(gx, gz, detail, image) {
 function* plantSteps(gx, gz, detail, image) {
   buildBillboards();
   const open = openGround(image);
+  // The start of a bridge and the end of a tunnel ramp lie on unpainted ground.
+  if (pavement.get(key(gx, gz))?.streets.some(s => s.route.structure)) for (let i = 0; i < 14400; i++)
+    if (open[i] && hub.lowDeck(gx + i % 120 + .5, gz + floor(i / 120) + .5, 1.5) < 1.5) open[i] = 0;
   const free = (x, z, r = 0) => {
     for (const [u, v] of r ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] : [[0, 0]]) {
       const a = floor(x - gx + u), b = floor(z - gz + v);

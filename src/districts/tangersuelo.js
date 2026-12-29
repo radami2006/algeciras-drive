@@ -268,6 +268,7 @@ function quays() {
     if (!marina) face([p(0, -.9, top + .014), p(L, -.9, top + .014), p(L, -1.1, top + .014), p(0, -1.1, top + .014)], 0xc99a24);
     for (let t = 6; t < L - 4; t += marina ? 30 : 22) {
       const q = p(t, -.9);
+      if (roadGap(q[0], q[2]) < .4) continue;
       tube(q[0], top, q[2], .24, .2, .48, 0x23282b, 6);
       localObstacle([-.3, -.3, .3, -.3, .3, .3, -.3, .3].map((e, k) => q[k % 2 * 2] + e), 'guardrail').height = .6;
       if (marina) continue;

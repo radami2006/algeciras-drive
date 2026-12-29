@@ -448,10 +448,10 @@ for (let z = -448; z < -151; z += 4) {
 }
 for (const [x, z] of [
     [-497, -377],
-    [-504.3, -271],
-    [-516, -384],
+    [-504, -271],
+    [-517.6, -383.8],
     [-503, -259],
-    [-500, -420]
+    [-504.3, -419.4]
   ]) {
   add(x, z, () => {
     cylinder(x, z, 0, .076, 3.8, 0x465a35, 8);
@@ -463,7 +463,7 @@ for (const [x, z] of [
   })
 }
 for (const [x, z] of [
-    [-493, -399],
+    [-490.9, -398.8],
     [-498, -281]
   ]) {
   add(x, z, () => cylinder(x, z, 0, .059, 3.46, 0x595c5e, 7));
@@ -517,8 +517,8 @@ function markAvenueBays(c, x, z) {
   }
 }
 for (const [x, z] of [
-    [-515.4, -279],
-    [-508.1, -383]
+    [-525.8, -279],
+    [-518.7, -381.6]
   ]) {
   add(x, z, () => {
     cylinder(x, z, 0, .053, 3.46, 0x454947, 8);
@@ -624,22 +624,24 @@ waterfrontLabel(-755.02, -950.1, -1.55 - PI / 2, 0, 19.1, .09, 14, 2.3, 'Almacen
   'bold italic');
 
 // Curved signal arms, crossings and pavement lights in front of the park.
-for (const [x, z, a] of [
-    [-518, -615, -.133],
-    [-614, -818, -.94]
+// The post stands on the pavement: out is how much farther than on a street
+// that the crossing cuts squarely.
+for (const [x, z, a, out] of [
+    [-518, -615, -.133, .7],
+    [-614, -818, -.94, 2.6]
   ]) {
   zebra(x, z, a, 8.52, 1);
   add(x, z, () => localFrame(x, z, a, () => {
     tube([
-      [4.91, .01, 2],
-      [4.91, 3.21, 2],
-      [4.36, 5.15, 2],
-      [3, 6.15, 2],
+      [4.91 + out, .01, 2],
+      [4.91 + out, 3.21, 2],
+      [4.36 + out, 5.15, 2],
+      [3 + out, 6.15, 2],
       [.44, 6.28, 2]
     ], .115, 0x42543d);
     for (const [X, Y] of [
         [.5, 5.18],
-        [4.91, 2.5]
+        [4.91 + out, 2.5]
       ]) {
       box(X, Y, 2, .48, 1.27, .36, 0x202c2e);
       for (let j = 0; j < 3; j++)

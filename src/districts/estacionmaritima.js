@@ -6,6 +6,7 @@ import { T, add, box, cylinder, quad, tri } from '../scene/world.js';
 import { front } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { waterfrontLabel } from '../scene/waterfront.js';
+import { laneGap } from '../scene/streets.js';
 import { hull, settleBerth } from '../scene/harbour.js';
 register({ get estacion() { return estacion } });
 
@@ -291,6 +292,8 @@ const estacion = (() => {
     const a = atan2(B[1] - A[1], B[0] - A[0]), u = (B[0] - A[0]) / len, v = (B[1] - A[1]) / len;
     for (let t = 8; t < len - 6; t += spacing) {
       const x = A[0] + u * t, z = A[1] + v * t;
+      if ([-3, 0, 3].some(k => laneGap(x + u * k, z + v * k) < 1.2)) continue;
+      const arm = laneGap(x + u * 2.9 - v * 2.4, z + v * 2.9 + u * 2.4) > 0;
       add(x, z, detail => {
         box(x, 0, z, 4.6, 2.9, 1.9, 0xe3e5e1, a);
         box(x, 1.05, z, 4.7, 1.2, 1.95, 0x28414d, a);
@@ -298,7 +301,7 @@ const estacion = (() => {
         if (detail) {
           // Kerb island and a barrier arm on the lane side.
           box(x, 0, z, 8, .18, 2.6, 0xb7b7b0, a);
-          box(x + u * 2.9 - v * 2.4, 1.0, z + v * 2.9 + u * 2.4, 3.6, .1, .1, 0xd33a2c, a + PI / 2)
+          if (arm) box(x + u * 2.9 - v * 2.4, 1.0, z + v * 2.9 + u * 2.4, 3.6, .1, .1, 0xd33a2c, a + PI / 2)
         }
       })
     }

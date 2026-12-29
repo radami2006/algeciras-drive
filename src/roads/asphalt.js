@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 // Asphalt made in code: one tile of 256 px whose channels hold the aggregate,
-// a fine grit, broad stains and sealed cracks. The ground reads it at three
-// scales and the decks at one; the first three average one half, so the
+// a fine grit, broad stains and sealed cracks. The ground and the decks
+// read it at three scales; the first three average one half, so the
 // mipmaps fade into the flat colour that the far tiles paint.
 const SIZE = 256;
 function asphaltTexture() {
@@ -71,10 +71,45 @@ const groundAsphalt = `
     float fine=grit.g+(worn.r-.5)*.5;
     float sealed=worn.a*smoothstep(.0,.13,broad);
     vec3 road=vec3(1.01+(grit.r-.5)*.85+(grit.g-.5)*.4+macro)*(1.-.36*sealed*asphalt);`;
-// One read, for bridges and tunnels.
-const deckGrain = `
-      vec4 grain=texture2D(deckAsphalt,mat2(.8,.6,-.6,.8)*vStreetPos.xz*.31);
-      diffuseColor.rgb*=1.01+(grain.r-.5)*1.05+(grain.b-.5)*.5;`;
+// The colour of every carriageway, on the ground and on a deck, and of the
+// paint on it. The ground mesh darkens its flat parts a little: decks as well.
+const ROAD = 0x69, INK = 0xe3e1d8, FLAT = .97;
+// Rain on asphalt: puddle is read again by the light of the ground.
+const puddles = `
+    // Long, uneven pools: a few waves bent by one another.
+    vec2 pool=vStreetPos.xz*.31;
+    pool+=1.3*sin(pool.yx*.83+vec2(1.7,.4));
+    float lie=sin(pool.x)*sin(pool.y*.77+1.)+.45*sin(pool.x*2.3+pool.y*1.1)*sin(pool.y*2.7-pool.x*.6);
+    float puddle=smoothstep(.52,.86,lie+.5*(texture2D(grassPhoto,uv*.09).r-.43))*wetK*asphalt;`;
+// Bridges and tunnels: the same surface as the ground, on the parts of the
+// structure that have the grey of the road or the white of its lines.
+const deckAsphalt = `
+    #define PUDDLES
+    vec3 paint=diffuseColor.rgb;
+    float asphalt=step(abs(paint.r-paint.b),.002)*step(paint.r,.4);
+    float inked=1.-step(.012,distance(paint,vec3(.7682,.7529,.6867)*${FLAT}));
+    vec2 uv=vStreetPos.xz;
+    ${groundAsphalt}
+    if(asphalt>.5) diffuseColor.rgb*=max(vec3(.24),road);
+    if(inked>.5){
+      float bare=smoothstep(.5,.95,fine+macro*.9);
+      diffuseColor.rgb*=(1.-.62*bare)*(.97+(grit.r-.5)*.3);
+    }
+    ${puddles}
+    diffuseColor.rgb*=1.-.4*wetK*max(asphalt,inked*.6)-.25*puddle;`;
+
+// Marks of the traffic across a road w wide with n lanes, as [offset, width,
+// grey, opacity]. The ground paints them on its canvas, decks as strips.
+function wheelMarks(w, n) {
+  const out = [], lane = w / n;
+  if (w > 5.2) for (let i = 0; i < n; i++) {
+    const mid = (i + .5) * lane - w / 2;
+    for (const r of [-.82, .82]) out.push([mid + r, .5, 0x0c, .102]);
+    out.push([mid, .55, 0x0a, .078]);
+    if (i) out.push([i * lane - w / 2 + .13, .05, 0x1b, .345])
+  }
+  return out
+}
 
 // Oil and rubber where cars wait, on a canvas whose +y runs back from the
 // stop line; from and to are the edges of the lanes.
@@ -91,4 +126,4 @@ function oilStains(c, from, to, seed) {
   }
 }
 
-export { oilStains, asphaltTexture, groundAsphalt, deckGrain };
+export { ROAD, INK, FLAT, wheelMarks, oilStains, asphaltTexture, groundAsphalt, puddles, deckAsphalt };

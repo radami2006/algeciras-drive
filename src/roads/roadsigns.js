@@ -3,6 +3,7 @@ import { elevation } from '../core/terrain.js';
 import { PI, atan2, cos, hypot, key, max, nearest, sin } from '../core/network.js';
 import { T, col, material, renderer, scene } from '../scene/world.js';
 import { waterfrontSigns } from '../scene/waterfront.js';
+import { laneGap } from '../scene/streets.js';
 
 // Spanish road signs for the trunk roads and the N-357 tunnel portals.
 //
@@ -388,6 +389,8 @@ import { waterfrontSigns } from '../scene/waterfront.js';
 
   // ------------------------------------------------------------- tunnel
   const done = new Set();
+  // Where the ramp has reached the street, its verge can be another lane.
+  const inLanes = q => q.y > elevation(q.x, q.z) - 1.5 && laneGap(q.x, q.z) < .1;
 
   // sections: [{x, z, y, dx, dz, half}] with y the absolute road level at the
   // mouth and (dx,dz) pointing into the tunnel. Signs face the approaching
@@ -411,6 +414,7 @@ import { waterfrontSigns } from '../scene/waterfront.js';
       // Pole with the three prohibitions/obligations and the tunnel panel.
       for (const side of [1, -1]) {
         const q=s.approach(22,side*(half-.27)), {x:px,z:pz}=q;
+        if (inLanes(q)) continue;
         const F = frameOf(px, q.y, pz, q.dx, q.dz), M = Mesher();
         pole(M, F, 0, -.4, -.1, .06, 5.6, STEEL);
         solid(M, F, 0, -.4, -.1, .4, .3, .4, DARK);
@@ -421,8 +425,9 @@ import { waterfrontSigns } from '../scene/waterfront.js';
         flush(M, px, pz)
       }
       // Cantilever above the inbound lane, clear of the cutting wall.
-      {
-        const q=s.approach(55,half-.23), {x:px,z:pz}=q;
+      const q=s.approach(55,half-.23);
+      if (!inLanes(q)) {
+        const {x:px,z:pz}=q;
         const F = frameOf(px, q.y, pz, q.dx, q.dz), M = Mesher(), W = 4.8, H = 1.5, yb = 5.7, cx = -W / 2;
         pole(M, F, 0, -.4, -.12, .1, yb + H + .6, STEEL);
         solid(M, F, 0, -.4, -.12, .5, .3, .5, DARK);
