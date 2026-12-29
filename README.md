@@ -154,6 +154,8 @@ To regenerate heights.js from city.js, install numpy, Pillow, requests and scipy
 
 Run `python tools/urban.py` with the same PBF and raw.json after building city.js to refresh urban.js. The script checks geometries against the local roads before overwriting the supplement.
 
+Lanes, widths and speed limits (src/roads/lanedata.js) come from OpenStreetMap (ODbL) and measures on the PNOA orthophoto (IGN, CC BY 4.0). Run `python tools/lanes.py osm WORK`, then `photo WORK` and `build WORK`, with any folder outside the project as WORK.
+
 Run `python tools/transport.py` with city.js, raw.json and Shapely 2 to regenerate transport.js. The route indices, fork and approaches refer to the current snapshot. Check their joins before using a new extract.
 
 Run `python tools/landform.py` after terrain.py to regenerate landform.js. It downloads two elevation cells, the SRTM tile and the local PNOA colour tiles once to the system temporary directory. The build uses only the generated files.

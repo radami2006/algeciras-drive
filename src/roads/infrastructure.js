@@ -8,7 +8,7 @@ import { FLAT, INK, ROAD, deckAsphalt, wheelMarks } from './asphalt.js';
 import { T, box, mesh, pavement, pos, quad } from '../scene/world.js';
 import { solidBox } from '../core/roam.js';
 import { deck } from './accesosur.js';
-import { roadWidth } from '../scene/markings.js';
+import { DASH, roadWidth } from '../scene/markings.js';
 import { lightMaterial } from '../scene/daylight.js';
 register({ get roadCells() { return roadCells }, get rampCuts() { return rampCuts }, get structureMaterial() { return structureMaterial }, get roadPoint() { return roadPoint }, set roadPoint(v) { roadPoint = v }, get roadBand() { return roadBand }, set roadBand(v) { roadBand = v }, get wallTop() { return wallTop }, set wallTop(v) { wallTop = v }, get tunnelPortals() { return tunnelPortals }, set tunnelPortals(v) { tunnelPortals = v }, get roadPortal() { return roadPortal }, set roadPortal(v) { roadPortal = v }, get tunnelWalls() { return tunnelWalls }, set tunnelWalls(v) { tunnelWalls = v }, get bridgeDeck() { return bridgeDeck }, set bridgeDeck(v) { bridgeDeck = v }, get buildStructures() { return buildStructures }, set buildStructures(v) { buildStructures = v } });
 
@@ -48,8 +48,9 @@ function carriageway(track,detail) {
     for (const [o,...m] of wheelMarks(run,n)) marks.push([mid+o,...m])
   }
   if (track.lined) for (const side of [-1,1]) marks.push([mid+side*(run/2-.35),.135,INK,1]);
-  // Four lanes are two carriageways side by side: their inner edges meet.
-  if (track.lanes===4) for (const side of [-1,1]) marks.push([side*.35,.135,INK,1]);
+  // More than two lanes: a double line between both directions.
+  const middle=divide(track);
+  if (track.lined && middle!==null) for (const side of [-1,1]) marks.push([mid+(middle/track.lanes-.5)*run+side*.14,.11,INK,1]);
   const l=track.open===-1 ? -track.inner : -w, r=track.open===1 ? track.inner : w;
   const cuts=[l,r,0];
   for (const [o,width] of marks) cuts.push(o-width/2,o+width/2);
@@ -68,6 +69,16 @@ function carriageway(track,detail) {
   }
   return track[key]=out
 }
+// The lane line of a deck, counted along its normal, that parts both
+// directions; null on one-way decks and where a broken line is enough.
+function divide(track) {
+  const r=routes[track.id], n=track.lanes;
+  if (r.oneWay || n<3) return null;
+  const fore=min(n-1,max(1,r.fore || n/2)), p=track.nodes[0], q=track.nodes.at(-1);
+  // Traffic keeps right, and the lanes along the way are on its right side.
+  const left=p.u*(q.z-p.z)-p.v*(q.x-p.x)>0;
+  return left ? fore : n-fore
+}
 // Broken lines between lanes, with the ground's rhythm and phase.
 function laneLines(track,a,b) {
   if (!track.lined || track===passages.get(deck.id)) return;
@@ -77,12 +88,14 @@ function laneLines(track,a,b) {
     for (const k of ['x','z','u','v','y','mix']) o[k]=a[k]+(b[k]-a[k])*t;
     return o
   };
-  for (let d=floor(from/7.25)*7.25;d<to;d+=7.25) {
-    const s=max(from,d),e=min(to,d+3.25);
+  const route=routes[track.id], middle=divide(track);
+  const [on,off]=route.kind==='m' && !route.link || route.highwayRef && route.oneWay && track.lanes>1 ? DASH.fast : route.highwayRef ? DASH.open : DASH.town, every=on+off;
+  for (let d=floor(from/every)*every;d<to;d+=every) {
+    const s=max(from,d),e=min(to,d+on);
     if (e-s<.02) continue;
     const p=at(s),q=at(e);
     for (let i=1;i<track.lanes;i++) {
-      if (track.lanes===4 && i===2) continue;
+      if (i===middle) continue;
       const o=track.mid+(i/track.lanes-.5)*track.run;
       roadBand(p,q,o-.078,.015,o+.078,.015,INK,FLAT)
     }

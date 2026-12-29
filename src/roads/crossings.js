@@ -3,6 +3,7 @@ import { STRAIT, elevation, gridWidth, south, southZ } from '../core/terrain.js'
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
 import { BRIDGES, FOOTBRIDGES, UNDERPASSES } from './bridgelist.js';
+import { deckSection } from './profile.js';
 
 // Bridges the six-metre ground cannot hold: a road that passes over another
 // road or a river lay on the same ground as whatever it crosses. Each one of
@@ -88,9 +89,8 @@ function follow(route, reach) {
 }
 
 function halfWidth(route) {
-  const flags = urbanData.ways[route.id] || 0, one = !!(flags & 16), n = flags & 7 || (route.w >= 9 ? 2 : 1);
-  const w = route.highwayRef ? one ? n === 1 ? 4.85 : n * 3.47 + 1.36 : max(7.5, n * 3.45 + 1) : route.w === 10 ? 7.5 : route.w;
-  return { half: w / 2 + .62, lanes: one ? n : w > 5.2 ? 2 : 1, one, w }
+  const size = deckSection(route);
+  return { half: size.w / 2 + .62, ...size }
 }
 
 // ---- cutting the deck out ------------------------------------------------

@@ -12,6 +12,7 @@ import { wheelMarks } from '../roads/asphalt.js';
 import { COBBLES } from '../roads/cobbles.js';
 import { layCarParks, paintLots } from '../roads/carpark.js';
 import { roadGap } from '../roads/verge.js';
+import { FITTED, laneBox, major, partnerOf, profileWays, seafront } from '../roads/profile.js';
 import { paintCorners, paintLines, placeLines, solveJunctions } from '../roads/junctions.js';
 register({ get laneInk() { return laneInk }, get roadWidth() { return roadWidth }, set roadWidth(v) { roadWidth = v }, get roadEnd() { return roadEnd }, set roadEnd(v) { roadEnd = v }, get nextPart() { return nextPart }, set nextPart(v) { nextPart = v }, get miter() { return miter }, set miter(v) { miter = v }, get prepareWays() { return prepareWays }, set prepareWays(v) { prepareWays = v }, get cutRoad() { return cutRoad }, set cutRoad(v) { cutRoad = v }, get nearbyStreets() { return nearbyStreets }, set nearbyStreets(v) { nearbyStreets = v }, get offsetLine() { return offsetLine }, set offsetLine(v) { offsetLine = v }, get visibleParts() { return visibleParts }, set visibleParts(v) { visibleParts = v }, get stripe() { return stripe }, set stripe(v) { stripe = v }, get parkingSide() { return parkingSide }, set parkingSide(v) { parkingSide = v }, get curb() { return curb }, set curb(v) { curb = v }, get placeMarkings() { return placeMarkings }, set placeMarkings(v) { placeMarkings = v }, get paintStreets() { return paintStreets }, set paintStreets(v) { paintStreets = v } });
 
@@ -22,11 +23,9 @@ layCarParks();
 const laneInk = '#e3e1d8';
 function roadWidth(s) {
   const route=s.route || s;
-  if (route.highwayRef && !route.ring) {
-    if (route.structure) return route.structure.half*2;
-    if (route.oneWay) return route.lanes===1 ? 4.85 : route.lanes*3.47+1.36;
-    return max(7.5,route.lanes*3.45+1)
-  }
+  if (route.highwayRef && !route.ring && route.structure) return route.structure.half*2;
+  // A district may have fitted its own width since (route.base is the first).
+  if (route.wide !== undefined && s.w === route.base) return route.wide;
   return s.w === 10 ? 7.5 : s.w
 }
 
@@ -38,9 +37,10 @@ function nextPart(s, end) {
   const junction = roadEnd(s, end);
   let best = .34, next;
   for (const n of junction.links) {
-    if (n === s || s.route.ring !== n.route.ring || n.w !== s.w) continue;
+    if (n === s || s.route.ring !== n.route.ring || n.w !== s.w && !(major(n.route) && major(s.route))) continue;
     if (end ? n.x !== s.X || n.z !== s.Z : n.X !== s.x || n.Z !== s.z) continue;
-    const alignment = n.dx*s.dx + n.dz*s.dz;
+    // The way itself goes on before any other that is as straight.
+    const alignment = n.dx*s.dx + n.dz*s.dz + (n.route === s.route ? .3 : n.name === s.name && n.route.link === s.route.link ? .08 : 0);
     if (alignment > best) {
       next = n;
       best = alignment
@@ -74,7 +74,6 @@ function prepareWays() {
     const flags = urbanData.ways[route.id] || 0;
     route.ring = !!(flags & 8);
     route.oneWay = !!(flags & 16) || route.ring;
-    route.lanes = (flags & 7) || (route.w >= 9 || route.oneWay && route.name === 'Avenida Carlos Cano' ? 2 : 1);
     route.urban = !(flags & 32) || (route.name === 'N-350' && route.parts[0].x < -485);
     route.country = route.name === 'Avenida de Punta Carnero' ||
       route.parts[0].x < -4120 || route.parts[0].z > 4870 || lonely(route);
@@ -88,6 +87,7 @@ function prepareWays() {
     const last = route.parts.at(-1);
     if (last) route.path.lineTo(last.X, last.Z)
   }
+  profileWays();
   // Chain split ways, including the multiple ways making up a roundabout.
   const phase = route => {
     if (!route || route.phase != null || !route.parts.length) return;
@@ -95,7 +95,7 @@ function prepareWays() {
     const prev = nextPart(route.parts[0], false)?.route;
     if (prev && prev !== route && (route.ring || prev.name === route.name)) {
       phase(prev);
-      route.phase = (prev.phase + prev.length) % (route.ring ? 4.8 : 7.25)
+      route.phase = (prev.phase + prev.length) % (route.ring ? 4.8 : 1275)
     }
   };
   for (const route of routes) phase(route);
@@ -153,7 +153,8 @@ function nearbyStreets(s) {
       if (!bucket) continue;
       for (const n of bucket) {
         if (n.route.structure) continue;
-        if (n === s || n === s.before || n === s.after || (n.route.ring && s.route.ring)) continue;
+        // What carries on is no obstacle; a branch that leaves on one side is.
+        if (n === s || n === s.before && n.after === s || n === s.after && n.before === s || (n.route.ring && s.route.ring)) continue;
         if (n.route === s.route && abs(s.start - n.start) < 17) continue;
         if (max(n.x,n.X)+10 < min(s.x,s.X) || min(n.x,n.X)-10 > max(s.x,s.X) ||
             max(n.z,n.Z)+10 < min(s.z,s.Z) || min(n.z,n.Z)-10 > max(s.z,s.Z)) continue;
@@ -190,15 +191,40 @@ function openGaps(line, s, offset) {
   for (const [k,a,b] of s.gaps || []) if (k === side) line.cuts.push([a,b])
 }
 
-function stripe(s, other, offset, dash, width) {
+// A lane line of the main road runs on past an alley, and past a slip road that
+// leaves or joins it at a narrow angle; everything else interrupts it.
+function lesser(n, s) {
+  if (n.route.lane || n.route.kind === 'v') return true;
+  return n.route.oneWay && s.route.oneWay && !n.route.ring && n.dx*s.dx + n.dz*s.dz > .8 &&
+    (n.route.link && !s.route.link || n.route.lanes < s.route.lanes || n.before === s && s.after !== n || n.after === s && s.before !== n)
+}
+// The other carriageway of a dual road, a step away, leaves both edge lines whole.
+const opposite = (n, s) => n.route.oneWay && s.route.oneWay && !n.route.ring && !s.route.ring && n.dx*s.dx + n.dz*s.dz < -.93;
+function cutAll(line, s, other, offset, padding) {
+  const inner = abs(offset) < roadWidth(s)*.4;
+  for (const n of other) if (!(inner ? lesser(n, s) : opposite(n, s))) cutRoad(line, n, padding);
+  openGaps(line, s, offset)
+}
+// zones: stretches of the segment, as fractions, where the line is (keep) or
+// is not drawn.
+function stripe(s, other, offset, dash, width, zones, keep) {
   const line = offsetLine(s, offset);
-  for (const n of other) cutRoad(line, n, s.route.ring ? .33 : .54);
-  openGaps(line, s, offset);
+  cutAll(line, s, other, offset, s.route.ring ? .33 : .54);
+  if (zones && keep) {
+    let at = 0;
+    for (const [a,b] of zones.toSorted((p,q) => p[0]-q[0])) { if (a > at) line.cuts.push([at,a]); at = max(at,b) }
+    if (at < 1) line.cuts.push([at,1])
+  } else if (zones) for (const z of zones) line.cuts.push([...z]);
   visibleParts(line, (x,z,X,Z,t) => {
     if (hypot(X-x,Z-z) < .12) return;
     const phase = s.route.phase + s.start + s.d*t;
     cover(min(x,X),min(z,Z),max(x,X),max(z,Z),'markings',{x,z,X,Z,dash,width,phase})
   })
+}
+// Broken where overtaking is allowed, solid near junctions, crossings and bends.
+function laneLine(s, other, offset, dash, width) {
+  stripe(s, other, offset, dash, width, s.hard);
+  if (s.hard) stripe(s, other, offset, null, width, s.hard, true)
 }
 
 function parkingSide(s, side) {
@@ -210,6 +236,10 @@ function curb(s, other, side) {
   const line = offsetLine(s, side*(roadWidth(s)*.5+.11));
   // Skip pavement ramps at each access from the Llano.
   if (parkingSide(s, side)) return;
+  // Between two carriageways a step apart there is asphalt or the island of
+  // roads/medians.js, and no kerb of their own.
+  const paired = side > 0 && s.route.oneWay && !s.route.ring && major(s.route) && s.w === s.route.base && !FITTED.test(s.name) && !seafront(s.route);
+  const joined = (x, z) => { const p = paired && partnerOf(s, x, z, 14); return !!p && p.e - roadWidth(s)/2 - roadWidth(p.n)/2 < 1.7 };
   for (const n of other) cutRoad(line, n, .24);
   openGaps(line, s, side*roadWidth(s)*.5);
   visibleParts(line, (x,z,X,Z) => {
@@ -233,6 +263,8 @@ function curb(s, other, side) {
           const t = t0+j*(t1-t0)/n, r = t+(t1-t0)/n;
           // No stone lies across another street or the curve of a corner.
           if ([t,(t+r)/2,r].some(q => roadGap(x+u*q,z+v*q) < -.05)) continue;
+          const o = roadWidth(s)/2*side;
+          if (joined(x+u*t-s.dz*o, z+v*t+s.dx*o)) continue;
           const h = crossingNear(x+u*t,z+v*t,5.75) ? .036 : .132;
           const tint = .91+.08*sin(t*7.25+x);
           quad(point(t,-.12,-.061), point(r,-.12,-.061), point(r,-.12,h-.02), point(t,-.12,h-.02), 0x90867b,tint);
@@ -244,24 +276,48 @@ function curb(s, other, side) {
   })
 }
 
+// Lines of 8.2-IC: long dashes on the autovia, shorter ones on other roads and
+// the shortest in town; both directions are never parted by less than a double
+// solid line where there are more than two lanes.
+const DASH = { fast: [5,12], open: [3.5,9], town: [2,5.5] };
+// All of them fit into the phase kept above: 1275 m is a whole number of each.
+const dashOf = route => route.kind === 'm' && !route.link || route.open && route.oneWay && route.lanes > 1 ? DASH.fast : route.open ? DASH.open : DASH.town;
 function placeMarkings() {
   placeLines(roadWidth);
   for (const s of segments) {
-    if (s.route.structure || s.route.lane) continue;
-    if (s.w < 9 && !s.route.ring && s.name !== 'Avenida Carlos Cano') continue;
+    const {route} = s;
+    if (route.structure || route.lane || route.setts || s.w !== route.base || !route.wide) continue;
+    const w = roadWidth(s), main = major(route), n = route.lanes;
+    const named = /^(Avenida|Carretera|Paseo|Ronda|Avenue|Boulevard)/.test(s.name);
+    // Everyday streets have no paint along them, unless they are main ones in name.
+    const centre = !route.ring && !route.plain && route.back && (main ? w >= 5.8 : named && w >= 6.4);
+    if (!main && !route.ring && !centre) continue;
     const other = nearbyStreets(s);
-    const w = roadWidth(s);
     for (const side of [-1,1]) {
-      const bays = parkingSide(s, side);
-      stripe(s, other, side*(w/2-.35), bays ? [1.45,1.35] : null, .135);
-      if (s.route.urban && !s.route.country) curb(s, other, side)
+      if (route.ring) stripe(s, other, side*(w/2-.35), null, .135);
+      else if (main && !route.plain) {
+        const bays = parkingSide(s, side);
+        if (bays) stripe(s, other, side*(w/2-.35), [1.45,1.35], .135);
+        else if (route.open) stripe(s, other, side*(w/2-max(.3,route.inset)), null, .15);
+        else if ('tps'.includes(route.kind) || route.oneWay && n > 1) stripe(s, other, side*(w/2-.32), null, .12)
+      }
+      if ((s.w >= 9 || route.ring || s.name === 'Avenida Carlos Cano') && route.urban && !route.country && !route.open) curb(s, other, side)
     }
-    const waterfrontRing = s.route.ring && (s.name === 'Glorieta Ave María' ||
-      hypot(s.x+506.4,s.z+476.45) < 14);
-    const n = waterfrontRing ? 1 : min(s.route.lanes,s.route.highwayRef ? 4 : 3);
-    for (let lane=1; lane<n; lane++) {
-      stripe(s,other,(lane/n-.5)*w,s.route.ring ? [1.6,3.2] : [3.25,4],.155)
+    if (route.ring) {
+      const waterfrontRing = s.name === 'Glorieta Ave María' || hypot(s.x+506.4,s.z+476.45) < 14;
+      const lanes = waterfrontRing ? 1 : min(max(route.lanes, w >= 8.4 ? 2 : 1), 3);
+      for (let lane=1; lane<lanes; lane++) stripe(s, other, (lane/lanes-.5)*w, [1.6,3.2], .155);
+      continue
     }
+    if (route.plain && !main) continue;
+    const dash = dashOf(route);
+    const [right, middle, left] = laneBox(s, w), wide = dash === DASH.fast ? .15 : .13;
+    if (centre) {
+      if (n > 2) for (const side of [-1,1]) stripe(s, other, middle+side*.13, null, .11);
+      else laneLine(s, other, middle, dash, wide)
+    }
+    for (let i=1; i<route.fore; i++) laneLine(s, other, right+(middle-right)*i/route.fore, dash, wide);
+    for (let i=1; i<route.back; i++) laneLine(s, other, left-(left-middle)*i/route.back, dash, wide)
   }
 }
 
@@ -301,10 +357,10 @@ const surface = path => path.setts ? '#a79f91' : '#696969';
 function asphaltWear(c, s) {
   const { route, d } = s, w = roadWidth(s);
   if (route.setts || w < 4.4 || d < 3) return;
-  const n = route.oneWay ? route.lanes : max(2, route.lanes), seed = abs(sin(s.x * 7.13 + s.z * 1.37));
+  const n = max(route.back ? 2 : 1, route.lanes), seed = abs(sin(s.x * 7.13 + s.z * 1.37));
   const others = s.others ||= nearbyStreets(s), strip = (offset, width, color) => {
     const q = offsetLine(s, offset);
-    for (const o of others) cutRoad(q, o, .1);
+    cutAll(q, s, others, offset, .1);
     c.beginPath();
     visibleParts(q, (x, z, X, Z) => { c.moveTo(x, z); c.lineTo(X, Z) });
     c.lineWidth = width;
@@ -319,6 +375,37 @@ function asphaltWear(c, s) {
   // Across the road: where one day's paving met the next.
   c.fillStyle = '#1b1b1b60';
   for (let t = 19 + seed * 40; t < d - 9; t += 61) c.fillRect(t, -w / 2 + .35, .06, w - .7);
+  c.restore()
+}
+// A crossing is one band from kerb to kerb: over both carriageways of an avenue
+// the bars keep one line and one step (joinCrossings in roads/junctions.js), and
+// the first of the pair paints them. Ahead is -y, right +x.
+const BAR = .94;
+function paintCrossing(c, q) {
+  const {x,z,angle,width,stop,gap} = q;
+  c.save();
+  c.translate(x,z);
+  c.rotate(angle);
+  if (!q.joined) {
+    const lo = q.lo ?? -width*.5, hi = q.hi ?? width*.5, count = max(3,Math.round((hi-lo)/BAR)), step = (hi-lo-.28)/count;
+    c.fillStyle = '#696969';
+    c.fillRect(lo+.15,-2.16,hi-lo-.3,4.32);
+    // The refuge on the median is level with the road.
+    if (gap) { c.fillStyle = '#cfc7b4'; c.fillRect(gap[0],-2.16,gap[1]-gap[0],4.32) }
+    for (let i=0; i<count; i++) {
+      const at = lo+.14+(i+.24)*step;
+      if (gap && at+step*.52 > gap[0]-.1 && at < gap[1]+.1) continue;
+      c.fillStyle = i%3 ? '#e5e2d7' : '#dbd8cc';
+      c.fillRect(at,-1.84,step*.52,3.68)
+    }
+  }
+  // stop: 1 for a one-way street with lights, 2 where each half has its line.
+  if (stop) {
+    c.fillStyle = '#e5e3d8';
+    const l = -width*.5+.22, r = width*.5-.22;
+    if (stop === 2) { c.fillRect(.12,3.31,r-.12,.4); c.fillRect(l,-3.71,-.12-l,.4) }
+    else c.fillRect(l,3.31*stop-(stop<0 ? .4 : 0),r-l,.4)
+  }
   c.restore()
 }
 function paintStreets(c, tile, x, z, detail) {
@@ -368,15 +455,13 @@ function paintStreets(c, tile, x, z, detail) {
     paintCorners(c,id,extra,color,extra>1?'#9a8765':'#8b7a5b');
   }
   paintLots(c,x,z,1);
+  hub.paintMedians?.(c,id,detail);
   markAvenueBays(c,x,z);
   c.lineCap = 'butt';
   // Gutters end with the kerb instead of running across the side street.
   function line(s, w, color, offset) {
-    const edge = abs(offset) > roadWidth(s)*.4, q = offsetLine(s,offset);
-    if (edge) {
-      for (const n of (s.others ||= nearbyStreets(s))) cutRoad(q,n,.1);
-      openGaps(q,s,offset)
-    }
+    const q = offsetLine(s,offset);
+    cutAll(q,s,s.others ||= nearbyStreets(s),offset,.1);
     c.beginPath();
     visibleParts(q,(x,z,X,Z) => {
       c.moveTo(x,z);
@@ -405,23 +490,7 @@ function paintStreets(c, tile, x, z, detail) {
     }
   }
   // Crossings are paint on the exact driving surface, including on slopes.
-  for (const {x,z,angle,width,stop} of tile.crossings) {
-    c.save();
-    c.translate(x,z);
-    c.rotate(angle);
-    const count = Math.max(3,Math.round(width/.94)), step = (width-.28)/count;
-    c.fillStyle = '#696969';
-    c.fillRect(-width*.5+.15,-2.16,width-.3,4.32);
-    if (stop) {
-      c.fillStyle = '#e5e3d8';
-      c.fillRect(-width*.5+.22,3.46*stop-.15,width-.44,.3)
-    }
-    for (let i=0; i<count; i++) {
-      c.fillStyle = i%3 ? '#e5e2d7' : '#dbd8cc';
-      c.fillRect(-width*.5+.14+(i+.24)*step,-1.84,step*.52,3.68)
-    }
-    c.restore()
-  }
+  for (const q of tile.crossings) paintCrossing(c,q);
   paintLines(c,id,detail && !lite);
   shadeUnderDecks(c,tile);
   for (const entry of tile.yields) hub.paintYield(c,entry);
@@ -429,4 +498,4 @@ function paintStreets(c, tile, x, z, detail) {
 
 prepareWays();
 
-export { laneInk, roadWidth, roadEnd, nextPart, miter, prepareWays, cutRoad, nearbyStreets, offsetLine, visibleParts, stripe, parkingSide, curb, placeMarkings, paintStreets };
+export { DASH, cutAll, laneInk, roadWidth, roadEnd, nextPart, miter, prepareWays, cutRoad, nearbyStreets, offsetLine, visibleParts, stripe, parkingSide, curb, placeMarkings, paintStreets };

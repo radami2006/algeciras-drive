@@ -10,6 +10,7 @@ import { crossingNear, parked, parkedCars, parkingColors, zebra } from './street
 import { seat } from './waterfront.js';
 import { urbanData } from '../data/urban.js';
 import { roadGap, signalPost } from '../roads/verge.js';
+import { major, partnerOf } from '../roads/profile.js';
 import { placeMarkings, roadEnd, roadWidth } from './markings.js';
 import { streetPoint } from '../districts/paseo.js';
 import { cristina } from '../districts/cristina.js';
@@ -69,12 +70,14 @@ function paintPaths(c,tile) {
   c.restore()
 }
 
-function giveWaySign(x,z,a) {
+function giveWaySign(x,z,a,ring) {
   add(x,z,detail => localFrame(x,z,a,() => {
     cylinder(0,0,0,.048,2.99,0x8e918c,6);
     for (const [r,d,k] of [[.59,.01,0x757b7a],[.575,.062,0xebebe3],[.552,.067,0xac2b26],[.394,.074,0xf6f5eb]]) {
       tri([-r,2.79+.576*r,d],[r,2.79+.576*r,d],[0,2.79-r*1.14,d],k)
     }
+    // At a roundabout its sign hangs from the same post.
+    if (ring) roundaboutFace(1.62,.37,detail);
     if (detail) box(0,.01,0,.14,.12,.14,0x636661)
   }))
 }
@@ -82,20 +85,24 @@ function giveWaySign(x,z,a) {
 function roundaboutSign(x,z,a) {
   add(x,z,detail => localFrame(x,z,a,() => {
     cylinder(0,0,.11,.041,1.98,0x777e81,6);
-    arcFace(0,1.88,0,.49,0x777e81);
-    arcFace(0,1.88,.047,.478,0xe9e9da);
-    arcFace(0,1.88,.06,.443,0x165ca2);
-    if (!detail) return;
-    const point = (angle,r) => [r*cos(angle),1.88+r*sin(angle),.072];
-    for (let i=0; i<3; i++) {
-      const t=i*PI*2/3-.91;
-      for (let k=0; k<6; k++) {
-        const a=t+k*.201, b=a+.202;
-        quad(point(a,.25),point(b,.25),point(b,.32),point(a,.32),0xf7f6ed)
-      }
-      tri(point(t+1.12,.166),point(t+1.12,.39),point(t+1.78,.273),0xf7f6ed)
-    }
+    roundaboutFace(1.88,.49,detail)
   }))
+}
+function roundaboutFace(y,size,detail) {
+  const f=size/.49;
+  arcFace(0,y,0,.49*f,0x777e81);
+  arcFace(0,y,.052,.478*f,0xe9e9da);
+  arcFace(0,y,.063,.443*f,0x165ca2);
+  if (!detail) return;
+  const point = (angle,r) => [r*f*cos(angle),y+r*f*sin(angle),.074];
+  for (let i=0; i<3; i++) {
+    const t=i*PI*2/3-.91;
+    for (let k=0; k<6; k++) {
+      const a=t+k*.201, b=a+.202;
+      quad(point(a,.25),point(b,.25),point(b,.32),point(a,.32),0xf7f6ed)
+    }
+    tri(point(t+1.12,.166),point(t+1.12,.39),point(t+1.78,.273),0xf7f6ed)
+  }
 }
 
 function placeYield(route) {
@@ -104,7 +111,7 @@ function placeYield(route) {
   if (!last || !roadEnd(last,true).links.some(s=>s.route.ring)) return;
   const w = roadWidth(last), divided = !route.oneWay && w>5;
   const end = streetPoint(route,route.length-7.5,divided ? w*.25 : 0);
-  const mark = {...end, width:divided ? w*.5 : w, count:divided ? 1 : min(3,route.lanes)};
+  const mark = {...end, width:divided ? w*.5 : w, count:min(3,divided ? route.fore : route.lanes)};
   const {x,z,a,u,v} = mark;
   cover(x-3,z-3,x+3,z+3,'yields',mark);
   // An oblique approach may already overlap the circulating lane on one
@@ -113,7 +120,7 @@ function placeYield(route) {
     for (let d=7.5; d<min(18,route.length); d+=.9) {
       const p=streetPoint(route,route.length-d,side*(w*.5+.57));
       if (roadGap(p.x,p.z)<.24) continue;
-      giveWaySign(p.x,p.z,p.a);
+      giveWaySign(p.x,p.z,p.a,true);
       break
     }
   }
@@ -167,7 +174,7 @@ function markedCrossing(x,z,signal) {
   if (!h || h.dist > 2.15 || h.s.route.ring || crossingNear(x,z,6)) return;
   const {s}=h;
   const a = atan2(s.dx,-s.dz), w=roadWidth(s);
-  zebra(h.x,h.z,a,w-.26,signal && s.route.oneWay ? 1 : 0);
+  zebra(h.x,h.z,a,w-.26,signal ? s.route.oneWay ? 1 : 2 : 0);
   if (signal) {
     for (const e of s.route.oneWay ? [1] : [1,-1]) {
       const p=signalPost(h.x,h.z,s.dx,s.dz,w,e);
@@ -297,8 +304,10 @@ for (const [hedge,p] of urbanData.rows) {
   });
   streets.forEach(s => {
     // One kerb of a street is for parking; the wide ones use both.
-    const first = luck(s.name.length, s.name.charCodeAt(0)) < .5 ? 1 : -1;
-    for (const side of s.w > 8 ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
+    const { route } = s, median = major(route) && route.oneWay && !!partnerOf(s, (s.x + s.X) / 2, (s.z + s.Z) / 2, 22);
+    if (route.kind === 't' && route.limit > 50) return;
+    const first = median || luck(s.name.length, s.name.charCodeAt(0)) < .5 ? 1 : -1;
+    for (const side of s.w > 8 && !median ? [1, -1] : [first]) for (let t = s.d < 26 ? s.d / 2 : 9.5; t < s.d - 6.4; t += 5.5) {
       if (luck(s.x + t, s.z + side) > (s.z < -4600 ? .4 : s.x > -1310 && s.z > 850 ? .8 : .82)) continue;
       // Where the pavement is narrow the car stands a little further out.
       const p = kerb(s, side, t, .88, .86) || kerb(s, side, t, .6, .8);

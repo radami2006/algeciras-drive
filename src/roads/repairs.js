@@ -307,7 +307,7 @@ function lay(route, pts) {
 
 // A new way at the end of the list, with the lanes and the road number of `like`.
 function addWay(like, pts) {
-  const route = { id: routes.length, name: like.name, w: like.w, length: 0, parts: [] };
+  const route = { id: routes.length, like: like.from ?? like.like ?? like.id, name: like.name, w: like.w, length: 0, parts: [] };
   roads.push([route.name, route.w, pts.flat()]);
   routes.push(route);
   urbanData.ways[route.id] = urbanData.ways[like.id];
