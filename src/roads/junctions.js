@@ -8,6 +8,7 @@ import { crossings } from '../scene/streets.js';
 import { add, box, cover, cylinder, tri } from '../scene/world.js';
 import { localFrame } from '../scene/landmarks.js';
 import { kerbLine } from './carpark.js';
+import { verge } from './verge.js';
 
 // Junction geometry: rounded kerbs where two streets meet, how far each street
 // keeps its own lines, and who gives way. Solved once at load time.
@@ -125,7 +126,8 @@ function solveJunctions(roadWidth) {
       if (!ok) continue;
       const X = j.a + cx, Z = j.b + cz, A = [X + a.dx * T, Z + a.dz * T], B = [X + b.dx * T, Z + b.dz * T];
       const country = a.s.route.country && b.s.route.country, plain = a.s.route.lane && b.s.route.lane;
-      file(corners, X, Z, { x: j.a, z: j.b, X, Z, A, B, r, country, plain });
+      const far = r / sin(theta / 2);
+      file(corners, X, Z, { x: j.a, z: j.b, X, Z, A, B, r, ox: X + bx / bl * far, oz: Z + bz / bl * far, country, plain });
       const kerbed = p => (p.s.w >= 9 || p.s.route.ring) && p.s.route.urban && !p.s.route.country;
       if (kerbed(a) || kerbed(b)) {
         const o = r / sin(theta / 2), ox = X + bx / bl * o, oz = Z + bz / bl * o, pts = [], R = r - .11;
@@ -208,8 +210,9 @@ function placeLines(roadWidth) {
     const m = { x, z, a: atan2(s.dx * dir, -s.dz * dir), from: two ? .1 : -w / 2 + .3, to: w / 2 - .3, stop: a.stop, word: a.stop && w > 6 };
     file(marks, x, z, m);
     if (w < 6 && !a.stop) continue;
-    const r = w / 2 + .62, X = x - s.dz * dir * r, Z = z + s.dx * dir * r, other = nearest(X, Z);
-    if (other && other.dist < roadWidth(other.s) / 2 + .3 || insideBuilding(X, Z, elevation(X, Z) + .5)) continue;
+    const r = w / 2 + .62, post = verge(x - s.dz * dir * r, z + s.dx * dir * r, -s.dz * dir, s.dx * dir, .3, 3);
+    if (!post) continue;
+    const { x: X, z: Z } = post;
     if (a.stop) stopSign(X, Z, m.a);
     else hub.giveWaySign(X, Z, m.a)
   }
@@ -319,4 +322,4 @@ function exits(s) {
   return bits || 2
 }
 
-export { marks, solveJunctions, placeLines, paintCorners, paintLines, exits };
+export { corners, marks, solveJunctions, placeLines, paintCorners, paintLines, exits };

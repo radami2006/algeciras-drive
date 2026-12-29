@@ -32,9 +32,9 @@ if (track) {
       strip(s, S, w - 3.6, w - 1.7, .17, 0x4f7d5c);
       strip(s, S, w - 1.7, w - .38, .17, 0xb9b3a5);
       if (!low && i % 2) strip(s + 1, s + 3.2, w - 2.7, w - 2.6, .185, 0xe9e6da);
-      // White edges and a broken line between the two directions.
-      strip(s, S, -w + 1.5, -w + 1.62, .018, 0xecebdd); strip(s, S, w - 4.65, w - 4.53, .018, 0xecebdd);
-      strip(s, S, -1.72, -1.6, .018, 0xecebdd); strip(s, S, -1.42, -1.3, .018, 0xecebdd);
+      // Double line between the two directions; the edge lines come
+      // with the carriageway (roads/infrastructure.js).
+      strip(s, S, -1.77, -1.65, .018, 0xe3e1d8); strip(s, S, -1.47, -1.35, .018, 0xe3e1d8);
       // Girders.
       for (const r of low ? [-5.6, 5.6] : [-5.6, -1.9, 1.9, 5.6]) {
         const q = (k, y, o) => P(k, r + o, y);

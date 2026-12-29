@@ -207,7 +207,7 @@ group(1500, () => {
     const s = gate.s, a = atan2(s.Z - s.z, s.X - s.x), x = gate.x, z = gate.z, y = y0(x, z), F = frame(x, z, a, y), span = [];
     for (const side of [-1, 1]) {
       let v = side * 8.2;
-      while (Math.abs(v) < 26 && !clearOf(...[0, 2].map(k => F.at(0, v)[k]), 1)) v += side;
+      while (Math.abs(v) < 26 && [-6, 0, 6].some(u => !clearOf(...[0, 2].map(k => F.at(u, v)[k]), .6))) v += side;
       span.push(v);
       for (const u of [-6, 6]) { const [X, , Z] = F.at(u, v); F.box(u, v, -.3, .45, 6, .45, 0xd6d6d0); solidBox(X, Z, .5, .5, a) }
     }
@@ -278,7 +278,7 @@ group(1300, () => {
   }
   // Nets hung to dry between poles.
   for (const [x, z] of [[9270, -4748], [9312, -4990], [9268, -4600]]) {
-    const at = spot(x, z, 4, 24);
+    const at = spot(x, z, 5.6, 24);
     if (!at) continue;
     const y = y0(...at), k = [0x2f6b5a, 0x7a5a3a, 0x2f5f8a][floor(x) % 3];
     for (let i = 0; i < 4; i++) tube(at[0] - 4.5 + i * 3, y - .3, at[1], .06, .05, 2.6, 0x7a5a3a, 5);
@@ -295,7 +295,7 @@ group(1300, () => {
     solidBox(x, z, 5, 4.4, PI / 2)
   }
   // Bar of the beach and rowing boats turned into its sign.
-  const at = spot(9276, -4860, 4.5, 26);
+  const at = spot(9276, -4860, 7.6, 40);
   if (at) {
     const f = frame(...at, 1.45), y = f.y;
     f.box(0, 0, -.5, 8, 3.2, 4.6, WHITE); f.box(0, 0, 2.7, 8.6, .16, 5.4, 0xd8c79a); f.box(0, 2.32, 1, 5, 1.2, .08, 0x2b3a42); f.box(0, 2.5, .95, 5.2, .1, .6, 0x2f6f9c); f.box(0, 4.6, 2.5, 8, .1, 4.2, 0xcdb37a);

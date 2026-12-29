@@ -159,7 +159,7 @@ for (const route of town) {
   const P = (t, o) => [A[0] + u * t - v * o, A[1] + v * t + u * o];
   for (let t = 0; t < L - 3; t += 4) {
     const m = P(t + 2, 0), [x, z] = P(t, 0), [X, Z] = P(t + 4, 0), y = elevation(x, z), Y = elevation(X, Z);
-    if (roadGap(...m) < .8) continue;
+    if ([m, [x, z], [X, Z]].some(q => roadGap(...q) < .5)) continue;
     site(...m, () => { for (const s of [-.25, .25]) quad([x - v * s, y - 2, z + u * s], [X - v * s, Y - 2, Z + u * s], [X - v * s, Y + .95, Z + u * s], [x - v * s, y + .95, z + u * s], 0xf4f1e8, s < 0 ? .84 : .98); quad([x + v * .32, y + .95, z - u * .32], [X + v * .32, Y + .95, Z - u * .32], [X - v * .32, Y + 1, Z + u * .32], [x - v * .32, y + 1, z + u * .32], 0xffffff, 1.08) });
     solidBox(...m, 4, .5, a)
   }

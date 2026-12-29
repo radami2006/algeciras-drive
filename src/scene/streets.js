@@ -9,6 +9,18 @@ import { arrow } from '../roads/carpark.js';
 import { exits } from '../roads/junctions.js';
 import { streetKinds, pickKind } from '../vehicle/kinds.js';
 register({ get parkedCars() { return parkedCars }, get parked() { return parked }, set parked(v) { parked = v }, get parkingColors() { return parkingColors }, get parkingLots() { return parkingLots }, get parkingRow() { return parkingRow }, set parkingRow(v) { parkingRow = v }, get roadWear() { return roadWear }, set roadWear(v) { roadWear = v }, get groundDetails() { return groundDetails }, set groundDetails(v) { groundDetails = v }, get paintParkedShadows() { return paintParkedShadows }, set paintParkedShadows(v) { paintParkedShadows = v }, get crossings() { return crossings }, get zebra() { return zebra }, set zebra(v) { zebra = v }, get crossingNear() { return crossingNear }, set crossingNear(v) { crossingNear = v }, get crossingSign() { return crossingSign }, set crossingSign(v) { crossingSign = v }, get countryside() { return countryside }, set countryside(v) { countryside = v } });
+// Metres from a point to the nearest carriageway of the ground; negative on it.
+function laneGap(x, z) {
+  // The first rows of cars are laid out before markings.js has loaded.
+  const width = hub.roadWidth || (s => s.w === 10 ? 7.5 : s.w);
+  let gap = min(30, hub.lowDeck?.(x, z, 6) ?? 30);
+  for (const s of pavement.get(key(x, z))?.streets || []) {
+    if (s.route.structure && !s.route.structure.level) continue;
+    const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, t = max(0, min(s.d, (x - s.x) * u + (z - s.z) * v));
+    gap = min(gap, hypot(x - s.x - u * t, z - s.z - v * t) - width(s) / 2)
+  }
+  return gap
+}
 // Repeated quay furniture and parked vehicles, batched into nearby cells.
 const parkedCars = [];
 
@@ -21,6 +33,9 @@ function parked(x, z, a, paint) {
   const lane = nearest(x, z);
   if (lane && lane.dist < (lane.s.w <= 5 ? 3.3 : 2)) return;
   const kind = pickKind(x, z), {length, wide} = streetKinds[kind];
+  // Nor with a corner out in the traffic.
+  for (const i of [-.5, .5]) for (const j of [-.5, 0, .5])
+    if (laneGap(x + i * wide * cos(a) - j * length * sin(a), z + i * wide * sin(a) + j * length * cos(a)) < -.4) return;
   const solid = solidBox(x, z, wide, length, a, 'vehicle');
   const car = {
     solid,
@@ -101,15 +116,6 @@ function roadWear(c, s, line) {
     c.fill();
     c.fillStyle = '#454545';
     for (let j = -1; j < 2; j++) c.fillRect(t - .18, y + j * .135, .36, .069)
-  }
-  if (!low && s.d > 24) {
-    for (let t = 10 + phase * 8; t < s.d - 6; t += 23.3) {
-      const offset = sin(t * 3) * half * .59;
-      c.fillStyle = '#24242430';
-      c.fillRect(t, offset - .54, 1.3 + phase * 2, .97);
-      c.fillStyle = '#86868647';
-      c.fillRect(t + .12, offset - .43, 1.1 + phase * 2, .74)
-    }
   }
   if (s.route.oneWay && !s.route.ring && s.w >= 9 && s.d > 32) {
     c.fillStyle = '#e7e5df';
@@ -280,4 +286,4 @@ function countryside(gx, gz, detail) {
   }
 }
 
-export { parkedCars, parked, parkingColors, parkingLots, parkingRow, roadWear, groundDetails, paintParkedShadows, crossings, zebra, crossingNear, crossingSign, countryside };
+export { laneGap, parkedCars, parked, parkingColors, parkingLots, parkingRow, roadWear, groundDetails, paintParkedShadows, crossings, zebra, crossingNear, crossingSign, countryside };

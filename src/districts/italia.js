@@ -6,7 +6,7 @@ import { add, box, cells, col, cylinder, polygon, quad, tri } from '../scene/wor
 import { grove, palm, tuft } from '../scene/vegetation.js';
 import { front, frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
-import { parkingColors } from '../scene/streets.js';
+import { laneGap, parkingColors } from '../scene/streets.js';
 import { seat, tube } from '../scene/waterfront.js';
 import { roadWidth } from '../scene/markings.js';
 import { streetPoint } from './paseo.js';
@@ -808,7 +808,7 @@ const italia = (() => {
     for (let t = from; t < min(to, route.length - 3); t += 5.4) {
       if (r() > fill) continue;
       const p = streetPoint(route, t, side * (roadWidth(route.parts[0]) / 2 + 1.35));
-      if (!inBox(p.x, p.z) || inCem(p.x, p.z, 3) || G(p.x, p.z) < 8 || solidAt(p.x, p.z, 1.4) || !lotRoom(p.x, p.z, 1.6)) continue;
+      if (!inBox(p.x, p.z) || inCem(p.x, p.z, 3) || G(p.x, p.z) < 8 || solidAt(p.x, p.z, 1.4) || !lotRoom(p.x, p.z, 1.6) || laneGap(p.x, p.z) < .5) continue;
       const heading = atan2(p.s.dz, p.s.dx) - PI / 2 + (r() < .5 ? 0 : PI);
       const paint = parkingColors[floor(r() * parkingColors.length)];
       site(p.x, p.z, detail => miniCar(p.x, p.z, heading, paint, detail));

@@ -4,7 +4,7 @@ import { abs, cos, floor, hypot, key, max, min, nearest, routes, sin } from './n
 import { cameraClearance, localObstacle } from './roam.js';
 import { transport } from '../data/transport.js';
 import { SAME_RAMP, centredViaduct, clearWalls, sideStreets, spanInfo } from '../roads/repairs.js';
-register({ get passages() { return passages }, get passageIndex() { return passageIndex }, get carPassage() { return carPassage }, set carPassage(v) { carPassage = v }, get makePassage() { return makePassage }, set makePassage(v) { makePassage = v }, get portBranch() { return portBranch }, get southDeck() { return southDeck }, get forkNode() { return forkNode }, get projectRoad() { return projectRoad }, set projectRoad(v) { projectRoad = v }, get nearStructure() { return nearStructure }, set nearStructure(v) { nearStructure = v }, get deckHeight() { return deckHeight }, set deckHeight(v) { deckHeight = v }, get roadSlope() { return roadSlope }, set roadSlope(v) { roadSlope = v }, get roadMove() { return roadMove }, set roadMove(v) { roadMove = v }, get roadName() { return roadName }, set roadName(v) { roadName = v }, get roadFloor() { return roadFloor }, get trackClearance() { return trackClearance }, set trackClearance(v) { trackClearance = v } });
+register({ get passages() { return passages }, get passageIndex() { return passageIndex }, get carPassage() { return carPassage }, set carPassage(v) { carPassage = v }, get makePassage() { return makePassage }, set makePassage(v) { makePassage = v }, get portBranch() { return portBranch }, get southDeck() { return southDeck }, get forkNode() { return forkNode }, get projectRoad() { return projectRoad }, set projectRoad(v) { projectRoad = v }, get lowDeck() { return lowDeck }, get nearStructure() { return nearStructure }, set nearStructure(v) { nearStructure = v }, get deckHeight() { return deckHeight }, set deckHeight(v) { deckHeight = v }, get roadSlope() { return roadSlope }, set roadSlope(v) { roadSlope = v }, get roadMove() { return roadMove }, set roadMove(v) { roadMove = v }, get roadName() { return roadName }, set roadName(v) { roadName = v }, get roadFloor() { return roadFloor }, get trackClearance() { return trackClearance }, set trackClearance(v) { trackClearance = v } });
 
 // A road deck has its own metre profile. The IGN surface continues above
 // a tunnel and below a viaduct. All modes share these alignments.
@@ -198,6 +198,15 @@ function projectRoad(X,Z,track=null,margin=0) {
 }
 function nearStructure(X,Z,margin=0) {
   return !!projectRoad(X,Z,null,margin)
+}
+
+// Metres to the side of a carriageway of a bridge or tunnel that runs close to
+// the terrain here, where plants and posts of the ground would come through it.
+function lowDeck(X,Z,margin=0) {
+  const hit=projectRoad(X,Z,null,margin);
+  if (!hit || hit.track.foot || !hit.track.bridge && hit.part.span) return Infinity;
+  if (hit.track.bridge && hit.y*hit.mix+elevation(X,Z)*(1-hit.mix)-elevation(X,Z)>4) return Infinity;
+  return Math.sqrt(hit.dist2)-hit.track.half+.6
 }
 
 // The terrain, or a quay apron laid over it.

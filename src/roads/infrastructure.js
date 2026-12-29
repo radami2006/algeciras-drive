@@ -4,7 +4,7 @@ import { atan2, floor, hypot, key, max, min, routes } from '../core/network.js';
 import { passages, portBranch } from '../core/roadworks.js';
 import { surfaces } from '../scene/photography.js';
 import { lite } from '../core/graphics.js';
-import { deckGrain } from './asphalt.js';
+import { FLAT, INK, ROAD, deckAsphalt, wheelMarks } from './asphalt.js';
 import { T, box, mesh, pavement, pos, quad } from '../scene/world.js';
 import { solidBox } from '../core/roam.js';
 import { deck } from './accesosur.js';
@@ -18,15 +18,76 @@ const roadCells=new Map(), rampCuts=new Map();
 const structureMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
 // The far and the light versions keep the flat colour, the mean of the grain.
 if (!lite) structureMaterial.onBeforeCompile=shader=>{
-  shader.uniforms.deckAsphalt={value:surfaces.asphalt};
-  shader.fragmentShader='uniform sampler2D deckAsphalt;\n'+shader.fragmentShader.replace(
+  shader.uniforms.roadPhoto={value:surfaces.asphalt};
+  shader.uniforms.grassPhoto={value:surfaces.grass};
+  shader.fragmentShader='uniform sampler2D roadPhoto,grassPhoto;\n'+shader.fragmentShader.replace(
     '#include <color_fragment>',`
     #include <color_fragment>
-    if(abs(diffuseColor.r-diffuseColor.b)<.002 && diffuseColor.r<.4){${deckGrain}
-    }
+    ${deckAsphalt}
     `);
 };
 lightMaterial(structureMaterial,'ground');
+
+// The carriageway from side to side as strips [left, right, colour]: asphalt
+// of the ground's grey, its wheel marks and, on the roads that have them, its
+// edge lines. It is as wide as the road before and after, inside the shoulders.
+const GREY=ROAD*0x10101;
+function carriageway(track,detail) {
+  const key=detail ? 'worn' : 'plain';
+  if (track[key]) return track[key];
+  const w=track.half,shared=track===passages.get(deck.id);
+  // The N-350 has both directions on one deck, beside a cycle track.
+  const run=track.run=shared ? w*2-5.45 : w*2-1.2, mid=track.mid=shared ? -1.515*(track.nodes[0].u>0 ? 1 : -1) : 0;
+  track.lined=shared || routes[track.id].w>=7;
+  const marks=[];
+  if (detail) {
+    const n=shared ? 2 : routes[track.id].oneWay ? track.lanes : max(2,track.lanes);
+    for (const side of [-1,1]) marks.push([side*(w-.5),.33,0x16,.333]);
+    const lane=run>=6.3 ? run*.25 : 0;
+    for (const c of lane ? [-lane,lane] : [0]) for (const o of [-.79,.79]) marks.push([mid+c+o,.68,0x1c,.075],[mid+c+o,.37,0x1d,.075]);
+    for (const [o,...m] of wheelMarks(run,n)) marks.push([mid+o,...m])
+  }
+  if (track.lined) for (const side of [-1,1]) marks.push([mid+side*(run/2-.35),.135,INK,1]);
+  // Four lanes are two carriageways side by side: their inner edges meet.
+  if (track.lanes===4) for (const side of [-1,1]) marks.push([side*.35,.135,INK,1]);
+  const l=track.open===-1 ? -track.inner : -w, r=track.open===1 ? track.inner : w;
+  const cuts=[l,r,0];
+  for (const [o,width] of marks) cuts.push(o-width/2,o+width/2);
+  const edges=[...new Set(cuts.filter(v=>v>=l && v<=r))].sort((a,b)=>a-b), out=[];
+  for (let i=1;i<edges.length;i++) {
+    const c=(edges[i-1]+edges[i])/2;
+    let grey=ROAD,color;
+    for (const [o,width,k,alpha] of marks) if (Math.abs(c-o)<width/2) {
+      if (alpha===1) color=k;
+      else grey+=(k-grey)*alpha
+    }
+    color??=Math.round(grey)*0x10101;
+    const last=out.at(-1);
+    if (last && last[2]===color && last[1]!==0) last[1]=edges[i];
+    else out.push([edges[i-1],edges[i],color])
+  }
+  return track[key]=out
+}
+// Broken lines between lanes, with the ground's rhythm and phase.
+function laneLines(track,a,b) {
+  if (!track.lined || track===passages.get(deck.id)) return;
+  const from=(routes[track.id].phase || 0)+a.s, to=from+b.s-a.s;
+  const at=s=>{
+    const t=(s-from)/(to-from),o={};
+    for (const k of ['x','z','u','v','y','mix']) o[k]=a[k]+(b[k]-a[k])*t;
+    return o
+  };
+  for (let d=floor(from/7.25)*7.25;d<to;d+=7.25) {
+    const s=max(from,d),e=min(to,d+3.25);
+    if (e-s<.02) continue;
+    const p=at(s),q=at(e);
+    for (let i=1;i<track.lanes;i++) {
+      if (track.lanes===4 && i===2) continue;
+      const o=track.mid+(i/track.lanes-.5)*track.run;
+      roadBand(p,q,o-.078,.015,o+.078,.015,INK,FLAT)
+    }
+  }
+}
 
 function roadPoint(p,offset,y=0) {
   const X=p.x+p.u*offset,Z=p.z+p.v*offset;
@@ -158,7 +219,7 @@ function rampJoint({a,b,dx,dz,track}) {
   };
   for (let i=0;i<steps;i++) {
     const [q,Q]=at(i),[r,R]=at(i+1);
-    quad(q,r,R,Q,0x686868)
+    quad(q,r,R,Q,GREY,FLAT)
   }
 }
 // Where the piers of a span stand: evenly spaced, each one moved along the deck
@@ -272,26 +333,16 @@ function buildStructures(cell,id,detail) {
   const parts=roadCells.get(id);
   if (!parts) return;
   for (const section of parts) {
-    const {track,a,b}=section, {half:w,lanes,bridge}=track;
+    const {track,a,b}=section, {bridge}=track;
     const j=section.index;
     if (track.foot) { footDeck(section,detail,j); continue }
     if (!bridge && a.grade && b.grade) continue;
     // The bevelled shoulders and the driving surface share cross sections.
-    for (const side of [-1,1]) {
-      if (track.open===side) { roadBand(a,b,0,0,side*track.inner,0,0x686868); continue }
-      roadBand(a,b,0,0,side*w,0,0x686868);
-      if (detail) roadBand(a,b,side*(w-.63),.016,side*(w-.49),.016,0xecebdd)
-    }
+    for (const [l,r,color] of carriageway(track,detail && !lite)) roadBand(a,b,l,0,r,0,color,FLAT);
+    laneLines(track,a,b);
     if (!bridge && a.grade!==b.grade) rampJoint(section);
     if (bridge) bridgeDeck(section,detail,j);
     else tunnelWalls(section,detail,j);
-    if (detail) for (let i=1;i<lanes;i++) {
-      const offset=(i/lanes-.5)*(w*2-1);
-      if (!bridge && !routes[track.id].oneWay) {
-        roadBand(a,b,offset-.16,.015,offset-.045,.015,0xfffae6);
-        roadBand(a,b,offset+.045,.015,offset+.16,.015,0xfffae6)
-      } else if (j%2===0) roadBand(a,b,offset-.078,.015,offset+.078,.015,0xf6f5ea)
-    }
   }
   if (pos.length) cell.add(mesh(structureMaterial))
 }

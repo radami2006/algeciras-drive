@@ -5,6 +5,7 @@ import { add, cover, quad } from '../scene/world.js';
 import { grove, shrub } from '../scene/vegetation.js';
 import { parked, parkingColors } from '../scene/streets.js';
 import { carparks } from './carparks.js';
+import { roadGap } from './verge.js';
 
 // Car parks as one paved surface: asphalt to a kerb, painted bays, planted
 // islands and lane arrows. Before, each lane was drawn as a street of its own,
@@ -17,6 +18,7 @@ const isle = (k, n) => n >= 9 && (k === 0 || k === n - 1 || n > 22 && k % 12 ===
 
 // A kerbstone line on the ground, h metres high, its face towards the asphalt.
 // side is +1 when the pavement lies to the right of the direction of travel.
+// It leaves out the stones that would lie across a street.
 function kerbLine(pts, side, h = .132) {
   for (let i = 1; i < pts.length; i++) {
     const [x, z] = pts[i - 1], [X, Z] = pts[i], d = hypot(X - x, Z - z);
@@ -33,6 +35,7 @@ function kerbLine(pts, side, h = .132) {
         };
         for (let j = 0; j < m; j++) {
           const t = j * long / m, r = t + long / m, tint = .91 + .08 * sin(t * 7.25 + x);
+          if ([t, (t + r) / 2, r].some(q => roadGap(a + u * q, b + v * q) < -.05)) continue;
           quad(p(t, -.12, -.061), p(r, -.12, -.061), p(r, -.12, h - .02), p(t, -.12, h - .02), 0x90867b, tint);
           quad(p(t, -.12, h - .02), p(r, -.12, h - .02), p(r, .11, h), p(t, .11, h), 0xd7d0bc, tint);
           quad(p(t, .11, h), p(r, .11, h), p(r, .14, -.07), p(t, .14, -.07), 0xb7af9d, tint)

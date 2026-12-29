@@ -7,6 +7,7 @@ import { abs, atan2, cos, hypot, max, min, sin } from '../core/network.js';
 import { sfxContext } from '../vehicle/engine.js';
 import { scene } from './world.js';
 import { lightAt, signals, zebrasAt } from './lanes.js';
+import { signalPost } from '../roads/verge.js';
 
 // What goes with the traffic: lit lamps on the traffic lights, people using
 // the zebra crossings, and the horns and sirens of other cars.
@@ -19,8 +20,11 @@ let lamps = null, heads = [], shownAt = -1;
 const M = new THREE.Matrix4(), C = new THREE.Color();
 function buildLamps() {
   for (const g of signals) {
-    const r = g.w * .5 + .51, a = atan2(g.u, -g.v), one = g.s.flow ?? (g.s.route.oneWay ? 1 : 0);
-    for (const e of one ? [1] : [1, -1]) heads.push({g, e, x: g.x - e * g.v * r - e * g.u * 2.7, z: g.z + e * g.u * r - e * g.v * 2.7, a: e > 0 ? a : a + Math.PI})
+    const a = atan2(g.u, -g.v), one = g.s.flow ?? (g.s.route.oneWay ? 1 : 0);
+    for (const e of one ? [1] : [1, -1]) {
+      const post = signalPost(g.x, g.z, g.u, g.v, g.w, e);
+      if (post) heads.push({g, e, x: post.x, z: post.z, a: e > 0 ? a : a + Math.PI})
+    }
   }
   const disc = new THREE.CircleGeometry(.15, 10);
   lamps = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({fog: false, toneMapped: false}), max(1, heads.length * 3));

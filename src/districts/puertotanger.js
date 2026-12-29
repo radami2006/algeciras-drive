@@ -208,7 +208,7 @@ for (const [x, z, X, Z] of [[2040, 16410, 2690, 15935], [2160, 16606, 2735, 1618
 }
 for (let i = 0; i < 16; i++) {
   const x = 1744 + i * 7.6, z = 15797 - 2 * rnd(i, 3), y = QUAY + .14;
-  if (wet(x, z - 1) || hypot(x - 1850, z - 15850) < 20) continue;
+  if (wet(x, z - 1) || roadGap(x + .5, z) < 1.2 || hypot(x - 1850, z - 15850) < 20) continue;
   site(x, z, detail => {
     if (i % 3) for (let k = 0; k < (detail ? 5 : 2); k++) box(x + (k % 3) * .75, y + floor(k / 3) * .32, z, .7, .3, .45, [0x2f7fa0, 0xd98a34, 0xe9e6dc][(i + k) % 3], .1 * k);
     else for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5, b = a + 2 * PI / 5; tri([x, y + .7, z], [x + 1.4 * cos(a), y, z + 1.1 * sin(a)], [x + 1.4 * cos(b), y, z + 1.1 * sin(b)], k % 2 ? 0x3f7f6a : 0x4d8f78, .9 + .05 * k) }

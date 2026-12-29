@@ -7,6 +7,7 @@ import { grove, palm, shrub, spray, stem, tuft } from '../scene/vegetation.js';
 import { frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { parked, parkingColors } from '../scene/streets.js';
+import { roadGap } from '../roads/verge.js';
 import { avenueBays, tube } from '../scene/waterfront.js';
 register({ get seafrontWays() { return seafrontWays }, get seafrontNorth() { return seafrontNorth }, get seafrontSouth() { return seafrontSouth }, get streetPoint() { return streetPoint }, set streetPoint(v) { streetPoint = v }, get opposing() { return opposing }, set opposing(v) { opposing = v }, get northWalk() { return northWalk }, get southWalk() { return southWalk }, get cycleTrack() { return cycleTrack }, get paintPaseo() { return paintPaseo }, set paintPaseo(v) { paintPaseo = v }, get foliageTint() { return foliageTint }, set foliageTint(v) { foliageTint = v }, get cypress() { return cypress }, set cypress(v) { cypress = v }, get avenueLamp() { return avenueLamp }, set avenueLamp(v) { avenueLamp = v }, get medianGarden() { return medianGarden }, set medianGarden(v) { medianGarden = v }, get pavementFence() { return pavementFence }, set pavementFence(v) { pavementFence = v }, get populatePaseo() { return populatePaseo }, set populatePaseo(v) { populatePaseo = v }, get solidAtBay() { return solidAtBay }, set solidAtBay(v) { solidAtBay = v } });
 
@@ -133,6 +134,8 @@ function medianGarden(p, width, length, i, detail) {
 function pavementFence(route, start, end, side) {
   for (let t=start; t<end; t+=2.56) {
     const p = streetPoint(route,t,side*4.97);
+    // Open at the mouth of every side street.
+    if ([-1.14,0,1.14].some(k=>roadGap(p.x-sin(p.a)*k,p.z+cos(p.a)*k)<.3)) continue;
     add(p.x,p.z,detail => localFrame(p.x,p.z,p.a,() => {
       const iron = 0x344446;
       for (const k of [-1,1]) box(0,0,1.14*k,.046,.99,.046,iron);

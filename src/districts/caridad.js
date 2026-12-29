@@ -2090,7 +2090,7 @@ const caridad = (() => {
   function containers(x0, z0) {
     const [x, z] = clear([x0, z0], 1.4), n = nearest(x, z);
     const a = n ? atan2(n.s.Z - n.s.z, n.s.X - n.s.x) : 0;
-    if (occupant(x, z)) return;
+    if (occupant(x, z) || [-3, 3].some(k => roadGap(x + cos(a) * k, z + sin(a) * k) < .6)) return;
     add(x, z, detail => {
       if (!detail) return;
       localFrame(x, z, a, () => {

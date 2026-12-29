@@ -6,6 +6,7 @@ import { lite } from '../core/graphics.js';
 import { nearStructure } from '../core/roadworks.js';
 import { add, box, quad } from '../scene/world.js';
 import { roadWidth } from '../scene/markings.js';
+import { roadGap } from './verge.js';
 
 // Guardrails and concrete medians on conventional stretches of A-7, N-340,
 // N-357 and the southern N-350 access. Load after parking.js.
@@ -148,7 +149,9 @@ import { roadWidth } from '../scene/markings.js';
       inner = true;
       if (gap < NARROW_GAP) {
         // One shared concrete median on the centre line, built by the lower id.
-        if (abs(pr.e) / 2 < 3.1 || s.route.id > pr.n.route.id) return NONE;
+        // Where the map draws both carriageways one over the other there is no
+        // room for it: it would stand in the lanes.
+        if (abs(pr.e) / 2 < max(3.1, half - .1, roadWidth(pr.n) / 2 - .1) || s.route.id > pr.n.route.id) return NONE;
         kind = 'median';
         off = abs(pr.e) / 2
       }
@@ -156,7 +159,7 @@ import { roadWidth } from '../scene/markings.js';
     const px = cx + side * off * nx, pz = cz + side * off * nz;
     if (!insideTown(px, pz) || elevation(px, pz) < .4 || nearStructure(px, pz, 3.5) ||
         nearStructure(cx, cz, 1.5) || junctionOpen(s, ref, t) || roadNear(s, ref, px, pz) ||
-        blockedBySolid(px, pz)) return NONE;
+        blockedBySolid(px, pz) || kind === 'rail' && roadGap(px, pz) < .2) return NONE;
     let need = kind === 'median' || inner || ref === 'A-7';
     if (!need) {
       // Conventional roads: protect embankments and the outside of bends only.

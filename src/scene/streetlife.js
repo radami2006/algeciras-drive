@@ -9,6 +9,7 @@ import { arcFace, localFrame } from './landmarks.js';
 import { crossingNear, parked, parkedCars, parkingColors, zebra } from './streets.js';
 import { seat } from './waterfront.js';
 import { urbanData } from '../data/urban.js';
+import { roadGap, signalPost } from '../roads/verge.js';
 import { placeMarkings, roadEnd, roadWidth } from './markings.js';
 import { streetPoint } from '../districts/paseo.js';
 import { cristina } from '../districts/cristina.js';
@@ -111,8 +112,7 @@ function placeYield(route) {
   for (const side of !divided && w>=8 ? [1,-1] : [1]) {
     for (let d=7.5; d<min(18,route.length); d+=.9) {
       const p=streetPoint(route,route.length-d,side*(w*.5+.57));
-      const h=nearest(p.x,p.z);
-      if (h && h.dist < roadWidth(h.s)*.5+.24) continue;
+      if (roadGap(p.x,p.z)<.24) continue;
       giveWaySign(p.x,p.z,p.a);
       break
     }
@@ -169,9 +169,10 @@ function markedCrossing(x,z,signal) {
   const a = atan2(s.dx,-s.dz), w=roadWidth(s);
   zebra(h.x,h.z,a,w-.26,signal && s.route.oneWay ? 1 : 0);
   if (signal) {
-    const r=w*.5+.51;
-    trafficSignal(h.x-s.dz*r-s.dx*2.7,h.z+s.dx*r-s.dz*2.7,a);
-    if (!s.route.oneWay) trafficSignal(h.x+s.dz*r+s.dx*2.7,h.z-s.dx*r+s.dz*2.7,a+PI)
+    for (const e of s.route.oneWay ? [1] : [1,-1]) {
+      const p=signalPost(h.x,h.z,s.dx,s.dz,w,e);
+      if (p) trafficSignal(p.x,p.z,e>0 ? a : a+PI)
+    }
   }
 }
 cityPoints('light',(x,z)=>markedCrossing(x,z,true));
@@ -204,8 +205,8 @@ cityPoints('bus',(x,z) => {
   const a=atan2(s.dx,-s.dz)+(side>0?0:PI);
   busPole(h.x-side*s.dz*w,h.z+side*s.dx*w,a)
 });
-cityPoints('bench',(x,z)=>add(x,z,detail=>{if(detail)seat(x,z,x*.14)}));
-cityPoints('waste_basket',(x,z)=>add(x,z,detail=>{
+cityPoints('bench',(x,z)=>roadGap(x,z)>.6 && add(x,z,detail=>{if(detail)seat(x,z,x*.14)}));
+cityPoints('waste_basket',(x,z)=>roadGap(x,z)>.4 && add(x,z,detail=>{
   if (!detail) return;
   cylinder(x,z,0,.27,.87,0x62685f,9);
   cylinder(x,z,.87,.29,.085,0x3e4543,10)
@@ -259,7 +260,7 @@ for (const [hedge,p] of urbanData.rows) {
   const kerb = (s, side, t, o, r) => {
     const nx = -s.dz * side, nz = s.dx * side, w = roadWidth(s) / 2 + o, x = s.x + s.dx * t + nx * w, z = s.z + s.dz * t + nz * w;
     const road = nearest(x, z);
-    if (!road || road.s !== s || crossingNear(x, z, 7) || blockedAt(x, z, r) || !clear(x, z, r)) return null;
+    if (!road || road.s !== s || roadGap(x, z) < o - .12 || crossingNear(x, z, 7) || blockedAt(x, z, r) || !clear(x, z, r)) return null;
     return { x, z, nx, nz, home: [5, -9 - 2 * w].some(q => blockedAt(x + nx * q, z + nz * q, 5.5)) }
   };
   streets.forEach(s => {
@@ -282,6 +283,7 @@ for (const [hedge,p] of urbanData.rows) {
     const t = s.d * .5, p = kerb(s, luck(s.z, s.x) < .5 ? 1 : -1, t, .75, .7);
     if (!p || !p.home) return;
     const { x, z } = p, a = atan2(s.dz, s.dx), n = luck(s.d, s.x) < .4 ? 4 : 2;
+    if ([-1, 1].some(e => roadGap(x + s.dx * e * n * .66, z + s.dz * e * n * .66) < .3)) return;
     taken.push([x, z, n * .66 + .3]);
     solidBox(x, z, n * 1.32, .95, a);
     add(x, z, detail => {
