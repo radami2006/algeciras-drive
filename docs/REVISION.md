@@ -215,3 +215,24 @@ sobre la calzada del puerto cerca de (-75, 780) que ninguna de estas piezas ha p
 - **`src/districts/publicos.js`:** rótulos de Los Pinos y Los Milagros; García Lorca y Saladillo, en su sitio según OpenStreetMap.
 - Los «muros» sobre la calzada del puerto cerca de (-75, 780) son la reserva de las vías del tren. Están desactivados y no frenan a nadie.
 - Las parcelas vacías de El Cobre también lo están en la ortofoto.
+
+## Carreteras y señalización de todo el mapa (29-12-2026)
+
+Sección, sentido y marcas de los 1.747 km de calles, contrastados con OpenStreetMap
+(encajan 15.790 de las 15.842 vías) y, en unas quince zonas de Algeciras, a ojo con la ortofoto PNOA.
+
+- **`tools/lanes.py` → `src/roads/lanedata.js`:** clase, carriles por sentido, límite y anchura medida sobre la ortofoto. También trae pasos, semáforos, stops y cedas que no estaban.
+- **`src/roads/profile.js`:** anchura y carriles de cada vía. Antes todas las principales medían 9 m y las dos calzadas de una avenida formaban una sola losa. Donde una fachada o un túnel no deja sitio, se queda en 9 m con los carriles que caben.
+- **`src/roads/medians.js`:** entre dos calzadas, asfalto con doble línea, bordillo o parterre con seto, según el hueco. Cebreado donde se separan o se juntan ramales.
+- **`src/scene/markings.js` y `src/roads/junctions.js`:** discontinuas de autovía, carretera y ciudad (8.2-IC); continua junto a cruces, pasos y curvas; línea doble con más de dos carriles; bordes; flechas por carril. Ningún ceda en el tronco de una autovía.
+- **Pasos de cebra:** los de una avenida eran dos mitades, cada una con su ángulo. Ahora 280 parejas forman una banda recta de acera a acera; se han quitado los repetidos y los que se pisaban, y Fuerzas Armadas ya no los pinta dos veces.
+- **`src/roads/signs.js`:** 1.758 señales de dirección prohibida y 582 de velocidad. La de glorieta cuelga del poste del ceda en todas las rotondas.
+- **`src/roads/infrastructure.js`:** los puentes llevan las mismas líneas que la carretera.
+- Sin coches aparcados en autovías, ramales ni contra una mediana.
+
+Aproximado: la anchura donde el mapa no da carriles y la foto no se deja medir (árboles, sombras), las
+plantas de las medianas, el punto exacto de cada poste y todo Tánger, que no tiene ortofoto comparable.
+
+Pendiente: islotes pequeños dentro de algún cruce con ramales, como (-1650, -660), que salen como acera
+sin pintar; siete parejas de pasos contiguos de calles distintas, sin alinear; el vial del puerto cerca
+de (-76, -1629), que falta en los datos (770 m); y viales del puerto que cruzan bajo naves, ya de antes.

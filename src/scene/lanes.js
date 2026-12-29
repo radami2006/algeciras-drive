@@ -27,15 +27,16 @@ function arc(s, dir) {
   const k = dir > 0 ? 'ahead' : 'back';
   if (s[k]) return s[k];
   const u = (s.X - s.x) / s.d * dir, v = (s.Z - s.z) / s.d * dir, W = roadWidth(s), one = flow(s) !== 0, ring = s.route.ring || !!s.round;
-  const n = one ? max(1, min(s.route.lanes, Math.floor(W / LANE + .15))) : max(1, min(s.route.lanes >> 1, Math.floor(W / 2 / LANE + .15)));
-  const off = [];
-  // From the left lane to the right one, as metres right of the middle line.
-  for (let i = 0; i < n; i++) off.push(one ? ((i + .5) / n - .5) * W : (i + .5) / n * W / 2);
+  // The lanes each way, as metres right of the middle line, from left to right.
+  const own = one ? s.route.lanes : dir > 0 ? s.route.fore : s.route.back || 1, all = one ? own : s.route.lanes, half = W / 2 - (ring ? 0 : s.route.inset || 0), share = 2 * half / max(1, all);
+  const n = max(1, min(own, Math.floor(own * share / LANE + .15))), off = [];
+  for (let i = 0; i < n; i++) off.push(half - own * share + (i + .5) * own * share / n);
   // Everybody keeps to the outer lane of a roundabout.
   if (ring && n > 1) off.splice(0, n - 1);
-  const ref = s.route.highwayRef, fast = one && !ring && (ref ? !s.route.urban : MOTORWAY.test(s.name));
-  const speed = ring ? 7.5 : s.route.lane ? 6 : fast ? (n > 1 ? (ref === 'A-7' || !ref ? 27 : 22) : 15.5) : W < 5.6 ? 8 : W < 7.4 ? 11.5 : 14;
-  const rank = ring ? 6 : fast && n > 1 ? 5 : fast ? 2.6 : s.route.lane ? 0 : W < 5.6 ? 1 : W < 7.4 ? 2 : 3;
+  const {kind, limit, open, link, highwayRef: ref} = s.route, main = 'mtpse'.includes(kind);
+  const fast = one && !ring && (ref ? !s.route.urban : MOTORWAY.test(s.name) || open && (kind === 'm' || kind === 't'));
+  const speed = ring ? 7.5 : s.route.lane ? 6 : fast ? (n > 1 ? (ref === 'A-7' || !ref ? 27 : 22) : 15.5) : open ? min(20, (limit || 60) / 3.6) : main ? min(14, max(8, (limit || 50) / 3.6)) : W < 5.6 ? 8 : 11.5;
+  const rank = ring ? 6 : fast && n > 1 ? 5 : fast ? 2.6 : s.route.lane ? 0 : main ? {e: 3, s: 3.2}[kind] ?? 3.4 - (link ? .5 : 0) : W < 5.6 ? 1 : 2;
   return s[k] = {s, dir, u, v, W, off, one, ring, fast, speed, rank, len: s.d, deck: s.route.structure || null,
     x: dir > 0 ? s.x : s.X, z: dir > 0 ? s.z : s.Z, from: nodeOf(s, -dir), to: nodeOf(s, dir), live: !dead.has(dir > 0 ? s : s.route.id + '/' + s.start)}
 }

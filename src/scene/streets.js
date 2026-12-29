@@ -5,8 +5,7 @@ import { insideTown, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, cover, pavement, pick, rand, scene } from './world.js';
 import { grove, shrub, tuft } from './vegetation.js';
-import { arrow } from '../roads/carpark.js';
-import { exits } from '../roads/junctions.js';
+import { major, partnerOf } from '../roads/profile.js';
 import { streetKinds, pickKind } from '../vehicle/kinds.js';
 register({ get parkedCars() { return parkedCars }, get parked() { return parked }, set parked(v) { parked = v }, get parkingColors() { return parkingColors }, get parkingLots() { return parkingLots }, get parkingRow() { return parkingRow }, set parkingRow(v) { parkingRow = v }, get roadWear() { return roadWear }, set roadWear(v) { roadWear = v }, get groundDetails() { return groundDetails }, set groundDetails(v) { groundDetails = v }, get paintParkedShadows() { return paintParkedShadows }, set paintParkedShadows(v) { paintParkedShadows = v }, get crossings() { return crossings }, get zebra() { return zebra }, set zebra(v) { zebra = v }, get crossingNear() { return crossingNear }, set crossingNear(v) { crossingNear = v }, get crossingSign() { return crossingSign }, set crossingSign(v) { crossingSign = v }, get countryside() { return countryside }, set countryside(v) { countryside = v } });
 // Metres from a point to the nearest carriageway of the ground; negative on it.
@@ -21,6 +20,13 @@ function laneGap(x, z) {
   }
   return gap
 }
+// Nobody stops along the open road or a slip road, nor against the median of an
+// avenue: its kerb on the left is no kerb to park at.
+function noStopping({ s, dist }, x, z, a) {
+  const r = s.route, u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d;
+  if (!r.kind || dist > (hub.roadWidth?.(s) ?? s.w) / 2 + 2.6 || abs(sin(a) * u - cos(a) * v) < .9) return false;
+  return r.open || r.link || r.kind === 'm' || r.oneWay && !r.ring && major(r) && (z - s.z) * u - (x - s.x) * v < 0 && !!partnerOf(s, x, z, 24)
+}
 // Repeated quay furniture and parked vehicles, batched into nearby cells.
 const parkedCars = [];
 
@@ -32,6 +38,7 @@ function parked(x, z, a, paint) {
   // Never across the middle of a street or an access lane.
   const lane = nearest(x, z);
   if (lane && lane.dist < (lane.s.w <= 5 ? 3.3 : 2)) return;
+  if (lane && noStopping(lane, x, z, a)) return;
   const kind = pickKind(x, z), {length, wide} = streetKinds[kind];
   // Nor with a corner out in the traffic.
   for (const i of [-.5, .5]) for (const j of [-.5, 0, .5])
@@ -116,36 +123,7 @@ function roadWear(c, s, line) {
     c.fillStyle = '#454545';
     for (let j = -1; j < 2; j++) c.fillRect(t - .18, y + j * .135, .36, .069)
   }
-  if (s.route.oneWay && !s.route.ring && s.w >= 9 && s.d > 32) {
-    c.fillStyle = '#e7e5df';
-    for (let t = s.d > 180 ? 42 : 23; t < s.d - 6; t += 57) {
-      const Z = s.z + (s.Z - s.z) * t / s.d;
-      const X = s.x + (s.X - s.x) * t / s.d;
-      if (crossingNear(X, Z, 7)) continue;
-      // Never inside a junction or across a street that joins at an angle.
-      if ((s.gaps || []).some(([, a, b]) => t > a * s.d - 4 && t < b * s.d + 4)) continue;
-      if ((s.others ||= hub.nearbyStreets(s)).size && inOther(s, X, Z)) continue;
-      const n = min(4, s.route.lanes), last = t + 57 > s.d - 6 && s.d - t < 60, turns = last ? exits(s) : 2;
-      for (let lane = 0; lane < n; lane++) {
-        const y = ((lane + .5) / n - .5) * w;
-        // Outer lanes also carry the turn on their side, where there is one.
-        const turn = n > 1 && lane === 0 && turns & 1 ? -1 : lane === n - 1 && turns & 4 ? 1 : n === 1 && turns & 1 ? -1 : 0;
-        c.save();
-        c.translate(t, y);
-        arrow(c, 1.05, turn && !(turns & 2) ? turn * 2 : turn);
-        c.restore()
-      }
-    }
-  }
   c.restore()
-}
-
-function inOther(s, X, Z) {
-  for (const n of s.others) {
-    const t = max(0, min(n.d, (X - n.x) * n.dx + (Z - n.z) * n.dz));
-    if (hypot(X - n.x - n.dx * t, Z - n.z - n.dz * t) < hub.roadWidth(n) * .5 + 2) return true
-  }
-  return false
 }
 
 function groundDetails(c, x, z, detail) {

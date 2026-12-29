@@ -5,14 +5,15 @@ import { insideBuilding } from '../core/roam.js';
 import { hub } from '../core/hub.js';
 import { urbanData } from '../data/urban.js';
 import { crossings } from '../scene/streets.js';
-import { add, box, cover, cylinder, tri } from '../scene/world.js';
+import { add, box, cover, cylinder, pavement, tri } from '../scene/world.js';
 import { localFrame } from '../scene/landmarks.js';
-import { kerbLine } from './carpark.js';
 import { verge } from './verge.js';
+import { arrow, kerbLine } from './carpark.js';
+import { laneBox, major, partnerOf } from './profile.js';
 
 // Junction geometry: rounded kerbs where two streets meet, how far each street
 // keeps its own lines, and who gives way. Solved once at load time.
-const corners = new Map(), marks = new Map(), tapers = new Map();
+const corners = new Map(), marks = new Map(), tapers = new Map(), arrows = new Map();
 const file = (map, x, z, item) => {
   for (let i = floor((x - 14) / 120); i <= floor((x + 14) / 120); i++)
     for (let j = floor((z - 14) / 120); j <= floor((z + 14) / 120); j++) {
@@ -53,6 +54,31 @@ function trim(s, end, side, t) {
     list.push(end ? [side, max(0, 1 - d / p.d), 1] : [side, 0, min(1, d / p.d)]);
     d -= p.d;
     p = end ? p.before : p.after
+  }
+}
+
+// Metres from an end of a street where its lane lines are solid.
+function harden(s, end, t) {
+  let p = s, d = t;
+  for (let i = 0; i < 9 && p && d > 0; i++) {
+    (p.hard ||= []).push(end ? [max(0, 1 - d / p.d), 1] : [0, min(1, d / p.d)]);
+    d -= p.d;
+    p = end ? p.before : p.after
+  }
+}
+// The same on both sides of a point of the street.
+function hardenAt(s, t, r) {
+  (s.hard ||= []).push([max(0, (t - r) / s.d), min(1, (t + r) / s.d)]);
+  if (t < r && s.before) harden(s.before, true, r - t);
+  if (s.d - t < r && s.after) harden(s.after, false, r - s.d + t)
+}
+// Nobody overtakes where the road ahead cannot be seen: bends of an open road
+// that turn more than some 20 degrees in forty metres.
+function hardenBends() {
+  for (const r of routes) if (r.open && r.back) for (const s of r.parts) {
+    let turn = 0, p = s;
+    for (let d = 0; p.after && d < 40;) { turn += atan2(p.dx * p.after.dz - p.dz * p.after.dx, p.dx * p.after.dx + p.dz * p.after.dz); p = p.after; d += p.d }
+    if (abs(turn) > .35) { harden(s, true, min(20, s.d)); if (s.after) harden(s.after, false, 60) }
   }
 }
 
@@ -146,23 +172,26 @@ function solveJunctions(roadWidth) {
 // Which arms give way. The street that carries on through the junction has
 // priority over one that ends on it or is narrower. Streets of the same rank
 // crossing without signs keep the priority of the right, and no line.
+const RANK = a => (a.s.route.lane ? 0 : { m: 5, t: 4.2, p: 3.4, s: 2.8, e: 2.2, u: 1, r: .8, l: .5, v: 0 }[a.s.route.kind]) - (a.s.route.link ? .4 : 0);
 function settle(j, arms) {
   if (arms.some(a => a.s.route.ring)) return;
   let through, best = -.72;
   for (let i = 0; i < arms.length; i++) for (let k = i + 1; k < arms.length; k++) {
     const a = arms[i], b = arms[k], dot = a.dx * b.dx + a.dz * b.dz;
     if (dot > -.72) continue;
-    const score = -dot + min(a.h, b.h) * .6 + (a.s.name && a.s.name === b.s.name ? .8 : 0);
+    const score = -dot + min(a.h, b.h) * .3 + min(RANK(a), RANK(b)) + (a.s.name && a.s.name === b.s.name ? .8 : 0);
     if (score > best) { best = score; through = [a, b] }
   }
   for (const a of arms) {
     const { s, end } = a, route = s.route;
     a.major = !through || through.includes(a);
     if (!a.major) trim(s, end, 0, a.reach + .4);
-    if (route.lane || a.h < 2.4 || route.oneWay && !end || straight(s, end) < a.reach + 3) continue;
+    // The mapped give-way of a slip road is not for the motorway beside it.
+    if (route.open && route.oneWay && !route.link && (route.kind === 'm' || route.kind === 't')) continue;
+    if (route.lane || a.h < 2.15 || route.oneWay && !end || straight(s, end) < a.reach + 3) continue;
     const probe = along(s, end, a.reach + 4), px = probe.s.x + probe.s.dx * probe.t, pz = probe.s.z + probe.s.dz * probe.t;
     const mapped = signNear(px, pz, 11);
-    const equal = through && arms.length > 3 && a.h > through[0].h - .3 && !(through[0].h > 4);
+    const equal = through && arms.length > 3 && a.h > through[0].h - .3 && !major(through[0].s.route);
     if (a.major ? !mapped || arms.length < 3 : equal && !mapped) continue;
     if (!through) continue;
     a.stop = mapped === 'stop';
@@ -173,7 +202,7 @@ function settle(j, arms) {
 // Move crossings that OSM puts inside the junction out to the end of the kerb
 // radius, where the pavements face each other, and set the lines behind them.
 function placeLines(roadWidth) {
-  const list = new Map();
+  const list = new Map(), gone = new Set();
   for (const c of crossings) {
     const h = nearest(c.x, c.z);
     if (!h || h.dist > 2.5) continue;
@@ -186,15 +215,33 @@ function placeLines(roadWidth) {
       if (d < need && need - d < 7) shift = end ? d - need : need - d;
       (a.cross ||= []).push(c)
     }
-    if (shift && t + shift > 2.3 && t + shift < s.d - 2.3) {
-      c.x += s.dx * shift;
-      c.z += s.dz * shift
-    }
+    if (!(shift && t + shift > 2.3 && t + shift < s.d - 2.3)) shift = 0;
+    t += shift;
+    c.x = s.x + s.dx * t;
+    c.z = s.z + s.dz * t;
+    c.width = roadWidth(s) - .26;
+    // At a bend the bars follow the middle of both directions.
+    const n = t < 2.5 ? s.before : s.d - t < 2.5 ? s.after : null, u = s.dx + (n?.dx || 0), v = s.dz + (n?.dz || 0);
+    c.angle = atan2(u, -v);
+    c.s = s; c.t = t;
     if (!list.has(s)) list.set(s, []);
+    // Two mapped a step apart are the same one.
+    if (list.get(s).some(q => abs(q.t - t) < 5)) { gone.add(c); continue }
     list.get(s).push(c)
   }
+  for (const c of gone) {
+    crossings.splice(crossings.indexOf(c), 1);
+    for (const cell of pavement.values()) { const i = cell.crossings.indexOf(c); if (i >= 0) cell.crossings.splice(i, 1) }
+  }
+  joinCrossings(roadWidth, list);
+  levelCrossings();
+  for (const c of crossings) if (c.s) hardenAt(c.s, c.t, c.s.route.open ? 30 : 12);
+  hardenBends();
+  aimAhead(roadWidth);
   for (const j of junctions.values()) for (const a of j.arms || []) {
+    aim(j, a, roadWidth, list);
     if (!a.gives) continue;
+    harden(a.s, a.end, a.reach + 14);
     let t = a.reach + .55;
     // Behind the crossing when there is one.
     const p0 = along(a.s, a.end, t);
@@ -208,13 +255,85 @@ function placeLines(roadWidth) {
     const x = s.x + s.dx * q.t, z = s.z + s.dz * q.t;
     if ((list.get(s) || []).some(c => c.stop && hypot(c.x - x, c.z - z) < 9)) continue;
     const m = { x, z, a: atan2(s.dx * dir, -s.dz * dir), from: two ? .1 : -w / 2 + .3, to: w / 2 - .3, stop: a.stop, word: a.stop && w > 6 };
-    file(marks, x, z, m);
+    // A slip road that joins at a narrow angle has the sign and no line.
+    const merges = (s.route.open || s.route.link) && s.route.oneWay && j.arms.some(b => b !== a && b.major && b.end !== a.end && a.dx * b.dx + a.dz * b.dz < -.8);
+    if (!merges || a.stop) file(marks, x, z, m);
     if (w < 6 && !a.stop) continue;
     const r = w / 2 + .62, post = verge(x - s.dz * dir * r, z + s.dx * dir * r, -s.dz * dir, s.dx * dir, .3, 3);
     if (!post) continue;
     const { x: X, z: Z } = post;
     if (a.stop) stopSign(X, Z, m.a);
     else hub.giveWaySign(X, Z, m.a)
+  }
+}
+
+// Both carriageways of an avenue are crossed at one go. Their halves come as
+// two points of the map a few metres apart and each square to its own side:
+// slide them onto one line and hand the painting to the first of the pair.
+function joinCrossings(roadWidth, list) {
+  for (const c of crossings) {
+    if (!c.s || c.mate || !c.s.route.oneWay || c.s.route.ring) continue;
+    const p = partnerOf(c.s, c.x, c.z, 21);
+    if (!p) continue;
+    const { n } = p, w = roadWidth(c.s), W = roadWidth(n), gap = p.e - w / 2 - W / 2;
+    if (gap > 7) continue;
+    const X = c.x + c.s.dz * p.e, Z = c.z - c.s.dx * p.e;
+    let mate, best = 9;
+    for (const q of [n, n.before, n.after]) for (const d of list.get(q) || []) {
+      const e = hypot(d.x - X, d.z - Z);
+      if (!d.mate && e < best) { best = e; mate = d }
+    }
+    if (!mate) continue;
+    // One axis for the two, halfway between both roads.
+    let u = c.s.dx - mate.s.dx, v = c.s.dz - mate.s.dz;
+    const l = hypot(u, v);
+    u /= l; v /= l;
+    const ahead = ((mate.x - c.x) * u + (mate.z - c.z) * v) / 2;
+    c.x += u * ahead; c.z += v * ahead;
+    mate.x -= u * ahead; mate.z -= v * ahead;
+    c.angle = atan2(u, -v);
+    mate.angle = atan2(-u, v);
+    // To the left of c, across the median, lies the other half.
+    const far = (mate.x - c.x) * v - (mate.z - c.z) * u;
+    if (far < w / 2 + W / 2 - 3) continue;
+    c.mate = mate; mate.mate = c;
+    mate.joined = true;
+    c.lo = -far - W / 2 + .13;
+    c.hi = w / 2 - .13;
+    const g = [-far + W / 2, -w / 2];
+    if (g[1] - g[0] > 1.1) c.gap = g;
+    // The ground tiles it reaches now.
+    const mx = (c.x + mate.x) / 2, mz = (c.z + mate.z) / 2, r = far / 2 + W / 2 + 3;
+    for (let i = floor((mx - r) / 120); i <= floor((mx + r) / 120); i++) for (let j = floor((mz - r) / 120); j <= floor((mz + r) / 120); j++) {
+      const cell = pavement.get(i * 10000 + j);
+      if (cell && !cell.crossings.includes(c)) cell.crossings.push(c)
+    }
+  }
+}
+
+// Whatever is left side by side across neighbouring roads (two slip roads, a
+// street and its side lane) gets one direction and one line; where the bars
+// would lie on top of each other only the wider crossing is painted.
+function levelCrossings() {
+  const near = new Map(), middle = c => { const m = ((c.lo ?? -c.width / 2) + (c.hi ?? c.width / 2)) / 2; return [c.x + Math.cos(c.angle) * m, c.z + sin(c.angle) * m, ((c.hi ?? c.width / 2) - (c.lo ?? -c.width / 2)) / 2] };
+  for (const c of crossings) {
+    if (!c.s || c.joined) continue;
+    const [x, z, h] = middle(c), k = key(x, z, 30);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const d of near.get(k + i * 10000 + j) || []) {
+      if (d.joined || c.joined) continue;
+      const [X, Z, H] = middle(d), u = Math.cos(c.angle), v = sin(c.angle), U = Math.cos(d.angle), V = sin(d.angle), turn = u * V - v * U;
+      const dx = X - x, dz = Z - z, across = abs(dx * u + dz * v), ahead = dz * u - dx * v;
+      if (abs(turn) > .25 || across > h + H + 2.6 || abs(ahead) > 4) continue;
+      if (across < h + H - .5) { (h < H ? c : d).joined = true; continue }
+      if (c.mate || d.mate) continue;
+      const same = u * U + v * V > 0 ? 1 : -1, l = hypot(u + same * U, v + same * V), p = (u + same * U) / l, q = (v + same * V) / l, off = (dz * p - dx * q) / 2;
+      c.x -= q * off; c.z += p * off;
+      d.x += q * off; d.z -= p * off;
+      c.angle = atan2(q, p);
+      d.angle = atan2(q * same, p * same)
+    }
+    if (!near.has(k)) near.set(k, []);
+    near.get(k).push(c)
   }
 }
 
@@ -268,6 +387,13 @@ function paintCorners(c, id, extra, color, shoulder) {
   }
 }
 function paintLines(c, id, worn) {
+  for (const q of arrows.get(id) || []) {
+    c.save();
+    c.translate(q.x, q.z);
+    c.rotate(q.a);
+    arrow(c, q.size, q.turn);
+    c.restore()
+  }
   for (const m of marks.get(id) || []) {
     c.save();
     c.translate(m.x, m.z);
@@ -302,24 +428,54 @@ function paintLines(c, id, worn) {
   }
 }
 
-// Turns allowed at the end of a one-way street: bit 1 left, 2 ahead, 4 right.
-function exits(s) {
-  let p = s, d = 0;
-  while (p.after && d < 60) {
-    const j = junctions.get(p.X + ',' + p.Z);
-    if (j?.arms) break;
-    d += p.d;
-    p = p.after
+// Arrows of the lanes that arrive at a junction: where each one may go. A
+// one-way street of one lane has one at its start instead.
+function aim(j, a, roadWidth, list) {
+  const { s, end } = a, r = s.route;
+  if (r.lane || r.ring || r.plain && !major(r) || s.w !== r.base || s.round) return;
+  const w = roadWidth(s), put = (d, lane, n, from, to, turn, size) => {
+    const q = along(s, end, d);
+    if (q.short || q.s.route.structure || q.s.route.ring) return;
+    const x = q.s.x + q.s.dx * q.t, z = q.s.z + q.s.dz * q.t;
+    if ((list.get(q.s) || []).some(c => hypot(c.x - x, c.z - z) < 6)) return;
+    // Seen from its own direction: left of the points of the way is their right.
+    const o = from + (to - from) * (lane + .5) / n, X = x + q.s.dz * o, Z = z - q.s.dx * o;
+    file(arrows, X, Z, { x: X, z: Z, a: atan2(q.s.dz, q.s.dx) + (end || r.oneWay ? 0 : PI), turn, size })
+  };
+  const [right, middle, left] = laneBox(s, w);
+  if (r.oneWay && !end) {
+    if (!major(r) && w >= 4 && s.d > 24) put(a.reach + 6, 0, 1, right, left, 0, .85);
+    return
   }
-  const j = junctions.get(p.X + ',' + p.Z);
-  if (!j?.arms) return 2;
+  const n = end ? r.fore : r.back, from = end ? right : left, to = end ? middle : middle;
+  if (!n || !major(r) || n < 2 && !r.oneWay) return;
   let bits = 0;
-  for (const a of j.arms) {
-    if (a.s === p || a.s.route.oneWay && a.end || a.s.route.lane || a.s.route.ring) continue;
-    const turn = atan2(p.dx * a.dz - p.dz * a.dx, p.dx * a.dx + p.dz * a.dz);
+  for (const b of j.arms) {
+    if (b === a || b.s.route.oneWay && b.end || b.s.route.lane || b.s.route.kind === 'v') continue;
+    const turn = atan2(-a.dx * b.dz + a.dz * b.dx, -a.dx * b.dx - a.dz * b.dz);
     bits |= abs(turn) < .6 ? 2 : abs(turn) > 2.6 ? 0 : turn > 0 ? 4 : 1
   }
-  return bits || 2
+  if (!bits || r.open && bits === 2 || n === 1 && bits === 2) return;
+  for (const d of [a.reach + (a.gives ? 11 : 7), a.reach + (a.gives ? 38 : 34)]) for (let lane = 0; lane < n; lane++) {
+    // Lanes count from the kerb; the outer ones carry the turn on their side.
+    const turn = lane === n - 1 && bits & 1 ? -1 : lane === 0 && bits & 4 ? 1 : 0;
+    put(d, lane, n, from, to, turn && !(bits & 2) ? turn * 2 : turn, 1.05)
+  }
+}
+// Straight on, now and then along an avenue of several lanes.
+function aimAhead(roadWidth) {
+  for (const r of routes) {
+    if (!r.oneWay || r.ring || r.structure || r.open || r.plain || !major(r) || r.fore < 2 || r.w !== r.base) continue;
+    for (const s of r.parts) for (let t = 150 - (s.start % 150); t < s.d; t += 150) {
+      if (s.start + t < 45 || r.length - s.start - t < 45 || (s.gaps || []).some(([, a, b]) => t > a * s.d - 6 && t < b * s.d + 6)) continue;
+      const x = s.x + s.dx * t, z = s.z + s.dz * t, [right, , left] = laneBox(s, roadWidth(s));
+      if (crossings.some(c => abs(c.x - x) < 8 && abs(c.z - z) < 8)) continue;
+      for (let lane = 0; lane < r.fore; lane++) {
+        const o = right + (left - right) * (lane + .5) / r.fore, X = x + s.dz * o, Z = z - s.dx * o;
+        file(arrows, X, Z, { x: X, z: Z, a: atan2(s.dz, s.dx), turn: 0, size: 1.05 })
+      }
+    }
+  }
 }
 
-export { corners, marks, solveJunctions, placeLines, paintCorners, paintLines, exits };
+export { corners, marks, solveJunctions, placeLines, paintCorners, paintLines, along, harden };

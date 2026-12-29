@@ -1639,18 +1639,6 @@ const fuerzasArmadas = (() => {
             c.stroke()
           }
       }
-      // Zebra crossings were cut to one carriageway each; repaint kerb to kerb.
-      for (const q of crossings) {
-        if (q.x < x - 14 || q.x > x + 134 || q.z < z - 14 || q.z > z + 134) continue;
-        const n = nearest(q.x, q.z);
-        if (!n || n.s.name !== AVENUE || q.z < AV_N) continue;
-        c.save();
-        c.translate(q.x, q.z);
-        c.rotate(q.angle);
-        c.fillStyle = '#e5e2d7';
-        for (let k = -q.width / 2 + .35; k < q.width / 2 - .2; k += .94) c.fillRect(k, -1.84, .5, 3.68);
-        c.restore()
-      }
     }
     if (x > -1200 && x < -700 && z + 120 > -360 && z < -180) {
       for (const route of blasWays) {
