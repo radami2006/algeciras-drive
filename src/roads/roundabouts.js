@@ -13,9 +13,10 @@ import { streetPoint } from '../districts/paseo.js';
 // ordinary streaming cells, so there is no per-frame work at all.
 (() => {
   // Roundabouts other modules already model (waterfront, principe, camara,
-  // reconquista) plus the areas of Getares and La Bajadilla/Centenario.
+  // reconquista, accesocentral) plus the areas of Getares and La Bajadilla/Centenario.
   const SKIP = [[-1459, -1219, 40], [-710.8, -1436, 45], [-683.1, -861.8, 45], [-506.4, -476.5, 30],
-    [-1094, -927, 30], [-440, 3500, 650], [-190, 640, 380]];
+    [-1094, -927, 30], [-440, 3500, 650], [-190, 640, 380],
+    [-434.7, 13.2, 20], [-383, -17.4, 25], [-311.3, 109.8, 30]];
   const SKIP_RECT = [-1800, -1350, -1050, -900];
   const skipped = (x, z) => SKIP.some(([X, Z, r]) => hypot(x - X, z - Z) < r) ||
     x > SKIP_RECT[0] && x < SKIP_RECT[2] && z > SKIP_RECT[1] && z < SKIP_RECT[3];

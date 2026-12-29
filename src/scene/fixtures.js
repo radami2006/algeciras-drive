@@ -9,6 +9,8 @@ import { ID, sheet } from './barrios.js';
 // Pieces shared by La Línea and Gibraltar: frames, groups that vanish in the
 // distance, quays, old walls, flags, lanterns and painted ground.
 
+// The landmark shader shows its colours unconverted: lift them to match the streets.
+const lit = c => new T.Color(c).convertLinearToSRGB().getHex();
 // Local axes at a point: u along a, v to the right of it, t above the ground.
 function frame(x, z, a = 0, y = elevation(x, z)) {
   const c = cos(a), s = sin(a), at = (u, v, t = 0) => [x + u * c - v * s, y + t, z + u * s + v * c];
@@ -235,4 +237,4 @@ function paint(box, layers, keep = true) {
   }
 }
 
-export { arch, bench, built, clearOf, edgesOf, flag, frame, group, insideRing, lantern, paint, pane, prism, quays, rampart, replace, ringOf, spot, wall };
+export { arch, bench, built, clearOf, edgesOf, flag, frame, group, insideRing, lantern, lit, paint, pane, prism, quays, rampart, replace, ringOf, spot, wall };

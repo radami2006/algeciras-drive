@@ -128,9 +128,9 @@ Comprobado: 0 puntos bloqueados en 100 km de calles de esa zona, las seis mision
 
 ## Lo que falta en Algeciras (censo del 23-12-2026)
 
-1. **Alamillos** (-869, -2814): hay un supermercado en los bajos, pero el edificio no está en los datos del juego.
-2. **Parroquia de San José y colegios privados:** sin rótulo.
-3. **Colegios:** varios usan el edificio bajo más cercano al punto del censo; el de Campo de Gibraltar, Ventura Morón, San Bernardo y Bahía caen en edificios que parecen viviendas.
+1. **Parroquia de San José:** sin rótulo. No se ha encontrado su dirección; la iglesia de la barriada San José Artesano es la Santísima Trinidad, que ya lo tiene.
+2. **Colegios:** quedan por confirmar el IES Levante y el CEIP Juan Sebastián Elcano. El IES Bahía de Algeciras está en la Avenida de Holanda, donde lo pone el juego.
+3. **Alamillos:** la galería ya está, con altura y fachadas aproximadas.
 
 ## Cárcel y comercios (23-12-2026)
 
@@ -178,3 +178,40 @@ Comprobado: 29 km de calles alrededor sin puntos bloqueados; las seis misiones d
 - Barrido de las calzadas de la zona: los mismos puntos con obstáculo antes y después.
 
 Pendiente: solares grandes de la ladera de El Cobre casi vacíos y polígono Cortijo Real sin tocar.
+
+## Virgen del Carmen, acceso central, Capitanía y parque Pepe Gázquez (29-12-2026)
+
+- **`src/districts/accesocentral.js`:** marquesina del Acceso Central con sus dos puestos, barreras y verja del puerto; plazas a ambos lados con su arbolado, bancos y palmeras; isletas, mediana y las rotondas de la avenida.
+- **`src/districts/capitania.js`:** torre de Capitanía Marítima con el edificio bajo, sus jardines y las dos rotondas del Saladillo. Antes había un bloque de ladrillo. Cotas de la sección publicada en «Arquitectura» 314.
+- **`src/districts/llano.js`:** el Llano deja de ser césped: explanada de asfalto con marquesinas blancas, plazas arboladas, jardineras, bolardos, setos y aparcamiento junto a la avenida.
+- **`src/districts/pepegazquez.js`:** unos 220 árboles, casi todos donde la ortofoto tiene una copa, suelo de tierra, sendas, pista y juegos.
+- **`src/scene/shadetrees.js`:** árboles de sombra a partir del radio de la copa.
+- Aproximado: especies, alturas de árboles y marquesinas, dibujo de la verja, textos de los rótulos, escudo de la torre (un ancla) y relieve del monumento de la rotonda de la bandera.
+
+Comprobado: 20.565 puntos de calzada de las cuatro zonas sin obstáculos; `check_missions.mjs` sin errores. `smoke.py` no pasa de su primera espera, ni con estos cambios ni sin ellos: aguarda a que el juego deje de dibujar, y ya no lo hace.
+
+## Arbolado, edificios que faltaban y Acacias (29-12-2026)
+
+Comparación de todo el término urbano (x -2800 a 200, z -4200 a 3800) con la
+ortofoto PNOA y el mapa LiDAR del IGN.
+
+- **`src/districts/arboledas.js` y `arboledascopas.js`:** unas 49.900 copas medidas, las que no plantaba ningún otro módulo. Posición y radio reales; especie y altura aproximadas. Un tronco que caía en una calzada del juego se ha llevado al borde.
+- **`src/core/buildingsmore.js`:** 95 edificios que faltaban en `city.js`. Contornos de Catastro y OpenStreetMap; los que no están en ninguno, dibujados sobre la ortofoto.
+- **`src/districts/polideportivo.js`:** Polideportivo Juan Carlos Mateo, con sus dos naves azules y las pistas.
+- **`src/districts/acacias.js`:** Parque de las Acacias como bosque con caminos de tierra, Villa Smith, y la piscina y las pistas del Hotel Reina Cristina. Sustituye a una glorieta con fuente y columpios que no existe. Las fachadas de Villa Smith son aproximadas.
+- **`src/districts/publicos.js`:** colegios en su edificio y 16 rótulos nuevos.
+
+Pendiente: patios de contenedores al oeste de la terminal (x -100 a 50, z -1800 a -700), un edificio
+derruido dibujado con fachadas corrientes en (-538, 1273), marquesinas del antiguo aparcamiento de
+camiones en (-1940, -1430), parcelas de El Cobre y polígono Cortijo Real. Hay muros
+sobre la calzada del puerto cerca de (-75, 780) que ninguna de estas piezas ha puesto.
+
+## Tejados, patios del puerto y Cortijo Real (29-12-2026)
+
+- **`src/core/roofs.js`:** color real de la cubierta de unos 20.600 edificios de Algeciras, medido sobre la ortofoto PNOA y reducido a 36 tonos. Lo usan `barrios.js`, `facades.js`, `caridad.js` y `centrohistorico.js`. Las naves ya no tienen teja y las azoteas rojas, blancas y grises están donde tocan. En los edificios altos es aproximado, porque salen inclinados en la foto.
+- **`src/districts/puertovivo.js`:** calle que cruza la primera explanada, tres filas de contenedores que faltaban al oeste, fila larga junto al vial, bloque de vacíos y doce grúas de patio aparcadas entre las naves.
+- **`src/districts/patios.js`:** suelos de hormigón y asfalto del polígono Cortijo Real con semirremolques, placas solares en seis cubiertas, plazas al aire libre en Las Palomas, plaza de Alamillos y el corralón en ruinas de (-538, 1273).
+- **`src/core/buildingsmore.js`:** galería de Alamillos. `GONE` quita doce edificios que ya no existen: dos en la explanada de contenedores y diez marquesinas de Las Palomas.
+- **`src/districts/publicos.js`:** rótulos de Los Pinos y Los Milagros; García Lorca y Saladillo, en su sitio según OpenStreetMap.
+- Los «muros» sobre la calzada del puerto cerca de (-75, 780) son la reserva de las vías del tren. Están desactivados y no frenan a nadie.
+- Las parcelas vacías de El Cobre también lo están en la ortofoto.

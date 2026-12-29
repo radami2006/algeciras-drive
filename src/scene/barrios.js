@@ -1,3 +1,4 @@
+import { reddish, roofTone } from '../core/roofs.js';
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { inTanger, PI, abs, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
@@ -1167,8 +1168,21 @@ function roofSheet(p, y, id, tint, size, box) {
   }
   for (const f of T.ShapeUtils.triangulateShape(pts, [])) S.push(first + f[0], first + f[1], first + f[2])
 }
+// Measured colour of a roof as a tint for the sheet it is drawn with, or
+// nothing where the building was not measured. The sheets darken what they
+// tint, and the haze of the photograph washes the reds.
+function measured(p, id) {
+  const k = roofTone(p);
+  if (k === undefined) return;
+  const c = [k >> 16, k >> 8 & 255, k & 255], m = (c[0] + c[1] + c[2]) / 3, gain = GAIN[id], sat = reddish(k) ? 1.25 : 1;
+  return c.reduce((s, v) => s * 256 + max(0, min(255, Math.round((m + (v - m) * sat) * gain))), 0)
+}
+const GAIN = { [ID.azotea]: 1.12, [ID.bitumen]: 1.12, [ID.deck]: 1.12 };
 // The older blocks of the centre share the roofs of the quarters.
-const centreRoof = (p, h, box, tint, deck) => roofSheet(p, h, deck ? ID.deck : ID.azotea, tint, deck ? 6 : 4.2, box);
+function centreRoof(p, h, box, tint, deck) {
+  const k = roofTone(p), id = deck ? ID.deck : k === undefined || reddish(k) ? ID.azotea : ID.bitumen;
+  roofSheet(p, h, id, measured(p, id) ?? tint, deck ? 6 : 4.2, box)
+}
 // The same for a ring drawn by a district, laid along its longest side.
 function terrace(p, y, tint) {
   let best = 0, c = 1, s = 0, cx = 0, cz = 0;
@@ -1177,7 +1191,7 @@ function terrace(p, y, tint) {
     cx += p[i] * 2 / p.length; cz += p[i + 1] * 2 / p.length;
     if (d > best) { best = d; c = u / d; s = v / d }
   }
-  roofSheet(p, y, ID.azotea, tint, 4.2, { cx, cz, c, s })
+  roofSheet(p, y, ID.azotea, measured(p, ID.azotea) ?? tint, 4.2, { cx, cz, c, s })
 }
 // Box standing on a wall, `out` metres deep. pt comes from the wall loop.
 function lump(pt, t, y, w, h, out, k, light, back = 0) {
@@ -1310,8 +1324,9 @@ function flatRoof(p, plan, h, detail, st) {
   const W = (u, v, y) => [box.cx + u * box.c - v * box.s, y, box.cz + u * box.s + v * box.c];
   const deck = st.roof === 'deck', tone = own * 7 % 1;
   // Roof terraces of Tangier are limewashed or left in grey screed.
-  const south = inTanger(p[1]), id = deck ? ID.deck : own * 23 % 1 < (south ? .22 : floors > 3 ? .3 : .68) ? ID.azotea : ID.bitumen;
-  roofSheet(p, h, id, choose(tone, south && !deck ? (family === 'medina' ? [0xffffff, 0xf2efe6, 0xffffff, 0xe3ded2, 0xdfe6e8] : [0xf4f1e8, 0xd9d6cc, 0xe9e4d6, 0xc9c6bd]) : deck ? [0xe8eae5, 0xc2cdca, 0xdcd3bd] :
+  const south = inTanger(p[1]), tone0 = roofTone(p),
+    id = deck ? ID.deck : (tone0 === undefined ? own * 23 % 1 < (south ? .22 : floors > 3 ? .3 : .68) : reddish(tone0)) ? ID.azotea : ID.bitumen;
+  roofSheet(p, h, id, measured(p, id) ?? choose(tone, south && !deck ? (family === 'medina' ? [0xffffff, 0xf2efe6, 0xffffff, 0xe3ded2, 0xdfe6e8] : [0xf4f1e8, 0xd9d6cc, 0xe9e4d6, 0xc9c6bd]) : deck ? [0xe8eae5, 0xc2cdca, 0xdcd3bd] :
     id === ID.azotea ? [0xcba58e, 0xd6b89e, 0xf4efe4, 0xbd9883] : [0xcfcdc5, 0xa9aba7, 0xe6e4dc, 0xb7c4bd]), deck ? 6 : 4.2, box);
   if (deck) {
     if (detail && area > 300) for (let u = -box.len / 2 + 6; u < box.len / 2 - 4; u += 9) {
@@ -1564,7 +1579,7 @@ function house(h, p, detail, style) {
   }
   // Tiled pitches on simple plans, roof terraces on the rest.
   const box = plan.box, ratio = plan.area / (box.len * box.dep || 1);
-  const tiled = floors < 5 && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < .5) &&
+  const real = roofTone(p), tiled = floors < 5 && (real === undefined || reddish(real)) && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < (real === undefined ? .5 : .75)) &&
     box.dep > 3.5 && box.dep < 17 && ratio > (plan.detached ? .78 : .94);
   plan.tiled = !!tiled;
   if (tiled) {

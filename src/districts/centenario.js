@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, areas, atan2, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
+import { PI, atan2, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
 import { insideRing, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
 import { add, blob, box, cylinder, quad, tri } from '../scene/world.js';
 import { grove, palm, shrub } from '../scene/vegetation.js';
@@ -11,8 +11,8 @@ import { foliageTint } from './paseo.js';
 register({ get centenario() { return centenario } });
 
 // Parque del Centenario (Punta de San García, 36.107 N 5.433 W, the headland
-// at the south-west end of the bay) and the green spaces and roundabouts of
-// La Bajadilla around the N-350 / Paseo de la Conferencia.
+// at the south-west end of the bay) and the two roundabouts of the
+// N-350 / Paseo de la Conferencia.
 //
 // The Centenario was laid out by M. Caffarena, V. Cobos, B. Gómez and A.
 // García for the centenary of the 1906 Conference of Algeciras: roughly
@@ -22,8 +22,8 @@ register({ get centenario() { return centenario } });
 // Centenario", ArchDaily "Algeciras Centennial Park"). OSM has no polygon for
 // the headland, so the paths, fort outline, tower, lookouts and bunkers are
 // interpreted from those descriptions and the terrain, and the furniture
-// follows the usual municipal kit. The Bajadilla park, islands and medians use
-// the OSM land-cover polygons and roundabout rings of city.js. The Río de la
+// follows the usual municipal kit. The islands use the OSM
+// roundabout rings of city.js. The Río de la
 // Miel appears in the extract only far to the north-west, so it is not
 // redrawn here. Everything is merged into the ordinary streaming cells and
 // the ground canvas; nothing runs per frame.
@@ -326,57 +326,6 @@ const centenario = (() => {
     }
   }
 
-  // --------------------------------------------------------- La Bajadilla --
-  // Park bounded by Calle Ortega y Gasset, Doctor Fleming and Paseo de la
-  // Conferencia: ring walk, four cross paths, central fountain and a play area.
-  const park = areas.find(([k, p]) => {
-    if (k !== 'park') return false;
-    const cx = p.filter((_, i) => !(i & 1)).reduce((s, v) => s + v, 0) / (p.length / 2);
-    const cz = p.filter((_, i) => i & 1).reduce((s, v) => s + v, 0) / (p.length / 2);
-    return hypot(cx + 390, cz - 585) < 60
-  });
-  if (park) {
-    const p = park[1], n = p.length / 2;
-    const cx = p.filter((_, i) => !(i & 1)).reduce((s, v) => s + v, 0) / n;
-    const cz = p.filter((_, i) => i & 1).reduce((s, v) => s + v, 0) / n;
-    const ring = Array.from({ length: 33 }, (_, i) => [cx + 24 * cos(i * PI / 16), cz + 18 * sin(i * PI / 16)]);
-    const paths = [ring];
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const q = [[cx + dx * 24, cz + dz * 18]];
-      let X = q[0][0], Z = q[0][1];
-      for (let s = 0; s < 80 && insideRing(X + dx * 4, Z + dz * 4, p); s++) { X += dx * 4; Z += dz * 4 }
-      q.push([X, Z]);
-      paths.push(q)
-    }
-    const diag = [[cx - 24 * .7, cz - 18 * .7], [cx - 60, cz - 55]];
-    paths.push(diag);
-    paths.forEach(q => paintPath(q, 3.2));
-    paintDisc(cx, cz, 9, '#d9d0bd', '#a99c78');
-    fountain(cx, cz, 3.2);
-    playground(cx + 41, cz + 33, .2);
-    kiosk(cx - 36, cz - 30, 1.2);
-    const solidish = (x, z) => solidAt(x, z, 2.4) || !offRoad(x, z, 5.8);
-    for (const [bx, bz, ba] of [[cx + 12, cz + 11, .6], [cx - 12, cz + 11, -.6], [cx + 12, cz - 11, -.6], [cx - 12, cz - 11, .6]])
-      bench(bx, bz, ba);
-    for (let i = 0; i < 12; i++) {
-      const a = i * PI / 6, X = cx + 26.5 * cos(a), Z = cz + 20.5 * sin(a);
-      if (!solidish(X, Z)) lamp(X, Z)
-    }
-    for (let x = cx - 90; x < cx + 90; x += 11)
-      for (let z = cz - 80; z < cz + 80; z += 11) {
-        const X = x + 7 * hash(x, z), Z = z + 7 * hash(z, x);
-        if (!insideRing(X, Z, p) || hypot(X - cx, Z - cz) < 13 || hash(X, Z) < .3 || solidish(X, Z) ||
-          paths.some(q => segDist(X, Z, q) < 3) || hypot(X - cx - 41, Z - cz - 33) < 14 || hypot(X - cx + 36, Z - cz + 30) < 9) continue;
-        const r = hash(Z, X);
-        if (r < .24) add(X, Z, () => palm(X, Z, 7 + 2 * hash(X, Z)));
-        else add(X, Z, detail => {
-          const first = frontTint.length;
-          grove(X, Z, r > .8, 0, detail);
-          foliageTint(first, .84, .98, .86)
-        })
-      }
-  }
-
   // Island of a roundabout: kerb, lawn, shrubs and palms.
   function island(x, z, r, palms) {
     paintDisc(x, z, r, '#8da566', '#b9b5a8');
@@ -399,7 +348,7 @@ const centenario = (() => {
   island(-307, 320, 3.6, 1);
   island(-271, 325, 12, 3);
 
-  return { park: !!park }
+  return {}
 })();
 
 export { centenario };

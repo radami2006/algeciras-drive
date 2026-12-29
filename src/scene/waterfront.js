@@ -1,9 +1,9 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, cos, floor, hypot, key, nearest, segments, sin } from '../core/network.js';
-import { insideBuilding, solidBox } from '../core/roam.js';
+import { solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
-import { T, add, blob, box, camera, cylinder, disc, pick, quad, rand, scene, tri } from './world.js';
+import { T, add, blob, box, camera, cylinder, disc, quad, rand, scene, tri } from './world.js';
 import { grove, palm, shrub, tuft } from './vegetation.js';
 import { fronts } from './facades.js';
 import { localFrame, panel } from './landmarks.js';
@@ -280,28 +280,11 @@ function paintWaterfront(c, x, z) {
     c.lineWidth = width;
     c.stroke()
   }
-  belt(-830, -412, 17, 144, '#819459');
   belt(-831, -109, -2, 19, '#c0987c');
   belt(-825, -110, 5, 10, '#e1d5bc');
   belt(-825, -110, 17, 20, '#b0604c');
   belt(-825, -110, 18.43, 18.53, '#f7d8af');
-  belt(-828, -413, 43, 46, '#d7c9ae');
-  belt(-822, -413, 78, 83, '#d7c9ae');
-  c.fillStyle = '#84934f';
-  c.beginPath();
-  c.moveTo(-496, -503);
-  c.lineTo(-531, -705);
-  c.lineTo(-549, -742);
-  c.lineTo(-482, -742);
-  c.lineTo(-482, -503);
-  c.fill();
-  belt(-404, -127, 19, 91, '#747474');
-  for (let j = -801; j < -411; j += 64) belt(j, j + 4, 18, 114, '#d6cbb9');
-  for (let j = -390; j < -150; j += 29) belt(j, j + .12, 22, 82, '#e7e4d7');
-  c.fillStyle = '#737373';
-  c.fillRect(-478, -404, 54, 151);
-  c.fillStyle = '#e7e4d7';
-  for (const [X, Z] of llanoBays) c.fillRect(X - 2.4, Z - 1.33, 4.8, .1);
+  // The esplanade itself (asphalt, squares and parking) is in districts/llano.js.
   paintNorthApproach(c);
   c.fillStyle = '#af765d';
   c.beginPath();
@@ -339,23 +322,7 @@ for (let z = -812; z < -120; z += 19) {
     box(0, 3.72, 0, 4.48, .21, 8.58, 0x484742);
     box(0, 3.94, 0, 4.38, .06, 8.51, 0xc1bba6)
   }));
-  if (z > -410) add(x - 24, z, () => palm(x - 24, z, 6.4 + rand() * 2))
 }
-for (let z = -812; z < -416; z += 14) {
-  const x = quayX(z);
-  for (const offset of [26, 67, 103]) {
-    const X = x - offset + 3 * sin(z * offset),
-      Z = z + 4 * cos(offset * z);
-    if (hypot(X + 438, Z + 771) < 25 || hypot(X + 573, Z + 824) < 17 || hypot(X + 443, Z + 510) < 24)
-      continue;
-    add(X, Z, detail => {
-      if (offset === 26 || z % 3 === 0) palm(X, Z, 6 + rand() * 3);
-      else grove(X, Z, false, 0, detail);
-      if (detail) shrub(X + 1, 0, Z + 1, 1.76, .74)
-    })
-  }
-}
-
 // The quay wall and its coping are in districts/puertovivo.js.
 
 // Aula del Mar. Recessed ground floor and three bands of aluminium louvres.
@@ -470,20 +437,9 @@ for (const s of segments) {
     }
   }
 }
-for (let j = 0; j < 12; j++) {
-  const z = -396 + j * 11,
-    x = -446 - j * 1.34;
-  add(x, z, () => palm(x, z, 6.4 + rand() * 2))
-}
-for (let j = 0; j < 8; j++) {
-  const z = -392 + j * 16;
-  add(-459, z, () => waterfrontLight(-459, z, 10.5))
-}
-
-
 // Low hedges separate the avenue promenade from the Llano access lanes.
 for (let z = -448; z < -151; z += 4) {
-  const x = -484.25 - (z + 430) * .063;
+  const x = -485.4 - (z + 430) * .063;
   if (abs(z + 288) < 6 || abs(z + 411) < 9 || abs(z + 380) < 5 || abs(z + 265) < 7 || z > -193) continue;
   add(x, z, detail => {
     box(x, .02, z, 1.22, .21, 4.1, 0xccc6af, .063);
@@ -533,17 +489,6 @@ for (const s of segments) {
     if (i % 6 !== 3) parked(x, z, a + (i % 4 === 0 ? PI : 0), parkingColors[(i * 5 + floor(i / 3)) %
       parkingColors.length])
   }
-}
-
-// The esplanade beside the avenue: double rows of cars with 6 m aisles, clear
-// of trees, roads and other solids. Occupation is approximate.
-const llanoBays = [];
-for (let z = -398; z < -258; z += 2.55) for (const [x, a] of [[-474.5, PI / 2], [-463.4, -PI / 2], [-458.4, PI / 2], [-447.3, -PI / 2], [-442.3, PI / 2], [-431.2, -PI / 2]]) {
-  const n = nearest(x, z);
-  if (n && n.dist < n.s.w / 2 + 3 || insideBuilding(x, z, 2.6)) continue;
-  llanoBays.push([x, z]);
-  const k = abs(floor(x * 7 + z * 13));
-  if (k % 9 > 1) parked(x, z, a, parkingColors[k % parkingColors.length])
 }
 
 function markAvenueBays(c, x, z) {
@@ -612,10 +557,19 @@ function paintNorthApproach(c) {
 add(-506.4, -476.45, () => localFrame(-506.4, -476.45, 0, () => {
   cylinder(0, 0, 0, 7.72, .17, 0xc0b897, 64);
   disc(0, .19, 0, 7.46, 7.46, 0x699043, 64);
-  for (let i = 0; i < 13; i++) shrub(2.28 * sin(i * .483), .18, 2.28 * cos(i * .483), .84, .77);
-  cylinder(0, 0, .15, .088, 12.4, 0xb5baba, 8);
+  // Monument in the middle (OpenStreetMap node, artwork): a white block between
+  // two dark red hedges, with pale gravel on both sides. Its relief is approximate.
+  disc(0, .2, 0, 4.1, 3.9, 0xcfc9bb, 32);
+  for (const side of [-1, 1]) for (let i = -3; i <= 3; i++) {
+    const first = hub.frontTint.length;
+    shrub(i * .92, .15, side * (3.1 - .09 * i * i), .8, .86);
+    hub.foliageTint(first, 1.15, .5, .5)
+  }
+  box(0, .2, 0, 2.9, .35, 2.5, 0xdedace); box(0, .55, 0, 2.1, 1.7, .8, 0xf3f0e8);
+  for (const u of [-.62, 0, .62]) box(u, .75, .43, .34, 1.3, .08, 0xb9b3a5);
+  cylinder(0, -1.2, .15, .088, 12.4, 0xb5baba, 8);
   for (let i = 0; i < 18; i++) {
-    const pt = (j, k) => [j * .29, 12.46 - k - .26 * sin(j * .22) + k * .06 * sin(j * .46), .51 * sin(
+    const pt = (j, k) => [j * .29, 12.46 - k - .26 * sin(j * .22) + k * .06 * sin(j * .46), -1.2 + .51 * sin(
       j * .55) + .05 * k];
     for (let k = 0; k < 3; k++) quad(pt(i, k), pt(i + 1, k), pt(i + 1, k + 1), pt(i, k + 1), k === 1 ?
       0xf9f8e9 : 0x16844c)

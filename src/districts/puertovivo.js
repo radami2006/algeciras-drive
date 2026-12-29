@@ -378,9 +378,11 @@ function stackBlock(ox, oz, a, rows, slots, highest, busy, allowed) {
 // Lanes between the yard gantry rails mapped in OpenStreetMap, at z = -587.
 const laneX = [-48, -19.5, 9.5, 38, 66, 94, 123, 151, 179, 207, 236, 264];
 const lane = (i, z) => laneX[i] - (z + 587) * .0376;
-const bands = [[-1078, -604, 1], [-1386, -1104, 3], [-1684, -1414, 3], [-1970, -1712, 0]];
+// The middle of the first yard is crossed by a road, and its three western
+// lanes begin further south than the others.
+const bands = [[-1060, -922, 3], [-1018, -922, 0, 3], [-876, -604, 0], [-1386, -1096, 3], [-1684, -1414, 3], [-1970, -1712, 0]];
 const gridLines = [];
-for (const [z0, z1, first] of bands) for (let i = first; i < laneX.length; i++) {
+for (const [z0, z1, first, last = laneX.length] of bands) for (let i = first; i < last; i++) {
   // One block per hundred metres or so, to follow the ground height.
   const count = Math.round((z1 - z0) / 102), len = (z1 - z0) / count, x0 = lane(i, z0), x1 = lane(i, z1);
   slab([[x0 - 11, z0], [x0 + 11, z0], [x1 + 11, z1], [x1 - 11, z1]], YARD);
@@ -390,6 +392,13 @@ for (const [z0, z1, first] of bands) for (let i = first; i < laneX.length; i++) 
     stackBlock(lane(i, z) - 10.2, z, .0376, 6, floor(len / 12.72), 5, .86, free(8))
   }
 }
+// West of the gantry lanes: a long row beside the access road, the block where
+// the empties wait side by side, and the cooled ones south of it.
+for (let k = 0; k < 2; k++) stackBlock(-82 + k * -3.8, -872 + k * 102, .0376, 6, 8, 5, .9, free(5));
+slab([[-56, -1262], [4, -1262], [4, -1096], [-56, -1096]], YARD);
+for (const [z, rows, slots] of [[-1215, 17, 1], [-1200, 18, 1], [-1185, 14, 1], [-1171, 13, 1], [-1156, 12, 1], [-1142, 10, 1], [-1128, 10, 1]]) stackBlock(-52, z, .02, rows, slots, 4, .97, free(3));
+stackBlock(-44, -1252, .02, 13, 1, 2, .8, free(3));
+stackBlock(-53, -1113, .02, 10, 1, 2, .7, free(3));
 lines(gridLines, .35, LINE);
 publish(520);
 
@@ -438,10 +447,12 @@ function yardCrane(x, z, a, span, k) {
   for (const s of [-1, 1]) solidTo(ring4(x, z, a, s * h - .7, s * h + .7, -5.5, 5.5), base + 2.1)
 }
 let made = 0;
-for (const [z0, z1, first] of bands) for (let i = first + 1; i < 12; i += low ? 3 : 1) {
+for (const [z0, z1, first, last = 12] of bands) for (let i = first + 1; i < last; i += low ? 3 : 1) {
   const z = z0 + 20 + (i * 97 % 100) / 100 * (z1 - z0 - 40), x = lane(i, z);
   if (roadClear(x - 11, z, 3) && roadClear(x + 11, z, 3)) yardCrane(x, z, .0376, 22.4, made++)
 }
+// The gantries laid up between the sheds, three deep.
+for (const [z0, n] of [[-1586, 3], [-1482, 3]]) for (let i = 0; i < n; i++) for (const x of [-3, 24]) if (free(3)(x, z0 + i * 17)) yardCrane(x, z0 + i * 17, .05, 22.4, 2 * i);
 for (let i = 0; i < 16; i += low ? 3 : 1) {
   const z = -160 + 30.9 * i, q = 40 + i * 67 % 240;
   yardCrane(1124 + (z + 160) * .035 + q, z - 12.6 - q * .035, ivAngle, 26.6, 2 * i)

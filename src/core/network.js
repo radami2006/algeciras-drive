@@ -2,6 +2,8 @@ import { hub, register } from './hub.js';
 import { CITY } from '../data/city.js';
 import { BAY } from '../data/bay.js';
 import { TANGER } from '../data/tanger.js';
+import { GONE, MORE } from './buildingsmore.js';
+import './roofs.js'; // reads the rows before any is dropped or added
 register({ get $() { return $ }, get PI() { return PI }, get sin() { return sin }, get cos() { return cos }, get hypot() { return hypot }, get atan2() { return atan2 }, get abs() { return abs }, get min() { return min }, get max() { return max }, get floor() { return floor }, get roads() { return roads }, get buildings() { return buildings }, get areas() { return areas }, get sea() { return sea }, get junctions() { return junctions }, get segments() { return segments }, get index() { return index }, get cellSize() { return cellSize }, get key() { return key }, set key(v) { key = v }, get routes() { return routes }, get nearest() { return nearest }, set nearest(v) { nearest = v } });
 
 const $ = id => document.getElementById(id),
@@ -18,7 +20,8 @@ const $ = id => document.getElementById(id),
   } = Math;
 const [roads, buildings, areas, sea] = CITY;
 // The rest of the bay follows Algeciras, whose indices stay as they were.
-for (const [own, more] of [[roads, BAY[0]], [buildings, BAY[1]], [areas, BAY[2]], [roads, TANGER[0]], [buildings, TANGER[1]], [areas, TANGER[2]]]) for (const item of more) own.push(item);
+for (const [own, more] of [[roads, BAY[0]], [buildings, BAY[1]], [areas, BAY[2]], [roads, TANGER[0]], [buildings, TANGER[1]], [areas, TANGER[2]], [buildings, MORE]]) for (const item of more) own.push(item);
+for (const [x, z] of GONE) { const i = buildings.findIndex(([, p]) => p[0] === x && p[1] === z); if (i >= 0) buildings.splice(i, 1) }
 // The port of Tangier is paved from the city to the ends of its moles.
 for (const [x, z, X, Z] of [[1420, 15130, 2130, 15420], [1705, 15340, 3070, 15810], [1930, 15740, 2770, 16400]]) areas.push(['apron', [x, z, X, z, X, Z, x, Z]]);
 const bayCoast = [...BAY[3], ...TANGER[3]], tangerRunway = TANGER[4], inTanger = z => z > 10200, bayTanks = BAY[4], bayRunway = BAY[5];

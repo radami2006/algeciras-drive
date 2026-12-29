@@ -36,6 +36,12 @@ function parked(x, z, a, paint) {
 }
 const parkingColors = [0xd7d9d4, 0x859195, 0x234467, 0xefece6, 0x8f1819, 0x2d323d, 0xb2b9bc, 0xd7d8d1,
   0x46494f, 0x5893a8, 0xe3e1dd, 0x293547, 0x9f9e96, 0x3e4b46, 0xbb3232, 0xe6e5e3, 0x202126, 0x7d868f, 0x1d407a];
+// For the modules that load after the fleet of parking.js has been placed.
+function standing(...car) {
+  const n = parkedCars.length;
+  parked(...car);
+  if (parkedCars.length > n) hub.standCar(parkedCars.at(-1))
+}
 const parkingLots = [];
 
 function parkingRow(x, z, a, total) {
@@ -51,13 +57,6 @@ function parkingRow(x, z, a, total) {
     parked(X, Z, a + (rand() > .5 ? PI : 0), pick(parkingColors))
   }
 }
-parkingRow(-478, -414, 1.64, 56);
-parkingRow(-466, -414, 1.64, 56);
-parkingRow(-460, -412, 1.64, 56);
-parkingRow(-475, -238, 1.48, 30);
-parkingRow(-463, -238, 1.48, 30);
-parkingRow(-413, -390, 1.702, 43);
-parkingRow(-407, -389, 1.702, 43);
 parkingRow(-141, -63, -.63, 27);
 
 // Draw wear in road coordinates. World-space segment origins keep patches
@@ -280,4 +279,4 @@ function countryside(gx, gz, detail) {
   }
 }
 
-export { parkedCars, parked, parkingColors, parkingLots, parkingRow, roadWear, groundDetails, paintParkedShadows, crossings, zebra, crossingNear, crossingSign, countryside };
+export { parkedCars, parked, standing, parkingColors, parkingLots, parkingRow, roadWear, groundDetails, paintParkedShadows, crossings, zebra, crossingNear, crossingSign, countryside };
