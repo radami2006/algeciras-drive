@@ -3,7 +3,7 @@ import { PI, atan2, buildings, cos, hypot, sin } from '../core/network.js';
 import { insideRing, solidBox } from '../core/roam.js';
 import { add, box, cylinder, quad, tri } from '../scene/world.js';
 import { localFrame } from '../scene/landmarks.js';
-import { blockedAt } from '../scene/vegetation.js';
+import { blockedAt, shrub } from '../scene/vegetation.js';
 import { open, paint, pathOf, roadGap, tree } from './campo.js';
 import { claim } from './naves.js';
 register({ get monumentosnorte() { return monumentosnorte } });
@@ -35,6 +35,12 @@ register({ get monumentosnorte() { return monumentosnorte } });
     }
     if (detail) for (const s of [-1, 1]) for (const [u, v, w] of [[-.5, .9, 2.1], [.1, 1.4, 1.5], [-.2, -.4, 2.6], [.3, -1, 2.1], [.1, .3, 1.4]]) box(u, y + v, .3 * s, w, .16, .06, DARK)
   }))
+}
+
+// Low clipped bushes round it, no trees.
+for (const [u, v, r] of [[-7.6, .6, .8], [-6.4, 1.6, .7], [-5.6, -1.9, .6], [6.4, 1.7, .5], [8, .5, 1], [7.2, -1.6, .8], [0, -4.4, .6], [2.6, 4.2, .5]]) {
+  const x = -1424.5 + .819 * u + .574 * v, z = -1018 - .574 * u + .819 * v;
+  add(x, z, detail => shrub(x, .2, z, r, .85, detail))
 }
 
 // ---- Hermitage of Los Milagros: an octagon with an arcade, a drum and a dome.
@@ -77,10 +83,23 @@ register({ get monumentosnorte() { return monumentosnorte } });
 
 // ---- El Pajarete: a lawn between two roads, a blue kerb and eleven palms.
 const LAWN = [-1894, -662.7, -1904.9, -665.8, -1907.4, -665.6, -1910.6, -664.1, -1912.8, -660.9, -1913.4, -657.8, -1912.2, -654.9, -1910.4, -653, -1908.3, -652.1, -1875.3, -643.1, -1873.6, -642.9, -1871.7, -644, -1870.4, -647.5, -1868.3, -654.1, -1868.2, -655.6, -1869.4, -656.6];
-paint([-1914, -667, -1867, -642], 5, c => { const p = pathOf(LAWN); c.fillStyle = '#6f8d47'; c.fill(p); c.strokeStyle = '#3f6fa8'; c.lineWidth = .5; c.lineJoin = 'round'; c.stroke(p) });
+// The lawn reaches the asphalt, with no pavement between, and the blue follows
+// its edge: from the outline outwards to where the street of the game begins.
+const EDGE = [];
+for (let i = 0; i < LAWN.length; i += 2) {
+  const x = LAWN[i], z = LAWN[i + 1], X = LAWN[(i + 2) % LAWN.length], Z = LAWN[(i + 3) % LAWN.length], d = hypot(X - x, Z - z), n = Math.max(1, Math.round(d / 2));
+  for (let k = 0; k < n; k++) {
+    const a = x + (X - x) * k / n, b = z + (Z - z) * k / n, f = [(Z - z) / d, -(X - x) / d], s = insideRing(a + f[0] * .3, b + f[1] * .3, LAWN) ? -1 : 1;
+    let r = 0; while (r < 5 && roadGap(a + f[0] * s * r, b + f[1] * s * r) > .3) r += .2;
+    if (r < 5) EDGE.push(a + f[0] * s * r, b + f[1] * s * r)
+  }
+}
+const lawn = pathOf(EDGE.length > 20 ? EDGE : LAWN), paved = hub.paintPavements;
+hub.paintPavements = (c, x, z) => { paved?.(c, x, z); if (x > -2045 && x < -1860 && z > -790 && z < -635) { c.save(); c.fillStyle = '#6f8d47'; c.fill(lawn); c.restore() } };
+paint([-1920, -673, -1861, -636], 9, c => { c.strokeStyle = '#3f6fa8'; c.lineWidth = .5; c.lineJoin = 'round'; c.stroke(lawn) });
 const palms = [[-1903.7, -654.8], [-1898.8, -653.7], [-1893.9, -652.7], [-1888.7, -651.2], [-1883.7, -649.6], [-1879.1, -648.6], [-1901.9, -662.7], [-1896.6, -661.2], [-1892, -660.2], [-1886.9, -658.8], [-1881.2, -657.3]];
 const before = hub.keepClear;
-hub.keepClear = (x, z) => x > -1914 && x < -1867 && z > -667 && z < -642 && insideRing(x, z, LAWN) || hypot(x + 1424.5, z + 1018) < 7 || !!before?.(x, z);
+hub.keepClear = (x, z) => x > -1920 && x < -1861 && z > -673 && z < -636 || hypot(x + 1424.5, z + 1018) < 14 || !!before?.(x, z);
 for (const [x, z] of palms) if (roadGap(x, z) > .5) tree(x, z, 'palm', .95);
 
 // ---- The pergola of avenida Holanda: brick pillars under blue beams.
@@ -89,5 +108,5 @@ for (const [x, z] of palms) if (roadGap(x, z) > .5) tree(x, z, 'palm', .95);
   for (const [x, z] of row) { solidBox(x, z, .5, .5, 0, 'post'); add(x, z, detail => { box(x, -.3, z, .46, 2.9, .46, 0x9c4334); if (detail) box(x, 0, z, .6, .35, .6, 0x8a3a2e); box(x, 2.6, z, .22, .2, 3, 0x3b7f9b) }) }
   for (const [x, z] of row) if (x < -884.5 && row.some(q => q[0] > x && q[1] === z)) add(x, z, () => { for (const t of [0, .95, 1.9]) box(x + 1.6, 2.8, z + t, 4.4, .16, .12, 0x3b7f9b) })
 }
-const monumentosnorte = { palms };
+const monumentosnorte = { palms, EDGE };
 export { monumentosnorte };

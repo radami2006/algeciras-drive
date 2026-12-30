@@ -417,6 +417,8 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0); parques, caminos y gasolineras de OpenS
 - **Aceras por barrios (`acerasnorte.js`, nuevo):** adoquín ocre en San Bernabé, El Anteojo y Las Flores; baldosa en La Granja, San José Artesano, El Príncipe y junto a la bahía; cemento en las calles viejas de Las Colinas, La Juliana, Los Pinos y El Rinconcillo.
 - **Monumentos (`monumentosnorte.js`, nuevo):** la pandereta de la rotonda, la ermita de Los Milagros, las palmeras y el bordillo azul de El Pajarete y la pérgola de ladrillo de La Trinidad. La baranda del colegio Virgen de la Esperanza lleva sus siete colores.
 - **Pistas y juegos (`canchasdatos.js`):** pista y juegos de La Trinidad y los dos parques infantiles de Hermanos Portilla.
+- **Piscinas (`piscinasnorte.js`, nuevo):** 527 piscinas de jardines, medidas en la ortofoto (sitio, tamaño, giro y tono) y pintadas en el suelo. Aproximado: las de forma libre salen rectangulares o redondas.
+- **Prado seco:** el jardín de la ermita y dos descampados junto a la avenida ya no son césped.
 - **Gasolineras (`publicos.js`):** la de Entrepinos con su lavadero, la de La Menacha junto al río y la del polígono Cortijo Real. El restaurante de Entrepinos ocupaba en el juego todo su aparcamiento; ahora tiene su planta.
 - **Tejados (`roofs.js`):** los edificios añadidos a mano no tenían color medido y salían de teja. Se ha medido en la ortofoto el de los 58 del norte, colegios incluidos.
 - **Campo de examen de La Menacha:** asfalto con sus marcas, sin plazas de aparcamiento encima.

@@ -56,6 +56,14 @@ function clipped(path, rings) {
   }
   return out.filter(p => p.length > 3)
 }
+// Meadows that nobody waters: dry grass, not lawn.
+const DRY = [...PARKS.ermita.rings, [-1172, -2583, -1101, -2583, -1101, -2417, -1160, -2417, -1172, -2440], [-1049, -2566, -985, -2562, -1036, -2418, -1049, -2418]];
+for (const ring of DRY) paint(boundsOf(ring), 1, c => {
+  const p = pathOf(ring), b = boundsOf(ring); c.clip(p); c.fillStyle = '#c4b07ccc'; c.fill(p);
+  // Greener and barer patches, so that it does not read as one colour.
+  const n = (b[2] - b[0]) * (b[3] - b[1]) / 60;
+  for (let i = 0; i < n; i++) { const u = i * .6180339 % 1, v = i * .7548776 % 1; c.fillStyle = i % 3 ? '#a59a6326' : '#d2bd8c30'; c.beginPath(); c.arc(b[0] + u * (b[2] - b[0]), b[1] + v * (b[3] - b[1]), 2 + i % 4, 0, 7); c.fill() }
+});
 for (const [name, look] of Object.entries(LOOK)) {
   const { rings, paths } = PARKS[name], walks = paths.flatMap(p => clipped(p, rings));
   if (look.slabs) for (const ring of rings) paint(boundsOf(ring), 3, c => {

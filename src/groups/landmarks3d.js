@@ -56,6 +56,7 @@ const turns = [
   () => import('../districts/recintosnorte.js'),
   () => import('../districts/parquesnorte.js'),
   () => import('../districts/monumentosnorte.js'),
+  () => import('../districts/piscinasnorte.js'),
   () => import('../districts/explanadasnorte.js'),
   () => import('../districts/barriadas.js'),
   () => import('../districts/tanger.js'),

@@ -48,7 +48,7 @@ function pattern(c, kind, a, b) {
 // roads, bridges or dirt tracks.
 const mine = [];
 for (const route of routes) {
-  if (route.structure || route.highwayRef || route.lane || groundOf(route) || !route.parts?.length) continue;
+  if (route.structure || route.highwayRef || route.lane || !route.parts?.length || groundOf(route.parts[route.parts.length >> 1])) continue;
   const m = route.parts[route.parts.length >> 1], q = QUARTERS.find(q => m.x > q[0] && m.z > q[1] && m.x < q[2] && m.z < q[3]);
   if (!q) continue;
   const s = route.parts[0], e = route.parts.at(-1), box = [Infinity, Infinity, -Infinity, -Infinity];
