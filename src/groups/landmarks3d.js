@@ -69,6 +69,7 @@ const turns = [
   () => import('../districts/saladillo.js'),
   () => import('../districts/recintos.js'),
   () => import('../districts/bajadilla.js'),
+  () => import('../districts/cobre.js'),
   () => import('../districts/aparcasur.js'),
   () => import('../districts/bahiapark.js'),
   () => import('../districts/aparcamientos.js'),
