@@ -1,7 +1,7 @@
 import { register } from '../core/hub.js';
 import { blockedAt } from '../scene/vegetation.js';
 import { insideRing } from '../core/roam.js';
-import { along, bushAt, treeAt } from './surkit.js';
+import { along, bushAt, fence, treeAt } from './surkit.js';
 import { luck, roadGap, tree } from './campo.js';
 register({ get callessur() { return callessur } });
 
@@ -27,5 +27,11 @@ for (let i = 0; i < 230; i++) {
   if (!insideRing(x, z, HILL) || roadGap(x, z) < 2.5) continue;
   const r = 1.3 + 1.7 * luck(x, z); if (i % 5) bushAt(x, z, r, r * 1.3); else treeAt(x, z, r + .6, r * 1.9, 0, .72)
 }
+// ----------------------------------------------------------------- Getares
+// The pumping station on the beach walk, inside its ochre wall.
+fence([-141.6, 3141, -122, 3138, -124.6, 3160, -142, 3157, -141.6, 3141], { h: 2, t: .22, k: 0xd9a53a, base: [.3, 0xb98a30], step: 3 });
+// Stone pines along calle Cielo, over the river.
+for (const [x, z] of [[-1262, 3377], [-1253, 3374.6], [-1244, 3373], [-1234.6, 3372], [-1225, 3372.4], [-1216, 3371], [-1207, 3369.6], [-1198, 3368]]) if (!blockedAt(x, z, .5) && roadGap(x, z) > .8) tree(x, z, 'pine', luck(x, z));
+
 const callessur = { planted };
 export { callessur };
