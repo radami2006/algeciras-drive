@@ -4,7 +4,7 @@ import { along, bushAt, fence, floorOf, keep, palmAt, track, treeAt } from './su
 import { solidCircle } from '../core/roam.js';
 import { add, cylinder } from '../scene/world.js';
 import { blockedAt } from '../scene/vegetation.js';
-import { luck, roadGap } from './campo.js';
+import { luck, roadGap, tree } from './campo.js';
 register({ get conferencia() { return conferencia } });
 
 // The loops of the N-350 beside the marina, calle Marina del Carmen, and the
@@ -106,6 +106,14 @@ fence([-460.6, 1321, -441, 1310, -423.6, 1300.4], { h: 2, t: .16, k: 0xb06a4a, m
 // The bank of rubble below calle Pescadores, white parapet on top.
 fence([-456.4, 1100.6, -434.8, 1127], { h: 1.7, t: .5, k: 0xb6a587, base: [.5, 0x9b8b6f], cap: [0xf0eee6, 0, .8], step: 3 });
 fence([-431.6, 1131, -416.6, 1149], { h: 1.7, t: .5, k: 0xb6a587, base: [.5, 0x9b8b6f], cap: [0xf0eee6, 0, .8], step: 3 });
+for (const [x, z, h] of [[-442.6, 1138, 9], [-449.4, 1146.6, 8], [-437, 1132, 7.4]]) if (!blockedAt(x, z, .4)) tree(x, z, 'pine', (h - 6) / 3.4);
+// Courts of calle Alfonso Fernández Torres: turquoise wall and wire.
+fence([-590.6, 1175, -576, 1194, -562, 1212.6], { h: 2, t: .24, k: 0x2fa3bd, mesh: 1.4, post: [0x9aa09f, 1, .07], step: 3, smooth: 4 });
+// The long wall of cream block round the field of calle Reyes Católicos.
+fence([-680.6, 975, -676, 1020, -671, 1050, -663.6, 1096, -655.4, 1146], { h: 1.75, t: .22, k: 0xd6ccb8, cap: [0xc4b9a4, .02, .06], step: 4, smooth: 3 });
+// Parque del Chumbo: a triangle of grass with a few bitter oranges.
+floorOf([-750, 818, -738.4, 811, -727.6, 807.4, -734.6, 837.6], 'lawn', { order: 7.1, edge: '#b9b09c' });
+for (const [x, z] of [[-744.6, 817.4], [-737, 813.4], [-731.6, 812], [-733, 822.6], [-739.6, 823], [-736, 831.4]]) if (!blockedAt(x, z, .4)) tree(x, z, 'orange', luck(x, z));
 
 const conferencia = { OVAL, FAN };
 export { conferencia };
