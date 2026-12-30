@@ -408,3 +408,18 @@ Fuentes: trazados, contornos, muros, escaleras, piscinas y arbolado de OpenStree
 - **Arbolado (`gibraltarverde.js`):** unos 1.540 árboles en su sitio.
 
 Aproximado: alturas y materiales de los muros, que el mapa no da; número de ventanas y sitio de cada mirador; especie y tamaño de los árboles; cubiertas y traseras de los monumentos; la torre del reloj de Santa María. Los comercios llevan nombre inventado.
+
+### Gibraltar: segunda pasada, 867 fachadas, bloques, suelos y gasolineras (30 de diciembre de 2026)
+
+Fuentes: las mismas (OpenStreetMap, ODbL; Google Street View a ojo). Los colores y las alturas se leen en la foto con una escala de metros encima.
+
+- **Fachadas (`gibraltardatos.js`):** 867 de unos 2.120 edificios anotados uno a uno, con sus alturas: casco viejo, torres del relleno oeste, Rosia, Punta Europa, el pueblo de Catalan Bay, Devil's Tower Road y Halifax Road.
+- **Sandy Bay (`gibraltarobras.js`):** las casas blancas de tablas con medio tejado rojo junto a la carretera y sus pisos de balcones hacia la playa, donde había un bloque.
+- **Gasolineras y marquesina de la terminal (`gibraltarobras.js`):** cuatro contornos que salían como bloques de pisos son ahora cubiertas sobre postes, con surtidores, y se puede pasar por debajo.
+- **Suelos (`gibraltarsuelos.js`, `data/gibraltarsuelos.js`):** 234 aparcamientos al aire libre con sus rayas, 33 plazas y 22 parques infantiles que se veían como hierba.
+- **Mezquita de Punta Europa:** toda blanca, con el minarete rematado en aguja.
+- **Calles y muros:** las calles nuevas se apartan de las casas y las estrechas llevan su ancho; los muros se corren fuera de la calzada en lugar de desaparecer. Las bocas de los túneles siguen la ladera.
+
+Aproximado: los aproximadamente 1.250 edificios sin anotar toman el aspecto de sus vecinos; número y reparto de las plazas de aparcamiento, que se trazan a lo largo de los lados; sitio de postes y surtidores; número de casas y plantas de Sandy Bay; traseras y patios.
+
+Queda: el resto de casas pequeñas, sobre todo las que no se ven desde ninguna calle; los bajos comerciales con arcos de Waterport Terraces; la estación inferior del teleférico, el astillero y el Parlamento, que siguen simplificados; mobiliario y barandillas de los paseos.

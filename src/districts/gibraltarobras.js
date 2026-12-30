@@ -180,7 +180,7 @@ hub.keepClear = (x, z) => x > 8340 && x < 8520 && z > -2790 && z < -2590 || free
 // From the road only a row of white boarded gables with half a red roof each;
 // towards the beach, storeys of balconies down the slope.
 {
-  const line = [[8894, -288], [8874, -252], [8863, -220], [8832, -110], [8824, -63]], DEEP = 17, BOARD = 0xf3f2ec, TILE = 0xb8604c;
+  const line = [[8894, -288], [8874, -252], [8863, -220], [8832, -110], [8824, -63]], DEEP = 17, BOARD = 0xf3f2ec, TILE = 0xc07462;
   replace(8909, -280, 15.8);
   const place = s => {
     for (let i = 1; i < line.length; i++) {
@@ -204,7 +204,7 @@ hub.keepClear = (x, z) => x > 8340 && x < 8520 && z > -2790 && z < -2590 || free
       const wall = (q, c = BOARD) => { f.face(q, c); f.face([...q].reverse(), c) };
       wall([[u, v, 0], [U, v, 0], [U, v, e], [u, v, e]]); wall([[u, V, 0], [U, V, 0], [U, V, e + .6], [u, V, e + .6]]);
       for (const s of [u, U]) wall([[s, v, 0], [s, V, 0], [s, V, e + .6], [s, m, r + .7], [s, m, r - .2], [s, v, e]], 0xe9e8e1);
-      wall([[u - .25, v + .5, e - .22], [U + .25, v + .5, e - .22], [U + .25, m, r], [u - .25, m, r]], TILE);
+      wall([[u - .25, v + .5, e - .22], [U + .25, v + .5, e - .22], [U + .25, m - .15, r + .04], [u - .25, m - .15, r + .04]], TILE);
       wall([[u - .1, m, r - .1], [U + .1, m, r - .1], [U + .1, m, r + .8], [u - .1, m, r + .8]]);
       wall([[u - .2, m + .1, r + .82], [U + .2, m + .1, r + .82], [U + .2, V - .3, e + .55], [u - .2, V - .3, e + .55]], TILE);
       for (let i = 1; i < 6; i++) f.face([[u, v + .02, e * i / 6], [U, v + .02, e * i / 6], [U, v + .02, e * i / 6 + .04], [u, v + .02, e * i / 6 + .04]], 0xcfcdc4);
@@ -213,3 +213,31 @@ hub.keepClear = (x, z) => x > 8340 && x < 8520 && z > -2790 && z < -2590 || free
     }
   })
 }
+
+// ---- petrol stations and the porch of the terminal ----
+// The map gives each as one solid outline; they are roofs on posts, open to cars.
+function porch(x, z, reach, { high, deep, fascia, stripe, roof = 0xdcdad2, post = 0xe4e2da, posts, hut }) {
+  group(reach, () => {
+    const p = replace(x, z, high), q = ringOf(p), y = groundOf(q), Y = y + high;
+    for (const list of solids.values()) for (let i = list.length - 1; i >= 0; i--) if (list[i].p === p) list.splice(i, 1);
+    prism(q, Y - deep, Y, fascia, roof);
+    prism(q, Y - deep - .06, Y - deep, 0xe9e8e2, 0xe9e8e2, -.05);
+    if (stripe) for (const e of edgesOf(q)) pane(e, 0, e.d, Y - deep * .42, Y - deep * .14, stripe, .05);
+    for (const [px, pz, pump] of posts) {
+      const g = elevation(px, pz), f = frame(px, pz, 0, g);
+      f.tube(0, 0, -.2, .2, .2, Y - deep - g + .3, post, 8);
+      if (pump) for (const v of [-1.5, 1.5]) { f.box(0, v, 0, 1.2, 2.2, .16, 0xc9c6bc); f.box(0, v, .16, .62, .95, 1.75, 0xeceae4); f.box(0, v, 1.2, .66, .8, .5, 0x23292c) }
+      floorObstacle([px - .5, pz - .5, px + .5, pz - .5, px + .5, pz + .5, px - .5, pz + .5], g + 2)
+    }
+    if (hut) {
+      const g = groundOf(hut), top = min(g + 3.4, Y - deep);
+      prism(hut, g - .5, top, 0xe8e5dc, 0xbab6aa);
+      for (const e of edgesOf(hut)) if (e.d > 3) { pane(e, .5, e.d - .5, g + .5, g + 2.6, GLASS, .05, .25); pane(e, 0, e.d, g + 2.75, g + 3.2, fascia, .06) }
+      floorObstacle(hut.flat(), top)
+    }
+  })
+}
+porch(8492, -2692.8, 1100, { high: 6.2, deep: .9, fascia: 0xddd2ba, posts: [[8484, -2687], [8495, -2687], [8488.5, -2674], [8489.5, -2661], [8490.5, -2650]] });
+porch(8539.1, -2681.2, 900, { high: 5.6, deep: 1, fascia: 0xc8262c, stripe: 0xf2f0ea, post: 0xb8282c, posts: [[8550, -2679, 1], [8566, -2675, 1], [8582, -2671, 1]], hut: [[8597, -2667], [8609, -2670], [8607.5, -2675], [8595.5, -2672]] });
+porch(8172.2, -2185.8, 900, { high: 5.8, deep: 1, fascia: 0xcf3a2c, stripe: 0xf2f0ea, posts: [[8146, -2170, 1], [8157, -2160, 1], [8163, -2145, 1]], hut: [[8150, -2180], [8163, -2181], [8163, -2175], [8150, -2174]] });
+porch(7301.7, -1594.8, 900, { high: 5.4, deep: .9, fascia: 0x46544f, stripe: 0xdfe3df, posts: [[7307, -1602, 1], [7319, -1602, 1], [7307, -1612, 1], [7319, -1612, 1]] });

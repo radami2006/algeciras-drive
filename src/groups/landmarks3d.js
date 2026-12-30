@@ -39,6 +39,7 @@ const turns = [
   () => import('../districts/bahia.js'),
   () => import('../districts/rock.js'),
   () => import('../districts/gibraltarcasas.js'),
+  () => import('../districts/gibraltarsuelos.js'),
   () => import('../districts/gibraltar.js'),
   () => import('../districts/gibraltarobras.js'),
   () => import('../districts/gibraltarpublicos.js'),
