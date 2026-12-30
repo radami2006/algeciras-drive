@@ -372,10 +372,11 @@ for (const row of PLACES.split(',')) {
       c.lineWidth = .11; c.strokeStyle = '#d5d2c7';
       for (let t = -R + 1; t < R; t += 16) { c.beginPath(); for (let s = -R; s < R; s += 2.6) { c.moveTo(s, t); c.lineTo(s, t + 10) } c.moveTo(-R, t + 5); c.lineTo(R, t + 5); c.stroke() }
     }));
-    let cars = 0;
-    for (let t = -R + 1; t < R && cars < 26; t += 16) for (const q of [2.5, 7.5]) for (let s = -R + 1.3; s < R && cars < 26; s += 2.6) {
+    // From the refinery to Campamento the pictures show them well used.
+    let cars = 0; const own = cx > 1500 && cx < 6250, most = own ? 64 : 26;
+    for (let t = -R + 1; t < R && cars < most; t += 16) for (const q of [2.5, 7.5]) for (let s = -R + 1.3; s < R && cars < most; s += 2.6) {
       const [x, z] = P(s, t + q);
-      if (luck(x, z) > .36 || !inside(x, z, 2.6) || !open(x, z, 1.6, 1)) continue;
+      if (luck(x, z) > (own ? .6 : .36) || !inside(x, z, 2.6) || !open(x, z, 1.6, 1)) continue;
       cars++;
       parked(x, z, a + (q > 5 ? 0 : PI), parkingColors[floor(luck(z, x) * parkingColors.length)])
     }

@@ -30,7 +30,10 @@ for (const b of buildings) {
 for (const list of solids.values()) for (const o of list) if (o.type === 'building' && portraits.has(o.p) && adjusted.has(o.p) && o.rise !== adjusted.get(o.p)) { o.rise = adjusted.get(o.p); o.roof = undefined }
 
 // The town without a palette of its own: the centre, La Bajadilla, El Cobre.
-const loose = (x, z) => x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
+// So do the towns of the arc of the bay that have no palette: Puente Mayorga,
+// Campamento, Guadarranque, Taraguilla, the Station and western San Roque.
+const bayTowns = (x, z) => z < -4700 && x < 6250 && (z < -7400 ? x > 500 && (x < 4240 || z > -8560) : x > 1700);
+const loose = (x, z) => bayTowns(x, z) || x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
 function follow(h, p, style) {
   const plan = planOf(h, p, style);
   if (plan.look !== undefined || plan.followed || ['nave', 'civic', 'panel'].includes(plan.family)) return;

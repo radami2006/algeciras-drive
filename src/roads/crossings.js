@@ -411,7 +411,9 @@ function gradeCrossings(ground, put, hot) {
     cuts.sort((a, b) => a[0] - b[0]);
     for (const [, x, z] of cuts) xy.push(x, z);
     const find = s => cuts.findIndex(c => abs(c[0] - s) < .31);
-    deck.lift = s => level(row, S(s));
+    // The old bridge of Puente Mayorga climbs to the crown of its arch.
+    const crown = name === 'Puente Romano' ? 2.3 : 0;
+    deck.lift = crown ? s => level(row, S(s)) + crown * sin(Math.PI * max(0, min(1, (s - s0) / (s1 - s0)))) ** 2 : s => level(row, S(s));
     transport.spans.push([deck.ids, name, 1, half, lanes, find(s0), find(s1), xy, { lift: deck.lift, open: deck.open, inner: deck.inner, under: deck.lows.map(q => [q.x, q.z]) }])
   }
 }

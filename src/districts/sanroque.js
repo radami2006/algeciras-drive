@@ -335,4 +335,4 @@ const others = hub.keepClear;
 hub.keepClear = (x, z) => insideRing(x, z, SQUARE) || x > 5016 && x < 5040 && z > -8849 && z < -8788 || hypot(x - 4509.3, z + 8796.9) < 35 || x > 4590 && x < 4717 && z > -8895 && z < -8878 || !!others?.(x, z);
 
 const sanroque = { houses: houses.size };
-export { sanroque };
+export { parapet, sanroque, streetLamp };

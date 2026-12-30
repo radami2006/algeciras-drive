@@ -32,10 +32,35 @@ lightMaterial(structureMaterial,'ground');
 // of the ground's grey, its wheel marks and, on the roads that have them, its
 // edge lines. It is as wide as the road before and after, inside the shoulders.
 const GREY=ROAD*0x10101;
+// The old bridge of Puente Mayorga: setts between rubble parapets, over one
+// arch ringed with brick, on a hump. Looked at in Google Street View and on the
+// PNOA orthophoto; heights are approximate.
+const old=track=>track.stone??=routes[track.id].name==='Puente Romano';
+function stoneBridge({a,b,track,span},detail,j) {
+  const w=track.half,mid=track.start+(track.end-track.start)*.43,soffit=p=>-.7-4.4*(1-Math.sqrt(max(0,1-((p.s-mid)/6.6)**2)));
+  const joint=(k,l,r)=>{ const p={}; for (const n of ['x','z','u','v','y','mix']) p[n]=a[n]+(b[n]-a[n])*k; const q={...p,x:p.x+(b.x-a.x)*.05/(b.s-a.s),z:p.z+(b.z-a.z)*.05/(b.s-a.s)}; roadBand(p,q,l,.012,r,.012,0x6b6254,FLAT) };
+  for (const side of [-1,1]) {
+    const r=w*side,i=r-side*.45,foot=p=>{ const q=roadPoint(p,r); q[1]=Math.abs(p.s-mid)<6.6 && span ? q[1]+soffit(p) : min(q[1]-.4,elevation(q[0],q[2])-.6); return q };
+    quad(foot(a),foot(b),roadPoint(b,r,.92),roadPoint(a,r,.92),j%2 ? 0xa8977c : 0xb0a086);
+    roadBand(a,b,r,.92,i,.92,0xcabc9f,1.1);
+    roadBand(a,b,i,.92,i,0,j%2 ? 0xb5a589 : 0xad9d82);
+    // The ring of the arch.
+    if (span && Math.abs((a.s+b.s)/2-mid)<6.6) { const q=[roadPoint(a,r+side*.03),roadPoint(b,r+side*.03),roadPoint(b,r+side*.03),roadPoint(a,r+side*.03)]; q[0][1]+=soffit(a); q[1][1]+=soffit(b); q[2][1]+=soffit(b)+.62; q[3][1]+=soffit(a)+.62; quad(...q,j%2 ? 0xa56a4c : 0x9a6046) }
+    // Courses of the masonry and its upright joints.
+    if (detail) for (const h of [.24,.47,.7]) for (const o of [r+side*.012,i-side*.012]) roadBand(a,b,o,h,o,h+.025,0x857760)
+  }
+  if (span && Math.abs(a.s-mid)<6.6) quad(roadPoint(a,-w,soffit(a)),roadPoint(b,-w,soffit(b)),roadPoint(b,w,soffit(b)),roadPoint(a,w,soffit(a)),0x82755f);
+  if (detail) for (let n=Math.ceil((b.s-a.s)/.42),k=0;k<n;k++) joint(k/n,-w+.45,w-.45)
+}
 function carriageway(track,detail) {
   const key=detail ? 'worn' : 'plain';
   if (track[key]) return track[key];
   const w=track.half,shared=track===passages.get(deck.id);
+  if (old(track)) {
+    track.run=w*2-1.2; track.mid=0; track.lined=false;
+    const n=Math.round(w*2/.45);
+    return track[key]=Array.from({length:n},(_,i)=>[-w+2*w*i/n,-w+2*w*(i+1)/n,[0x9a8f7c,0x8d8371,0x94897a][i*7%3]])
+  }
   // The N-350 has both directions on one deck, beside a cycle track.
   const run=track.run=shared ? w*2-5.45 : w*2-1.2, mid=track.mid=shared ? -1.515*(track.nodes[0].u>0 ? 1 : -1) : 0;
   track.lined=shared || routes[track.id].w>=7;
@@ -241,7 +266,7 @@ function piersOf(track) {
   if (track.piers) return track.piers;
   const out=track.piers=new Set(), long=track.end-track.start, n=Math.round(long/25)-1;
   // The bridge of the southern access brings its own (puentesur.js).
-  if (track.viaduct || track===passages.get(deck.id) || n<1) return out;
+  if (track.viaduct || old(track) || track===passages.get(deck.id) || n<1) return out;
   const clear=section=>{
     const {a,dx,dz}=section;
     for (const s of pavement.get(key(a.x,a.z))?.streets || []) {
@@ -277,6 +302,7 @@ function bridgeDeck(section,detail,j) {
   // An approach marked at grade is an ordinary road on the ground: no deck
   // edge, no embankment wall and no parapets.
   if (!span && a.grade && b.grade) return;
+  if (old(track)) return stoneBridge(section,detail,j);
   roadBand(a,b,-w,-.72,w,-.72,0x5d666a);
   for (const side of [-1,1]) {
     // Two carriageways on one deck meet without an edge.
