@@ -1,5 +1,5 @@
 import { elevation } from '../core/terrain.js';
-import { PI, cos, floor, hypot, max, min, routes, sin } from '../core/network.js';
+import { PI, cos, floor, hypot, max, min, nearest, routes, sin } from '../core/network.js';
 import { hub } from '../core/hub.js';
 import { insideBuilding, solidBox, solidCircle } from '../core/roam.js';
 import { crown } from '../scene/shadetrees.js';
@@ -126,6 +126,8 @@ for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 
 // ---- kerbs, pavements and laurels of the centre ----
 // Every kerb of the town is painted red and white, a metre and a half each.
 {
+  // Distance to the asphalt as painted, which is narrower than on the map.
+  const edge = (x, z) => { const r = nearest(x, z); return r ? r.dist - hub.roadWidth(r.s) / 2 : 99 };
   const inTown = (x, z) => x > 560 && x < 4200 && z > 16130 && z < 17760;
   const cells = new Map(), PAVED = /Pasteur|Mohamm?ed V$|Libert|Mexique|Belgique|Hollande|Fès/i, treeAt = [];
   for (const r of routes) {
@@ -136,7 +138,7 @@ for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 
       const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, half = hub.roadWidth(s) / 2;
       for (const side of [-1, 1]) for (let t = 0; t < s.d; t += 9) {
         const e = min(s.d, t + 9), P = (l, o) => [s.x + u * l - v * side * (half + o), s.z + v * l + u * side * (half + o)], n = max(1, Math.round((e - t) / 1.5)), open = [];
-        for (let k = 0; k < n; k++) { const m = P(t + (k + .5) * (e - t) / n, .2); open.push(roadGap(...m) > .08) }
+        for (let k = 0; k < n; k++) { const m = P(t + (k + .5) * (e - t) / n, .2); open.push(edge(...m) > .08) }
         if (!open.some(Boolean)) continue;
         const m = P((t + e) / 2, .2);
         site(...m, detail => {
@@ -151,12 +153,12 @@ for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 
         // Dark squares with pale joints as wide as a hand.
         for (let l = t; l < e - .5; l += 1.1) for (let q = 0; q < 4; q++) {
           const a = P(l + .55, .9 + q * 1.1);
-          if (roadGap(...a) < .4 || insideBuilding(a[0], a[1], elevation(...a) + 1)) break;
+          if (edge(...a) < .4 || insideBuilding(a[0], a[1], elevation(...a) + 1)) break;
           const id = floor(a[0] / 120) + ',' + floor(a[1] / 120);
           if (!cells.has(id)) cells.set(id, [new Path2D(), new Path2D()]);
           const path = cells.get(id)[(floor((s.start + l) / 1.1) + q) % 2]; [P(l + .06, .4 + q * 1.1), P(l + 1.04, .4 + q * 1.1), P(l + 1.04, 1.38 + q * 1.1), P(l + .06, 1.38 + q * 1.1)].forEach((z, i) => i ? path.lineTo(...z) : path.moveTo(...z)); path.closePath()
         }
-        if (/Mohamm?ed V$/i.test(s.name || r.name || '') && r.parts[0].z > 16700 && r.parts[0].z < 17200 && (tree -= e - t) < 0) { tree = 9; const q = P((t + e) / 2, 1.5); if (roadGap(...q) > 1.2 && !insideBuilding(q[0], q[1], elevation(...q) + 2) && !treeAt.some(o => hypot(o[0] - q[0], o[1] - q[1]) < 7)) treeAt.push(q) }
+        if (/Mohamm?ed V$/i.test(s.name || r.name || '') && r.parts[0].z > 16700 && r.parts[0].z < 17200 && (tree -= e - t) < 0) { tree = 9; const q = P((t + e) / 2, 1.5); if (edge(...q) > 1.2 && !insideBuilding(q[0], q[1], elevation(...q) + 2) && !treeAt.some(o => hypot(o[0] - q[0], o[1] - q[1]) < 7)) treeAt.push(q) }
       }
     }
   }

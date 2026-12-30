@@ -8,7 +8,7 @@ import { WALKS } from '../data/tangergreen.js';
 import { pave } from './tangersuelo.js';
 import { site } from './tangerkit.js';
 
-// The park of Villa Harris and the woods of Malabata, which the map gives as
+// The parks of Tangier and the woods of Malabata, which the map gives as
 // plain lawn. Outlines from OpenStreetMap (© its contributors, ODbL); an aerial
 // view, looked at only by eye, shows closed crowns with a few clearings.
 // Each tree is placed at random and its kind is approximate.
@@ -19,6 +19,10 @@ const WOODS = [
   [[5873, 16121, 5850, 16176, 5738, 16239, 5720, 16207, 5660, 16241, 5790, 16487, 5875, 16402, 5885, 16385, 5886, 16349, 5876, 16239, 5875, 16205], 14, .5],
   [[6037, 16382, 6008, 16430, 5995, 16457, 5942, 16587, 5900, 16692, 5889, 16697, 5893, 16481, 5921, 16485, 5955, 16480, 6009, 16398, 6038, 16353, 6052, 16347, 6056, 16357], 12.5, .7],
   [[6415, 15931, 6394, 15920, 6355, 15941, 6322, 15967, 6339, 16000, 6323, 16012, 6280, 16108, 6296, 16140, 6291, 16185, 6262, 16225, 6232, 16266, 6127, 16316, 6249, 16284, 6289, 16252, 6336, 16179], 12.5, .7],
+  // The great park west of the round square of the new town, its gardens to the
+  // south and those of the place des Nations.
+  [[165, 16740, 215, 16690, 265, 16625, 380, 16575, 385, 16645, 500, 16645, 560, 16690, 565, 16790, 480, 16840, 495, 17000, 460, 17100, 430, 17175, 250, 17005, 235, 16900], 13, .6],
+  [[612, 17090, 690, 16985, 758, 17118, 700, 17150, 640, 17180], 12, .4], [[712, 16905, 760, 16905, 760, 16970, 728, 16980], 11, .3], [[2135, 16950, 2145, 16905, 2180, 16915, 2190, 16978, 2135, 16970], 9.5, .3],
   [[6325, 16376, 6323, 16350, 6345, 16342, 6373, 16311, 6405, 16303, 6405, 16296, 6314, 16282, 6308, 16308, 6285, 16290, 6260, 16307, 6280, 16334, 6306, 16355], 13, .6]
 ];
 // Playground, exercise yard, water and the lawn round the old villa.
