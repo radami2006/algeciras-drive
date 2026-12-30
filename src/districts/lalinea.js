@@ -115,30 +115,10 @@ group(600, () => {
   }
   const hang = (row, x, z, w, h, up, d = w) => { const s = wall(x, z, d); if (s) signs.hang(row, s.x, y0(s.x, s.z) + up, s.z, w, h, s.a) };
   for (const [name, x, z] of [['CALLE REAL', 7996, -3551], ['CALLE REAL', 8128, -3518], ['CALLE REAL', 8240, -3474], ['PLAZA DE LA IGLESIA', 7940, -3548], ['CALLE DOCTOR VILLAR', 8050, -3500]]) hang(plate(name), x, z, 1.5, .34, 2.9);
-  hang(signs.board('MUSEO DEL ISTMO', { back: '#f7f4e8', ink: '#7a2f24' }), 8306, -3440, 4.4, .55, 3.7);
-  hang(signs.board('MUSEO CRUZ HERRERA', { back: '#f7f4e8', ink: '#7a2f24' }), 8006, -3352, 4.8, .55, 3.7);
   hang(signs.board('MERCADO DE LA CONCEPCIÓN', { back: '#f7f4e8', ink: '#1f5d43' }), 8069, -3655, 6, .7, 4)
 });
 
-// ---- town hall ----
-group(5000, () => {
-  const q = ringOf(replace(8006.5, -3288.9, 11.4)), Y = y0(8021, -3288);
-  prism(q, Y - 1.5, Y + 11.2, WHITE, 0xb08a6a); prism(q, Y - 1.5, Y + 1.1, 0xb9a98a, null, .08);
-  prism(q, Y + 4.3, Y + 4.65, 0xd59f4a, null, .16); prism(q, Y + 10.4, Y + 11, 0xd59f4a, null, .3); prism(q, Y + 11.2, Y + 12, WHITE, null, -.1);
-  for (const e of edgesOf(q)) {
-    const n = floor(e.d / 2.9);
-    for (let i = 0; i < n; i++) {
-      const t = e.d * (i + .5) / n;
-      arch(e, t, 1.7, Y + .2, Y + 3.9, 0xd59f4a, .06); arch(e, t, 1.25, Y + .2, Y + 3.6, 0x2f3f46, .1);
-      for (const h of [5.1, 7.9]) { pane(e, t - .8, t + .8, Y + h, Y + h + 2.2, 0xd59f4a, .06); pane(e, t - .58, t + .58, Y + h + .1, Y + h + 2, 0x2f3f46, .1, .3); pane(e, t - .04, t + .04, Y + h + .1, Y + h + 2, WHITE, .13) }
-    }
-  }
-  const s = [8001, -3303];
-  for (const [i, k] of ['andalucia', 'spain', 'linea', 'eu'].entries()) { const at = spot(s[0] - 3, s[1] + i * 3.4, .4, 8); if (at) flag(...at, y0(...at) - .2, 9.6, k) }
-  const e = edgesOf(q).sort((a, b) => b.d - a.d)[0], t = e.d / 2;
-  signs.hang(signs.board('AYUNTAMIENTO', { back: '#f7f4e8', ink: '#5b3a24', edge: null }), e.x + e.u * t + e.nx * .15, Y + 9.6, e.z + e.v * t + e.nz * .15, 6, .75, atan2(-e.nx, e.nz))
-});
-
+// The town hall and its neighbours of avenida del Ejército are in lineacivil.js.
 // ---- bullring (1883) ----
 group(6000, () => {
   replace(8328.9, -4241.7, 9.4);

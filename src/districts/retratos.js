@@ -15,7 +15,7 @@ register({ get retratos() { return retratos } });
 // those that look alike under the light of the game, not measured ones; doors
 // and windows keep the drawing of their kind. Houses that are not in the table
 // are still drawn by lot in colores.js and coloresnorte.js; in the centre and
-// west of it, where those have no palette, they follow the portraits nearby.
+// west of it, where those have no palette, and in La Línea they follow the portraits nearby.
 
 const hex = s => parseInt(s, 16), counts = { rows: rows.size, found: 0, raised: 0, nearby: 0 };
 const portraits = new Map();
@@ -30,7 +30,7 @@ for (const b of buildings) {
 for (const list of solids.values()) for (const o of list) if (o.type === 'building' && portraits.has(o.p) && adjusted.has(o.p) && o.rise !== adjusted.get(o.p)) { o.rise = adjusted.get(o.p); o.roof = undefined }
 
 // The town without a palette of its own: the centre, La Bajadilla, El Cobre.
-const loose = (x, z) => x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
+const loose = (x, z) => x > 6000 && z > -9200 && z < -2760 || x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
 function follow(h, p, style) {
   const plan = planOf(h, p, style);
   if (plan.look !== undefined || plan.followed || ['nave', 'civic', 'panel'].includes(plan.family)) return;

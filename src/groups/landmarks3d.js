@@ -40,6 +40,7 @@ const turns = [
   () => import('../districts/rock.js'),
   () => import('../districts/gibraltar.js'),
   () => import('../districts/lalinea.js'),
+  () => import('../districts/lineacivil.js'),
   () => import('../districts/campohitos.js'),
   () => import('../districts/industria.js'),
   () => import('../districts/carcel.js'),
