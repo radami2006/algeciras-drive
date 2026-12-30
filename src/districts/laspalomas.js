@@ -84,7 +84,7 @@ for (const q of [[-1992, -1392.6], [-1951.9, -1375.6], [-1906.9, -1385.6], [-197
 for (let i = 0; i < 8; i++) { const x = -1880 + i * 1.1, z = -1470 + i * 2.6; if (open(x, z, .5, .3)) { solidBox(x, z, .8, .8, .3); site(x, z, () => box(x, elevation(x, z) - .3, z, .8, 1.05, .8, 0xd6d1c4, .3)) } }
 { const [x, z] = W.at(14, 4.5); if (open(x, z, 2, .6)) { solidBox(x, z, 9, 2.6, W.angle(0)); site(x, z, detail => { const y = elevation(x, z), a = W.angle(0), P = (i, j) => [x + cos(a) * i - sin(a) * j, z + sin(a) * i + cos(a) * j]; for (const i of [-4.4, -1.5, 1.5, 4.4]) for (const j of [-1.3, 1.3]) { const q = P(i, j); box(q[0], y - .2, q[1], .08, 2.5, .08, 0x24292c) } box(x, y + 2.3, z, 9.2, .1, 2.9, 0x3a4246, a); if (detail) for (let i = -4; i < 4.2; i += .5) for (const j of [-.7, .7]) { const q = P(i, j); box(q[0], y + .35, q[1], .09, .6, 1, 0x8fa0b5, a) } }) } }
 // The mesh fence and the palms of the bank over the motorway.
-fence([[-1703.2, -1523.4], [-1737, -1502.4], [-1771, -1479.4], [-1807, -1451.7], [-1830.8, -1432.6], [-1844.8, -1413.6], [-1863.8, -1386.6]], { h: 2, kind: 'mesh', color: 0xa7aca9, reach: 15 });
+fence([[-1703.2, -1523.4], [-1737, -1500.2], [-1771, -1476.6], [-1807, -1449.6], [-1830.8, -1432.6], [-1844.8, -1413.6], [-1863.8, -1386.6]], { h: 2, kind: 'mesh', color: 0xa7aca9, reach: 15 });
 for (let i = 0; i < 40; i++) { const t = luck(i, 5), x = -1845 + 130 * t + 10 * luck(i, 8), z = -1385 - 100 * t + 24 * (luck(i, 2) - .2); if (roadGap(x, z) > 5 && open(x, z, .6, 5)) tree(x, z, 'palm', .3 + .6 * luck(i, 4)) }
 
 const laspalomas = { LEVEL, TOP };

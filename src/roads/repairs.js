@@ -6,7 +6,7 @@ import { urbanData } from '../data/urban.js';
 import './viasgibraltar.js';
 import { gradeCrossings, gradeSouth, layCrossings } from './crossings.js';
 import { addDeck, shapeGround } from './accesosur.js';
-import { shapeDeck } from './plataforma.js';
+import { shapeDeck, shapePlot } from './plataforma.js';
 
 // Corrections applied to the loaded map before any road is built. src/data
 // stays as extracted: everything here is worked out from it at load time, so
@@ -256,7 +256,7 @@ function repairGround() {
   };
   for (const [k, v] of edge) if (elevations[k] > 6) write(k, elevations[k] * .05 + v);
   for (const k of touched) write(k, h(k));
-  shapeDeck((x, z, y) => { elevations[node((x + 10560) / 6, (z + 9240) / 6)] = Math.round(y * 20) }, (x, z) => elevations[node((x + 10560) / 6, (z + 9240) / 6)] * .05);
+  for (const shape of [shapeDeck, shapePlot]) shape((x, z, y) => { elevations[node((x + 10560) / 6, (z + 9240) / 6)] = Math.round(y * 20) }, (x, z) => elevations[node((x + 10560) / 6, (z + 9240) / 6)] * .05);
   return { moved, most: peak, where, anchors, pairs: pairs.length }
 }
 

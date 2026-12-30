@@ -538,6 +538,20 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0); parques, caminos y gasolineras de OpenS
 - **Fachadas (`retratosdatos.js`):** más casas de todos los barrios.
 
 Aproximado: una sola acera por barrio, aunque haya calles sueltas distintas; el lugar de farolas y bancos; las marquesinas de las gasolineras, con nombre inventado. La gasolinera de la A-7 junto a La Granja está en obras en las fotos y se deja como estaba.
+
+### Algeciras norte: supermercado de El Pajarete, rampa de Puerta Europa y más fachadas (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA y MDT (IGN, CC BY 4.0); OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Supermercado junto a la rotonda (`supernorte.js`, nuevo):** era una nave que flotaba sobre la ladera. Ahora es el edificio gris levantado sobre su aparcamiento, con la esquina acristalada, el muro blanco, las rocas, las palmeras y el muro de contención de atrás. La parcela se ha allanado a cota 48,4 (`plataforma.js`). Rótulo inventado.
+- **El Pajarete (`monumentosnorte.js`):** césped, bordillo azul y las once palmeras que el mapa daba como árboles sin especie.
+- **Rampa de Puerta Europa (`plataforma.js`, `puertaeuropa.js`):** ya no asoma tierra entre la rampa y el pretil ni queda un lomo de asfalto por fuera del muro.
+- **Obstáculos fuera de los carriles:** muros de la rampa, valla de Las Palomas, un surtidor de Entrepinos y un poste de las explanadas.
+- **Fachadas (`retratosdatos.js`):** unas 800 filas nuevas o revisadas en Las Colinas, La Granja, El Rinconcillo, La Juliana, Las Flores y El Cobre.
+- **Tejados y paredes negros (`barrios.js`, `facades.js`, `architecture.js`, `vegetation.js`):** con la memoria de la tarjeta gráfica llena, el navegador perdía trozos de las láminas de dibujos y salían edificios negros. Ahora esas láminas se dibujan en la memoria principal.
+
+Aproximado: medidas del supermercado, cuya ortofoto es anterior a la obra; reparto de huecos de cada fachada, que sigue uno de los tipos comunes. Queda: las casas del norte todavía sin anotar, que toman el aspecto de sus vecinas; las traseras; el interior de las plantas bajas de Puerta Europa; un trozo de bordillo claro en la punta este de El Pajarete.
+
 ### San Roque: el casco antiguo y el arco de la bahía desde el aire (30 de diciembre de 2026)
 
 Fuentes: ortofoto PNOA y PNOA-LiDAR (IGN, CC BY 4.0); plantas del catastro (INSPIRE); calles y usos de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.

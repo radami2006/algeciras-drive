@@ -83,24 +83,27 @@ for (const [u, v, r] of [[-7.6, .6, .8], [-6.4, 1.6, .7], [-5.6, -1.9, .6], [6.4
 
 // ---- El Pajarete: a lawn between two roads, a blue kerb and eleven palms.
 const LAWN = [-1894, -662.7, -1904.9, -665.8, -1907.4, -665.6, -1910.6, -664.1, -1912.8, -660.9, -1913.4, -657.8, -1912.2, -654.9, -1910.4, -653, -1908.3, -652.1, -1875.3, -643.1, -1873.6, -642.9, -1871.7, -644, -1870.4, -647.5, -1868.3, -654.1, -1868.2, -655.6, -1869.4, -656.6];
-// The lawn reaches the asphalt, with no pavement between, and the blue follows
-// its edge: from the outline outwards to where the street of the game begins.
+// No pavement round it: the lawn reaches the blue kerb, painted over whatever
+// the street left there, a hand's breadth from its asphalt.
 const EDGE = [];
 for (let i = 0; i < LAWN.length; i += 2) {
   const x = LAWN[i], z = LAWN[i + 1], X = LAWN[(i + 2) % LAWN.length], Z = LAWN[(i + 3) % LAWN.length], d = hypot(X - x, Z - z), n = Math.max(1, Math.round(d / 2));
   for (let k = 0; k < n; k++) {
     const a = x + (X - x) * k / n, b = z + (Z - z) * k / n, f = [(Z - z) / d, -(X - x) / d], s = insideRing(a + f[0] * .3, b + f[1] * .3, LAWN) ? -1 : 1;
-    let r = 0; while (r < 5 && roadGap(a + f[0] * s * r, b + f[1] * s * r) > .3) r += .2;
-    if (r < 5) EDGE.push(a + f[0] * s * r, b + f[1] * s * r)
+    let r = 0; while (r < 4 && roadGap(a + f[0] * s * r, b + f[1] * s * r) > .25) r += .1;
+    while (r > -3 && roadGap(a + f[0] * s * r, b + f[1] * s * r) < .15) r -= .1;
+    EDGE.push(a + f[0] * s * r, b + f[1] * s * r)
   }
 }
-const lawn = pathOf(EDGE.length > 20 ? EDGE : LAWN), paved = hub.paintPavements;
-hub.paintPavements = (c, x, z) => { paved?.(c, x, z); if (x > -2045 && x < -1860 && z > -790 && z < -635) { c.save(); c.fillStyle = '#6f8d47'; c.fill(lawn); c.restore() } };
-paint([-1920, -673, -1861, -636], 9, c => { c.strokeStyle = '#3f6fa8'; c.lineWidth = .5; c.lineJoin = 'round'; c.stroke(lawn) });
-const palms = [[-1903.7, -654.8], [-1898.8, -653.7], [-1893.9, -652.7], [-1888.7, -651.2], [-1883.7, -649.6], [-1879.1, -648.6], [-1901.9, -662.7], [-1896.6, -661.2], [-1892, -660.2], [-1886.9, -658.8], [-1881.2, -657.3]];
+const lawn = pathOf(EDGE), finished = hub.finishRinconcillo;
+hub.finishRinconcillo = (c, x, z, detail) => {
+  finished?.(c, x, z, detail);
+  if (x > -1861 || x + 120 < -1920 || z > -636 || z + 120 < -673) return;
+  c.save(); c.fillStyle = '#6f8d47'; c.fill(lawn); c.strokeStyle = '#8fa9bd'; c.lineWidth = .7; c.lineJoin = 'round'; c.stroke(lawn); c.strokeStyle = '#3f6fa8'; c.lineWidth = .3; c.stroke(lawn); c.restore()
+};
+// Its palms are trees of the map: roads/plataforma.js.
 const before = hub.keepClear;
 hub.keepClear = (x, z) => x > -1920 && x < -1861 && z > -673 && z < -636 || hypot(x + 1424.5, z + 1018) < 14 || !!before?.(x, z);
-for (const [x, z] of palms) if (roadGap(x, z) > .5) tree(x, z, 'palm', .95);
 
 // ---- The pergola of avenida Holanda: brick pillars under blue beams.
 {
@@ -108,5 +111,5 @@ for (const [x, z] of palms) if (roadGap(x, z) > .5) tree(x, z, 'palm', .95);
   for (const [x, z] of row) { solidBox(x, z, .5, .5, 0, 'post'); add(x, z, detail => { box(x, -.3, z, .46, 2.9, .46, 0x9c4334); if (detail) box(x, 0, z, .6, .35, .6, 0x8a3a2e); box(x, 2.6, z, .22, .2, 3, 0x3b7f9b) }) }
   for (const [x, z] of row) if (x < -884.5 && row.some(q => q[0] > x && q[1] === z)) add(x, z, () => { for (const t of [0, .95, 1.9]) box(x + 1.6, 2.8, z + t, 4.4, .16, .12, 0x3b7f9b) })
 }
-const monumentosnorte = { palms, EDGE };
+const monumentosnorte = { EDGE };
 export { monumentosnorte };

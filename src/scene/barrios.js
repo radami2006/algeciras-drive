@@ -54,7 +54,9 @@ function barrioAtlas() {
   const unit = lite ? .5 : 1, canvas = document.createElement('canvas');
   canvas.width = 2048 * unit;
   canvas.height = 256 * ROWS * unit;
-  const c = canvas.getContext('2d');
+  // Drawn by the processor: on a graphics card short of memory Chrome drops part
+  // of a canvas this big, and whole panels and roofs came out black.
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   c.scale(unit, unit);
   let s = 7331, id = 0;
   const r = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296;

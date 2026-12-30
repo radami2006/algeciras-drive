@@ -139,7 +139,7 @@ store(at(-192, 1619), 'gavia', [-190, 1590], { pole: [-150, 1597, .4] });
 store(at(-97, 1735), 'marisma', [-60, 1700], { h: 6.6, pole: [-72, 1700, 1.1] });
 store(at(-1040, -1172, 20), 'marisma', [-1085, -1190], { h: 7.4 });
 store(at(-1178, 1228, 22), 'marisma', [-1130, 1235], { h: 6.4, deck: true });
-store(at(-1905, -707, 25), 'nortea', [-1860, -690], { h: 6.2, wall: 0xe6e3da });
+// The one beside El Pajarete is in supernorte.js.
 store(at(-1322, -1885, 25), 'baldo', [-1300, -1920], { pole: [-1287, -1903, 1.1], f: 1 });
 store(at(-1263, -2723, 25), 'cesta', [-1240, -2660], { h: 6 });
 // Under the sports courts of deportes.js.
