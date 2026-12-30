@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
-import { PI, abs, cos, hypot, key, max, min, nearest, routes, sin } from '../core/network.js';
+import { PI, abs, atan2, cos, hypot, key, max, min, nearest, routes, sin } from '../core/network.js';
 import { localObstacle, solidCircle } from '../core/roam.js';
 import { T, add, box, cells, cylinder, quad, rand } from '../scene/world.js';
 import { boulder, grove, palm, shrub } from '../scene/vegetation.js';
@@ -9,7 +9,7 @@ import { localFrame } from '../scene/landmarks.js';
 import { crossingNear, crossingSign } from '../scene/streets.js';
 import { waterfrontLabel } from '../scene/waterfront.js';
 import { avenueLamp, foliageTint, opposing, pavementFence, streetPoint } from './paseo.js';
-register({ get arriete() { return arriete }, get arrieteWest() { return arrieteWest }, get quayside() { return quayside }, get cycleway() { return cycleway }, get paverJoints() { return paverJoints }, get promenadeAxis() { return promenadeAxis }, set promenadeAxis(v) { promenadeAxis = v }, get wallLine() { return wallLine }, set wallLine(v) { wallLine = v }, get fitQuay() { return fitQuay }, set fitQuay(v) { fitQuay = v }, get cutQuay() { return cutQuay }, set cutQuay(v) { cutQuay = v }, get paintArriete() { return paintArriete }, set paintArriete(v) { paintArriete = v }, get railSection() { return railSection }, set railSection(v) { railSection = v }, get promenade() { return promenade }, set promenade(v) { promenade = v }, get westPavement() { return westPavement }, set westPavement(v) { westPavement = v } });
+register({ get arriete() { return arriete }, get arrieteWest() { return arrieteWest }, get quayside() { return quayside }, get cycleway() { return cycleway }, get paverJoints() { return paverJoints }, get promenadeAxis() { return promenadeAxis }, set promenadeAxis(v) { promenadeAxis = v }, get wallLine() { return wallLine }, set wallLine(v) { wallLine = v }, get fitQuay() { return fitQuay }, set fitQuay(v) { fitQuay = v }, get cutQuay() { return cutQuay }, set cutQuay(v) { cutQuay = v }, get paintArriete() { return paintArriete }, set paintArriete(v) { paintArriete = v }, get railing() { return railing }, set railing(v) { railing = v }, get promenade() { return promenade }, set promenade(v) { promenade = v }, get westPavement() { return westPavement }, set westPavement(v) { westPavement = v } });
 
 // A separate walk and cycle track run between the low hedge and the white
 // seafront balustrade. Offsets are measured from the northbound carriageway.
@@ -105,22 +105,48 @@ function paintArriete(c,x,z) {
   c.restore()
 }
 
-function railSection(p,length) {
-  add(p.x,p.z,detail=>localFrame(p.x,p.z,p.a,()=>{
-    const white=0xeee9da;
-    box(0,0,0,.37,.24,length+.075,0xbfb8ab);
-    box(0,.96,0,.27,.15,length+.072,white);
-    for (const side of [-1,1]) box(0,.1,side*(length-.3)*.5,.28,.96,.35,white);
-    if (!detail) {
-      box(0,.12,0,.11,.86,length,0xb5b7b2);
-      return
-    }
-    const count=Math.floor(length/.48);
-    for (let i=1;i<count;i++) {
-      const t=length*(i/count-.5);
-      box(0,.21,t,.138,.8,.104,white)
-    }
-  }))
+// White concrete balustrade of the promenade: plinth, fins and coping run as
+// one line. Neighbouring lengths share their end section, and the height is
+// that of the pavement averaged over some metres, so that the top is straight.
+const RAIL=5.82;
+function railing(way,start,end,right) {
+  const level=t=>{
+    let sum=0;
+    for (let k=-6;k<=6;k++) { const p=streetPoint(way,t+k*3,right); sum+=elevation(p.x,p.z) }
+    return sum/13
+  };
+  const nodes=[], white=0xeee9da, stone=0xbfb8ab;
+  for (let t=start;t<end;t+=RAIL) {
+    const p=streetPoint(way,t,right);
+    nodes.push({...p,h:level(t)})
+  }
+  // One normal for each joint, half way between those of its two lengths.
+  nodes.forEach((n,i)=>{
+    const a=nodes[max(0,i-1)], b=nodes[min(nodes.length-1,i+1)], d=hypot(b.x-a.x,b.z-a.z);
+    n.nx=-(b.z-a.z)/d; n.nz=(b.x-a.x)/d
+  });
+  for (let i=0;i<nodes.length-1;i++) {
+    const p=nodes[i], q=nodes[i+1], length=hypot(q.x-p.x,q.z-p.z), turn=atan2(p.x-q.x,q.z-p.z);
+    const at=(n,r,h)=>[n.x+n.nx*r,n.h+h,n.z+n.nz*r];
+    const beam=(r,low,high,color,caps)=>{
+      for (const s of [-1,1]) quad(at(p,s*r,low),at(q,s*r,low),at(q,s*r,high),at(p,s*r,high),color,s*p.nx>0?1:.8);
+      quad(at(p,-r,high),at(q,-r,high),at(q,r,high),at(p,r,high),color,1.08);
+      if (caps) quad(at(p,-r,low),at(q,-r,low),at(q,r,low),at(p,r,low),color,.6);
+      if (!i) quad(at(p,-r,low),at(p,r,low),at(p,r,high),at(p,-r,high),color,.85);
+      if (i===nodes.length-2) quad(at(q,-r,low),at(q,r,low),at(q,r,high),at(q,-r,high),color,.85)
+    };
+    site((p.x+q.x)/2,(p.z+q.z)/2,detail=>{
+      beam(.185,-.45,.24,stone);
+      beam(.15,.95,1.1,white,true);
+      if (!detail) { beam(.055,.24,.95,0xb5b7b2); return }
+      // A broader pillar at each joint, thin fins between them.
+      const count=12;
+      for (let k=0;k<count+(i===nodes.length-2);k++) {
+        const f=k/count, r=k%count?.05:.15;
+        localFrame(p.x+(q.x-p.x)*f,p.z+(q.z-p.z)*f,turn,()=>box(0,p.h+(q.h-p.h)*f+.2,0,k%count?.17:.25,.78,2*r,white))
+      }
+    })
+  }
 }
 
 // Drawn in world coordinates: add() lifts a whole piece by one height, which
@@ -196,12 +222,10 @@ function promenade() {
       paverJoints.lineTo(B.x,B.z)
     }
   }
-  for (let t=21;t<length;t+=5.82) {
-    const p=streetPoint(way,t,12.81);
-    // It ends at the steps of the Torre del Almirante square.
-    if (p.z < -1311) continue;
-    railSection(p,5.87)
-  }
+  // It ends at the steps of the Torre del Almirante square.
+  let last=21;
+  while (last<length && streetPoint(way,last,12.81).z>=-1311) last+=1;
+  railing(way,21,last,12.81);
   for (let t=20;t<length;t+=1.07) {
     const p=streetPoint(way,t,4.51);
     if (crossingNear(p.x,p.z,6.5)) continue;
@@ -309,4 +333,4 @@ if (arriete) for (const [z0,z1] of [[-953,-913],[-1289,-1250]]) for (let i=0;i<5
   site(x,z,detail=>boulder(x,max(-.55,min(elevation(x,z),1)+.5-out*.3),z,.7+n(3.7)*.75,detail))
 }
 
-export { arriete, arrieteWest, quayside, cycleway, paverJoints, promenadeAxis, wallLine, fitQuay, cutQuay, paintArriete, railSection, promenade, westPavement };
+export { arriete, arrieteWest, quayside, cycleway, paverJoints, promenadeAxis, wallLine, fitQuay, cutQuay, paintArriete, railing, promenade, westPavement };

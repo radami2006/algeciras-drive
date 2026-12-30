@@ -392,3 +392,7 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0); caminos, plazas y mobiliario de OpenStr
 - **Fachadas (`retratosdatos.js`):** 258 casas más del centro, vistas una a una.
 
 Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de puertas y ventanas de las casas; los frentes del patio de Plaza Mayor; la plantación del parque; los nombres de los locales, que son inventados. Pendiente: las casas del centro que no se ven desde la calle o no salen en las fotos siguen los colores de sus vecinas; los solares tapiados se dibujan como casas bajas.
+
+### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
+
+Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
