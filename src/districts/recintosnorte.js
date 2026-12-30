@@ -60,8 +60,8 @@ const KIND = {
   adalides: p => { fence(p, { h: 1.25, plinth: .95, plinthColor: OCHRE, color: 0x23282b, every: 2.4 }); piers(p, 4.8, 2.2, OCHRE); if (p[0][0] > -2375) for (const q of tufts(p)) ivy(q, .7, 2.3) },
   // Rendered wall under a galvanised railing.
   zinc: p => fence(p, { h: 1.35, plinth: .85, plinthColor: CEMENT, color: ZINC, every: 2.5 }),
-  // White wall, with the bars in violet, blue and green by stretches.
-  colours: p => { const T = trace(p); for (let s = 0, k = 0; s < T.L - .5; s += 12, k++) { const e = min(T.L, s + 12), q = [T.at(s), ...T.s.slice(1, -1).filter(t => t > s + .3 && t < e - .3).map(t => T.at(t)), T.at(e)]; fence(q, { h: 1.1, plinth: 1, plinthColor: WHITE, color: [0x6a4a9c, 0x2f77b8, 0x2f8a66][k % 3], every: 2.4 }) } },
+  // White wall, with the bars in the colours of the rainbow by stretches.
+  colours: p => { const T = trace(p); for (let s = 0, k = 0; s < T.L - .5; s += 12, k++) { const e = min(T.L, s + 12), q = [T.at(s), ...T.s.slice(1, -1).filter(t => t > s + .3 && t < e - .3).map(t => T.at(t)), T.at(e)]; fence(q, { h: 1.1, plinth: 1, plinthColor: WHITE, color: [0x6a4a9c, 0x2f77b8, 0x2f8a66, 0x5fae3a, 0xe0b83a, 0xdd7f30, 0xc9403a][k % 7], every: 2.4 }) } },
   // Tall grey wall with green netting over it.
   nursery: p => fence(p, { h: 1.3, plinth: 1.9, plinthColor: GREY, color: 0x2f6a48, kind: 'mesh', every: 3 }),
   ochre: p => fence(p, { h: 1.5, plinth: .95, plinthColor: 0xd98f45, color: 0xb2aca0, every: 3.2 }),
