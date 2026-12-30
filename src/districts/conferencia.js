@@ -1,6 +1,6 @@
 import { register } from '../core/hub.js';
 import { cos, sin } from '../core/network.js';
-import { along, bushAt, fence, floorOf, keep, palmAt, treeAt } from './surkit.js';
+import { along, bushAt, fence, floorOf, keep, palmAt, track, treeAt } from './surkit.js';
 import { solidCircle } from '../core/roam.js';
 import { add, cylinder } from '../scene/world.js';
 import { blockedAt } from '../scene/vegetation.js';
@@ -49,7 +49,6 @@ for (const [x, z] of along([-258, 1150, -250, 1166, -246, 1184], 2.6, .5)) bushA
 const STRIP = [-274, 782, -282, 800, -290, 830, -303, 872, -316, 910, -322, 936, -292, 940, -286, 918, -278, 850, -272, 800];
 floorOf(STRIP, 'dry', { order: 7 }); keep(STRIP);
 fence([-277, 792, -284, 818, -297, 860, -309, 898, -319, 930], RAIL);
-fence([-352, 1100, -349, 1060, -347, 1010, -347, 985], RAIL);
 
 // The scrub of the hill between the railway and the ramps.
 floorOf([-478, 952, -352, 953, -350, 985, -351, 1062, -347, 1096, -400, 1088, -452, 1080, -480, 1030], 'dry', { order: 4.7 });
@@ -58,9 +57,11 @@ for (let i = 0; i < 70; i++) { const x = -472 + 118 * luck(i, 4.1), z = 958 + 11
 
 // ---------------------------------------------------- paseo de la Conferencia
 // To the south, grey blocks under rusty wire with creepers over them; to the
-// north, the oleanders and the white wall of the hotel's lower garden.
-fence([-353, 865.6, -365, 867.4, -400, 869, -440, 870.6, -469, 872, -480, 871.2, -490, 869.4, -513, 862.8, -540, 850.4, -556, 841.6], { h: .95, t: .24, k: 0xa39c8e, mesh: 1.3, post: [0x8f8a7c, 1, .16], step: 3 });
-fence([-560, 820.4, -538, 832.6, -508, 845.6, -487, 852, -469, 854.6, -430, 853, -392, 851.4, -365, 850.2], { h: .6, t: .3, k: 0xe9e6dc, hedge: [1.9, .7], step: 4 });
+// north, the low wall of limed stone round the gardens, with green wire.
+fence([-353, 865.6, -365, 867.4, -400, 869, -440, 870.6, -469, 872], { h: .95, t: .24, k: 0xa39c8e, mesh: 1.3, post: [0x8f8a7c, 1, .16], step: 3 });
+fence([-469, 872, -480, 871.2, -490, 869.4, -513, 862.8, -540, 850.4, -556, 841.6], { h: 1, t: .26, k: 0xbfae92, bars: [1.1, 0x5f5a50, .17], pier: [3, .34, 1.15, 0xc9b99c], step: 2.8 });
+fence([-560, 820.4, -538, 832.6, -508, 845.6, -487, 852, -469, 854.6, -430, 853, -392, 851.4, -365, 850.2], { h: 1.05, t: .4, k: 0xeceae3, mesh: 1.2, post: [0x2c6a4b, 1, .06], step: 3 });
+for (const [x, z] of along([-556, 820.6, -536, 831, -506, 843.4, -486, 849.6, -469, 852, -430, 850.4], 3.1, 1)) if (luck(x, z) < .8) bushAt(x, z - 1, 1.3 + .6 * luck(z, x), 2.2 + luck(x, z));
 // Ivy that has climbed the wire here and there.
 for (const [x, z] of along([-365, 868.2, -440, 871.4, -469, 872.8, -490, 870.2, -513, 863.6], 3.4, 1)) if (luck(x, z) < .5) bushAt(x, z + .6, 1.1 + .5 * luck(z, x), 2 + .6 * luck(x, z));
 
@@ -81,6 +82,30 @@ fence([-670.6, 607.4, -682, 624, -692.6, 640], { h: 3, t: .4, k: 0xb09470, base:
 // Bollards along the pavement of the car park.
 for (const [x, z] of along([-572, 451, -628.6, 540.6], 2.6, 1, 0)) bollard(x, z);
 fence([-637, 675, -641, 688, -646.4, 704.6], { h: .9, t: .3, k: 0xb5a58d, bars: [.9, 0x8f3f3a, .16], step: 2.6 });
+// The rubble wall under the hotel, on the uphill side of the promenade.
+fence([-299.7, 684.2, -315.8, 715.7, -331.5, 766.6, -343.8, 812.2, -343.4, 824], { h: 2.5, t: .45, k: 0xb3a284, base: [.7, 0x98876a], cap: [0xa39376, .03, .12], step: 4, smooth: 4 });
+for (const [x, z] of along([-317.4, 716, -333.4, 767], 4.2, 2)) bushAt(x - 1.4, z, 1.3 + .7 * luck(x, z), 3.4 + luck(z, x));
+// Bougainvillea over the wall at the bend.
+for (const [x, z] of along([-343, 838.4, -352.6, 845.4, -364, 849.4], 2.2, 1)) bushAt(x, z, 1.5, 2.7 + .5 * luck(x, z));
+// The gravel verge below the hill, with old palms where the garden begins.
+floorOf([-349.5, 985, -350, 1018, -349, 1040, -345.6, 1060, -331, 1120, -339, 1122, -356, 1062, -360, 1018, -357, 984], 'gravel', { order: 7 });
+for (const [x, z] of [[-363, 1012], [-366, 1019], [-361, 1026], [-368, 1034], [-364, 1046], [-371, 1052]]) palmAt(x, z, 9 + 3 * luck(x, z));
+
+// ----------------------------------------------- the N-350 towards the marina
+// Green cycle track and red slabs behind a black railing of crossed bars.
+const TRACK = [-296, 1262, -294, 1222, -291.6, 1208, -287, 1191, -281.6, 1179];
+track(TRACK, 2.2, '#7f9a7c', { order: 7.4 }); track(along(TRACK, 6, 0, 2.6).flatMap(q => [q[0], q[1]]), 2.6, '#b08a78', { order: 7.4 });
+fence(along(TRACK, 6, 0, -1.6).flatMap(q => [q[0], q[1]]), { h: 0, rails: [[.95, .05], [.2, .05]], rail: 0x2c3230, bars: [.95, 0x2c3230, .62], post: [0x2c3230, 1, .06], step: 2 });
+
+// The row of laurels in front of the blocks, trunks limed to the height of a man.
+for (const [x, z] of along([-588, 809.6, -600, 803.6, -657.4, 775], 6.4, 2)) treeAt(x, z, 2.7, 7.2, 1, .82);
+
+// -------------------------------------------------- Pescadores, the football ground
+// Bare brick between concrete posts under tall wire, along the lane behind it.
+fence([-460.6, 1321, -441, 1310, -423.6, 1300.4], { h: 2, t: .16, k: 0xb06a4a, mesh: 2.4, post: [0x9a958a, 1, .14], step: 3.2, smooth: 4 });
+// The bank of rubble below calle Pescadores, white parapet on top.
+fence([-456.4, 1100.6, -434.8, 1127], { h: 1.7, t: .5, k: 0xb6a587, base: [.5, 0x9b8b6f], cap: [0xf0eee6, 0, .8], step: 3 });
+fence([-431.6, 1131, -416.6, 1149], { h: 1.7, t: .5, k: 0xb6a587, base: [.5, 0x9b8b6f], cap: [0xf0eee6, 0, .8], step: 3 });
 
 const conferencia = { OVAL, FAN };
 export { conferencia };

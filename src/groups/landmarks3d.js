@@ -70,6 +70,7 @@ const turns = [
   () => import('../districts/recintos.js'),
   () => import('../districts/conferencia.js'),
   () => import('../districts/callessur.js'),
+  () => import('../districts/sangarcia.js'),
   () => import('../districts/bajadilla.js'),
   () => import('../districts/cobre.js'),
   () => import('../districts/aparcasur.js'),
