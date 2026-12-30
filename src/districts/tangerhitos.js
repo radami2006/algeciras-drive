@@ -3,8 +3,9 @@ import { PI, cos, floor, hypot, max, min, routes, sin } from '../core/network.js
 import { hub } from '../core/hub.js';
 import { insideBuilding, solidBox, solidCircle } from '../core/roam.js';
 import { crown } from '../scene/shadetrees.js';
-import { add, cover, quad, tri } from '../scene/world.js';
-import { roadGap } from './tangersuelo.js';
+import { palm } from '../scene/vegetation.js';
+import { add, blob, cylinder, quad, tri } from '../scene/world.js';
+import { pave, roadGap } from './tangersuelo.js';
 import { board, clear, frame, glazing, hall, lattice, lettering, painted, panel, site, slab, wallAt } from './tangerkit.js';
 
 // Single buildings of the new town of Tangier: the cathedral, the great
@@ -148,22 +149,51 @@ for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 
         });
         if (!paved) continue;
         // Dark squares with pale joints as wide as a hand.
-        for (let l = t; l < e - .5; l += 1.1) for (let q = 0; q < 3; q++) {
+        for (let l = t; l < e - .5; l += 1.1) for (let q = 0; q < 4; q++) {
           const a = P(l + .55, .9 + q * 1.1);
           if (roadGap(...a) < .4 || insideBuilding(a[0], a[1], elevation(...a) + 1)) break;
           const id = floor(a[0] / 120) + ',' + floor(a[1] / 120);
-          if (!cells.has(id)) cells.set(id, [new Path2D(), new Path2D(), a]);
+          if (!cells.has(id)) cells.set(id, [new Path2D(), new Path2D()]);
           const path = cells.get(id)[(floor((s.start + l) / 1.1) + q) % 2]; [P(l + .06, .4 + q * 1.1), P(l + 1.04, .4 + q * 1.1), P(l + 1.04, 1.38 + q * 1.1), P(l + .06, 1.38 + q * 1.1)].forEach((z, i) => i ? path.lineTo(...z) : path.moveTo(...z)); path.closePath()
         }
         if (/Mohamm?ed V$/i.test(s.name || r.name || '') && r.parts[0].z > 16700 && r.parts[0].z < 17200 && (tree -= e - t) < 0) { tree = 9; const q = P((t + e) / 2, 1.5); if (roadGap(...q) > 1.2 && !insideBuilding(q[0], q[1], elevation(...q) + 2) && !treeAt.some(o => hypot(o[0] - q[0], o[1] - q[1]) < 7)) treeAt.push(q) }
       }
     }
   }
-  for (const [light, dark, [x, z]] of cells.values()) {
-    const X = floor(x / 120) * 120, Z = floor(z / 120) * 120;
-    cover(X, Z, X + 120, Z + 120, 'zones', { path: light, color: '#d8d2c4', edge: 0 });
-    cover(X, Z, X + 120, Z + 120, 'zones', { path: dark, color: '#5b5852', edge: 0 })
-  }
+  // The street lays its own pavement over the zones, so these come after it.
+  const streets = hub.paintStreets;
+  hub.paintStreets = (c, tile, x, z, detail) => {
+    streets(c, tile, x, z, detail);
+    const cell = cells.get(floor(x / 120 + .01) + ',' + floor(z / 120 + .01));
+    if (cell) for (const [k, tone] of ['#d8d2c4', '#5b5852'].entries()) { c.fillStyle = tone; c.fill(cell[k]) }
+  };
   // Indian laurels clipped flat over the pavement.
   for (const [x, z] of treeAt) { add(x, z, detail => crown(x, z, 2.5, 4.6, { leaf: 1, tint: .85, clear: .5, detail })); solidCircle(x, z, .25) }
+}
+
+// ---- place de France and place des Nations ----
+{
+  // Round fountain with a low bed of flowers and a painted kerb, inside the
+  // roundabout of the map (OpenStreetMap, way 1465195535).
+  const [x, z] = [1291.4, 16548.1], y = elevation(x, z), R = 6.9, N = 24;
+  const ring = (r, h, r2, h2, k, light = 1) => { for (let i = 0; i < N; i++) { const a = i * 2 * PI / N, b = a + 2 * PI / N; quad([x + r * cos(a), y + h, z + r * sin(a)], [x + r * cos(b), y + h, z + r * sin(b)], [x + r2 * cos(b), y + h2, z + r2 * sin(b)], [x + r2 * cos(a), y + h2, z + r2 * sin(a)], typeof k === 'function' ? k(i) : k, light) } };
+  site(x, z, detail => {
+    const paint = i => i % 2 ? 0xb5382f : 0xf0ede4;
+    ring(R, -.5, R, .22, paint, .88); ring(R, .22, R - .35, .22, paint); ring(R - .35, .22, 5.2, .34, 0x6d5a44);
+    ring(5.2, .1, 5.2, .75, 0xd9d2c1, .9); ring(5.2, .75, 4.75, .75, 0xe9e3d4, 1.05); ring(4.75, .75, 4.75, .4, 0x8fb6bd, .8); ring(4.75, .5, 1.2, .5, 0x5fa3b4); ring(1.2, .5, 1.2, 1.5, 0xe9e3d4, .9); ring(1.2, 1.5, 0, 1.5, 0x7fb9c6);
+    ring(.25, 1.5, .1, 2.9, 0xeaf3f5, 1.1);
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6; quad([x + 4.3 * cos(a), y + .5, z + 4.3 * sin(a)], [x + 4.4 * cos(a), y + .5, z + 4.4 * sin(a)], [x + 2.6 * cos(a), y + 1.7, z + 2.6 * sin(a)], [x + 2.5 * cos(a), y + 1.7, z + 2.5 * sin(a)], 0xeaf3f5, 1.1) }
+    if (detail) for (let i = 0; i < 34; i++) { const a = i * 2.39996, r = 5.6 + .8 * rnd(i, 2); blob(x + r * cos(a), y + .5, z + r * sin(a), .3, .25, .3, i % 4 ? 0x5c7a3c : 0xb0533f, 5) }
+  });
+  solidCircle(x, z, R);
+
+  // The square of pale slabs by the boulevard, with a dark line round it, its
+  // lawns and the bowls of flowers of its edge.
+  for (const p of [[2055, 17010.6, 2087.2, 17024.8, 2084.5, 17031.6, 2088, 17033.2, 2077.2, 17058.9, 2037.6, 17040.4, 2048.4, 17015.3], [2110.8, 16890.2, 2140, 16900, 2122.3, 16944.7, 2137.6, 16950.4, 2130.9, 16972.2, 2120.2, 16970.4, 2104.1, 17008.4, 2053.3, 16986.2, 2077.9, 16927.3, 2091.1, 16932.7, 2104.2, 16904.9]]) pave(p, '#e2dccd');
+  pave([2190.2, 16979.6, 2130.9, 16972.2, 2137.6, 16950.4, 2122.3, 16944.7, 2140, 16900, 2169, 16906.7, 2185.1, 16921.9], '#6f9a52'); pave([2066, 16928.8, 2075.5, 16932.9, 2067.2, 16952, 2057.5, 16948.1], '#6f9a52');
+  for (const p of [[2040.7, 17041.7, 2041.8, 17050, 2049, 17058.2, 2059.8, 17062.2, 2068.4, 17060.6, 2073.5, 17057.2], [2076.7, 17037, 2081, 17039, 2075, 17052.8, 2070.8, 17050.7], [2047.9, 17024.7, 2052.2, 17026.5, 2046.4, 17040.3, 2042.2, 17038.5], [2072.3, 16971.8, 2076.6, 16973.4, 2070.2, 16989.1, 2065.8, 16987.1], [2101.4, 16984.5, 2105.9, 16986.5, 2099.5, 17001.9, 2095.1, 16999.8]]) pave(p, '#6f9a52');
+  for (const [X, Z] of [[2074, 17048], [2076, 17044], [2078, 17040], [2045, 17036], [2047, 17032], [2049, 17028], [2069, 16985], [2071, 16980], [2073, 16975], [2098, 16998], [2100, 16993], [2102, 16988]]) { add(X, Z, () => palm(X, Z, 6 + 2 * rnd(X, Z))); solidCircle(X, Z, .28) }
+  const bowl = (X, Z) => { const g = elevation(X, Z); site(X, Z, () => { cylinder(X, Z, g, .45, .2, 0x8a5b42, 8); for (let i = 0; i < 9; i++) { const a = i * 2 * PI / 9, b = a + 2 * PI / 9; quad([X + .5 * cos(a), g + .2, Z + .5 * sin(a)], [X + .5 * cos(b), g + .2, Z + .5 * sin(b)], [X + .95 * cos(b), g + .75, Z + .95 * sin(b)], [X + .95 * cos(a), g + .75, Z + .95 * sin(a)], 0x9a6549, .9) } blob(X, g + .8, Z, .85, .3, .85, 0x6b7f3c, 7); for (let i = 0; i < 6; i++) blob(X + .5 * cos(i), g + 1, Z + .5 * sin(i), .16, .12, .16, 0xc0563f, 4) }); solidCircle(X, Z, .9) };
+  for (const [X, Z] of [[2059, 17014], [2061.4, 17015.1], [2063.8, 17016.2], [2075, 17021.1], [2079, 17022.8], [2058, 16986.8], [2063, 16989], [2084, 16998], [2089, 17000.2]]) if (roadGap(X, Z) > 1.2) bowl(X, Z);
+  for (const [X, Z, a] of [[2056, 17014.5, .4], [2084, 17026.5, .4], [2055.5, 16984.5, .4], [2102, 17005, .4], [2042, 17038, .4]]) if (roadGap(X, Z) > .8) hub.tangerLamp(X, Z, a, 0x23282b)
 }
