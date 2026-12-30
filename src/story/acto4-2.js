@@ -302,9 +302,9 @@ export const missions = [
         ]}},
       {id: 'naves', type: 'fight', save: true, x: 9306, z: -4820, r: 95, text: 'Asalta las naves: son los últimos', say: [[S, 'Última caja de balas. Y ahí, la nave.']], chat: [[34, [[Q, 'Ocho minutos. Oigo los tiros por el teléfono.'], [S, 'Pues yo no la oigo a usted.']]], [80, [['Recadero', '¿Y las lanchas? ¿Por qué están arrancando las lanchas?'], [S, 'Porque se van sin vosotros.']]]],
         fight: {gap: 4, max: 7, wide: true, waves: [
-          {foes: [{x: 9304, z: -4846}, {x: 9318, z: -4852, arm: 'smg'}, {x: 9326, z: -4862, arm: 'shotgun'}, {x: 9290, z: -4838, arm: 'smg'}]},
+          {foes: [{x: 9304, z: -4846}, {x: 9318, z: -4852, arm: 'smg'}, {x: 9326, z: -4862, arm: 'shotgun'}, {x: 9286, z: -4837.5, arm: 'smg'}]},
           {car: {kind: 'saloon', paint: 0x2b2f36, path: [[9308, -4990], [9294, -4920], [9284, -4862]], v: 17}, foes: [{arm: 'smg'}, {arm: 'pistol'}, {arm: 'pistol'}], say: [['Matón', '¡Los del coche, por detrás de la nave!']]},
-          {foes: [{x: 9322, z: -4880, arm: 'rifle'}, {x: 9334, z: -4872, arm: 'smg'}, {x: 9288, z: -4850}, {x: 9328, z: -4896, arm: 'shotgun'}, {x: 9336, z: -4890}], say: [['Uno de los hombres', 'No hay sitio para todos. Yo me voy a mi casa.'], ['Matón', '¡Tú no te vas a ningún lado!']]}
+          {foes: [{x: 9322, z: -4880, arm: 'rifle'}, {x: 9334, z: -4872, arm: 'smg'}, {x: 9285, z: -4852}, {x: 9328, z: -4896, arm: 'shotgun'}, {x: 9336, z: -4890}], say: [['Uno de los hombres', 'No hay sitio para todos. Yo me voy a mi casa.'], ['Matón', '¡Tú no te vas a ningún lado!']]}
         ]}},
       {id: 'agua', type: 'goto', on: 'foot', save: true, limit: 55, hour: 1.05, x: 9339, z: -4872, r: 5, text: 'Las lanchas están arrancando: llega al agua', say: [[S, '¡Motores! ¡Se va! ¡Se va!']]},
       {id: 'lanchas', type: 'talk', save: true, hour: 1.08, text: 'La orilla', say: [
