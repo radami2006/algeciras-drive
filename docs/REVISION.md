@@ -433,4 +433,20 @@ Aproximado: alturas de muros, número de barrotes, posición exacta de árboles,
 
 Comprobado: misiones correctas; 670.425 puntos de carril sin ningún obstáculo nuevo respecto a la base; tiempo por fotograma en diez puntos, 49,2 ms sumados frente a 52,0 de la base; HTML portátil de 101.447.056 bytes, unos 235 KB más que al empezar la zona (casi todo son las filas de fachadas).
 
-Qué queda: las casas que no salen en ninguna foto siguen con fachada deducida; el muro asalmonado junto a la calle Carteya, donde la avenida va elevada y el juego la tiene llana; el nombre en la tapia del colegio Puertoblanco; y las obras del acceso sur, que cambian de un mes a otro.
+Qué queda: las casas que no salen en ninguna foto siguen con fachada deducida; el muro asalmonado junto a la calle Carteya, donde la avenida va elevada y el juego la tiene llana; y las obras del acceso sur, que cambian de un mes a otro.
+
+### Algeciras sur y suroeste, lote 4: muros, tapias y puertas de valla (30 de diciembre de 2026)
+
+Fuentes: las mismas. Los materiales se dibujan por código; no hay ninguna foto dentro del juego.
+
+- **Materiales (`muros.js`, nuevo):** enlucido, mampostería, piedra encalada, piedra partida, bloque, ladrillo y hormigón; celosía blanca y de barro, tejas de remate, malla, barrotes y chapa. La malla, las rejas y las celosías son caladas.
+- **Puertas:** de chapa, de barrotes, de chapa con barrotes arriba y de lamas de garaje, cerradas y entre pilares. Las hay en las tapias de las casas y en los recintos donde la foto las enseña.
+- **Tapias de las casas (`tapias.js`):** unos 23 km de tapia en San García, La Juliana, El Saladillo y Getares, y además las de los jardines de `barrios.js` y `barriadas.js`, que eran lisas y no tenían puerta de verdad. Esos dos módulos solo entregan el trazado y dejan de dibujarlas cuando `tapias.js` se hace cargo.
+- **Vallas vistas en foto:** colegio Puertoblanco con sus dos puertas, celosía y nombre; colegio de José de Espronceda con su puerta verde; paseo de la Conferencia, Pescadores y carretera del faro.
+- **Laderas de El Cobre (`ladera.js`):** los muretes llevan enlucido, piedra, teja u hormigón.
+
+Aproximado: 31 tapias de casas copian una foto de su calle; las demás llevan un tipo sacado de las que se ven en el barrio, con reparto inventado. Alturas y anchos de puerta, a ojo.
+
+Comprobado: misiones correctas; 670.425 puntos de carril sin obstáculos nuevos; tiempo por fotograma en diez puntos, 71 y 85 ms sumados en dos pasadas frente a 79 y 76 de la base, medidos con suavizado de bordes; HTML portátil de 101.459.367 bytes.
+
+Qué queda: las tapias con garaje de los adosados de la calle Cielo, donde la planta de las casas llega hasta la acera, y 21 tapias vistas en foto que no encuentran su parcela en el juego.

@@ -66,10 +66,10 @@ layer('plaster', '#f0f0ee', c => {
   // Rain runs down from the top of the wall.
   for (let i = 0; i < 46; i++) { const x = 512 * rnd(), w = 1 + 5 * rnd(), y = 512 * rnd(), h = 60 + 210 * rnd(), a = .03 + .07 * rnd(); for (const v of [0, -512]) { const g = c.createLinearGradient(0, y + v, 0, y + v + h); g.addColorStop(0, `rgba(84,78,66,${a})`); g.addColorStop(1, 'rgba(84,78,66,0)'); c.fillStyle = g; c.fillRect(x, y + v, w, h) } }
   c.lineWidth = 1; for (let i = 0; i < 7; i++) { let x = 60 + 390 * rnd(), y = 40 + 300 * rnd(); c.strokeStyle = 'rgba(80,76,68,.3)'; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 7; k++) { x += 22 * (rnd() - .5); y += 6 + 14 * rnd(); c.lineTo(x, y) } c.stroke() }
-  for (let i = 0; i < 9; i++) { const x = 512 * rnd(), y = 512 * rnd(), r = 5 + 13 * rnd(); wrap(x, y, 20, (X, Y) => { c.fillStyle = 'rgba(150,142,126,.38)'; c.beginPath(); for (let k = 0; k < 9; k++) c.lineTo(X + r * (.6 + .5 * abs(sin(k * 7 + i))) * Math.cos(k * .7), Y + r * (.5 + .5 * abs(sin(k * 3 + i))) * sin(k * .7)); c.fill() }) }
+  for (let i = 0; i < 4; i++) { const x = 512 * rnd(), y = 512 * rnd(), r = 4 + 9 * rnd(); wrap(x, y, 20, (X, Y) => { c.fillStyle = 'rgba(150,142,126,.16)'; c.beginPath(); for (let k = 0; k < 9; k++) c.lineTo(X + r * (.6 + .5 * abs(sin(k * 7 + i))) * Math.cos(k * .7), Y + r * (.5 + .5 * abs(sin(k * 3 + i))) * sin(k * .7)); c.fill() }) }
 }, d => specks(d, 9));
-layer('rubble', '#999', null, stones(7, 9, [[196, 176, 142], [172, 150, 116], [150, 134, 110], [184, 158, 120], [133, 122, 106], [206, 190, 160]], [214, 204, 184], 5, .34));
-layer('limed', '#eee', null, stones(9, 12, [[244, 243, 238], [236, 234, 227], [250, 249, 245], [226, 223, 214]], [176, 170, 158], 3.4, .3));
+layer('rubble', '#999', null, stones(7, 9, [[184, 170, 144], [163, 148, 122], [146, 134, 116], [172, 154, 126], [132, 124, 111], [190, 178, 155]], [196, 188, 172], 5, .34));
+layer('limed', '#eee', null, stones(9, 12, [[244, 243, 238], [240, 238, 232], [248, 247, 243], [236, 233, 225]], [222, 218, 208], 3, .1));
 layer('split', '#ddd', null, stones(6, 14, [[232, 222, 200], [221, 208, 182], [240, 232, 213], [210, 196, 168]], [186, 174, 150], 3, .26));
 const courses = (c, w, h, joint, tone, dark) => {
   for (let j = 0; j * h < 512; j++) for (let i = -1; i * w < 512; i++) {
