@@ -1,3 +1,4 @@
+import { COURTS } from './canchasdatos.js';
 import { hub } from '../core/hub.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
 import { PI, abs, areas, atan2, buildings, cos, floor, hypot, index, key, max, min, segments, sin } from '../core/network.js';
@@ -249,6 +250,8 @@ function pitch(q) {
   const u = (u0 + u1) / 2, v = (v0 + v1) / 2, x = u * cos(a) - v * sin(a), z = u * sin(a) + v * cos(a);
   // northGreens (accesonorte.js) has the fields up to the Palmones.
   if (x > -4300 && x < 300 && z > -5000) return;
+  // canchas.js has those of Guadacorte and Palmones.
+  if (x > -1000 && x < 1500 && z > -7900 && z < -4700 && COURTS.some(c => hypot(c[0] - x, c[1] - z) < 14)) return;
   const L = u1 - u0, W = v1 - v0;
   if (W < 8 || L > 135 || areaOf(q) < L * W * .8) return;
   const p = { x, z, a, L, W, sport: L > 74 ? 11 : L > 48 ? 7 : W < 12 ? 1 : L > 31 && L < 44 && W < 21 ? 2 : 5 };
@@ -334,7 +337,7 @@ function pitchKit(p) {
 for (const wire of pitches.map(pitchKit)) for (const q of wire) localObstacle(q, 'wall');
 
 // ---------------------------------------------- squares, car parks, yards, graves
-const plazas = [];
+const plazas = [], OWN_LOTS = [[178, -5060], [-5, -5156], [797, -4835]];
 for (const row of PLACES.split(',')) {
   const n = row.split(' ').map(Number), kind = n.shift(), b = boundsOf(n), path = pathOf(n), size = areaOf(n);
   // Longest side: the direction of the paving and of the bays.
@@ -372,6 +375,8 @@ for (const row of PLACES.split(',')) {
       if (inside(X, Z, 6) && open(X, Z, 1.2, 2)) luck(z, x) < .75 ? bench(X, Z, a + PI / 2) : lamp(X, Z)
     }
   } else if (kind === 1) {
+    // orillapalmones.js draws these bay by bay.
+    if (OWN_LOTS.some(q => hypot(mx - q[0], mz - q[1]) < 12)) continue;
     // Rows of bays either side of lanes, along the longest side.
     paint(b, 6, c => clipped(c, '#5d5d5d', c => {
       c.lineWidth = .11; c.strokeStyle = '#d5d2c7';
