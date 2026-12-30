@@ -29,8 +29,8 @@ for (const b of buildings) {
 }
 for (const list of solids.values()) for (const o of list) if (o.type === 'building' && portraits.has(o.p) && adjusted.has(o.p) && o.rise !== adjusted.get(o.p)) { o.rise = adjusted.get(o.p); o.roof = undefined }
 
-// The town without a palette of its own: the centre, La Bajadilla, El Cobre;
-// and Los Barrios and La Línea.
+// The towns without a palette of their own: the centre, La Bajadilla, El Cobre,
+// Los Barrios and La Línea.
 // So do the towns of the arc of the bay that have no palette: Puente Mayorga,
 // Campamento, Guadarranque, Taraguilla, the Station and western San Roque.
 const bayTowns = (x, z) => z < -4700 && x < 6250 && (z < -7400 ? x > 500 && (x < 4240 || z > -8560) : x > 1700);

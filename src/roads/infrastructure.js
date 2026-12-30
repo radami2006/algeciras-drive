@@ -35,7 +35,7 @@ const GREY=ROAD*0x10101;
 // The old bridge of Puente Mayorga: setts between rubble parapets, over one
 // arch ringed with brick, on a hump. Looked at in Google Street View and on the
 // PNOA orthophoto; heights are approximate.
-const old=track=>track.stone??=routes[track.id].name==='Puente Romano';
+const old=track=>track.stone??=routes[track.id]?.name==='Puente Romano';
 function stoneBridge({a,b,track,span},detail,j) {
   const w=track.half,mid=track.start+(track.end-track.start)*.43,soffit=p=>-.7-4.4*(1-Math.sqrt(max(0,1-((p.s-mid)/6.6)**2)));
   const joint=(k,l,r)=>{ const p={}; for (const n of ['x','z','u','v','y','mix']) p[n]=a[n]+(b[n]-a[n])*k; const q={...p,x:p.x+(b.x-a.x)*.05/(b.s-a.s),z:p.z+(b.z-a.z)*.05/(b.s-a.s)}; roadBand(p,q,l,.012,r,.012,0x6b6254,FLAT) };

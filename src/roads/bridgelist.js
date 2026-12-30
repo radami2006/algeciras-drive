@@ -1,6 +1,9 @@
+import { VIAS } from '../data/gibraltarvias.js';
+
 // Bridges of the bay and of Tangier (Overture Maps, December 2026,
 // © OpenStreetMap contributors, ODbL 1.0), as [way, x, z, X, Z]: the way of the
-// map that crosses, and both ends of the bridge.
+// map that crosses, and both ends of the bridge. The first way that repairs.js
+// adds comes after the mapped ones and the streets of Gibraltar.
 export const BRIDGES = [
   [4787, -2187.4, -8335.8, -2202.6, -8317.2],
   [4864, -3722.1, -4694.2, -3698.9, -4752.6],
@@ -46,7 +49,7 @@ export const BRIDGES = [
   [7100, -1574.6, -4204.2, -1588.0, -4160.2],
   [7115, -1625.4, -3874.6, -1718.5, -3900.9],
   [7122, -1717.8, -3724.6, -1735.3, -3655.3],
-  [15842, -1737, -3594.5, -1697.8, -3719.3],
+  [15842 + VIAS.length, -1737, -3594.5, -1697.8, -3719.3],
   [1755, -1735.3, -3655.3, -1748.9, -3596.1],
   [935, -1735.3, -3655.3, -1755.3, -3599.5],
   [859, -2032.7, -3685.9, -1986.0, -3676.8],
