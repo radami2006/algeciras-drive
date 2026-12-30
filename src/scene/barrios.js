@@ -35,7 +35,9 @@ const ID = {
   // its wall, a glazed gallery, the back of a terrace, a plain window, a strip.
   hueco: 179, galeria: 180, fondo: 181, lisa: 182, corrida: 183,
   // Clipped hedges, plain and variegated, and the bush of a planter.
-  seto: 184, setoclaro: 185, setopardo: 186
+  seto: 184, setoclaro: 185, setopardo: 186,
+  // Gibraltar, districts/gibraltarcasas.js: a sash between pale louvres, and a bare one.
+  persiana: 190, guillotina: 191
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -939,6 +941,8 @@ function barrioAtlas() {
   art[184] = clipped('#2c3f1e', ['#3d5a2a', '#4d6f35', '#5f8440', '#35502a', '#70964c']);
   art[185] = clipped('#4c5a2c', ['#7d8f4a', '#a3b063', '#c3ca86', '#66793b', '#d8dba6']);
   art[186] = clipped('#3a2a20', ['#5a4030', '#74543e', '#49352a', '#8a674c']);
+  art[190] = () => { stucco(.3); sash(92, 58, 72, 124); leaf(46, 56, 40, 128, '#d9d6cb', '#a9a698'); leaf(170, 56, 40, 128, '#d9d6cb', '#a9a698', true); fill(84, 44, 88, 7, '#ffffff') };
+  art[191] = () => { stucco(.3); fill(80, 46, 96, 148, '#fffdf6'); sash(88, 54, 80, 128); fill(76, 184, 104, 9, '#f4f0e6'); fill(76, 193, 104, 3, '#00000030') };
   for (id = 0; id < ROWS * 8; id++) {
     if (!art[id]) continue;
     c.save(); c.translate(id % 8 * 256, floor(id / 8) * 256);
