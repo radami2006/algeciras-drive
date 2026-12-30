@@ -40,7 +40,21 @@ function corners(x, z, w, d, a) {
   return out
 }
 // The mesh without the plots on open ground; the rest of the data as it is.
-export const mended = rows => rows.filter(([, p], i) => { if (i < MESH) return true; const [x, z] = middle(p); return !OPEN.some(o => inside(x, z, o)) });
+const kept = rows => rows.filter(([, p], i) => { if (i < MESH) return true; const [x, z] = middle(p); return !OPEN.some(o => inside(x, z, o)) });
+// Hotels and flats of Malabata, given as two storeys: a point inside, metres.
+// Read from the length of their shadows in an aerial view, so approximate.
+const TALL = [[5505, 16258, 22], [5505, 16225, 22], [5660, 16147, 25], [5641, 16189, 13], [5696, 16102, 28], [5720, 16095, 13], [5426, 16300, 16], [5951, 15883, 25], [5959, 15810, 25], [5997, 15805, 22], [6036, 15834, 22], [5879, 15896, 19],
+  [6193, 15534, 25], [6229, 15520, 25], [6252, 15494, 25], [6172, 15598, 22], [6122, 15651, 19], [6099, 15625, 19]];
+const COAST = [5800, 15380, 6320, 15990];
+const sized = p => { let s = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; s += p[i] * p[j + 1] - p[j] * p[i + 1] } return Math.abs(s / 2) };
+export const mended = rows => kept(rows).map(row => {
+  const [h, p, ...rest] = row;
+  if (p[0] < 5350 || p[0] > 6340 || p[1] < 15360 || p[1] > 16340) return row;
+  const [x, z] = middle(p), hit = TALL.find(([X, Z]) => inside(X, Z, p));
+  if (hit) return [hit[2], p, ...rest];
+  if (x > COAST[0] && x < COAST[2] && z > COAST[1] && z < COAST[3] && h < 9 && sized(p) > 420) return [+((4 + Math.floor(2 * luckOf(x, z))) * 3.05 + .6).toFixed(1), p, ...rest];
+  return row
+});
 
 // Rows for the houses that the data does not have.
 export function added(rows, roads) {

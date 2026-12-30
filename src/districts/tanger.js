@@ -16,6 +16,7 @@ import './tangerhitos.js';
 import './tangerville.js';
 import './tangerarenas.js';
 import './tangercampo.js';
+import './tangerbosques.js';
 import { hang } from './tangerkit.js';
 
 // The landmarks of Tangier outside its walls: minarets, the church,
