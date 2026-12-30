@@ -71,6 +71,7 @@ const turns = [
   () => import('../districts/conferencia.js'),
   () => import('../districts/callessur.js'),
   () => import('../districts/carreterafaro.js'),
+  () => import('../districts/jardinessur.js'),
   () => import('../districts/sangarcia.js'),
   () => import('../districts/bajadilla.js'),
   () => import('../districts/cobre.js'),
