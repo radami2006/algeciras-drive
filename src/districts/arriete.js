@@ -198,6 +198,8 @@ function promenade() {
   }
   for (let t=21;t<length;t+=5.82) {
     const p=streetPoint(way,t,12.81);
+    // It ends at the steps of the Torre del Almirante square.
+    if (p.z < -1311) continue;
     railSection(p,5.87)
   }
   for (let t=20;t<length;t+=1.07) {

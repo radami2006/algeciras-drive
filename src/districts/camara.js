@@ -1,32 +1,35 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, cos, floor, hypot, key, max, min, nearest, routes, sin } from '../core/network.js';
+import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, routes, sin } from '../core/network.js';
 import { insideRing, localObstacle, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
-import { T, add, blob, box, cells, cylinder, polygon, quad, scene, tri } from '../scene/world.js';
-import { grove, palm, tuft } from '../scene/vegetation.js';
+import { T, add, blob, box, cells, cylinder, disc, polygon, quad, scene } from '../scene/world.js';
+import { grove, palm, stem, tuft } from '../scene/vegetation.js';
 import { front, frontTint } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
 import { seat, tube, waterfrontSigns } from '../scene/waterfront.js';
 import { roadWidth } from '../scene/markings.js';
 import { foliageTint, streetPoint } from './paseo.js';
+import { crown } from '../scene/shadetrees.js';
+import { claim, settle } from './naves.js';
+import { terraces } from './terraces.js';
 import { roundaboutSign } from '../scene/streetlife.js';
 register({ get camara() { return camara } });
 
 // Cámara de Comercio del Campo de Gibraltar and the stretch of the Paseo de la
 // Cornisa / Avenida Juan Pérez Arriete beside it (Algeciras, 36.1426 N 5.4471 W).
 //
-// The pavilion (OSM way 'Cámara de Comercio del Campo de Gibraltar', architect
-// Fernando Visedo Manzanares, opened February 2006) is a long two-sided glass
-// box under a deep dark fascia, standing on a grassed bank with a terrace in
-// front of its west face, a timber-railed stair at one end, a ramp to the car
-// park below and a green mesh fence round the plot. The cadastral footprint
-// (core plus a north-east annex) is kept for collision; the generic block is
-// replaced here. The terrace, fascia, stair, bank and fence follow the
+// Architect Fernando Visedo Manzanares, opened in February 2006. A long glass
+// storey under a dark fascia stands on concrete columns: at the south end the
+// street runs in under it, level, and only the north-west corner has a grass
+// bank, beside the ramp that goes down to the garage. Behind it a stone
+// esplanade, level with the glass storey, falls towards the shore.
+// Heights: IGN terrain model, 5 m (street 12.6 m, esplanade 16.3 m, foot of the
+// ramp 9.7 m). Plan: PNOA orthophoto and cadastre. Fronts, bank, ramp, stair,
+// gates and trees: Google Street View from the avenue (December 2026) and the
 // Wikimedia Commons photograph 'Cámara comercio Algeciras.JPG' (Falconaumanni,
-// CC BY-SA 3.0) and the plan and views of the Paseo Cornisa on Commons. The
-// outline was measured from OpenStreetMap and the cadastre. Those images were
-// used only as references; no photograph or texture is bundled. The annex, the
-// back of the building and the interior are interpretations.
+// CC BY-SA 3.0). Those images were used only as references; no photograph or
+// texture is bundled. The side to the sea has no street imagery: its fronts and
+// the interior are interpretations.
 const camara = (() => {
   const G = (x, z) => elevation(x, z);
   // Geometry drawn in absolute world coordinates; add() would move it.
@@ -44,393 +47,279 @@ const camara = (() => {
   const P = (s, w) => [O[0] + U[0] * s + V[0] * w, O[1] + U[1] * s + V[1] * w];
   const TS = (x, z) => [(x - O[0]) * U[0] + (z - O[1]) * U[1], (x - O[0]) * V[0] + (z - O[1]) * V[1]];
   const GL = (s, w) => G(...P(s, w));
-  const frame = fn => localFrame(O[0], O[1], A, fn);
 
-  // Finished floor of the terrace and the pavilion.
-  const D = 16.3;
-  const SLAB = { s0: -23.2, s1: 22.9, w0: -12.7, w1: 12.7 };
-  const CORE = { s0: -22, s1: 18.6, w0: -11.5, w1: 6 };
-  const SOFFIT = D + 3.5, ROOF = D + 3.95, TOP = D + 4.9;
+  // Floor of the glass storey and of the esplanade, the street-level paving
+  // under it, and the foot of the garage ramp.
+  const D = 16.3, F = 12.6, LOW = 9.75;
+  const SLAB = { s0: -23.3, s1: 22.5, w0: -13, w1: 11.7 };
+  const CORE = { s0: -22.4, s1: 19.6, w0: -12.5, w1: 8.7 };
+  const DECK = { s0: -22.6, s1: 21.6, w1: 13.2 };
+  const SOFFIT = D + 2.85, ROOF = D + 3.45, TOP = D + 4.2;
+  const RAMP = { s0: -27, s1: -23.3 }, FRONT = 24.4;
+  const smooth = t => (t = max(0, min(1, t))) * t * (3 - 2 * t);
+  const lerp = (a, b, t) => a + (b - a) * max(0, min(1, t));
 
-  // Cadastral footprint of the whole building, as drawn in city.js.
-  const CADASTRE = [-606.8, -1426.8, -606.9, -1422, -601.3, -1423.3, -600.9, -1421.7, -607, -1420.3, -607.1, -1419.2,
-    -603.2, -1417.5, -604, -1415.6, -597.4, -1412.5, -587.2, -1434.9, -593.7, -1438, -598, -1428.7, -600.5, -1440.4,
-    -631.2, -1433.9, -629.6, -1426.5, -647.7, -1422.6, -638.6, -1379.9, -620.5, -1383.8, -628.7, -1422.2];
-  // The north-east annex: the cadastral outline east of the glass pavilion.
-  const ANNEX = [[-628.7, -1422.2], [-606.8, -1426.8], [-606.9, -1422], [-601.3, -1423.3], [-600.9, -1421.7],
-    [-607, -1420.3], [-607.1, -1419.2], [-603.2, -1417.5], [-604, -1415.6], [-597.4, -1412.5], [-587.2, -1434.9],
-    [-593.7, -1438], [-598, -1428.7], [-600.5, -1440.4], [-631.2, -1433.9], [-629.6, -1426.5]].map(p => TS(...p));
-  const annexFloor = (() => {
-    let h = 0;
-    for (const [s, w] of ANNEX) h = max(h, GL(s, w));
-    return h + .25
-  })();
-  const ANNEX_ROOF = annexFloor + 3.45;
+  // --------------------------------------------------------- made ground --
+  const kerbAt = {};
+  const kerb = s => kerbAt[Math.round(s * 2)] ??= GL(s, FRONT + 2.2);
+  const rampAt = (s, w) => lerp(kerb(-25), LOW, (20.5 - w) / 21);
+  const northLawn = (s, w) => lerp(kerb(s), D + .05, smooth((FRONT - w) / 11));
+  const bank = (s, w) => { const g = lerp(kerb(s), F, (FRONT - w) / 14); return g + max(0, D - .45 - g) * smooth((9 - s) / 27) * smooth((FRONT + .4 - w) / 11) };
+  const esplanade = s => lerp(D, F - .1, (s + 14) / 34);
+  const GRASS = 0x748c42, DRY = 0x9c8c62, STONE = 0xb9b1a0, PAVED = 0x9d998f;
+  const land = terraces(O, U, [
+    { s: [RAMP.s0, RAMP.s1], w: [SLAB.w0, FRONT], h: rampAt, color: 0x9a978f, step: 3, sink: .25 },
+    { s: [-41.4, RAMP.s0], w: [-14, FRONT], h: northLawn, color: GRASS, grass: true },
+    { s: [-41.4, -31.8], w: [-60, -14], h: D + .05, color: DRY, grass: true, step: 4 },
+    { s: [RAMP.s1, 9], w: [6.5, FRONT], h: bank, color: GRASS, grass: true, step: 1.6 },
+    { s: [RAMP.s1, 9], w: [SLAB.w0, 6.5], h: F, color: PAVED, hidden: true },
+    { s: [9, 14.6], w: [-13, FRONT - .2], h: (s, w) => lerp(kerb(s), F, (FRONT - w) / 9), color: 0xb0a996, joints: 1.4, step: 3 },
+    { s: [14.6, 23.5], w: [-13, 13.2], h: F, color: PAVED, joints: 1.4 },
+    { s: [14.6, 29], w: [13.2, FRONT - 1], h: (s, w) => lerp(kerb(s), F, (FRONT - w) / 9), color: GRASS, grass: true },
+    { s: [-31.8, -25], w: [-35, -14], h: D, color: 0x77746d },
+    { s: [-27, -25], w: [-14, -13], h: D, color: STONE },
+    { s: [-25, -13.2], w: [-35, -13], h: esplanade, color: STONE, joints: 1.2, step: 4 },
+    { s: [-13.2, 10], w: [-34, -18.4], h: s => min(esplanade(s), F + .5 - .5 * smooth((s + 13) / 23)), color: 0xaaa190, joints: 1.6, step: 4 },
+    { s: [-13.2, 24], w: [-18.4, -13], h: esplanade, color: STONE, joints: 1.2, step: 4 },
+    { s: [10, 24], w: [-26, -18.4], h: esplanade, color: STONE, joints: 1.2, step: 4 }
+  ]);
+  const { surface, wall: raise } = land;
 
-  // Plot boundary and the openings through it, in S, W.
-  const FENCE = [[-39, 22.5], [21, 22.5], [33, 19.5], [33, -12], [12, -26], [0, -38], [-8, -47], [-20, -59],
-    [-24, -62], [-39, -62], [-39, 22.5]];
-  const TRENCH = { s0: 7.5, s1: 12, w0: 13.5, w1: 22.5 };
-  const STAIR = { s0: 22.5, s1: 33, w0: 0, w1: 3 };
+  // Garden block of the north-east: planted roofs level with the esplanade,
+  // so that only the side to the sea shows a front.
+  const GARDEN = [[[-31.9, -35], [-31.9, -45.4], [-19.8, -45.4], [-19.8, -35]],
+    [[-19.8, -35.4], [-19.8, -45.4], [-16.6, -51], [-2.6, -42.8], [-9.5, -34.4]],
+    [[-28, -51], [-23.6, -58], [-16.2, -53.2], [-20.4, -46]]];
+
+  // Plot boundary in S, W, from the avenue round by the shore path.
+  const FENCE = [[-41, FRONT], [10, FRONT], [29.6, 21.4], [30.5, 9], [38, 1.5], [45.5, -6], [29, -20.5], [12, -38], [-1, -46.5],
+    [-14, -59], [-30, -63.5], [-41, -63.5], [-41, FRONT]];
 
   // The cadastre box and its mapped neighbours are replaced here. The old
   // footprint still blocks movement through roam.js.
-  const cadastral = hub.building;
-  hub.building = (h, p, detail, style) => {
-    if (abs(p[0] + 606.8) < .05 && abs(p[1] + 1426.8) < .05) return;
-    return cadastral(h, p, detail, style)
-  };
+  claim(buildings.find(b => abs(b[1][0] + 606.8) < .05 && abs(b[1][1] + 1426.8) < .05)[1], 8);
+  settle();
 
   // ------------------------------------------------------------ helpers --
   const wall = (s0, w0, s1, w1, y0, y1, c, f = 1) =>
     quad([s0, y0, w0], [s1, y0, w1], [s1, y1, w1], [s0, y1, w0], c, f);
-  // Wall of a ring whose foot follows the ground.
-  const footing = (s0, w0, s1, w1, top, c, f = 1) =>
-    quad([s0, GL(s0, w0) - .5, w0], [s1, GL(s1, w1) - .5, w1], [s1, top, w1], [s0, top, w0], c, f);
   // Teal-green glazing: the shared glass panel is blue, so pull it towards green.
   const glass = (s0, w0, s1, w1, y0, y1, pane = 6.4) => {
     const d = hypot(s1 - s0, w1 - w0), first = frontTint.length;
     front([s0, y0, w0], [s1, y0, w1], [s1, y1, w1], [s0, y1, w0], 61, max(1, d / pane), 1, 1);
     for (let j = first; j < frontTint.length; j += 3) {
-      frontTint[j] *= .86; frontTint[j + 1] *= 1.08; frontTint[j + 2] *= .88
+      frontTint[j] *= .5; frontTint[j + 1] *= .84; frontTint[j + 2] *= .66
     }
   };
-  const rectLoop = (r, y) => [[r.s0, y, r.w0], [r.s1, y, r.w0], [r.s1, y, r.w1], [r.s0, y, r.w1]];
   // A flat horizontal rectangle at height y (local coordinates).
   const slab = (s0, w0, s1, w1, y, c, f = 1) => quad([s0, y, w0], [s1, y, w0], [s1, y, w1], [s0, y, w1], c, f);
+  const charcoal = 0x2b2c2e, charcoalEdge = 0x45484c, cream = 0xc9c5b9, concrete = 0xa7a59d;
+  const steel = 0xb9bdbb, timber = 0x6d5138, fenceGreen = 0x1f5a3c, slate = 0x43382f;
 
-  const charcoal = 0x23272b, charcoalEdge = 0x3a3f45, cream = 0xd8d3c6, concrete = 0xa7a59d, concreteDark = 0x77766f;
-  const steel = 0xb4b8b5, timber = 0x7b5a3c, fenceGreen = 0x1f4d34;
-
-  // ---------------------------------------------------------- the bank --
-  // The glass pavilion stands on a grass bank that rises about three metres
-  // from the pavement to the terrace. Height as a function of the distance
-  // outside the slab.
-  const bank = (s, w) => {
-    const ds = max(SLAB.s0 - s, 0, s - SLAB.s1), dw = max(SLAB.w0 - w, 0, w - SLAB.w1);
-    return D - .55 - .34 * hypot(ds, dw)
-  };
-  const inside = (r, s, w) => s >= r.s0 - .01 && s <= r.s1 + .01 && w >= r.w0 - .01 && w <= r.w1 + .01;
-  const bankSurface = (s, w) => max(GL(s, w) + .05, bank(s, w));
-
-  function drawBank(detail) {
-    const step = 1.5, S0 = -30, S1 = 36, W0 = -18, W1 = 24;
-    const nS = (S1 - S0) / step + 1, nW = (W1 - W0) / step + 1;
-    const h = new Float32Array(nS * nW);
-    for (let i = 0; i < nS; i++) for (let j = 0; j < nW; j++) h[i * nW + j] = bankSurface(S0 + i * step, W0 + j * step);
-    const greens = [0x66863f, 0x628440, 0x688842, 0x648640, 0x6a8a43];
-    for (let i = 0; i < nS - 1; i++) for (let j = 0; j < nW - 1; j++) {
-      const s = S0 + i * step, w = W0 + j * step, m = [s + step / 2, w + step / 2];
-      if (inside(TRENCH, ...m) || inside(STAIR, ...m)) continue;
-      // Under the deck the bank is never seen.
-      if (m[0] > SLAB.s0 && m[0] < SLAB.s1 && m[1] > SLAB.w0 && m[1] < SLAB.w1) continue;
-      const a = h[i * nW + j], b = h[(i + 1) * nW + j], c = h[(i + 1) * nW + j + 1], d = h[i * nW + j + 1];
-      if (max(a, b, c, d) < GL(m[0], m[1]) + .1) continue;
-      const color = greens[floor(abs(sin(i * 12.9898 + j * 78.233) * 43758.5453)) % 5];
-      const pa = [s, a, w], pb = [s + step, b, w], pc = [s + step, c, w + step], pd = [s, d, w + step];
-      if ((i + j) % 2) { tri(pa, pb, pc, color); tri(pa, pc, pd, color) }
-      else { tri(pa, pb, pd, color); tri(pb, pc, pd, color) }
+  // -------------------------------------------------- the street level --
+  function drawFoot(detail) {
+    // Walls of dark ledger stone set back under the slab, with glass towards
+    // the drive, and open to the sea at the south end.
+    const s0 = SLAB.s0 + .2, s1 = 13, w0 = -12.4, w1 = 6.5, top = D - .55;
+    for (const [a, b, c, d, f] of [[s0, w1, s1, w1, 1], [s1, w1, s1, w0, .82], [s1, w0, s0, w0, .66]]) {
+      wall(a, b, c, d, F - .4, top, slate, f);
+      if (detail) for (let y = F + .22; y < top; y += .3) wall(a + (a === c ? .012 : 0), b + (b === d ? .012 : 0), c + (a === c ? .012 : 0), d + (b === d ? .012 : 0), y, y + .035, 0x2c241e, f)
     }
-    // Concrete cheeks of the ramp and of the cutting for the stair. Each rises
-    // to the surface of the bank beside it.
-    const cheek = (s0, w0, s1, w1) => {
-      const n = max(1, Math.round(hypot(s1 - s0, w1 - w0) / step));
-      for (let i = 0; i < n; i++) {
-        const a = [s0 + (s1 - s0) * i / n, w0 + (w1 - w0) * i / n], b = [s0 + (s1 - s0) * (i + 1) / n, w0 + (w1 - w0) * (i + 1) / n];
-        const ta = max(GL(...a) + .05, bank(...a)), tb = max(GL(...b) + .05, bank(...b));
-        if (max(ta - GL(...a), tb - GL(...b)) < .12) continue;
-        quad([a[0], GL(...a) - .3, a[1]], [b[0], GL(...b) - .3, b[1]], [b[0], tb, b[1]], [a[0], ta, a[1]], concrete, .94)
-      }
-    };
-    cheek(TRENCH.s0, TRENCH.w0, TRENCH.s0, TRENCH.w1);
-    cheek(TRENCH.s1, TRENCH.w0, TRENCH.s1, TRENCH.w1);
-    cheek(STAIR.s0, STAIR.w0, STAIR.s1, STAIR.w0);
-    cheek(STAIR.s0, STAIR.w1, STAIR.s1, STAIR.w1);
-    // End wall of the ramp, below the terrace, with the roller shutter.
-    const eW = TRENCH.w0;
-    const base = GL(TRENCH.s0, eW), top = bank(TRENCH.s0, eW);
-    wall(TRENCH.s0, eW, TRENCH.s1, eW, base - .3, top, concrete, 1);
-    const door = (TRENCH.s0 + TRENCH.s1) / 2;
-    wall(door - 1.85, eW - .02, door + 1.85, eW - .02, base, base + 2.35, 0x2c3234);
-    wall(door - 1.95, eW - .03, door + 1.95, eW - .03, base + 2.35, base + 2.6, concreteDark);
-    if (detail) for (let y = base + .12; y < base + 2.3; y += .13)
-      wall(door - 1.85, eW - .04, door + 1.85, eW - .04, y, y + .04, 0x454c4e);
-    for (const s of [door - 1.92, door + 1.92]) box(s, base, eW - .02, .12, 2.62, .12, 0x8f938f)
+    glass(1.5, w1 + .05, 11.4, w1 + .05, F + .1, F + 2.75, 5);
+    glass(s1 + .05, 4.8, s1 + .05, -5, F + .1, F + 2.75, 5);
+    for (let s = 1.5; s <= 11.5; s += 1.98) box(s, F, w1 + .08, .07, 2.8, .07, 0x30383a);
+    for (const y of [F + .02, F + 2.75]) box(6.45, y, w1 + .08, 9.95, .09, .09, 0x30383a);
+    // Louvres of the plant rooms, high on the wall over the bank.
+    for (let s = -20; s < -1; s += 6.4) { wall(s, w1 + .03, s + 4.6, w1 + .03, D - 1.45, D - .75, 0x1c1a19); if (detail) for (let y = D - 1.4; y < D - .78; y += .12) wall(s, w1 + .06, s + 4.6, w1 + .06, y, y + .05, 0x4b443d) }
+    // Paving under the slab beyond the columns, and the columns themselves.
+    slab(8.8, SLAB.w0, 23.5, 6.5, F + .01, PAVED);
+    const post = (s, w) => { const y = surface(s, w) - .4; cylinder(s, w, y, .24, D - .5 - y, 0xa09c91, detail ? 12 : 6) };
+    for (let s = -20.6; s < 22; s += 6.9) post(s, 10.9);
+    for (const w of [3.6, -4.4, -12]) post(20.8, w)
   }
 
-  // ------------------------------------------------------------ deck etc. --
-  function drawTerrace(detail) {
-    // Slab edge beam, flush with the face of the bank.
-    for (const [s0, w0, s1, w1] of [[SLAB.s0, SLAB.w1, SLAB.s1, SLAB.w1], [SLAB.s1, SLAB.w1, SLAB.s1, SLAB.w0]])
-      wall(s0, w0, s1, w1, D - .55, D, 0xaaa89f, .96);
-    // Deck paving: grey flags with a darker joint every three metres.
-    slab(SLAB.s0, CORE.w1, SLAB.s1, SLAB.w1, D, 0xb2aea4);
-    slab(CORE.s1, SLAB.w0, SLAB.s1, CORE.w1, D, 0xb2aea4);
-    if (detail) {
-      for (let s = SLAB.s0 + 1.5; s < SLAB.s1; s += 3) quad([s - .012, D + .006, CORE.w1], [s + .012, D + .006, CORE.w1],
-        [s + .012, D + .006, SLAB.w1], [s - .012, D + .006, SLAB.w1], 0x8d897f);
-      for (let w = CORE.w1 + 1.6; w < SLAB.w1; w += 1.6) quad([SLAB.s0, D + .006, w - .012], [SLAB.s1, D + .006, w - .012],
-        [SLAB.s1, D + .006, w + .012], [SLAB.s0, D + .006, w + .012], 0x8d897f)
-    }
+  function drawDeck(detail) {
+    const e = DECK;
+    // Slab of the storey and its projecting walkway: dark soffit, steel edge.
+    slab(SLAB.s0, SLAB.w0, SLAB.s1, e.w1 - .3, D - .5, 0x55534f, .8);
+    slab(SLAB.s0, SLAB.w0, SLAB.s1, CORE.w1, D - .02, 0x8b8a85);
+    slab(e.s0, CORE.w1, e.s1, e.w1, D, 0xa8a59c);
+    slab(CORE.s1, SLAB.w0, e.s1, CORE.w1, D, 0xa8a59c);
+    wall(e.s0, e.w1, e.s1, e.w1, D - .16, D + .06, 0xc9ccc8);
+    wall(e.s0, e.w1 - .3, e.s1, e.w1 - .3, D - .62, D - .16, 0x5a5c5b);
+    wall(e.s1, e.w1, e.s1, SLAB.w0, D - .16, D + .06, 0xb9bcb8, .9);
+    wall(e.s1 - .3, e.w1, e.s1 - .3, SLAB.w0, D - .62, D - .16, 0x4f5150, .9);
+    wall(e.s0, e.w1, e.s0, CORE.w1, D - .62, D + .06, 0xb9bcb8, .7);
+    wall(SLAB.s0, SLAB.w0, SLAB.s1, SLAB.w0, D - .62, D + .02, 0x8b8a84, .7);
+    if (detail) for (let s = e.s0 + 1.3; s < e.s1; s += 3.45) box(s, D - .5, e.w1 - 1.2, .12, .34, 2.2, 0x6b6d6b)
   }
 
   function drawPavilion(detail) {
-    const sw = CORE.w1, ss = CORE.s1;
-    // Glass curtain wall: teal panes between aluminium mullions.
-    glass(CORE.s0, sw, ss, sw, D + .12, SOFFIT - .02);
-    glass(ss, sw, ss, CORE.w0, D + .12, SOFFIT - .02, 4.8);
-    glass(CORE.s0, CORE.w0, CORE.s0, sw, D + .12, SOFFIT - .02, 4.8);
-    glass(ss, CORE.w0, CORE.s0, CORE.w0, D + .12, SOFFIT - .02);
-    // Low aluminium cill, mullion lines, and the dark shell behind the glass.
-    for (const [s0, w0, s1, w1] of [[CORE.s0, sw, ss, sw], [ss, sw, ss, CORE.w0], [CORE.s0, CORE.w0, CORE.s0, sw],
-      [ss, CORE.w0, CORE.s0, CORE.w0]]) {
-      wall(s0, w0, s1, w1, D, D + .13, 0x3b4347);
-      wall(s0, w0, s1, w1, SOFFIT - .1, SOFFIT, 0x3b4347)
+    const { s0, s1, w0, w1 } = CORE, dark = 0x20282a;
+    glass(s0, w1, s1, w1, D + .1, SOFFIT); glass(s1, w1, s1, w0, D + .1, SOFFIT); glass(s0, w0, s0, w1, D + .1, SOFFIT); glass(s1, w0, s0, w0, D + .1, SOFFIT);
+    for (const [a, b, c, d] of [[s0, w1, s1, w1], [s1, w1, s1, w0], [s0, w0, s0, w1], [s1, w0, s0, w0]]) {
+      wall(a, b, c, d, D - .02, D + .14, dark);
+      const L = hypot(c - a, d - b), n = Math.round(L / 1.95), out = b === d ? [0, Math.sign(b - w0 - 5) * .05] : [Math.sign(a) * .05, 0];
+      if (detail) for (let i = 0; i <= n; i++) box(a + (c - a) * i / n + out[0], D, b + (d - b) * i / n + out[1], .07, SOFFIT - D, .07, dark);
+      wall(a + out[0], b + out[1], c + out[0], d + out[1], D + 2.02, D + 2.09, dark)
     }
-    // The entrance: a pair of glazed doors in the west face under the sign.
-    const door = -3.2;
-    box(door, D, sw + .05, 3.4, .06, .22, 0xcfcfc8);
-    for (const s of [door - 1.7, door - .02, door + 1.7]) box(s, D + .06, sw + .06, .09, 2.45, .09, 0xc8cbc7);
-    box(door, D + 2.5, sw + .06, 3.5, .1, .1, 0xc8cbc7);
-    wall(door - 1.62, sw + .08, door - .1, sw + .08, D + .1, D + 2.46, 0x1a252a);
-    wall(door + .06, sw + .08, door + 1.62, sw + .08, D + .1, D + 2.46, 0x1a252a);
-    for (const s of [door - .28, door + .24]) box(s, D + 1, sw + .12, .035, .8, .035, 0xe5e6e0);
-    // Mat and light-grey threshold slab at the entrance.
-    slab(door - 2, sw, door + 2, sw + 1.3, D + .01, 0x8a8e8b);
+    // Dark interior seen through the glass on the avenue, and the pale door.
+    box(-9.6, D, w1 + .06, 2.1, 2.5, .08, 0x15191a);
+    for (const s of [-10.65, -9.6, -8.55]) box(s, D, w1 + .1, .09, 2.55, .07, 0xd9dad5);
+    box(-9.6, D + 2.5, w1 + .1, 2.2, .1, .08, 0xd9dad5);
 
-    // Roof slab and the fascia that runs round it.
-    const r = SLAB, k = .22;
-    slab(r.s0, r.w0, r.s1, r.w1, ROOF, 0x5a5e60);
-    // Soffit of the overhang, seen from the terrace.
-    slab(r.s0, CORE.w1, r.s1, r.w1, SOFFIT, cream);
-    slab(CORE.s1, r.w0, r.s1, CORE.w1, SOFFIT, cream);
+    const r = SLAB, k = .3;
+    slab(r.s0 + k, r.w0 + k, r.s1 - k, r.w1 - k, ROOF, 0x66645f);
+    slab(r.s0, r.w0, r.s1, r.w1, SOFFIT, cream);
     const outer = [[r.s0, r.w1], [r.s1, r.w1], [r.s1, r.w0], [r.s0, r.w0]];
     const inner = [[r.s0 + k, r.w1 - k], [r.s1 - k, r.w1 - k], [r.s1 - k, r.w0 + k], [r.s0 + k, r.w0 + k]];
     for (let i = 0; i < 4; i++) {
-      const [a, b] = [outer[i], outer[(i + 1) % 4]], [c, d] = [inner[i], inner[(i + 1) % 4]];
-      // outer face, drip edge under the fascia, parapet inner face and coping
-      wall(a[0], a[1], b[0], b[1], SOFFIT, TOP, charcoal, [1.02, .84, .74, .78][i]);
-      wall(a[0], a[1], b[0], b[1], SOFFIT - .002, SOFFIT + .07, 0xcdc7b8);
-      wall(c[0], c[1], d[0], d[1], ROOF, TOP, 0x383c40);
-      quad([a[0], TOP, a[1]], [b[0], TOP, b[1]], [d[0], TOP, d[1]], [c[0], TOP, c[1]], 0x4a4f55)
+      const [a, b] = [outer[i], outer[(i + 1) % 4]], [c, d] = [inner[i], inner[(i + 1) % 4]], long = b[0] - a[0], deep = b[1] - a[1], L = hypot(long, deep);
+      wall(a[0], a[1], b[0], b[1], SOFFIT, TOP, charcoal, [1.05, .86, .74, .8][i]);
+      wall(a[0], a[1], b[0], b[1], SOFFIT - .002, SOFFIT + .05, 0x8d8a82);
+      wall(c[0], c[1], d[0], d[1], ROOF, TOP, 0x3a3c3e);
+      quad([a[0], TOP, a[1]], [b[0], TOP, b[1]], [d[0], TOP, d[1]], [c[0], TOP, c[1]], 0x54585c);
+      // Joints of the cladding, every 4.6 m on the avenue.
+      if (detail) for (let t = 4.6; t < L - .5; t += 4.6) { const s = a[0] + long * t / L, w = a[1] + deep * t / L, n = [i === 1 ? .01 : i === 3 ? -.01 : 0, i === 0 ? .01 : i === 2 ? -.01 : 0], u = long / L * .02, v = deep / L * .02; wall(s - u + n[0], w - v + n[1], s + u + n[0], w + v + n[1], SOFFIT + .05, TOP, charcoalEdge) }
     }
-    if (detail) {
-      // Joints of the cladding panels along the west and south fascia.
-      for (let s = r.s0 + 3.4; s < r.s1 - .1; s += 3.4)
-        quad([s - .018, SOFFIT + .07, r.w1 + .008], [s + .018, SOFFIT + .07, r.w1 + .008],
-          [s + .018, TOP - .02, r.w1 + .008], [s - .018, TOP - .02, r.w1 + .008], charcoalEdge);
-      for (let w = r.w0 + 3.4; w < r.w1 - .1; w += 3.4)
-        quad([r.s1 + .008, SOFFIT + .07, w - .018], [r.s1 + .008, SOFFIT + .07, w + .018],
-          [r.s1 + .008, TOP - .02, w + .018], [r.s1 + .008, TOP - .02, w - .018], charcoalEdge);
-      for (let s = r.s0 + 3.4; s < r.s1 - .1; s += 3.4)
-        quad([s - .018, SOFFIT + .07, r.w0 - .008], [s + .018, SOFFIT + .07, r.w0 - .008],
-          [s + .018, TOP - .02, r.w0 - .008], [s - .018, TOP - .02, r.w0 - .008], 0x30353a);
-      // Roof plant: two air handlers, a service hatch and small vents.
-      box(-8.5, ROOF, -4.5, 3, 1.15, 1.8, 0xc9ccc7);
-      box(-8.5, ROOF + 1.15, -4.5, 3.1, .08, 1.9, 0x8f9391);
-      box(-3.5, ROOF, -6, 2.6, 1.05, 1.6, 0xc9ccc7);
-      box(-3.5, ROOF + 1.05, -6, 2.7, .08, 1.7, 0x8f9391);
-      box(-14, ROOF, -2, 2.4, 2.3, 2.8, 0xb7bab4);
-      box(-14, ROOF + 2.3, -2, 2.5, .1, 2.9, 0x4d5154);
-      for (const s of [-10.2, -4.9]) box(s, ROOF, 8, .9, .55, .9, 0x6f7477)
-    }
+    if (!detail) return;
+    // Four rows of solar panels turned to the south, as on the orthophoto.
+    for (const [s, w, a] of [[1, -5.8, .24], [5, -4.4, .24], [10, -2.9, .22], [13.4, -2.1, .22]]) localFrame(s, w, PI / 2 + a, () => quad([-5, ROOF + 1, .75], [5, ROOF + 1, .75], [5, ROOF + .3, -.75], [-5, ROOF + .3, -.75], 0x1c2840, 1.1));
+    for (const [s, w] of [[-3, -3], [-2.6, -11], [8, -11], [15, -9], [16, -6]]) box(s, ROOF, w, .5, .4, .5, 0xc9c8c1)
   }
 
-  // Aluminium and timber balustrade round the terrace.
+  // Leaning steel posts, four tubes and a flat timber rail.
   function drawRail(detail) {
-    const y0 = D, hh = 1.06;
-    const runs = [[SLAB.s0 + .3, SLAB.w1 - .22, SLAB.s1 - .22, SLAB.w1 - .22],
-      [SLAB.s1 - .22, SLAB.w1 - .22, SLAB.s1 - .22, STAIR.w1 + .6],
-      [SLAB.s1 - .22, STAIR.w0 - .6, SLAB.s1 - .22, SLAB.w0 + .3]];
-    for (const [s0, w0, s1, w1] of runs) {
-      const L = hypot(s1 - s0, w1 - w0), n = max(1, Math.round(L / 1.95));
-      for (let i = 0; i <= n; i++) {
-        const t = i / n, s = s0 + (s1 - s0) * t, w = w0 + (w1 - w0) * t;
-        box(s, y0, w, .07, hh, .07, steel);
-        if (detail && i < n) {
-          const s2 = s0 + (s1 - s0) * (i + 1) / n, w2 = w0 + (w1 - w0) * (i + 1) / n;
-          for (const y of [.3, .56, .82]) wall(s, w, s2, w2, y0 + y, y0 + y + .018, 0xa9aeab)
-        }
-      }
-      if (!detail) wall(s0, w0, s1, w1, y0 + .2, y0 + hh - .1, 0xaeb3b0, .9);
-      // Timber handrail.
-      quad([s0, y0 + hh, w0 - .045], [s1, y0 + hh, w1 - .045], [s1, y0 + hh, w1 + .045], [s0, y0 + hh, w0 + .045], timber);
-      wall(s0, w0 - .045, s1, w1 - .045, y0 + hh - .07, y0 + hh, 0x5f452e);
-      wall(s0, w0 + .045, s1, w1 + .045, y0 + hh - .07, y0 + hh, 0x6b4d33)
+    const e = DECK, y = D + .05, hh = 1.02;
+    for (const [s0, w0, s1, w1, os, ow] of [[e.s0, e.w1 - .1, e.s1 - .1, e.w1 - .1, 0, .22], [e.s1 - .1, e.w1 - .1, e.s1 - .1, SLAB.w0, .22, 0]]) {
+      const n = Math.round(hypot(s1 - s0, w1 - w0) / 1.72), P3 = (t, h) => [s0 + (s1 - s0) * t + os * h / hh, y + h, w0 + (w1 - w0) * t + ow * h / hh];
+      for (let i = 0; i <= n; i++) { const a = P3(i / n, 0), b = P3(i / n, hh); tube([a, b], .035, steel) }
+      if (detail) for (const h of [.22, .42, .62, .82]) tube([P3(0, h), P3(1, h)], .016, 0xc3c7c4);
+      else wall(P3(0, .2)[0], P3(0, .2)[2], P3(1, .2)[0], P3(1, .2)[2], y + .2, y + .26, steel);
+      const a = P3(0, hh), b = P3(1, hh), q = os ? [.06, 0] : [0, .06];
+      quad([a[0] - q[0], a[1], a[2] - q[1]], [b[0] - q[0], b[1], b[2] - q[1]], [b[0] + q[0], b[1], b[2] + q[1]], [a[0] + q[0], a[1], a[2] + q[1]], timber, 1.1);
+      wall(a[0] + q[0], a[2] + q[1], b[0] + q[0], b[2] + q[1], a[1] - .06, a[1], timber)
     }
   }
 
-  // Stair from the terrace to the pavement at the south end.
-  function drawStair(detail) {
-    const w = (STAIR.w0 + STAIR.w1) / 2, half = .95;
-    const foot = GL(STAIR.s1 - 2.4, w) + .06;
-    const n = Math.round((D - foot) / .175), rise = (D - foot) / n, tread = .3;
-    for (let i = 0; i < n; i++) {
-      const s = SLAB.s1 + i * tread, top = D - (i + 1) * rise;
-      box(s + tread / 2, top - .5, w, tread, .5, half * 2, 0xb9b6ad);
-      wall(s, w - half, s, w + half, top, top + rise, 0x9e9b92, .88)
-    }
-    const run = n * tread;
-    // Side stringers, steel posts and the timber handrails.
-    for (const side of [-1, 1]) {
-      const W = w + side * (half + .05);
-      quad([SLAB.s1, D - .5, W], [SLAB.s1 + run, foot - .55, W], [SLAB.s1 + run, foot, W], [SLAB.s1, D, W], 0x8e8c85, .9);
-      const a = [SLAB.s1, D + .95, W], b = [SLAB.s1 + run, foot + .95, W];
-      quad([a[0], a[1], a[2] - .045], [b[0], b[1], b[2] - .045], [b[0], b[1], b[2] + .045], [a[0], a[1], a[2] + .045], timber);
-      for (let i = 0; i <= n; i += 3) box(SLAB.s1 + i * tread, D - i * rise, W, .06, .96, .06, steel);
-      if (detail) for (const f of [.3, .6]) {
-        const q0 = [SLAB.s1, D + .95 * f, W], q1 = [SLAB.s1 + run, foot + .95 * f, W];
-        quad([q0[0], q0[1], q0[2] - .01], [q1[0], q1[1], q1[2] - .01], [q1[0], q1[1] + .02, q1[2] + .01],
-          [q0[0], q0[1] + .02, q0[2] + .01], 0xa9aeab)
-      }
-    }
-    // Landing at the foot, with grey flags.
-    slab(SLAB.s1 + run, w - 1.2, STAIR.s1, w + 1.2, foot + .01, 0xaaa69b)
-  }
-
-  // Plinth, ventilation louvres and the north-east annex.
-  function drawPlinth(detail) {
-    // Concrete beam under the slab edge on the north and east sides, where
-    // the ground stays close to the terrace and no bank hides it.
-    for (const [s0, w0, s1, w1] of [[SLAB.s0, SLAB.w1, SLAB.s0, SLAB.w0], [SLAB.s0, SLAB.w0, SLAB.s1, SLAB.w0]]) {
-      const n = max(1, Math.ceil(hypot(s1 - s0, w1 - w0) / 6));
-      for (let i = 0; i < n; i++) {
-        const a = [s0 + (s1 - s0) * i / n, w0 + (w1 - w0) * i / n], b = [s0 + (s1 - s0) * (i + 1) / n, w0 + (w1 - w0) * (i + 1) / n];
-        footing(a[0], a[1], b[0], b[1], D - .02, concrete, .88)
-      }
-    }
-    if (detail) {
-      // Louvred vents of the car park on the east side.
-      for (let s = -17; s < 14; s += 7.2) {
-        const g = GL(s, SLAB.w0);
-        if (D - g < 1.15) continue;
-        wall(s, SLAB.w0 - .02, s + 3.4, SLAB.w0 - .02, g + .25, g + .95, 0x2a2f31);
-        for (let y = g + .32; y < g + .92; y += .12) wall(s, SLAB.w0 - .04, s + 3.4, SLAB.w0 - .04, y, y + .04, 0x5d6567)
+  // The ramp between its walls, the garage door, and the stair beside it.
+  const STAIR = { s: -27.9, w0: 13.4, w1: 21.4 };
+  function drawRamp(detail) {
+    const lip = (s, w) => surface(s, w);
+    raise(RAMP.s1, FRONT, RAMP.s1, 13, (s, w) => rampAt(s, w) - .3, (s, w) => bank(-23.2, w) + .18, 0xb5b1a5, .95, .22);
+    raise(RAMP.s1, 13, RAMP.s1, SLAB.w0, LOW - .3, D - .5, 0x8f8c84, .7);
+    raise(RAMP.s0, FRONT, RAMP.s0, SLAB.w0, (s, w) => rampAt(s, w) - .3, (s, w) => northLawn(s, w) + .15, 0xb5b1a5, .85, .22);
+    raise(RAMP.s0, SLAB.w0, RAMP.s1, SLAB.w0, LOW - .3, D, 0x7d7a73, .8);
+    // Roller doors towards the garage under the building.
+    for (const w of [-9.5, -4.5]) { wall(RAMP.s1 - .03, w - 1.8, RAMP.s1 - .03, w + 1.8, LOW, LOW + 2.4, 0x3a4042); if (detail) for (let y = LOW + .1; y < LOW + 2.4; y += .16) wall(RAMP.s1 - .05, w - 1.8, RAMP.s1 - .05, w + 1.8, y, y + .04, 0x596063) }
+    const n = 18, foot = kerb(STAIR.s) + .04, rise = (D - foot) / n, tread = (STAIR.w1 - STAIR.w0) / n;
+    for (let i = 0; i < n; i++) { const y = foot + rise * (i + 1); box(STAIR.s, foot - .6, STAIR.w1 - tread * (i + .5), 1.5, y - foot + .6, tread, 0xb1ada2) }
+    slab(STAIR.s - .75, SLAB.w1 - 6, STAIR.s + .75, STAIR.w0, D + .07, 0xb1ada2);
+    slab(STAIR.s - .75, STAIR.w1, STAIR.s + .75, FRONT, foot + .05, 0xb1ada2);
+    for (const side of [-.82, .82]) {
+      const a = [STAIR.s + side, foot, STAIR.w1], b = [STAIR.s + side, D, STAIR.w0], c = [STAIR.s + side, D, 6];
+      quad([a[0], a[1] - .5, a[2]], [b[0], b[1] - .9, b[2]], [b[0], b[1] + .2, b[2]], [a[0], a[1] + .25, a[2]], 0xc0bcb1, .9);
+      for (const [p, q] of [[a, b], [b, c]]) {
+        const up = h => [[p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]]], m = Math.round(hypot(q[2] - p[2], q[1] - p[1]) / 1.7);
+        for (let i = 0; i <= m; i++) { const t = i / m, y = p[1] + (q[1] - p[1]) * t, w = p[2] + (q[2] - p[2]) * t; box(p[0], y, w, .05, 1.02, .05, steel) }
+        if (detail) for (const h of [.3, .5, .7, .9]) tube(up(h), .014, 0xc3c7c4);
+        const [A, B] = up(1.04); quad([A[0] - .07, A[1], A[2]], [B[0] - .07, B[1], B[2]], [B[0] + .07, B[1], B[2]], [A[0] + .07, A[1], A[2]], timber, 1.1); quad([A[0], A[1] - .09, A[2]], [B[0], B[1] - .09, B[2]], B, A, timber)
       }
     }
   }
 
-  function drawAnnex(detail) {
-    const ring = ANNEX, n = ring.length;
-    let sign = 0;
-    for (let i = 0; i < n; i++) {
-      const [a, b] = ring[i], [c, d] = ring[(i + 1) % n];
-      sign += a * d - c * b
-    }
-    sign = Math.sign(sign);
-    for (let i = 0; i < n; i++) {
-      const [s0, w0] = ring[i], [s1, w1] = ring[(i + 1) % n];
-      const len = hypot(s1 - s0, w1 - w0);
-      if (len < .6) continue;
-      // The short seam against the glass pavilion carries no front.
-      if (w0 > -13 && w1 > -13 && s0 > -26 && s1 > -26) continue;
-      const g0 = GL(s0, w0), g1 = GL(s1, w1);
-      const light = .8 + .22 * ((w1 - w0) / len * sign);
-      quad([s0, g0 - .5, w0], [s1, g1 - .5, w1], [s1, ANNEX_ROOF - 1.05, w1], [s0, ANNEX_ROOF - 1.05, w0], 0xe3dfd3, light);
-      if (len > 2.4) {
-        const y0 = annexFloor + .8, y1 = annexFloor + 2.35;
-        if (y0 > g0 && y0 > g1) {
-          const inset = .06;
-          const nx = (w1 - w0) / len * sign, nz = -(s1 - s0) / len * sign;
-          const first = frontTint.length;
-          front([s0 + nx * inset, y0, w0 + nz * inset], [s1 + nx * inset, y0, w1 + nz * inset],
-            [s1 + nx * inset, y1, w1 + nz * inset], [s0 + nx * inset, y1, w0 + nz * inset], 61, max(1, len / 4.8), 1, light);
-          for (let j = first; j < frontTint.length; j += 3) {
-            frontTint[j] *= .86; frontTint[j + 1] *= 1.08; frontTint[j + 2] *= .88
-          }
-        }
+  function drawEsplanade(detail) {
+    // Skylights in the planted strip, the low walls of the sunken court.
+    for (const w of [-16.6, -20.8, -26, -30, -33.4]) { cylinder(-27.4, w, D - .02, w % 2 ? 1 : .8, .34, 0xc6c8c2, 14); disc(-27.4, D + .33, w, .7, .7, 0x9fb4b4, 14) }
+    raise(-13.2, -18.4, -13.2, -34, F, D + .45, 0xb6b0a2, .85, .3);
+    raise(-13.2, -18.4, 10, -18.4, F - .3, s => esplanade(s) + .45, 0xb6b0a2, 1, .3);
+    raise(-13.2, -34, 10, -34, (s, w) => GL(s, w) - .5, s => min(esplanade(s), F + .5) + .45, 0xb6b0a2, .8, .3);
+    raise(-41.4, -60, -31.8, -60, (s, w) => GL(s, w - 3) - .5, D + .1, 0xb6b0a2, .8);
+    raise(-31.8, -60, -31.8, -45.4, (s, w) => GL(s + 3, w) - .5, D + .1, 0xb6b0a2, .9);
+    raise(-27, SLAB.w0, -27, SLAB.w0 - 1, D - .3, D, STONE);
+    for (const ring of GARDEN) {
+      polygon(ring.flat(), D + .22, DRY);
+      for (let i = 0; i < ring.length; i++) {
+        const [a, b] = ring[i], [c, d] = ring[(i + 1) % ring.length], L = hypot(c - a, d - b), foot = (s, w) => { const g = GL(s, w); return min(g, D) - .5 };
+        raise(a, b, c, d, foot, D + .24, 0xcac4b5, .95); raise(a, b, c, d, D + .1, D + .42, 0xb8b3a6, 1, .3);
+        // Glass where the wall faces the shore and there is a storey to see.
+        const m = [(a + c) / 2, (b + d) / 2]; if (b > -45 && d > -45 || L < 5 || GL(...m) > D - 2.3) continue;
+        const u = (c - a) / L, v = (d - b) / L, sg = insideRing(m[0] - v * .5, m[1] + u * .5, ring.flat()) ? 1 : -1, q = t => [a + u * t + v * .06 * sg, b + v * t - u * .06 * sg];
+        const A = q(1), B = q(L - 1); glass(...A, ...B, D - 2.75, D - .5, 5);
+        if (detail) for (let t = 1; t < L; t += 1.9) { const p = q(min(t, L - 1)); box(p[0], D - 2.8, p[1], .08, 2.35, .08, 0x30383a) }
       }
-      // Dark fascia with a pale drip edge, like the pavilion.
-      quad([s0, ANNEX_ROOF - 1.05, w0], [s1, ANNEX_ROOF - 1.05, w1], [s1, ANNEX_ROOF + .45, w1], [s0, ANNEX_ROOF + .45, w0], charcoal, light);
-      wall(s0, w0, s1, w1, ANNEX_ROOF - 1.07, ANNEX_ROOF - .99, 0xcdc7b8)
-    }
-    polygon(ring.flat(), ANNEX_ROOF - .02, 0x585c5f);
-    polygon(ring.flat(), ANNEX_ROOF + .45, 0x4a4f55);
-    if (detail) {
-      box(-27, ANNEX_ROOF, -24, 2.6, 1, 1.6, 0xc9ccc7);
-      box(-25, ANNEX_ROOF, -37, 1.4, 1.4, 1.4, 0xb7bab4);
-      box(-24, ANNEX_ROOF, -18, 1.2, .5, 1.2, 0x6f7477)
     }
   }
 
   // ------------------------------------------------------------- fence --
-  // Welded green mesh panels 2 m high, steel posts every 2.5 m, a sliding gate
-  // over the ramp and a small gate at the foot of the stair.
-  const GATE_RAMP = [TRENCH.s0 - .2, TRENCH.s1 + .2], GATE_STAIR = [.1, 2.9];
-  const gated = (k, a, b) => {
-    const s = (a[0] + b[0]) / 2, w = (a[1] + b[1]) / 2;
-    return k === 0 && s > GATE_RAMP[0] && s < GATE_RAMP[1] || k === 2 && w > GATE_STAIR[0] && w < GATE_STAIR[1]
-  };
+  // Welded green mesh 2 m high on slim posts: along the avenue, thin enough to
+  // see the garden through. Gates to the ramp, the stair and the drive.
   function drawFence(detail) {
-    const mesh = (s0, w0, s1, w1) => {
-      const y0 = GL(s0, w0), y1 = GL(s1, w1);
-      const first = frontTint.length;
-      front([s0, y0 + .08, w0], [s1, y1 + .08, w1], [s1, y1 + 2.08, w1], [s0, y0 + 2.08, w0], 64, hypot(s1 - s0, w1 - w0) / 2.5, 1, 1);
-      for (let j = first; j < frontTint.length; j += 3) {
-        frontTint[j] *= .32; frontTint[j + 1] *= 1.35; frontTint[j + 2] *= .75
-      }
-    };
+    const line = (a, b, h, r) => tube([[a[0], surface(...a) + h, a[1]], [b[0], surface(...b) + h, b[1]]], r, fenceGreen);
     for (let k = 0; k < FENCE.length - 1; k++) {
-      const [s0, w0] = FENCE[k], [s1, w1] = FENCE[k + 1];
-      const L = hypot(s1 - s0, w1 - w0), n = max(1, Math.round(L / 2.5));
+      const [s0, w0] = FENCE[k], [s1, w1] = FENCE[k + 1], L = hypot(s1 - s0, w1 - w0), n = max(1, Math.round(L / 2.5)), Q = t => [s0 + (s1 - s0) * t, w0 + (w1 - w0) * t];
       for (let i = 0; i < n; i++) {
-        const a = [s0 + (s1 - s0) * i / n, w0 + (w1 - w0) * i / n], b = [s0 + (s1 - s0) * (i + 1) / n, w0 + (w1 - w0) * (i + 1) / n];
-        if (!gated(k, a, b)) mesh(a[0], a[1], b[0], b[1]);
-        box(a[0], GL(...a), a[1], .08, 2.16, .08, fenceGreen)
+        const a = Q(i / n), b = Q((i + 1) / n), y = surface(...a), Y = surface(...b), avenue = k < 3;
+        box(a[0], y - .3, a[1], .06, 2.35, .06, fenceGreen);
+        if (!detail || !avenue && i % 2) { line(a, b, 1.98, .02); line(a, b, .1, .02); continue }
+        for (const h of [.08, .5, 1, 1.5, 1.95]) line(a, b, h, .016);
+        // The wires, as hair-thin upright faces.
+        const m = 22; for (let j = 1; j < m; j++) { const t = j / m, s = a[0] + (b[0] - a[0]) * t, w = a[1] + (b[1] - a[1]) * t, g = y + (Y - y) * t, u = (b[0] - a[0]) / L * n * .004, v = (b[1] - a[1]) / L * n * .004; quad([s - u, g + .08, w - v], [s + u, g + .08, w + v], [s + u, g + 1.95, w + v], [s - u, g + 1.95, w - v], fenceGreen) }
       }
-      box(s1, GL(s1, w1), w1, .08, 2.16, .08, fenceGreen)
     }
-    // Sliding gate over the ramp.
-    const gate = (GATE_RAMP[0] + GATE_RAMP[1]) / 2, gw = GATE_RAMP[1] - GATE_RAMP[0], gy = GL(gate, 22.5);
-    box(gate, gy + .08, 22.5, gw, .06, .08, fenceGreen);
-    box(gate, gy + 1.97, 22.5, gw, .06, .08, fenceGreen);
-    for (const s of [gate - gw / 2, gate + gw / 2]) box(s, gy, 22.5, .1, 2.15, .1, 0x1b4630);
-    wall(gate - gw / 2, 22.5, gate + gw / 2, 22.5, gy + .12, gy + 1.95, 0x244f39);
-    if (detail) for (let s = gate - gw / 2 + .2; s < gate + gw / 2; s += .22) box(s, gy + .1, 22.5, .03, 1.9, .03, 0x153a28);
-    // Gate at the foot of the stair, hinged on the west post.
-    const sg = GL(33, 1.5);
-    for (const w of [GATE_STAIR[0], GATE_STAIR[1]]) box(33, sg, w, .1, 2.15, .1, 0x1b4630);
-    wall(33, GATE_STAIR[0], 33, GATE_STAIR[1], sg + .1, sg + 1.95, 0x244f39);
-    box(33, sg + .08, 1.5, .06, .06, 2.8, fenceGreen);
-    box(33, sg + 1.95, 1.5, .06, .06, 2.8, fenceGreen);
-    // The tall dark service cabinet beside the ramp.
-    const cab = [14.2, 22.2];
-    box(cab[0], GL(...cab), cab[1], 1.1, 1.85, .45, 0x3d322d);
-    box(cab[0], GL(...cab) + 1.85, cab[1], 1.18, .06, .52, 0x59423a);
-    if (detail) for (const t of [-.3, .1]) box(cab[0] + t, GL(...cab) + .9, cab[1] + .24, .26, .36, .01, 0xcdcac0)
+    // Heavier frames of the gates, a brace on each side.
+    for (const [s0, s1] of [[RAMP.s0, RAMP.s1], [-29.2, -27.3], [9, 14.6]]) {
+      const w = FRONT + .06, y = surface(s0, FRONT) - .05;
+      for (const s of [s0, (s0 + s1) / 2, s1]) box(s, y - .2, w, .1, 2.4, .1, 0x1b4c33);
+      for (const h of [.1, 2.05]) box((s0 + s1) / 2, y + h, w, s1 - s0, .07, .07, 0x1b4c33)
+    }
+    // Service cabinets by the stair.
+    for (const [s, w, a, b, h, c] of [[-29.9, 24, 1.1, .5, 1.9, 0x3f6b57], [-29, 23.2, .7, .5, 1.5, 0xcfcdc4]]) { const y = surface(s, w) - .1; box(s, y, w, a, h, b, c); box(s, y + h, w, a + .1, .07, b + .1, 0x59584f) }
+    // Three flagpoles at the south end, and low posts beside the drive.
+    [[21.5, 22.2, 0x2f8f4e, 0xf0efe8], [25, 21.6, 0xb8323a, 0xe2b63a], [28, 21, 0x2b4a94, 0x2b4a94]].forEach(([s, w, c, e]) => {
+      const y = surface(s, w); cylinder(s, w, y - .2, .055, 9.2, 0xd8dad6, 7);
+      for (let i = 0; i < 3; i++) { const a = [s + .03, w - .02], u = .16 * i, U2 = .16 * (i + 1); quad([a[0] + u * .4, y + 8.8 - i * .1, a[1] - u], [a[0] + U2 * .4, y + 8.6 - i * .1, a[1] - U2], [a[0] + U2 * .3, y + 6.5, a[1] - U2], [a[0] + u * .3, y + 6.6, a[1] - u], i === 1 ? e : c, .9 + .1 * i) }
+    });
+    for (const [s, w] of [[8.4, 21], [8.4, 16], [15.2, 19.5], [15.2, 14.6]]) { const y = surface(s, w); cylinder(s, w, y - .1, .09, .85, 0xcfcbbf, 8) }
   }
 
+  // ------------------------------------------------------------- trees --
+  // Each where the orthophoto has a crown; kinds and heights by Street View.
+  const TREES = [[-35, 19.5, 4.6, 6.6, 1], [-6, 20, 3.4, 6.6, 0], [0, 20.4, 1.7, 3.4, 0], [6, 16.8, 2.8, 4.4, 1], [13, 17.6, 2.2, 4.8, 7],
+    [18.6, 19.4, 4, 8.2, 12], [22.5, 16.4, 3.4, 7.4, 12], [27, 10.6, 3.2, 7, 0], [29, -12.6, 2.8, 5.4, 0], [-36, -16, 3, 6, 0], [-34.4, -25.4, 3.2, 6.2, 0],
+    [-5, -36, 4.4, 7, 0], [5, -32, 4.4, 7, 0], [8.5, -39, 2.8, 5.6, 2], [14, -27.4, 1.2, 2.8, 0], [22, -25, 2, 4, 0]];
+  const gone = hub.keepClear;
+  hub.keepClear = (x, z) => x > -670 && x < -570 && z > -1450 && z < -1350 && insideRing(...TS(x, z), FENCE.flat()) || !!gone?.(x, z);
+  for (const [s, w, r, h, leaf] of TREES) { const [x, z] = P(s, w); site(x, z, detail => crown(x, z, r, h, { leaf, y: surface(s, w), detail, tint: leaf === 7 ? 1.25 : .9 })); solidCircle(x, z, .3) }
+  // The tall bare poplar in the middle of the bank.
+  { const [x, z] = P(-10.5, 16.5), y = surface(-10.5, 16.5);
+    site(x, z, detail => {
+      stem(x, y - .4, z, x, y + 4, z, .24, .17, 5, 8); stem(x, y + 4, z, x + .1, y + 11.6, z, .17, .03, 5, 6);
+      for (let i = 0; i < (detail ? 46 : 14); i++) { const a = i * 2.4, h = 2.2 + (i % 23) * .37, r = (1.25 - abs(h - 5) * .1) * (.7 + .3 * sin(i * 7)); stem(x, y + h, z, x + cos(a) * r, y + h + 2 + r, z + sin(a) * r, .045, .008, 5, 3) }
+    }); solidCircle(x, z, .3) }
+
   // ------------------------------------------------- the pavilion at last --
-  site(O[0], O[1], detail => {
-    frame(() => {
-      drawBank(detail);
-      drawPlinth(detail);
-      drawTerrace(detail);
-      drawPavilion(detail);
-      drawRail(detail);
-      drawStair(detail);
-      drawAnnex(detail);
-      drawFence(detail)
-    })
+  land.place(detail => {
+    land.draw(detail);
+    drawFoot(detail);
+    drawDeck(detail);
+    drawPavilion(detail);
+    drawRail(detail);
+    drawRamp(detail);
+    drawEsplanade(detail);
+    drawFence(detail)
   });
 
-  // Sign on the west fascia: two interlocked rings and the name.
+  // Sign on the west fascia: two nested letters C and the name in serif type.
   function logo(c, w, h) {
     c.clearRect(0, 0, w, h);
-    c.fillStyle = c.strokeStyle = '#e9ebe9';
-    c.lineWidth = h * .075;
-    c.lineCap = 'round';
-    const r = h * .27, cx = h * .42, cy = h * .5;
-    for (const [dx, a0, a1] of [[0, .32, 1.68], [r * .55, .32, 1.68]]) {
-      c.beginPath();
-      c.arc(cx + dx, cy, r, a0 * PI, (2 - .32) * PI, false);
-      c.stroke()
-    }
+    c.fillStyle = c.strokeStyle = '#eceae4';
+    for (const [x, r, k] of [[.4, .36, .1], [.5, .22, .075]]) { c.lineWidth = h * k; c.beginPath(); c.arc(h * x, h * .5, h * r, .3 * PI, 1.7 * PI); c.stroke() }
     c.textBaseline = 'alphabetic';
-    c.font = `600 ${h * .52}px "Barlow", "Segoe UI", Arial`;
-    c.fillText('Cámara', h * 1.02, h * .62);
-    c.font = `500 ${h * .24}px "Barlow", "Segoe UI", Arial`;
-    c.fillText('de Comercio', h * 1.07, h * .88)
+    c.font = `700 ${h * .5}px Georgia, "Times New Roman", serif`;
+    c.fillText('ámara', h * .74, h * .6);
+    c.font = `700 ${h * .24}px Georgia, "Times New Roman", serif`;
+    c.fillText('de Comercio', h * .98, h * .9)
   }
   function label(x, z, a, u, y, v, w, h, draw, px = 256) {
     const sheet = document.createElement('canvas');
@@ -451,7 +340,7 @@ const camara = (() => {
     waterfrontSigns.push({ label: sign, cell: key(x, z) });
     scene.add(sign)
   }
-  label(O[0], O[1], A, -3.2, SOFFIT + .7, SLAB.w1 + .02, 7.6, 1.05, logo);
+  label(O[0], O[1], A, -7.6, SOFFIT + .66, SLAB.w1 + .03, 3.9, 1.12, logo);
 
   // ----------------------------------------------- the paseo around it --
   // The red cycle path of the OSM extract runs along the shore as the Paseo de
@@ -558,7 +447,7 @@ const camara = (() => {
       localObstacle([a.x, a.z, b.x, b.z], 'wall')
     }
   }
-  stoneWall(PATH_E, 3.15, 14, LEN_E - 3);
+  stoneWall(PATH_E, 8.6, 10, LEN_E - 3);
 
   // Lamps, benches and bins along the shore path.
   for (let t = 24; t < LEN_E - 6; t += 27) {
@@ -584,7 +473,6 @@ const camara = (() => {
     const p = pointOn(PATH_W, t, off);
     if (free(p.x, p.z, .6)) { bin(p.x, p.z) }
   }
-  { const p = pointOn(PATH_W, 56, 2.45); if (free(p.x, p.z, .6)) bench(p.x, p.z, p.a + PI) }
 
   // Palms and olives on the shore lawn, tall grass beyond the wall.
   function foliage() {
@@ -608,7 +496,7 @@ const camara = (() => {
       })
     }
     for (let t = 12; t < LEN_E - 8; t += 3.6) {
-      const p = pointOn(PATH_E, t, 5.2 + 1.1 * sin(t * 3.1));
+      const p = pointOn(PATH_E, t, 10.4 + 1.1 * sin(t * 3.1));
       if (elevation(p.x, p.z) < 6 || !free(p.x, p.z, .2)) continue;
       add(p.x, p.z, detail => { if (detail) tuft(p.x, 0, p.z, .95 + .5 * abs(sin(t))) })
     }
@@ -647,7 +535,7 @@ const camara = (() => {
   // ------------------------------------------------------------ ground --
   // Lawn between the avenue and the shore, concrete shore path, paver
   // pavement with its pink cycle strip, and the apron of the car park.
-  const LAWN = [-645.6, -1340, -560, -1340, -545, -1434, -673, -1434, -669, -1420, -661.7, -1392.2];
+  const LAWN = [-655, -1366, -622, -1366, -612, -1352, -560, -1340, -545, -1434, -669, -1434, -665, -1420, -660, -1392.2];
   function offsetLine(poly, off) {
     return poly.map((q, i) => {
       const a = pointOn(poly, i ? lengthOf(poly.slice(0, i + 1)) : 0, off);
@@ -689,7 +577,11 @@ const camara = (() => {
         c.beginPath(); c.moveTo(a.x, a.z); c.lineTo(b.x, b.z); c.stroke()
       }
     }
-    // Avenue-side pavement: grey flags with the pink cycle strip.
+    // Avenue-side pavement: grey flags up to the fences, with the pink cycle strip.
+    c.fillStyle = '#b7b2a7';
+    c.beginPath();
+    for (const [s, w] of [[-79, 24.3], [10, 24.3], [30, 21.2], [54, 17.3], [54, 24], [10, 28], [-79, 29]]) c.lineTo(...P(s, w));
+    c.fill();
     for (const [w, color] of [[4.9, '#948f85'], [4.5, '#b7b2a7']]) {
       c.lineWidth = w;
       c.strokeStyle = color;
@@ -709,21 +601,6 @@ const camara = (() => {
         c.beginPath(); c.moveTo(a.x, a.z); c.lineTo(b.x, b.z); c.stroke()
       }
     }
-    // Apron and car-park ramp, and the landing of the stair.
-    c.translate(O[0], O[1]);
-    c.rotate(A);
-    c.fillStyle = '#8f8d86';
-    c.fillRect(TRENCH.s0, TRENCH.w0, TRENCH.s1 - TRENCH.s0, 26.4 - TRENCH.w0);
-    c.fillStyle = '#e1ded2';
-    c.fillRect(TRENCH.s0 - .02, 24.1, TRENCH.s1 - TRENCH.s0 + .04, .12);
-    c.fillStyle = '#a7a398';
-    c.fillRect(STAIR.s1 - 3.3, STAIR.w0 - .3, 3.6, STAIR.w1 - STAIR.w0 + .6);
-    // Contact shade of the bank at the toe of the fence line.
-    c.strokeStyle = '#1d211c1c';
-    c.lineWidth = 1.3;
-    c.beginPath();
-    c.moveTo(-39, 22.5); c.lineTo(21, 22.5); c.lineTo(33, 19.5);
-    c.stroke();
     c.restore()
   };
 
@@ -738,7 +615,7 @@ const camara = (() => {
     }
   }
 
-  return { D, O, P, TS, inPlot }
+  return { D, O, U, FRONT, kerb, smooth, lerp, land, P, TS, inPlot, lengthOf, pointOn, label, PATH_E }
 })();
 
 export { camara };

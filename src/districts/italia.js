@@ -65,7 +65,9 @@ const italia = (() => {
     if (inside || !pad) return inside;
     return [[-pad, 0], [pad, 0], [0, -pad], [0, pad]].some(([u, v]) => inCem(x + u, z + v))
   };
-  const MIRADOR_LOTS = ['-614,-2096', '-613.9,-2097.2'];
+  const MIRADOR_LOTS = ['-614,-2096', '-613.9,-2097.2',
+    // The business centre next to the Cámara (zonafranca.js).
+    '-644,-1474.5', '-661.7,-1466.4', '-585.7,-1483'];
 
   // Car parks (axis-aligned), used for markings and to keep planting out.
   const LOTS = [[-745, -1847, -722, -1806]];
