@@ -407,7 +407,7 @@ Fuentes: ortofoto PNOA y modelo de superficies PNOA-LiDAR, ambos del Instituto G
 - **Árboles (`arbolesbarrios.js`):** 4.421 copas medidas una a una en la ortofoto y el LiDAR.
 - **Aceras (`pavimentosbarrios.js`):** cuadros rojos y blancos en casi todo el pueblo; caminos del campo sin acera, y ocho de ellos de tierra (`unpaved.js`).
 - **Parcelas del campo:** 183 piscinas medidas en la ortofoto, además de las de OpenStreetMap, y tapias con cancela junto a los caminos.
-- **Fachadas (`retratosdatos.js`):** unas 2.280 casas con el tipo, el color y el tejado que se ven en Street View. Las demás siguen a sus vecinas. Los comercios llevan nombres inventados.
+- **Fachadas (`retratosdatos.js`):** unas 2.530 casas con el tipo, el color y el tejado que se ven en Street View. Las demás siguen a sus vecinas. Los comercios llevan nombres inventados.
 
 Aproximado: el reparto de puertas y ventanas de cada casa, los colores a ojo, el ancho de las parcelas del campo, sus cancelas y la altura de sus tapias, la forma de las piscinas medidas, y qué coches hay aparcados y dónde.
 
