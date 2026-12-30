@@ -87,6 +87,10 @@ function engineAudio(ctx) {
   hub.world=ctx.createGain(); hub.stage=ctx.createGain(); hub.stage.gain.value=hub.volume ?? 1;
   hub.stage.connect(hub.muffle);
   hub.master.connect(hub.world).connect(hub.muffle).connect(limiter).connect(ceiling).connect(ctx.destination);
+  // The player's own gun also goes past the limiter, which would level it with
+  // the engine: it stays under the ceiling, and follows the volume.
+  hub.punch=ctx.createGain(); hub.punch.gain.value=.5*(hub.volume ?? 1);
+  hub.punch.connect(ceiling);
   hub.fxWet = ctx.createGain();
   hub.fxWet.gain.value = hub.master.gain.value;
   hub.fxWet.connect(send(ctx));
@@ -160,6 +164,7 @@ function updateSound() {
     const film = hub.cinema?.on;
     hub.world.gain.setTargetAtTime(film ? 0 : 1, t, film ? .1 : .3);
     hub.stage.gain.setTargetAtTime(hub.volume ?? 1, t, .04);
+    hub.punch.gain.setTargetAtTime(film ? 0 : .5*(hub.volume ?? 1), t, .04);
     hub.fxWet.gain.setTargetAtTime(film ? 0 : hub.master.gain.value, t, .04)
   }
   if (motor.active!==active) {

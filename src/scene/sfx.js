@@ -2,6 +2,7 @@ import { radio } from './radio.js';
 import { score } from './score.js';
 import { environment } from './soundscape.js';
 import { spatial } from './acoustics.js';
+import { arm, mix } from './guns.js';
 import { on } from '../core/events.js';
 import { hub } from '../core/hub.js';
 import { sfxContext } from '../vehicle/engine.js';
@@ -109,6 +110,34 @@ function shellIn() {
   burst(ac, t, .03, 'bandpass', 1900, .12, .16, 3); burst(ac, t, .035, 'bandpass', 1100, .14, .3, 3)
 }
 // ---- gunshots ----
+// Loudness of each recording (guns.js), from the snap of a pistol to the
+// slam of both barrels.
+const LOUD = {pistol: .8, smg: .66, rifle: .86, carbine: .8, lmg: .9, revolver: 1, shotgun: 1.05, sawnoff: 1.15, sniper: 1.15};
+let last = null;
+// Plays one; false while there is no recording. `rate` lowers it, `cut` takes
+// the highs off and `life` closes it early.
+function recorded(ac, t, name, gain, {rate = 1, cut = 0, life = 0} = {}) {
+  const parts = mix(name, distance); if (!parts) return false;
+  const own = !distance && !life, indoors = hub.action?.interior.position && distance < 40;
+  // In a burst each round covers the tail of the one before.
+  if (own && last) last.gain.setTargetAtTime(last.gain.value * .22, t + .004, .022);
+  for (const [take, k] of parts) {
+    const s = ac.createBufferSource(); if (!admit(s)) break;
+    const g = ac.createGain(), full = gain * k * level;
+    s.buffer = take.buffer; s.playbackRate.value = rate * (.97 + Math.random() * .06);
+    g.gain.setValueAtTime(full, t);
+    // Between walls the open range is not heard: the room answers instead.
+    if (life) g.gain.setTargetAtTime(0, t + .012, life);
+    else if (indoors) g.gain.setTargetAtTime(0, t + .15, .11);
+    let end = g;
+    if (cut) { end = ac.createBiquadFilter(); end.type = 'lowpass'; end.frequency.value = cut; g.connect(end) }
+    s.connect(g); end.connect(sink || hub.master || ac.destination);
+    s.start(t, take.from); if (life) s.stop(t + life * 7);
+    if (own) { last = g; if (hub.punch && !(hub.muffle?.frequency.value < 9000)) g.connect(hub.punch) }
+  }
+  return true
+}
+// Without the recordings:
 // Crack, gas pressure, low impulse, decay and action. The same room as
 // the voices takes care of reflections, including distant gunfire.
 const SHOTS = {
@@ -127,12 +156,16 @@ function shot(name) {
   const ac = sfxContext(); if (!ac) return;
   if (distance<70) hub.emit('gunfire');
   const S = SHOTS[name], t = ac.currentTime + Math.min(.65, distance / 340), j = .95 + Math.random() * .1;
-  level = .65;
+  const real = LOUD[name] ? recorded(ac, t, name, LOUD[name] * (distance ? .85 : 1)) : recorded(ac, t, 'shotgun', .8, {rate: .62, cut: 1100, life: .12});
+  level = real ? .5 : .65;
+  const [a, b, d, g] = S.thump;
   try {
-    burst(ac, t, S.crack[2], 'highpass', S.crack[0] * j, S.crack[1]);
-    burst(ac, t, S.body[2], 'lowpass', S.body[0] * 3.2 * j, S.body[1]); burst(ac, t, S.body[2] * 1.7, 'bandpass', S.body[0] * j, S.body[1] * .7, .004, .9);
-    const [a, b, d, g] = S.thump; tone(ac, t, a * j, b, d, g, 'triangle'); tone(ac, t, a * 2.1 * j, b, d * .4, g * .5, 'square');
-    burst(ac, t, S.tail, 'bandpass', S.body[0] * .8, S.body[1] * .39, .027, .62);
+    if (!real) {
+      burst(ac, t, S.crack[2], 'highpass', S.crack[0] * j, S.crack[1]);
+      burst(ac, t, S.body[2], 'lowpass', S.body[0] * 3.2 * j, S.body[1]); burst(ac, t, S.body[2] * 1.7, 'bandpass', S.body[0] * j, S.body[1] * .7, .004, .9);
+      tone(ac, t, a * j, b, d, g, 'triangle'); tone(ac, t, a * 2.1 * j, b, d * .4, g * .5, 'square');
+      burst(ac, t, S.tail, 'bandpass', S.body[0] * .8, S.body[1] * .39, .027, .62)
+    }
     if (distance < 14) {
       const gap = S.clack || .1;
       burst(ac, t, .027, 'bandpass', 3100, .19, gap, 3);
@@ -146,7 +179,9 @@ const [pistol, smg, rifle, carbine, lmg, revolver, shotgun, sawnoff, sniper, thu
 function hush() {
   const ac = sfxContext(); if (!ac) return;
   const t = ac.currentTime;
-  burst(ac, t, .085, 'bandpass', 900, .34, 0, .7); burst(ac, t, .05, 'lowpass', 2600, .16); tone(ac, t, 150, 62, .07, .22, 'triangle'); burst(ac, t, .018, 'bandpass', 3000, .12, .028, 4); burst(ac, t, .02, 'bandpass', 2000, .11, .055, 4)
+  // The can swallows the crack: what is left is short and dull.
+  if (!recorded(ac, t, 'pistol', .2, {cut: 1300, life: .028})) burst(ac, t, .085, 'bandpass', 900, .34, 0, .7);
+  burst(ac, t, .05, 'lowpass', 2600, .16); tone(ac, t, 150, 62, .07, .22, 'triangle'); burst(ac, t, .018, 'bandpass', 3000, .12, .028, 4); burst(ac, t, .02, 'bandpass', 2000, .11, .055, 4)
 }
 function zap() {
   const ac = sfxContext(); if (!ac) return;
@@ -156,6 +191,7 @@ function zap() {
 function boom() {
   const ac = sfxContext(); if (!ac) return;
   const t = ac.currentTime + Math.min(.9, distance / 340);
+  recorded(ac, t, 'sawnoff', 1.1, {rate: .5, cut: 2600, life: .5}); recorded(ac, t, 'sniper', .9, {rate: .4, cut: 900, life: .7});
   burst(ac, t, .11, 'highpass', 1500, .33);
   burst(ac, t, .68, 'lowpass', 2300, .65);
   tone(ac, t, 115, 29, .96, .49, 'triangle', .025);
@@ -279,6 +315,7 @@ on('enter',door); on('exit',door);
 on('landing',v=>step(hub.groundSound,v));
 setInterval(()=>{
   if (hub.sound && hub.audio?.state==='running') {
+    arm(hub.audio);
     if (!hub.mode) score(hub.audio);
     radio(hub.audio)
   }

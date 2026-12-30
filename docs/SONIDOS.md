@@ -1,6 +1,6 @@
 # Sonido de Levante
 
-Los efectos y ambientes se sintetizan en directo con Web Audio. No se han incorporado grabaciones, bibliotecas de muestras ni música externas. El HTML portátil lleva el mismo código. Las voces y la música de inicio mantienen sus ficheros, ajustes y rutas anteriores.
+Los efectos y ambientes se sintetizan en directo con Web Audio. La excepción son los disparos, que desde el 30 de diciembre de 2026 usan grabaciones de armas reales (ver «Disparos grabados»). No hay más bibliotecas de muestras ni música externas. El HTML portátil lleva el mismo código y los mismos disparos. Las voces y la música de inicio mantienen sus ficheros, ajustes y rutas anteriores.
 
 ## Inventario de partida
 
@@ -74,3 +74,21 @@ En la carpeta tanda2, las capturas mono de la salida de efectos del juego compil
 Tensión y sigilo se renderizaron por separado en una muestra de 16 s. En Chrome se comprobó la compilación con ?debug, aceleración, salida a pie, entrada y salida de mercado, armería y La Palma, modo tienda, persecución y pausa. Sin errores de consola observados. La tienda conservó el contexto activo y la pausa lo suspendió. Se comprobó que el HTML portátil contiene el murmullo y las dos voces. No se jugó una partida completa en ese formato.
 
 La primera prueba durante la carga dio 19,5 FPS con sonido y 26,0 sin él. Tras liberar canales de transporte desocupados se repitió en Chrome a 720 × 480 con Intel Graphics y Direct3D 11. Se alternó el botón en la misma página durante seis ventanas de tres segundos. En orden, sin/con sonido, 23,4/25,9, 50,0/57,0 y 56,3/57,3 FPS. La carga de escena y del equipo varió mucho. El último par no muestra una caída apreciable. La comparación no permite atribuir una mejora al sonido.
+
+## Disparos grabados (30 de diciembre de 2026)
+
+Fuente: [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), de Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney, CC0. `tools/gunshots.py` hace los 27 archivos de `public/armas` (630 KB): dos tomas de cerca y una de lejos por arma.
+
+| Arma del juego | Grabación |
+|---|---|
+| Pistola | Walther PPQ, 9 mm |
+| Subfusil | Carl Gustav M45, 9 mm |
+| Fusil | AK-47, 7,62 × 39 |
+| Carabina | AR-15, 5,56 |
+| Ametralladora | Mosin Nagant, 7,62 × 54R (aproximación: es un fusil) |
+| Revólver | Smith & Wesson 642, .38, y Colt 1911, .45, más graves (aproximación al .44) |
+| Escopeta | Benelli Nova, calibre 12 |
+| Recortada | Mossberg 190, calibre 12, más grave (aproximación) |
+| Francotirador | Tikka T3, .30-06 (aproximación al .308) |
+
+Cada toma mezcla el micrófono junto al arma con el del campo de tiro y el grave de un Springfield .30-06, con una caída continua: en crudo, el eco del talud se oiría como un segundo disparo. `src/scene/guns.js` pasa de la toma cercana a la lejana entre 15 y 80 m. Dentro de un edificio la cola se corta y responde el eco de la sala. El silenciador, el lanzagranadas y las explosiones usan las mismas grabaciones, filtradas, junto a la síntesis. El arma propia tiene además una vía que no pasa por el limitador. Si una grabación no carga, suena el disparo sintético de antes.

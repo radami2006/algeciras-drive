@@ -56,9 +56,12 @@ const dataUrl = file => `data:${mime[path.extname(file)]};base64,` +
 for (const font of ['barlow.ttf', 'display.ttf', 'rotulo.woff2', 'texto.woff2']) html = html.replaceAll(`url(${font})`, `url(${dataUrl(font)})`);
 for (const file of ['tour.jpg', 'tour.mp4', 'favicon.svg']) html = html.replaceAll(`"./${file}"`, `"${dataUrl(file)}"`);
 
-const voices = path.join(dist, 'voces');
-const spoken = Object.fromEntries(fs.readdirSync(voices).filter(f => f.endsWith('.mp3')).map(f => [f.slice(0, -4), fs.readFileSync(path.join(voices, f)).toString('base64')]));
-html = html.replace('<body', () => `<script type="application/json" id="voces">${JSON.stringify(spoken)}</script><body`);
+// The voices and the gunshots, each folder under its own name.
+for (const folder of ['voces', 'armas']) {
+  const from = path.join(dist, folder);
+  const heard = Object.fromEntries(fs.readdirSync(from).filter(f => f.endsWith('.mp3')).map(f => [f.slice(0, -4), fs.readFileSync(path.join(from, f)).toString('base64')]));
+  html = html.replace('<body', () => `<script type="application/json" id="${folder}">${JSON.stringify(heard)}</script><body`);
+}
 
 const licenses = ['THREE-LICENSE.txt', 'OFL.txt', 'README.md']
   .map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n').replace(/<\/script/gi, '<\\/script');
