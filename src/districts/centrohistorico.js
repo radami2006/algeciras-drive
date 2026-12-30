@@ -2253,7 +2253,7 @@ const centro = (() => {
   const CAPILLA_RING = [-607.5, -110.6, -606.2, -105.2, -585, -111.3, -586.8, -116.2];
   function capilla(detail) {
     const F = G(CE[0], CE[1]) + .02, Y = y => F + y;
-    const stone = 0x8d7858, cap = 0xa89170, ochre = 0xe0a43c, lime = 0xf7f4ea;
+    const stone = 0x8d7858, cap = 0xa89170, ochre = 0xc09a64, lime = 0xf7f4ea;
     frame(CE[0], CE[1], CE[2], () => {
       box(0, F - 2, -10.9, 5.4, 10.3, 21.2, lime);
       tileRoof(-2.95, 0, 0, -.6, -21.6, Y(8.25), Y(9.75));
