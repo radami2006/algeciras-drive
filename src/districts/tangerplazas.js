@@ -66,7 +66,8 @@ const MUSEUM = painted(c => {
 const AWNING = painted(c => { for (let x = 0; x < 256; x += 32) { fill(c, x, 0, 16, 256, '#b8453b'); fill(c, x + 16, 0, 16, 256, '#efe3d2') } });
 
 const middle = p => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += 2 * p[i] / p.length; z += 2 * p[i + 1] / p.length } return [x, z] };
-const at = (x, z) => clear((a, b, q) => hypot(q[0] - x, q[1] - z) < 1)[0]?.[1];
+// Two neighbours can start at the same corner: n picks the one with n sides.
+const at = (x, z, n) => clear((a, b, q) => hypot(q[0] - x, q[1] - z) < 1 && (!n || q.length === 2 * n))[0]?.[1];
 const level = (p, k = .5) => { const y = []; for (let i = 0; i < p.length; i += 2) y.push(elevation(p[i], p[i + 1])); y.sort((a, b) => a - b); return y[floor((y.length - 1) * k)] };
 // Wall between two points, seen from the side of (ox, oz).
 function wall(x, z, X, Z, ox, oz) {
@@ -110,7 +111,7 @@ function planter(x, z) {
 
   // Dar el-Makhzen, the palace of the sultan: white blocks round its court. The
   // gate of the museum stands at the end of a narrow yard with steps.
-  const p = at(1304.7, 15737.4);
+  const p = at(1304.7, 15737.4, 16);
   if (p) {
     const y = level(p, .5);
     house(p, y, 8.6, PLAIN, SMALL, 7.2);
@@ -141,7 +142,7 @@ function planter(x, z) {
       for (const u of [-5.1, -1.7, 1.7, 5.1]) slab(f, u - .2, u + .2, 0, 4.1, .1, .5, 0xe9e4d6)
     })
   }
-  const mosque = at(1278.8, 15735.2) || at(1304.7, 15737.4);
+  const mosque = at(1304.7, 15737.4, 4);
   if (mosque) greenRoof(mosque, level(mosque, .5), 7)
 }
 // Sunk square of dark paving with a white kerb: a court seen from above.
@@ -182,13 +183,18 @@ function greenRoof(p, y, h, uv = PLAIN) {
     const hallRing = [1177, 16189, 1165.6, 16192.9, 1166.1, 16207.4, 1195.7, 16204.7, 1193, 16187.2];
     greenRoof(hallRing, y, 6.8, DADO);
     const arcade = (x, z, X, Z, inner, ox, oz) => {
+      // The two roofs meet in a hip over the corner they share.
+      const corner = (u, f) => { const q = f(u, 0); return hypot(q[0] - 1196.4, q[2] - 16182.9) < .5 };
       const w = wall(x, z, X, Z, ox, oz), f = frame(w, y), n = Math.round(w.d / 4.1);
       for (let k = 0; k < n; k++) panel(ARCADE, f(-w.d / 2 + w.d * k / n, 0), f(-w.d / 2 + w.d * (k + 1) / n, 0), f(-w.d / 2 + w.d * (k + 1) / n, H), f(-w.d / 2 + w.d * k / n, H), 1800);
       site(w.x, w.z, () => {
         for (let k = 0; k <= n; k++) slab(f, -w.d / 2 + w.d * k / n - .28, -w.d / 2 + w.d * k / n + .28, -2, H - 1.3, -.45, .06, 0xa88d66);
-        const a = -w.d / 2 - .6, b = w.d / 2 + .6;
-        quad(f(a, H - .1, .9), f(b, H - .1, .9), f(b, H + roof, -inner - .3), f(a, H + roof, -inner - .3), TILE, .95); slab(f, a, b, H - .3, H - .08, .3, .92, 0x1f5a43); slab(f, a, b, H, H + .1, -inner, 0, 0x8f7552, .7);
-        if (!low) for (let u = a + .4; u < b; u += .62) quad(f(u, H - .02, .92), f(u + .14, H - .02, .92), f(u + .14, H + roof + .08, -inner - .3), f(u, H + roof + .08, -inner - .3), 0x3f9470, 1)
+        const a = -w.d / 2 - .8, b = w.d / 2 + .8, A = corner(-w.d / 2, f) ? inner + 1.1 : 0, B = corner(w.d / 2, f) ? inner + 1.1 : 0;
+        quad(f(a, H - .1, .9), f(b, H - .1, .9), f(b - B, H + roof, -inner - .3), f(a + A, H + roof, -inner - .3), TILE, .95); slab(f, a, b, H - .3, H - .08, .3, .92, 0x1f5a43); slab(f, a, b, H, H + .1, -inner, 0, 0x8f7552, .7);
+        if (!low) for (let u = a + .4; u < b; u += .62) {
+          const k = min(1, A ? (u - a) / A : 1, B ? (b - u) / B : 1), h = H + (roof + .08) * k, o = .92 - (inner + 1.22) * k;
+          quad(f(u, H - .02, .92), f(u + .14, H - .02, .92), f(u + .14, h, o), f(u, h, o), 0x3f9470, 1)
+        }
       });
       for (let k = 0; k <= n; k++) { const c = f(-w.d / 2 + w.d * k / n, 0); solidCircle(c[0], c[2], .32) }
     };

@@ -9,6 +9,7 @@ import { riprap } from '../scene/seawall.js';
 import { block, face, raiseField, tube } from '../scene/monument.js';
 import { T, mesh, scene } from '../scene/world.js';
 import { yardFinish } from './puertovivo.js';
+import { quarters } from './tangercalles.js';
 
 // The ground of Tangier, put right before anything is drawn on it: the quays
 // of the port at one level, streets without the short steps of the relief
@@ -232,7 +233,7 @@ function townStreets() {
   }
 }
 
-if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); paved(); townStreets(); winter(); distant() }
+if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); paved(); townStreets(); quarters(); winter(); distant() }
 
 // ---- quays ----
 // Vertices of the coast whose edge is a slope of rock, not a wall.

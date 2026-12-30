@@ -325,7 +325,7 @@ function* paintSurface(x, z, detail) {
   const cuts=hub.rampCuts.get(key(x,z));
   const promenade = x >= -600 && x <= -300 && z >= -840 && z < -120;
   const size = tile?.streets.length || promenade ? (lite ? 320 : detail ? (low ? 512 : 960) : 192) :
-    tile?.walks.length ? (detail ? (lite ? 256 : 512) : 192) : 96;
+    tile?.walks.length || tile?.lanes ? (detail ? (lite ? 256 : 512) : 192) : 96;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size + 4;
   const c = canvas.getContext('2d', {
