@@ -613,3 +613,15 @@ Aproximado: el reparto de puertas y ventanas, los lados que no se ven desde la c
 Tamaño: los datos nuevos (copas, aparcamientos y fachadas) son los que más pesan; el HTML portátil sigue por debajo del límite de 104.857.600 bytes.
 
 Pendiente: el resto de casas de los barrios, que llevan altura y color de cubierta reales pero fachada genérica; el norte de Santa Margarita y La Alcaidesa, donde casi no hay fotos de calle; los búnkeres del parque y el puerto de La Atunara, sin segunda revisión; los toldos y rótulos de cada comercio.
+
+### Obstáculos dentro de la calzada (30 de diciembre de 2026)
+
+La medida anterior usaba el ancho de calle del mapa y no el de la calzada dibujada (`roadWidth`), y contaba como roce medianas y muros bien puestos. Con el ancho dibujado quedaban 61 puntos nuevos respecto a la base; ahora quedan dos lugares, los dos a propósito.
+
+- **Árboles y mobiliario (`vegetation.js`, `fixtures.js`):** `clearOfRoads` y `clearOf` miran también el ancho dibujado. Salen de las avenidas de Tánger las palmeras y los árboles que estaban en el asfalto.
+- **Calle Virgen de África:** los tres pinos pasan a la acera ajardinada, donde los da la ortofoto PNOA.
+- **Plaza Guillermo José Chaminade:** el torno de las barcas ya no se pone en la calzada.
+- **Calles estrechas (`profile.js`):** la calzada se ajusta al par de fachadas más cercano también en Altozano, Guzmán el Bueno, Baleares y Mayor (Los Barrios) y Cardenal Cisneros (La Línea), con un mínimo de 2,6 m.
+- **Otros:** tapia de la plaza Agua Clara, un banco junto a la rotonda de El Saladillo y fuente de la place de France, medio metro más adentro.
+
+Se dejan: la puerta del aparcamiento de Puerta Europa, donde acaba el carril, y las jambas del arco de Bab Fahs, que estrechan la calle a 4,5 m. El ancho de las calles estrechas sale de las fachadas del catastro y es aproximado.

@@ -37,7 +37,7 @@ function group(reach, draw) {
   return lod
 }
 const built = (x, z, r = 0) => insideBuilding(x, z, elevation(x, z) + .5) || r > 0 && [0, 1, 2, 3, 4, 5].some(i => insideBuilding(x + r * cos(i * PI / 3), z + r * sin(i * PI / 3), elevation(x, z) + .5));
-const clearOf = (x, z, gap) => { const road = nearest(x, z); return !road || road.dist > road.s.w / 2 + gap };
+const clearOf = (x, z, gap) => { const road = nearest(x, z); return !road || road.dist > max(road.s.w, hub.roadWidth?.(road.s) || 0) / 2 + gap };
 // Closest place to a wanted one where something of radius r fits off the road.
 function spot(x, z, r = .6, reach = 18, dry = true) {
   for (let q = 0; q <= reach; q += .8) for (let i = 0, n = max(1, floor(q * 3)); i < n; i++) {

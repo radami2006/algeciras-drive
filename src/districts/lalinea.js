@@ -216,7 +216,7 @@ group(1300, () => {
     for (const u of [-1.2, 1.2]) block(X + u, y0(X + u, q) - .1, q, .22, .2, 2.2, 0x7a5a3a, a);
     if (n % 3 === 0) nets(X - 5.2, q + 3.4, 1.1, [0x2f6b5a, 0x7a5a3a, 0x2f5f8a][n % 9 / 3 | 0]);
     if (n % 4 === 1) crates(X - 4.6, q - 3, r * 3, 4 + n % 5);
-    if (n % 5 === 2) { const y = y0(X - 9, q); block(X - 9, y - .1, q, 1.1, .5, .8, 0x4f6a70, a); tube(X - 9, y + .4, q, .3, .3, .5, 0x8a5a3a, 8); beam([X - 9, y + .6, q], [X - 2, y0(X - 2, q) + .4, q], .04, 0x3a3a38); solidBox(X - 9, q, 1.1, .9, a) }
+    if (n % 5 === 2 && clearOf(X - 9, q, 1.2)) { const y = y0(X - 9, q); block(X - 9, y - .1, q, 1.1, .5, .8, 0x4f6a70, a); tube(X - 9, y + .4, q, .3, .3, .5, 0x8a5a3a, 8); beam([X - 9, y + .6, q], [X - 2, y0(X - 2, q) + .4, q], .04, 0x3a3a38); solidBox(X - 9, q, 1.1, .9, a) }
   }
   // Nets hung to dry between poles.
   for (const [x, z] of [[9270, -4748], [9312, -4990], [9268, -4600]]) {

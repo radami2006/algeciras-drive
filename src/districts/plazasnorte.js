@@ -78,7 +78,7 @@ oval({
 // ---- plaza Agua Clara: a planted square with clipped corners behind a low
 // brick wall with piers and three black rails.
 {
-  const G = [[-1590.6, -1267.4], [-1593.6, -1267], [-1601.6, -1274.4], [-1602.2, -1276.6], [-1601.4, -1278.6], [-1595.6, -1284.4], [-1593.6, -1285.4], [-1591.2, -1285], [-1584.6, -1278.6], [-1583.8, -1276.2], [-1584.8, -1273.6]], flat = G.flat(), BRICK = 0xa24f38;
+  const G = [[-1590.6, -1267.4], [-1593.6, -1267], [-1601.6, -1274.4], [-1601.8, -1276.4], [-1600.7, -1278], [-1595.1, -1283.6], [-1593.4, -1284.5], [-1591.2, -1284.7], [-1584.6, -1278.6], [-1583.8, -1276.2], [-1584.8, -1273.6]], flat = G.flat(), BRICK = 0xa24f38;
   areas.push(flat);
   paint(grow(boundsOf(flat), 3), 4, c => { c.strokeStyle = '#b3aea3'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.stroke(pathOf(flat)); c.fillStyle = '#7d6b4c'; c.fill(pathOf(flat)) });
   wall([...G, G[0]], { h: .42, color: BRICK, cap: 0xb5614a, w: .26, reach: 15 });

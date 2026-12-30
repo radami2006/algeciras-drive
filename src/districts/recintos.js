@@ -91,7 +91,7 @@ put([-1597, 1876, -1592, 1902, -1622, 1912], 'iron', { h: .5, k: 0xb58a6a });
 
 // ------------------------------------------------------------- Sotorrebolo
 // Two linear parks with a walk down the middle, and the round square between.
-for (const p of [[-1109.9, 2455.5, -1062, 2420.4], [-1052, 2413, -975, 2356.1], [-877, 2282.3, -960.3, 2343.3]]) { track(p, 2.4, '#c7b795', { order: 7.2 }); for (const [x, z, a] of along(p, 21, 6, 2)) light(x, z, 'arm', a, 5.6); for (const [x, z, a] of along(p, 27, 14, -1.9)) bench(x, z, a) }
+for (const p of [[-1109.9, 2455.5, -1062, 2420.4], [-1052, 2413, -975, 2356.1], [-877, 2282.3, -960.3, 2343.3]]) { track(p, 2.4, '#c7b795', { order: 7.2 }); for (const [x, z, a] of along(p, 21, 6, 2)) light(x, z, 'arm', a, 5.6); for (const [x, z, a] of along(p, 27, 14, -1.9)) if (roadGap(x, z) > 1.6) bench(x, z, a) }
 for (const [x, z] of [[-1096, 2432], [-1091, 2436.5], [-1087, 2430], [-1100, 2438], [-1074, 2425], [-1012, 2369], [-944, 2322], [-938, 2318]]) palmAt(x, z, 4.6 + 2 * luck(x, z));
 put([-1066.9, 2406.2, -996.9, 2353.7], 'stone', { h: .16, t: .2, cap: null });
 buried.push([-1360, 1900, -840, 2480]);

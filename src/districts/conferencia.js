@@ -106,7 +106,7 @@ fence([-460.6, 1321, -441, 1310, -423.6, 1300.4], { h: 2, t: .16, k: 0xffffff, s
 // The bank of rubble below calle Pescadores, white parapet on top.
 fence([-456.4, 1100.6, -434.8, 1127], { h: 1.7, t: .5, k: 0xf4e8d2, skin: 'rubble', cap: [0xf0eee6, 0, .8], step: 3 });
 fence([-431.6, 1131, -416.6, 1149], { h: 1.7, t: .5, k: 0xf4e8d2, skin: 'rubble', cap: [0xf0eee6, 0, .8], step: 3 });
-for (const [x, z, h] of [[-442.6, 1138, 9], [-452.4, 1149.4, 8], [-437, 1132, 7.4]]) if (!blockedAt(x, z, .4)) tree(x, z, 'pine', (h - 6) / 3.4);
+for (const [x, z, h] of [[-429.5, 1138, 9], [-445.5, 1150, 8], [-437, 1146, 7.4]]) if (!blockedAt(x, z, .4)) tree(x, z, 'pine', (h - 6) / 3.4);
 // Courts of calle Alfonso Fernández Torres: turquoise wall and wire.
 fence([-590.6, 1175, -576, 1194, -562, 1212.6], { h: 2, t: .24, k: 0x35aeca, wire: 'chain', mesh: 1.4, post: [0x9aa09f, 1, .07], step: 3, smooth: 4 });
 // The long wall of cream block round the field of calle Reyes Católicos.

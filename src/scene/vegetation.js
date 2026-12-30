@@ -636,7 +636,8 @@ function blockedAt(x, z, r) {
 }
 function clearOfRoads(x, z, gap) {
   const road = nearest(x, z);
-  return !road || road.dist > road.s.w / 2 + gap
+  // The avenues of Tangier are drawn wider than the map gives them.
+  return !road || road.dist > max(road.s.w, hub.roadWidth?.(road.s) || 0) / 2 + gap
 }
 
 // Read the finished tile back at one pixel per metre. Wherever a street, a
