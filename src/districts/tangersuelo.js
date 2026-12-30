@@ -9,6 +9,7 @@ import { riprap } from '../scene/seawall.js';
 import { block, face, raiseField, tube } from '../scene/monument.js';
 import { T, mesh, scene } from '../scene/world.js';
 import { yardFinish } from './puertovivo.js';
+import { watch } from '../roads/repairs.js';
 
 // The ground of Tangier, put right before anything is drawn on it: the quays
 // of the port at one level, streets without the short steps of the relief
@@ -82,7 +83,8 @@ function weights(x, z) {
   return a + b <= 1 ? [k, 1 - a - b, k + 1, a, k + gridWidth, b] : [k + 1, 1 - b, k + gridWidth, 1 - a, k + gridWidth + 1, a + b - 1]
 }
 function streets() {
-  const H = Float64Array.from(south, y => y / UNIT), moved = new Set(), hit = new Uint8Array(south.length);
+  const H = new Float64Array(south.length), moved = new Set(), hit = new Uint8Array(south.length);
+  for (let i = 0; i < H.length; i++) H[i] = south[i] / UNIT;
   const pairs = [];
   for (const route of routes) {
     if (route.structure || !route.parts.length || route.length < 5 || route.parts[0].z < southZ + 40) continue;
@@ -111,14 +113,17 @@ function streets() {
     for (let i = 0; i < 6; i++) sum += W[n * 6 + i] ** 2;
     S[n] = max(sum, .35); M[n] = most
   });
+  const again = watch(K, H.length);
   for (let pass = 0; pass < 500; pass++) {
     let worst = 0;
     for (let n = 0, o = 0; n < N; n++, o += 6) {
+      if (!again.due[n]) continue;
+      again.due[n] = 0;
       const d = H[K[o]] * W[o] + H[K[o + 1]] * W[o + 1] + H[K[o + 2]] * W[o + 2] - (H[K[o + 3]] * W[o + 3] + H[K[o + 4]] * W[o + 4] + H[K[o + 5]] * W[o + 5]), over = (d < 0 ? -d : d) - M[n];
       if (over < .01) continue;
       if (over > worst) worst = over;
       const f = (d > 0 ? over : -over) * .9 / S[n];
-      for (let i = 0; i < 6; i++) { H[K[o + i]] += (i < 3 ? -f : f) * W[o + i]; hit[K[o + i]] = 1 }
+      for (let i = 0; i < 6; i++) { H[K[o + i]] += (i < 3 ? -f : f) * W[o + i]; hit[K[o + i]] = 1; again.mark(K[o + i]) }
     }
     if (worst < .06) break // a hand's breadth is enough: the last centimetres take ten times longer
   }

@@ -1,5 +1,5 @@
 import { abs, floor, hypot, index, junctions, key, max, min, roads, routes, segments } from '../core/network.js';
-import { STRAIT, elevation, elevations, gridDepth, gridWidth } from '../core/terrain.js';
+import { STRAIT, elevation, elevations, gridDepth, gridWidth, metres } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
@@ -89,9 +89,19 @@ function sideStreets(track, from, to) {
   return out
 }
 
+// Pairs whose nodes have not moved since they were last looked at need no other
+// look. K holds the six nodes of each pair; mark(k) makes those of a node due.
+function watch(K, nodes) {
+  const first = new Int32Array(nodes + 1), pair = new Int32Array(K.length), due = new Uint8Array(K.length / 6).fill(1);
+  for (let i = 0; i < K.length; i++) first[K[i]]++;
+  for (let k = 0, sum = 0; k <= nodes; k++) first[k] = sum += first[k];
+  for (let i = K.length - 1; i >= 0; i--) pair[--first[K[i]]] = i / 6 | 0;
+  return { due, mark(k) { for (let i = first[k], e = first[k + 1]; i < e; i++) due[pair[i]] = 1 } }
+}
+
 function repairGround() {
   if (!elevations) return { moved: 0 };
-  const H = Float64Array.from(elevations, y => y * .05), pinned = new Set(), anchors = [];
+  const H = metres(elevations), pinned = new Set(), anchors = [];
   const h = k => H[k];
   const at = w => H[w[0]] * w[1] + H[w[2]] * w[3] + H[w[4]] * w[5];
   // Nodes roofing a tunnel keep the mapped height: the bore hangs from them.
@@ -148,15 +158,21 @@ function repairGround() {
   }
   // ---- short steps along every street ----
   const ramps = transport.spans.filter(e => !e[2] && e[7][1] < STRAIT).map(spanInfo);
-  const onRamp = (x, z) => ramps.some(T => {
-    for (let i = 1; i < T.pts.length; i++) {
-      if (i > T.start && i <= T.end) continue;
-      const [a, b] = T.pts[i - 1], [c, d] = T.pts[i], u = c - a, v = d - b, l = u * u + v * v;
-      if (!l || abs(x - a) > 100 || abs(z - b) > 100) continue;
-      const t = max(0, min(1, ((x - a) * u + (z - b) * v) / l));
-      if (hypot(x - a - u * t, z - b - v * t) < 1.5) return true
+  // Their pieces, by squares of 50 m.
+  const inclines = new Map();
+  for (const T of ramps) for (let i = 1; i < T.pts.length; i++) {
+    if (i > T.start && i <= T.end) continue;
+    const [a, b] = T.pts[i - 1], [c, d] = T.pts[i], u = c - a, v = d - b, piece = { a, b, u, v, l: u * u + v * v };
+    if (piece.l) for (let p = floor((min(a, c) - 2) / 50); p <= (max(a, c) + 2) / 50; p++) for (let q = floor((min(b, d) - 2) / 50); q <= (max(b, d) + 2) / 50; q++) {
+      const k = p * 10000 + q;
+      if (!inclines.has(k)) inclines.set(k, []);
+      inclines.get(k).push(piece)
     }
-    return false
+  }
+  const onRamp = (x, z) => !!inclines.get(key(x, z, 50))?.some(({ a, b, u, v, l }) => {
+    if (abs(x - a) > 100 || abs(z - b) > 100) return false;
+    const t = max(0, min(1, ((x - a) * u + (z - b) * v) / l));
+    return hypot(x - a - u * t, z - b - v * t) < 1.5
   });
   const pairs = [], around = new Map();
   for (const a of anchors) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
@@ -165,9 +181,10 @@ function repairGround() {
     around.get(k).push(a)
   }
   const nearAnchor = (x, z) => !!around.get(key(x, z, 75))?.some(a => (x - a[0]) ** 2 + (z - a[1]) ** 2 < 5625);
+  const spanned = new Set(transport.spans.flatMap(e => e[0]));
   for (const route of routes) {
     if (route.structure || !route.parts.length || route.length < 5) continue;
-    if (transport.spans.some(e => e[0].includes(route.id))) continue;
+    if (spanned.has(route.id)) continue;
     const n = floor(route.length / 3), row = [];
     let used = false;
     for (let i = 0; i <= n; i++) {
@@ -208,9 +225,14 @@ function repairGround() {
     free[n] = sum;
     most[n] = limit
   });
+  const still = new Uint8Array(H.length), again = watch(K, H.length);
+  for (const k of pinned) still[k] = 1;
+  for (const k of fixed) still[k] = 1;
   for (let pass = 0; pass < 220; pass++) {
     let worst = 0;
     for (let n = 0, o = 0; n < N; n++, o += 6) {
+      if (!again.due[n]) continue;
+      again.due[n] = 0;
       const d = H[K[o]] * W[o] + H[K[o + 1]] * W[o + 1] + H[K[o + 2]] * W[o + 2] - H[K[o + 3]] * W[o + 3] - H[K[o + 4]] * W[o + 4] - H[K[o + 5]] * W[o + 5];
       const over = (d < 0 ? -d : d) - most[n];
       if (over < .01 || free[n] < .02) continue;
@@ -218,8 +240,9 @@ function repairGround() {
       const f = (d > 0 ? over : -over) * .9 / max(free[n], .35);
       for (let i = 0; i < 6; i++) {
         const k = K[o + i];
-        if (pinned.has(k) || fixed.has(k)) continue;
+        if (still[k]) continue;
         H[k] += (i < 3 ? -f : f) * W[o + i];
+        again.mark(k);
         touched.add(k)
       }
     }
@@ -535,4 +558,4 @@ gradeSouth();
 trimQuayRoad();
 globalThis.roadRepairs = { ground: groundRepairs, tees };
 
-export { clearWalls, centredViaduct, sideStreets, spanInfo, SAME_RAMP, groundRepairs };
+export { watch, clearWalls, centredViaduct, sideStreets, spanInfo, SAME_RAMP, groundRepairs };

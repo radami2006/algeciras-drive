@@ -37,7 +37,10 @@ function roadGap(x, z) {
   let best = 60;
   const k = key(x, z, 48);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
-    for (const s of index.get(k + i * 10000 + j) || []) best = min(best, off(x, z, s.x, s.z, s.X, s.Z) - roadWidth(s) / 2);
+    for (const s of index.get(k + i * 10000 + j) || []) {
+      const d = off(x, z, s.x, s.z, s.X, s.Z);
+      if (d < best + 40) best = min(best, d - roadWidth(s) / 2) // no street is 80 m wide
+    }
   return best
 }
 const boundsOf = p => {

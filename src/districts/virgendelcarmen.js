@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { abs, buildings, floor, hypot, max, min } from '../core/network.js';
-import { insideRing, solids } from '../core/roam.js';
+import { insideRing, solids, solidLists } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, box, camera, quad, scene } from '../scene/world.js';
 import { ID, planOf, sheet, terrace } from '../scene/barrios.js';
@@ -109,7 +109,7 @@ const FRONTS = {
 for (const k in FRONTS) if (FRONTS[k].skip) delete FRONTS[k];
 
 // The obstacle of a building follows its new height.
-const settleHeight = hub.settleHeight = (p, h) => { for (const list of solids.values()) for (const o of list) if (o.p === p) { o.rise = h; o.roof = undefined } };
+const settleHeight = hub.settleHeight = (p, h) => { for (const list of solidLists(p)) for (const o of list) if (o.p === p) { o.rise = h; o.roof = undefined } };
 for (const S of Object.values(FRONTS)) for (const Q of [S, S.south]) if (Q) for (const k of ['wall', 'alt', 'side', 'ground', 'patio', 'trim']) if (Q[k] !== undefined) Q[k] = soft(Q[k]);
 const specs = new Map(), own = hub.ownFronts ||= new Set();
 for (const b of buildings) {

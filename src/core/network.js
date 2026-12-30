@@ -12,13 +12,14 @@ const $ = id => document.getElementById(id),
   {
     sin,
     cos,
-    hypot,
     atan2,
     abs,
     min,
     max,
     floor
   } = Math;
+// Math.hypot guards against overflow and takes ten times longer.
+const hypot = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);
 const [roads, buildings, areas, sea] = CITY;
 // The rest of the bay follows Algeciras, whose indices stay as they were.
 for (const [own, more] of [[roads, BAY[0]], [buildings, BAY[1]], [areas, BAY[2]], [roads, TANGER[0]], [buildings, TANGER[1]], [areas, TANGER[2]], [buildings, MORE]]) for (const item of more) own.push(item);

@@ -76,8 +76,12 @@ const barriadasnorte = (() => {
   for (const [, p] of urbanData.paths) for (let i = 2; i < p.length; i += 2)
     if (inNorth(p[i], p[i + 1])) file(legs, min(p[i], p[i - 2]), min(p[i + 1], p[i - 1]), max(p[i], p[i - 2]), max(p[i + 1], p[i - 1]), [p[i - 2], p[i - 1], p[i], p[i + 1]]);
   const wayGap = (x, z) => { let best = 20; for (const l of beside(legs, x, z)) best = min(best, off(x, z, ...l)); return best };
-  const greens = areas.filter(([k, p]) => /^(park|pitch|garden|beach|scrub)$/.test(k) && inNorth(p[0], p[1])).map(([, p]) => p);
-  const inGreen = (x, z) => greens.some(p => insideRing(x, z, p));
+  const greens = areas.filter(([k, p]) => /^(park|pitch|garden|beach|scrub)$/.test(k) && inNorth(p[0], p[1])).map(([, p]) => {
+    const g = { p, x: Infinity, z: Infinity, X: -Infinity, Z: -Infinity };
+    for (let i = 0; i < p.length; i += 2) { g.x = min(g.x, p[i]); g.X = max(g.X, p[i]); g.z = min(g.z, p[i + 1]); g.Z = max(g.Z, p[i + 1]) }
+    return g
+  });
+  const inGreen = (x, z) => greens.some(g => x >= g.x && x <= g.X && z >= g.z && z <= g.Z && insideRing(x, z, g.p));
 
   // ------------------------------------------------------------------ paving
   // Each quarter was paved by one contract: tile, border and joints differ.

@@ -44,6 +44,13 @@ function slope(x, z, angle, r = 4) {
     v = -Math.cos(angle) * r;
   return (elevation(x + u, z + v) - elevation(x - u, z - v)) / (2 * r)
 }
+// The nodes of a grid in metres. (Float64Array.from with a function takes a
+// hundred times longer.)
+function metres(grid) {
+  const out = new Float64Array(grid.length);
+  for (let i = 0; i < out.length; i++) out[i] = grid[i] * .05;
+  return out
+}
 async function unpack(encoded) {
   const raw = atob(encoded), bytes = new Uint8Array(raw.length);
   for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
@@ -52,4 +59,4 @@ async function unpack(encoded) {
 }
 
 
-export { STRAIT, south, southZ, southDepth, southHills, loadSouth, atlasWidth, atlasRows, atlasGLSL, gridWidth, gridDepth, elevations, skylineBytes, orthophoto, elevation, slope, unpack };
+export { STRAIT, south, southZ, southDepth, southHills, loadSouth, atlasWidth, atlasRows, atlasGLSL, gridWidth, gridDepth, elevations, skylineBytes, orthophoto, elevation, metres, slope, unpack };

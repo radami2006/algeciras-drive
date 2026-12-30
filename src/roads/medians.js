@@ -31,6 +31,15 @@ const furnished = (x, z) => {
   return false
 };
 
+// Crossings by squares of 40 m, for the points within 14 m of one.
+const crosswalks = new Map();
+for (const c of crossings) for (let i = floor((c.x - 14) / 40); i <= floor((c.x + 14) / 40); i++) for (let j = floor((c.z - 14) / 40); j <= floor((c.z + 14) / 40); j++) {
+  const k = i * 10000 + j;
+  if (!crosswalks.has(k)) crosswalks.set(k, []);
+  crosswalks.get(k).push(c)
+}
+const zebras = (x, z) => crosswalks.get(key(x, z, 40)) || [];
+
 // The strip at one point of a street: both edges of the median and its middle.
 function strip(s, t) {
   const f = t / s.d, l = [s.left[0] * (1 - f) + s.right[0] * f, s.left[1] * (1 - f) + s.right[1] * f], x = s.x + s.dx * t, z = s.z + s.dz * t;
@@ -48,7 +57,7 @@ function strip(s, t) {
     const q = max(0, min(n.d, (mid[0] - n.x) * n.dx + (mid[1] - n.z) * n.dz)), d = hypot(mid[0] - n.x - n.dx * q, mid[1] - n.z - n.dz * q);
     if (d < roadWidth(n) / 2 + (n.route.ring ? 2 : 1.6)) return null
   }
-  const zebra = crossings.some(c => abs(c.x - mid[0]) < 14 && abs(c.z - mid[1]) < 14 && abs((c.x - mid[0]) * s.dx + (c.z - mid[1]) * s.dz) < 3.6);
+  const zebra = gap >= .95 && zebras(...mid).some(c => abs(c.x - mid[0]) < 14 && abs(c.z - mid[1]) < 14 && abs((c.x - mid[0]) * s.dx + (c.z - mid[1]) * s.dz) < 3.6);
   const fast = (s.route.open || p.n.route.open) && (s.route.kind === 'm' || s.route.kind === 't' || !!s.route.highwayRef);
   const kind = fast || s.route.open ? gap < 3.5 ? 'paved' : null : gap < .95 ? 'paved' : zebra ? null : gap < 1.7 ? 'kerb' : 'bed';
   return kind && { x: mid[0], z: mid[1], a: at(a - .02), b: at(b + .02), gap, kind }
