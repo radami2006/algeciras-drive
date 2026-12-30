@@ -426,11 +426,11 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0) y OpenStreetMap (ODbL) para los trazados
 
 - **Carretera del faro (`carreterafaro.js`, nuevo):** quitamiedos sobre el mar, muros de contención bajo la ladera, bolardos de piedra de la acera y matorral a los dos lados. Se quitan las tapias inventadas que salían junto a la calzada.
 - **Jardines y patios (`jardinessur.js`, nuevo):** jardín con fuente donde acaba la avenida Gesto por la Paz, jardinera de barro de la glorieta de la calle Cielo, patio y valla del colegio de la calle José de Espronceda, y carril bici con su muro en la esquina de Paco de Lucía. En `callessur.js`, las letras de La Juliana y las adelfas de la calle Jarcia.
-- **Más fachadas:** unas 250 casas de El Saladillo, Pastora, Los Pastores, San García, Getares, El Cobre y La Miel.
+- **Más fachadas:** unas 230 casas nuevas o corregidas de El Saladillo, Pastora, Los Pastores, San García, Getares, El Cobre y La Miel.
 - **Carriles:** farolas, árboles y bancos de esta zona se apartan de la calzada (`surkit.js`). `vegetation.js` pregunta a `hub.noPlots` antes de poner una valla inventada.
 
 Aproximado: alturas de muros, número de barrotes, posición exacta de árboles, arbustos y bolardos. Las vallas publicitarias van en blanco. En la carretera del faro, el principio y el final de cada muro pueden variar unos diez metros.
 
 Comprobado: misiones correctas; 670.425 puntos de carril sin ningún obstáculo nuevo respecto a la base; tiempo por fotograma en diez puntos, 49,2 ms sumados frente a 52,0 de la base; HTML portátil de 101.447.056 bytes, unos 235 KB más que al empezar la zona (casi todo son las filas de fachadas).
 
-Qué queda: las casas que no salen en ninguna foto siguen con fachada deducida; el muro asalmonado junto a la calle Carteya, donde la avenida va elevada y el juego la tiene llana; un cercado de cañas inventado en la carretera del faro, hacia (850, 5080); el nombre en la tapia del colegio Puertoblanco; y las obras del acceso sur, que cambian de un mes a otro.
+Qué queda: las casas que no salen en ninguna foto siguen con fachada deducida; el muro asalmonado junto a la calle Carteya, donde la avenida va elevada y el juego la tiene llana; el nombre en la tapia del colegio Puertoblanco; y las obras del acceso sur, que cambian de un mes a otro.
