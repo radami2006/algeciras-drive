@@ -177,7 +177,7 @@ for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 
 {
   // Round fountain with a low bed of flowers and a painted kerb, inside the
   // roundabout of the map (OpenStreetMap, way 1465195535).
-  const [x, z] = [1291.4, 16548.1], y = elevation(x, z), R = 6.9, N = 24;
+  const [x, z] = [1291.4, 16548.1], y = elevation(x, z), R = 6.5, N = 24;
   const ring = (r, h, r2, h2, k, light = 1) => { for (let i = 0; i < N; i++) { const a = i * 2 * PI / N, b = a + 2 * PI / N; quad([x + r * cos(a), y + h, z + r * sin(a)], [x + r * cos(b), y + h, z + r * sin(b)], [x + r2 * cos(b), y + h2, z + r2 * sin(b)], [x + r2 * cos(a), y + h2, z + r2 * sin(a)], typeof k === 'function' ? k(i) : k, light) } };
   site(x, z, detail => {
     const paint = i => i % 2 ? 0xb5382f : 0xf0ede4;
@@ -187,7 +187,7 @@ for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 
     for (let i = 0; i < 12; i++) { const a = i * PI / 6; quad([x + 4.3 * cos(a), y + .5, z + 4.3 * sin(a)], [x + 4.4 * cos(a), y + .5, z + 4.4 * sin(a)], [x + 2.6 * cos(a), y + 1.7, z + 2.6 * sin(a)], [x + 2.5 * cos(a), y + 1.7, z + 2.5 * sin(a)], 0xeaf3f5, 1.1) }
     if (detail) for (let i = 0; i < 34; i++) { const a = i * 2.39996, r = 5.6 + .8 * rnd(i, 2); blob(x + r * cos(a), y + .5, z + r * sin(a), .3, .25, .3, i % 4 ? 0x5c7a3c : 0xb0533f, 5) }
   });
-  solidCircle(x, z, R);
+  solidCircle(x, z, 6.1);
 
   // The square of pale slabs by the boulevard, with a dark line round it, its
   // lawns and the bowls of flowers of its edge.
