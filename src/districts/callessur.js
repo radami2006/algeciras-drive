@@ -3,6 +3,9 @@ import { blockedAt } from '../scene/vegetation.js';
 import { insideRing } from '../core/roam.js';
 import { along, bushAt, fence, treeAt } from './surkit.js';
 import { luck, roadGap, tree } from './campo.js';
+import { letters } from './naves.js';
+import { elevation } from '../core/terrain.js';
+import { solidBox } from '../core/roam.js';
 register({ get callessur() { return callessur } });
 
 // Street trees of San García: the bitter oranges that stand along both kerbs of
@@ -32,6 +35,10 @@ for (let i = 0; i < 230; i++) {
 fence([-141.6, 3141, -122, 3138, -124.6, 3160, -142, 3157, -141.6, 3141], { h: 2, t: .22, k: 0xd9a53a, base: [.3, 0xb98a30], step: 3 });
 // Stone pines along calle Cielo, over the river.
 for (const [x, z] of [[-1262, 3377], [-1253, 3374.6], [-1244, 3373], [-1234.6, 3372], [-1225, 3372.4], [-1216, 3371], [-1207, 3369.6], [-1198, 3368]]) if (!blockedAt(x, z, .5) && roadGap(x, z) > .8) tree(x, z, 'pine', luck(x, z));
+
+// White letters of the quarter on the square by calle Paco de Lucía, found by
+// crossing the bearings of two views; good to a few metres.
+{ const x = -637, z = 1598, y = elevation(x, z), a = Math.PI / 4; if (roadGap(x, z) > .6) { letters('LA JULIANA', x, y + .05, z, -Math.SQRT1_2, -Math.SQRT1_2, 4.6, .8, '#f4f3ee'); solidBox(x, z, 4.4, .3, -a, 'wall') } }
 
 const callessur = { planted };
 export { callessur };
