@@ -180,7 +180,7 @@ hub.keepClear = (x, z) => x > 8340 && x < 8520 && z > -2790 && z < -2590 || free
 // From the road only a row of white boarded gables with half a red roof each;
 // towards the beach, storeys of balconies down the slope.
 {
-  const line = [[8894, -288], [8874, -252], [8863, -220], [8832, -110], [8824, -63]], DEEP = 17, BOARD = 0xf3f2ec, TILE = 0xa8392c;
+  const line = [[8894, -288], [8874, -252], [8863, -220], [8832, -110], [8824, -63]], DEEP = 17, BOARD = 0xf3f2ec, TILE = 0xb8604c;
   replace(8909, -280, 15.8);
   const place = s => {
     for (let i = 1; i < line.length; i++) {
