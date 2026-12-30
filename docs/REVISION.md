@@ -408,3 +408,16 @@ Fuentes: ortofoto PNOA, MDT y LiDAR (IGN, CC BY 4.0); contornos de OpenStreetMap
 - **`trazos.js` (nuevo):** muros, vallas y bandas continuas en alturas absolutas, con los extremos compartidos.
 
 Aproximado: el largo de cada franja de color, el patio trasero y el interior del aparcamiento de Puerta Europa; todas las alturas de vallas; un solo tipo de cerramiento por recinto; el lugar de bancos y farolas de las plazas. El carril de entrada a las plantas bajas acaba en su puerta. Los nombres de los locales y de los cines son inventados.
+
+### Algeciras norte: parques, aceras, tejados y fachadas (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0); parques, caminos y gasolineras de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Parques (`parquesnorte.js`, nuevo):** eran suelo sin tratar. Ahora tienen sus caminos, con el suelo, las farolas y los bancos: jardín de la ermita de Los Milagros, Huerta de las Pilas, avenida de América, gradas de Torre Almirante y los bloques de La Trinidad. Las plazas Rafael Montoya y Comunitaria llevan su despiece de losas, y el recinto para perros de Las Flores, su arena, su valla y sus árboles.
+- **Aceras por barrios (`acerasnorte.js`, nuevo):** adoquín ocre en San Bernabé, El Anteojo y Las Flores; baldosa en La Granja, San José Artesano, El Príncipe y junto a la bahía; cemento en las calles viejas de Las Colinas, La Juliana, Los Pinos y El Rinconcillo.
+- **Gasolineras (`publicos.js`):** la de Entrepinos con su lavadero, la de La Menacha junto al río y la del polígono Cortijo Real. El restaurante de Entrepinos ocupaba en el juego todo su aparcamiento; ahora tiene su planta.
+- **Tejados (`roofs.js`):** los edificios añadidos a mano no tenían color medido y salían de teja. Se ha medido en la ortofoto el de los 58 del norte, colegios incluidos.
+- **Campo de examen de La Menacha:** asfalto con sus marcas, sin plazas de aparcamiento encima.
+- **Fachadas (`retratosdatos.js`):** más casas de todos los barrios.
+
+Aproximado: una sola acera por barrio, aunque haya calles sueltas distintas; el lugar de farolas y bancos; las marquesinas de las gasolineras, con nombre inventado. La gasolinera de la A-7 junto a La Granja está en obras en las fotos y se deja como estaba.
