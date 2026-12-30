@@ -6,6 +6,12 @@
 // (IGN, CC BY 4.0), by the tones of roofs.js. NOTHING lists outlines that are car
 // parks, squares or bare ground on that photograph, looked at one by one.
 // Rows: first corner in decimetres, tone and height in decimetres.
+// Buildings newer than the cadastral extract, traced on the same photograph:
+// builders' merchant, machinery dealer and a funeral parlour.
+export const BUILT = [
+  [8.4, [-14.7, -5549.6, 41.5, -5480.4, -45.3, -5413.4, -86, -5470.1, -70.3, -5481.8, -83.3, -5498.9, -71.6, -5509.7, -60, -5500.8, -29, -5523.9, -36.1, -5533.9], 3],
+  [8.6, [563, -6226.7, 635.7, -6175.7, 634.3, -6170, 592, -6151, 544, -6211.6], 3],
+  [5, [607.1, -6067.2, 617.4, -6044.6, 605.4, -6039.4, 595.7, -6062.6], 3]];
 export const NOTHING = `-701 -56729
 -1181 -60914
 -1251 -61593
