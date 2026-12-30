@@ -510,3 +510,31 @@ Fuentes: las mismas (OpenStreetMap, ODbL; Google Street View a ojo). Los colores
 Aproximado: los aproximadamente 1.250 edificios sin anotar toman el aspecto de sus vecinos; número y reparto de las plazas de aparcamiento, que se trazan a lo largo de los lados; sitio de postes y surtidores; número de casas y plantas de Sandy Bay; traseras y patios.
 
 Queda: el resto de casas pequeñas, sobre todo las que no se ven desde ninguna calle; los bajos comerciales con arcos de Waterport Terraces; la estación inferior del teleférico, el astillero y el Parlamento, que siguen simplificados; mobiliario y barandillas de los paseos.
+### Algeciras norte: Puerta Europa, Las Palomas, plazas y colegios (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA, MDT y LiDAR (IGN, CC BY 4.0); contornos de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Centro comercial junto a la salida 106 (`puertaeuropa.js`, `plataforma.js`, nuevos):** era una nave beis en una ladera. Ahora es una losa a cota 45 sobre dos plantas de aparcamiento de hormigón con lamas, y encima el edificio curvo con su frente de franjas de color, el tramo blanco de los rótulos, el frente rojo y los cines, blancos y más altos, en el extremo oeste. Rampa junto al pretil, puerta de las plantas bajas, placas solares, lucernarios y aparcamiento.
+- **Centro comercial Las Palomas (`laspalomas.js`, nuevo):** esquina naranja, pirámide de vidrio, soportal de pilares blancos con pérgolas y paseo central de naranjos.
+- **Plazas (`plazasnorte.js`, nuevo):** Picasso y Pangea, óvalos de albero con anillos de losa; Agua Clara, jardín cercado con pilares de ladrillo; El Querer, glorieta con setos.
+- **Colegios y campos (`recintosnorte.js`, nuevo):** el cerramiento de dieciséis recintos según se ve desde la calle: ocre con barrotes en Adalides, blanco con barrotes de colores en Virgen de la Esperanza, gris con malla verde en la escuela infantil Clara Campoamor, rojo con malla en Isla Verde y Puerta del Mar.
+- **`trazos.js` (nuevo):** muros, vallas y bandas continuas en alturas absolutas, con los extremos compartidos.
+
+Aproximado: el largo de cada franja de color, el patio trasero y el interior del aparcamiento de Puerta Europa; todas las alturas de vallas; un solo tipo de cerramiento por recinto; el lugar de bancos y farolas de las plazas. El carril de entrada a las plantas bajas acaba en su puerta. Los nombres de los locales y de los cines son inventados.
+
+### Algeciras norte: parques, aceras, tejados y fachadas (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0); parques, caminos y gasolineras de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Parques (`parquesnorte.js`, nuevo):** eran suelo sin tratar. Ahora tienen sus caminos, con el suelo, las farolas y los bancos: jardín de la ermita de Los Milagros, Huerta de las Pilas, avenida de América, gradas de Torre Almirante y los bloques de La Trinidad. Las plazas Rafael Montoya y Comunitaria llevan su despiece de losas, y el recinto para perros de Las Flores, su arena, su valla y sus árboles.
+- **Aceras por barrios (`acerasnorte.js`, nuevo):** adoquín ocre en San Bernabé, El Anteojo y Las Flores; baldosa en La Granja, San José Artesano, El Príncipe y junto a la bahía; cemento en las calles viejas de Las Colinas, La Juliana, Los Pinos y El Rinconcillo.
+- **Monumentos (`monumentosnorte.js`, nuevo):** la pandereta de la rotonda, la ermita de Los Milagros, las palmeras y el bordillo azul de El Pajarete y la pérgola de ladrillo de La Trinidad. La baranda del colegio Virgen de la Esperanza lleva sus siete colores.
+- **Pistas y juegos (`canchasdatos.js`):** pista y juegos de La Trinidad y los dos parques infantiles de Hermanos Portilla.
+- **Piscinas (`piscinasnorte.js`, nuevo):** 527 piscinas de jardines, medidas en la ortofoto (sitio, tamaño, giro y tono) y pintadas en el suelo. Aproximado: las de forma libre salen rectangulares o redondas.
+- **Prado seco:** el jardín de la ermita y dos descampados junto a la avenida ya no son césped.
+- **Gasolineras (`publicos.js`):** la de Entrepinos con su lavadero, la de La Menacha junto al río y la del polígono Cortijo Real. El restaurante de Entrepinos ocupaba en el juego todo su aparcamiento; ahora tiene su planta.
+- **Tejados (`roofs.js`):** los edificios añadidos a mano no tenían color medido y salían de teja. Se ha medido en la ortofoto el de los 58 del norte, colegios incluidos.
+- **Campo de examen de La Menacha:** asfalto con sus marcas, sin plazas de aparcamiento encima.
+- **Fachadas (`retratosdatos.js`):** más casas de todos los barrios.
+
+Aproximado: una sola acera por barrio, aunque haya calles sueltas distintas; el lugar de farolas y bancos; las marquesinas de las gasolineras, con nombre inventado. La gasolinera de la A-7 junto a La Granja está en obras en las fotos y se deja como estaba.

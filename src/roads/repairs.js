@@ -6,6 +6,7 @@ import { urbanData } from '../data/urban.js';
 import './viasgibraltar.js';
 import { gradeCrossings, gradeSouth, layCrossings } from './crossings.js';
 import { addDeck, shapeGround } from './accesosur.js';
+import { shapeDeck } from './plataforma.js';
 
 // Corrections applied to the loaded map before any road is built. src/data
 // stays as extracted: everything here is worked out from it at load time, so
@@ -255,6 +256,7 @@ function repairGround() {
   };
   for (const [k, v] of edge) if (elevations[k] > 6) write(k, elevations[k] * .05 + v);
   for (const k of touched) write(k, h(k));
+  shapeDeck((x, z, y) => { elevations[node((x + 10560) / 6, (z + 9240) / 6)] = Math.round(y * 20) }, (x, z) => elevations[node((x + 10560) / 6, (z + 9240) / 6)] * .05);
   return { moved, most: peak, where, anchors, pairs: pairs.length }
 }
 
@@ -477,6 +479,13 @@ function centredViaduct(entry) {
 function trimQuayRoad() {
   const route = routes[205], i = route.parts.findIndex(s => s.x === -85.8 && s.z === -1757);
   if (i > 0) reroute(route, [[-85.8, -1757], ...route.parts.slice(i).map(s => [s.X, s.Z])])
+}
+// The lane into the lower car park of Puerta Europa goes under the deck: it
+// stops at the door instead of climbing through the parapet.
+for (const route of routes) {
+  const p = route.parts[0];
+  if (p?.x === -1962.5 && p.X === -1969.9) reroute(route, [[-1962.5, -527.9], [-1969.9, -525.3], [-1989.4, -502]]);
+  else if (p?.x === -2003.7 && p.X === -2011.3) reroute(route, [[-1989.4, -502], [-1992, -500.2]])
 }
 
 // Some 1,400 streets of the extract end on the side of another without a
