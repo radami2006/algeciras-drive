@@ -59,8 +59,8 @@ function strip(s, t) {
   return kind && { x: mid[0], z: mid[1], a: at(a - .02), b: at(b + .02), gap, kind }
 }
 
-// Kerbstones painted by turns blue and white, as La Línea has them.
-const STRIPED = /^(Calle Pedreras|Calle Cartagena|Paseo del Mediterráneo|Avenida de España)$/, STONES = [0x2f62a8, 0xf0efea];
+// Kerbstones painted by turns blue and white, as La Línea has them; all blue by the hospital.
+const STRIPED = /^(Calle Pedreras|Calle Cartagena|Paseo del Mediterráneo|Avenida de España|Ronda del Norte)$/, STONES = [0x2f62a8, 0xf0efea], BLUE = [0x35529c, 0x3a58a4];
 const runs = [];
 for (const r of routes) {
   if (!r.oneWay || r.ring || r.structure || !major(r) || own(r)) continue;
@@ -73,7 +73,7 @@ for (const r of routes) {
       const q = mine ? strip(s, s.d * k / n) : null;
       // A kerb that widens into a bed is one island; asphalt runs up to its nose.
       if (!q || run && (run.kind === 'paved') !== (q.kind === 'paved')) run = null;
-      if (q && !run) runs.push(run = { kind: q.kind, pts: prior ? [prior] : [], striped: STRIPED.test(s.name) && s.x > 7000 });
+      if (q && !run) runs.push(run = { kind: q.kind, pts: prior ? [prior] : [], striped: STRIPED.test(s.name) && s.x > 7000 && (s.name === 'Ronda del Norte' ? BLUE : STONES) });
       if (q) run.pts.push(q);
       prior = q
     }
@@ -107,7 +107,7 @@ for (const run of runs) {
             // Taller stones, a metre and a half each.
             for (let i = 0; i < 2; i++) {
               const a = lerp(A, B, i / 2), b = lerp(A, B, i / 2 + .5), c = lerp(C, D, i / 2), d = lerp(C, D, i / 2 + .5), h = KERB + .2;
-              quad(at(a, -.3), at(b, -.3), at(b, h), at(a, h), STONES[i], .92); quad(at(a, h), at(b, h), at(d, h), at(c, h), STONES[i]); quad(at(d, 0), at(c, 0), at(c, h), at(d, h), STONES[i], .85)
+              quad(at(a, -.3), at(b, -.3), at(b, h), at(a, h), run.striped[i], .92); quad(at(a, h), at(b, h), at(d, h), at(c, h), run.striped[i]); quad(at(d, 0), at(c, 0), at(c, h), at(d, h), run.striped[i], .85)
             }
             continue
           }

@@ -226,6 +226,9 @@ group(3000, () => {
   const t = e.d * .53, { F: M, s: o } = onEdge(e, t, Y);
   for (const k of [-5.9, 7.8, 11.4]) { round(e, t + k, Y + 3, 1.05, BLUE, .1); round(e, t + k, Y + 3, .8, 0x2b3238, .14) }
   for (const k of [-7.4, -3.2, 3.2, 9.6]) pane(e, t + k - .22, t + k + .22, Y - .5, Y + 4.5, k * k > 40 ? WHITE : BLUE, .2);
+  // Back wall: buttresses under little tiled caps, a round window among them.
+  const k = edgesOf(q).filter(k => k.nz < -.7 && k.d > 8).sort((a, b) => b.d - a.d)[0];
+  if (k) for (let i = 0; i < floor(k.d / 3.2); i++) { const t = 1.6 + i * 3.2; if (i % 4 === 1) round(k, t, Y + 3.2, .62, 0x2b3238, .12); else { pane(k, t - .3, t + .3, Y - .5, Y + 3.5, WHITE, .24); pane(k, t - .5, t + .5, Y + 3.5, Y + 3.7, TILE, .32) } }
   M.box(0, o * .3, -1, 4.2, 6.6, .8, WHITE); for (const u of [-2, 2]) { M.box(u, o * .75, -1, .4, 6.2, .2, BLUE); M.box(u, o * .5, 5.4, .5, 1, .5, WHITE); M.tube(u, o * .5, 6.4, .3, .02, .7, BLUE, 6) } M.box(0, o * .4, 5.2, 4.6, .3, 1.1, BLUE);
   arch(e, t, 2.7, Y, Y + 3.9, BLUE, .78); arch(e, t, 2, Y, Y + 3.5, 0x33281f, .84);
   M.box(0, o * .3, 5.5, 2.2, 2, .8, WHITE); M.box(0, o * .3, 7.5, 2.6, .22, 1.1, BLUE); for (const v of [o * .72, -o * .1]) M.face([[-1.3, v, 7.7], [1.3, v, 7.7], [0, v, 8.6]], WHITE);
@@ -324,6 +327,9 @@ group(2500, () => {
   pane(e, 17, e.d - .3, Y - .5, Y + 4.4, W, .1); for (let i = 0; i < 24; i++) if (i % 8 < 6) pane(e, 18 + i * .55, 18.28 + i * .55, Y + 1.7, Y + 2.8, 0x3a3f40, .14);
   pane(e, 11.4, 14.6, Y, Y + 4, 0x6b3a22, .12); pane(e, 12.96, 13.04, Y, Y + 4, 0x3a2014, .15);
   F.box(0, s * 3.2, 4.8, 15, .7, 7, 0xd9b98c); F.box(0, s * 3.2, 5.5, 15.2, .15, 7.2, 0xb0603f); for (const u of [-6.6, 0, 6.6]) { F.tube(u, s * 6, -1, .42, .42, 5, 0xe0a860, 12); F.tube(u, s * 6, 4, .12, .12, .9, W, 6) }
+  // Calle Santiago: courses of pale block and five tall lights behind bars.
+  const w = edgesOf(q).filter(e => e.d > 6 && e.nx < -.7).sort((a, b) => b.d - a.d)[0];
+  if (w) { pane(w, 0, w.d, Y - .5, Y + 7.5, 0xd6d3cb, .07); for (let h = .8; h < 7.4; h += 1.3) pane(w, 0, w.d, Y + h, Y + h + .45, 0xc4c0b6, .09); for (let i = 0; i < 5; i++) pane(w, w.d / 2 - 2.6 + i * 1.1, w.d / 2 - 1.9 + i * 1.1, Y + 1.4, Y + 4.2, 0x2b3238, .12) }
   tube(8922.6, Y - 1.5, -3566.6, 2.6, 2.6, 15.6, 0xb87a54, 14, 0x9a6242); for (let i = 0; i < 10; i++) tube(8922.6, Y + 1.4 * i, -3566.6, 2.63, 2.63, .06, 0x96583a, 14); tube(8922.6, Y + 14.1, -3566.6, 1.2, .05, 5, 0x5d6468, 6); solidBox(8922.6, -3566.6, 5, 5, 0)
 });
 
