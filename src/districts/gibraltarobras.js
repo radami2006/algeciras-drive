@@ -175,3 +175,41 @@ if (dudley) group(1600, () => {
 signs.finish();
 const free = hub.keepClear;
 hub.keepClear = (x, z) => x > 8340 && x < 8520 && z > -2790 && z < -2590 || free?.(x, z);
+
+// ---- the terraces of Sandy Bay ----
+// From the road only a row of white boarded gables with half a red roof each;
+// towards the beach, storeys of balconies down the slope.
+{
+  const line = [[8894, -288], [8874, -252], [8863, -220], [8832, -110], [8824, -63]], DEEP = 17, BOARD = 0xf3f2ec, TILE = 0xa8392c;
+  replace(8909, -280, 15.8);
+  const place = s => {
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1], [X, Z] = line[i], d = Math.hypot(X - x, Z - z);
+      if (s <= d || i === line.length - 1) return [x + (X - x) * s / d, z + (Z - z) * s / d, atan2(Z - z, X - x)];
+      s -= d
+    }
+  };
+  group(2200, () => {
+    for (let k = 0; k < 16; k++) {
+      const [x, z, a] = place(8 + k * 14.9), g = elevation(x, z), f = frame(x, z, a, g), w = 14.6;
+      let low = g;
+      for (const u of [-6, 0, 6]) { const [X, , Z] = f.at(u, -DEEP); low = min(low, elevation(X, Z)) }
+      // Body of the flats under the level of the road, and its slabs and glass.
+      f.box(0, -DEEP / 2 - .6, low - g - 2, w + .4, g - low + 2.05, DEEP, 0xe9e2d0);
+      for (let t = -2.9; t > low - g - .5; t -= 2.95) {
+        f.box(0, -DEEP - 1.1, t, w, 2.3, 1, 0x39464c); f.box(0, -DEEP - 1.6, t + 2.3, w + .3, .35, 2.4, BOARD); f.box(0, -DEEP - 2.7, t + .05, w * .9, .95, .1, k % 3 ? 0xe4ded0 : 0xd9cdb4); f.box(-w / 2 + .1, -DEEP - 1.6, t, .2, 2.4, 2.2, BOARD)
+      }
+      // The house at the level of the road.
+      const W = 10.8, u = -W / 2, U = W / 2, v = -1.2, m = -6.4, V = -11, e = 3.1, r = 5.3;
+      const wall = (q, c = BOARD) => { f.face(q, c); f.face([...q].reverse(), c) };
+      wall([[u, v, 0], [U, v, 0], [U, v, e], [u, v, e]]); wall([[u, V, 0], [U, V, 0], [U, V, e + .6], [u, V, e + .6]]);
+      for (const s of [u, U]) wall([[s, v, 0], [s, V, 0], [s, V, e + .6], [s, m, r + .7], [s, m, r - .2], [s, v, e]], 0xe9e8e1);
+      wall([[u - .25, v + .5, e - .22], [U + .25, v + .5, e - .22], [U + .25, m, r], [u - .25, m, r]], TILE);
+      wall([[u - .1, m, r - .1], [U + .1, m, r - .1], [U + .1, m, r + .8], [u - .1, m, r + .8]]);
+      wall([[u - .2, m + .1, r + .82], [U + .2, m + .1, r + .82], [U + .2, V - .3, e + .55], [u - .2, V - .3, e + .55]], TILE);
+      for (let i = 1; i < 6; i++) f.face([[u, v + .02, e * i / 6], [U, v + .02, e * i / 6], [U, v + .02, e * i / 6 + .04], [u, v + .02, e * i / 6 + .04]], 0xcfcdc4);
+      for (const p of [-2.6, 1.4]) { f.box(p, v + .03, 2.05, 2.1, .62, .08, 0x2b3438); f.box(p, v + .05, 2.02, 2.24, .07, .12, 0xffffff) }
+      f.box(U + 1.9, -3, 0, 3.6, 1, .16, 0xf0ede4); f.box(U + 1.9, -3, 1, 3.7, .07, .26, 0xb4553f)
+    }
+  })
+}
