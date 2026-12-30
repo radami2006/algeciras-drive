@@ -35,6 +35,10 @@ area(PARK, '#ab9870', 2.2);
   })
 }
 
+// Plaza de la Constitución: grey slabs all over, with island beds of grass.
+area([[8240, -3440], [8282, -3440], [8276, -3412], [8292, -3402], [8300, -3375], [8305, -3330], [8296, -3314], [8242, -3312], [8237, -3330], [8244, -3346], [8248, -3366], [8244, -3402], [8234, -3420]], '#b9b1a4', 3.1);
+paint([8220, -3432, 8300, -3308], 3.2, c => { for (const [x, z, u, v, a] of [[8273, -3397, 4.6, 10, -.35], [8276, -3418, 5, 6, .3], [8230, -3322, 6, 5.6, 0], [8280, -3323, 4.4, 9, -.5], [8236, -3409, 4.6, 7, .3]]) { c.beginPath(); c.ellipse(x, z, u, v, a, 0, 7); c.fillStyle = '#7f8c55'; c.fill(); c.strokeStyle = '#cfc8b8'; c.lineWidth = .35; c.stroke() } });
+
 // ---- open-air theatre of the park: fourteen concrete rows down to the stage ----
 group(700, () => {
   replace(8431.5, -3026, 0); replace(8446.2, -3016.8, 0);
@@ -105,6 +109,9 @@ for (const [x, z, r] of [[8425, -3369, 2], [8246, -3483, 1.6], [8256, -3973, 2.4
 }
 // Brick beds of the avenue before the frontier.
 for (const [x, z] of [[8276.5, -2905.5], [8294.5, -2905], [8342.5, -2905]]) if (roadGap(x, z) > 1.5) { solidBox(x, z, 15, 2, 0); add(x, z, () => { box(x, -.3, z, 15, .85, 2, BRICK); box(x, .55, z, 14.5, .06, 1.5, 0x6f8a4a) }) }
+
+// Hoardings over the low bar before the frontier.
+for (const [x, z, a] of [[8277, -2888, .1], [8291, -2888.4, -.1]]) add(x, z, detail => localFrame(x, z, a, () => { for (const u of [-3.2, 0, 3.2]) box(u, 3, 0, .22, 9.4, .22, 0x5f6468); box(0, 7.4, .2, 9, 5, .16, 0xe9ecec); box(0, 7.4, -.2, 9, 5, .16, 0xdfe6ea); if (detail) { box(0, 9.9, .31, 8.2, 1.3, .04, 0x2f6f9c); box(-1.8, 8, .31, 4.4, .5, .04, 0xc9702e) } }));
 
 // ---- statues: a bronze on its plinth ----
 // kind: s standing, m seated, b bust, a abstract block of steel.

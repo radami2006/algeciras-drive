@@ -60,6 +60,8 @@ group(6000, () => {
   const a = .263, F = frame(7965.7, -3570.4, a), W = 18.4, D = 32;
   const wallOf = (u, U, v, V, h, k = WHITE) => F.box((u + U) / 2, (v + V) / 2, -1, U - u, h + 1, V - v, k);
   wallOf(-W / 2, W / 2, -D, -.4, 7.6); wallOf(-4.9, 4.9, -D, -.4, 11.4);
+  // Ochre dado and cornice along the sides, as on the front.
+  wallOf(-W / 2 - .06, W / 2 + .06, -D - .06, -.5, 1.5, 0xc9964a); for (const s of [1, -1]) F.box(s * (W / 2 + .05), -D / 2, 7.1, .3, .5, D - 1, YELLOW);
   // Roofs: lean-to tiles over the aisles, a pitched one over the nave.
   const T = 0xb0603f;
   for (const s of [1, -1]) {
