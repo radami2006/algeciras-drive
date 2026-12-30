@@ -14,7 +14,9 @@ register({ get gibraltarverde() { return gibraltarverde } });
 // in the south, after Google Street View. Sizes are approximate.
 const PALMS = [[7600, -1960, 7860, -1880], [7560, -760, 7740, -560], [8255, -2730, 8350, -2660], [7690, -1560, 7760, -1480]];
 const trees = [];
-const stands = t => elevation(t.x, t.z) > .6 && !hub.keepClear?.(t.x, t.z) && !blockedAt(t.x, t.z, .4) && roadGap(t.x, t.z) > .35;
+// Clear of the door where the story meets its people.
+const DOOR = [7815.6, -681];
+const stands = t => Math.hypot(t.x - DOOR[0], t.z - DOOR[1]) > 3.4 && elevation(t.x, t.z) > .6 && !hub.keepClear?.(t.x, t.z) && !blockedAt(t.x, t.z, .4) && roadGap(t.x, t.z) > .35;
 function plant(t, detail) {
   if (t.ok === undefined && (t.ok = stands(t))) solidCircle(t.x, t.z, .22);
   if (!t.ok) return;
