@@ -450,3 +450,18 @@ Aproximado: 31 tapias de casas copian una foto de su calle; las demás llevan un
 Comprobado: misiones correctas; 670.425 puntos de carril sin obstáculos nuevos; tiempo por fotograma en diez puntos, 71 y 85 ms sumados en dos pasadas frente a 79 y 76 de la base, medidos con suavizado de bordes; HTML portátil de 101.459.367 bytes.
 
 Qué queda: las tapias con garaje de los adosados de la calle Cielo, donde la planta de las casas llega hasta la acera, y 21 tapias vistas en foto que no encuentran su parcela en el juego.
+## Los Barrios, el pueblo (30-12-2026)
+
+Fuentes: ortofoto PNOA y modelo de superficies PNOA-LiDAR, ambos del Instituto Geográfico Nacional (CC BY 4.0); calles, plazas, piscinas, setos, muros e hileras de árboles de OpenStreetMap (ODbL); catastro INSPIRE; Google Street View solo a ojo (imágenes de 2014 a 2025). En el repositorio no hay fotos ni texturas de terceros.
+
+- **Edificios (`alturasbarrios.js`):** unas 970 alturas corregidas con el LiDAR, 26 contornos quitados porque hoy son pistas, piscinas o solares, y uno añadido.
+- **Edificios públicos (`losbarrioshitos.js`):** ayuntamiento con su patio cubierto, policía local, colegios y pabellones, y la plaza de toros cubierta La Montera.
+- **Plazas y parques (`losbarrios.js`):** plaza de la Iglesia, plaza del templete, fuente de Hércules, parque del mercado, avenida José Chamizo con sus arriates y vías de servicio, entorno de La Montera, polideportivo San Rafael, pérgola de la calle Alcaría y recinto ferial con su explanada, su arboleda central y las palmeras y cipreses de la avenida del III Centenario.
+- **Árboles (`arbolesbarrios.js`):** 4.421 copas medidas una a una en la ortofoto y el LiDAR.
+- **Aceras (`pavimentosbarrios.js`):** cuadros rojos y blancos en casi todo el pueblo; caminos del campo sin acera, y ocho de ellos de tierra (`unpaved.js`).
+- **Parcelas del campo:** 183 piscinas medidas en la ortofoto, además de las de OpenStreetMap, y tapias con cancela junto a los caminos.
+- **Fachadas (`retratosdatos.js`):** unas 2.530 casas con el tipo, el color y el tejado que se ven en Street View. Las demás siguen a sus vecinas. Los comercios llevan nombres inventados.
+
+Aproximado: el reparto de puertas y ventanas de cada casa, los colores a ojo, el ancho de las parcelas del campo, sus cancelas y la altura de sus tapias, la forma de las piscinas medidas, y qué coches hay aparcados y dónde. La pérgola es algo menor que la real, para dejar libres los carriles del juego, y los bloques de bandas rojas y crema de la avenida Antonio Machado solo llevan el color de fondo y los remates.
+
+Pendiente: casi la mitad de los edificios de la zona no tiene retrato propio, sobre todo casas del campo, traseras y calles sin fotos.

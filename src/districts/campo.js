@@ -137,8 +137,11 @@ for (const [kind, p] of areas) {
     paint([b[0] - 5, b[1] - 5, b[2] + 5, b[3] + 5], 1, c => { c.strokeStyle = PAVE; c.lineJoin = 'round'; c.lineWidth = 9; c.stroke(path) })
   }
 }
+// The plots by the Guadarranque, in Huerta Benaraz and along the drove roads:
+// lanes with a dirt verge instead of a pavement.
+const farmland = (x, z) => x < -3640 && x > -6400 && (x < -4880 && z > -5650 && z < -4600 || z < -6735 && z > -7600 || x < -5560 && z < -4600 && z > -7600);
 // In the middle of a town the pavement runs from the kerb to the front doors.
-for (const s of segments) if (!s.route.structure && !(s.route.highwayRef && !s.route.urban) && s.w < 17 && bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)) {
+for (const s of segments) if (!s.route.structure && !(s.route.highwayRef && !s.route.urban) && s.w < 17 && bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2) && !farmland((s.x + s.X) / 2, (s.z + s.Z) / 2)) {
   const w = roadWidth(s) + 9;
   paint([min(s.x, s.X) - 9, min(s.z, s.Z) - 9, max(s.x, s.X) + 9, max(s.z, s.Z) + 9], 1, c => { c.strokeStyle = PAVE; c.lineCap = 'round'; c.lineWidth = w; c.beginPath(); c.moveTo(s.x, s.z); c.lineTo(s.X, s.Z); c.stroke() })
 }
@@ -172,6 +175,8 @@ function wayGap(x, z) {
   return best
 }
 
+// losbarrios.js plants and furnishes its own squares and parks.
+const townOfBarrios = (x, z) => x > -5480 && x < -3640 && z > -6720 && z < -4870;
 // ------------------------------------------------------------------ furniture
 const spots = new Map();
 const spaced = (x, z, r) => {
@@ -346,7 +351,7 @@ for (const row of PLACES.split(',')) {
   if (kind === 0) {
     plazas.push({ n, b, size, mx, mz, a });
     paint(b, 6, c => { clipped(c, '#beb3a4', c => { c.lineWidth = .16; c.strokeStyle = '#a4988666'; ruled(c, 1.5, true); c.lineWidth = .45; c.strokeStyle = '#a08a76'; ruled(c, 6, true) }); c.strokeStyle = '#a08a76'; c.lineWidth = .8; c.stroke(path) });
-    if (size < 180) continue;
+    if (size < 180 || townOfBarrios(mx, mz)) continue;
     const sort = ['orange', 'palm', 'orange', 'plane'][floor(luck(mx, mz) * 4)];
     let k = 0;
     for (let i = 0, j = n.length - 2; i < n.length; j = i, i += 2) {
@@ -429,7 +434,7 @@ function cemetery(n, b, path, a, P, R, inside) {
 
 // ---------------------------------------------------------------------- parks
 for (const [kind, p, [x0, z0, x1, z1], size] of parks) {
-  if (size < 260 || x0 > -4300 && x1 < 300 && z0 > -5000) continue;
+  if (size < 260 || townOfBarrios((x0 + x1) / 2, (z0 + z1) / 2) || x0 > -4300 && x1 < 300 && z0 > -5000) continue;
   const sort = floor(luck(p[0], p[1]) * 3), want = min(70, size / (kind === 'park' ? 170 : kind === 'garden' ? 260 : 420));
   for (let i = 0, n = 0; i < want * 4 && n < want; i++) {
     const x = x0 + (x1 - x0) * luck(i, p[0]), z = z0 + (z1 - z0) * luck(p[1], i), k = luck(x, z), q = luck(z, x);
@@ -453,4 +458,4 @@ function paintLayers(c, x, z, detail, top) {
 const under = hub.groundDetails;
 hub.groundDetails = (c, x, z, detail) => { paintLayers(c, x, z, detail, false); under(c, x, z, detail) };
 
-export { paintLayers, inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas };
+export { paintLayers, inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas, parks, farmland, townOfBarrios };
