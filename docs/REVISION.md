@@ -367,4 +367,16 @@ Fuentes: Google Street View a ojo, desde el mismo punto y rumbo en el juego; ort
 - **CEIP Juan Sebastián Elcano:** su rótulo estaba en una casa particular; pasa a su edificio.
 - **Puerto:** camiones en la explanada junto al muelle de remolcadores. Las explanadas al oeste de la terminal coinciden con la ortofoto y no se tocan. La franja de (30, -313) es de hormigón también en la realidad: no era un fallo.
 
-Aproximado: alturas y apoyos de los toboganes, el interior de la corchera, el reparto de puertas y ventanas de cada casa y los anuncios del muro, que son inventados. Pendiente: las casas sin anotar siguen saliendo por sorteo dentro del tipo de su barrio.
+Aproximado: alturas y apoyos de los toboganes, el interior de la corchera, el reparto de puertas y ventanas de cada casa y los anuncios del muro, que son inventados. Pendiente: las casas sin anotar (ver la sección siguiente).
+
+### El centro, La Bajadilla y el aparcamiento de la calle Aníbal (30 de diciembre de 2026)
+
+Fuentes: Google Street View a ojo (unas 220 vistas); ortofoto PNOA (IGN, CC BY 4.0).
+
+- **`src/districts/muestras.js` (nuevo):** lee la tabla de fachadas para todos los módulos. El casco antiguo (`centrohistorico.js`), la zona del mercado (`caridad.js`), Fuerzas Armadas (`fuerzasarmadas.js`) y el ensanche (`facades.js`) tenían sus propios colores por sorteo y no hacían caso a los retratos; ahora sí.
+- **Fachadas (`retratosdatos.js`):** de unas 600 a 1.500, sobre todo en el centro, La Bajadilla, la zona de Agua Marina, El Rinconcillo, El Saladillo y El Cobre.
+- **Casas sin retrato:** toman tipo y color de uno de los siete retratos más próximos de su tamaño, si hay al menos cuatro a menos de 200 m. Si no, sigue el sorteo del barrio. En las zonas con paleta propia (`colores.js`) solo cambia el color.
+- **`src/districts/aparcamientos.js` (nuevo):** el aparcamiento de tierra entre la estación de autobuses y la calle Aníbal, que era un descampado: 212 coches en sus filas.
+- **Bloques de la avenida de España junto al polideportivo:** blancos y crema, como son; salían anaranjados.
+
+Aproximado: el color a ojo, qué plazas están vacías y los furgones del aparcamiento, que son turismos. Pendiente: las casas que solo siguen a sus vecinas no son retratos; las calles peatonales del centro llevan asfalto y no su enlosado; los solares tapiados del centro siguen dibujándose como casas bajas.

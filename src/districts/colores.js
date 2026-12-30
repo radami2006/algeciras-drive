@@ -6,6 +6,7 @@ import { low } from '../core/graphics.js';
 import { quad, tri } from '../scene/world.js';
 import { ID, barrios, inCentre, planOf, sheet } from '../scene/barrios.js';
 import { site } from './campo.js';
+import { nearby } from './muestras.js';
 import { inZone as onSlope, luck, pick } from './ladera.js';
 register({ get colores() { return colores } });
 
@@ -39,7 +40,7 @@ const QUARTERS = [
 const within = (q, x, z) => x > q[1] && z > q[2] && x < q[3] && z < q[4];
 // The old centre has its own fronts.
 const quarterOf = (x, z) => inCentre(x, z) ? null : QUARTERS.find(q => within(q, x, z));
-const town = (x, z) => x > -5000 && x < 1400 && z > -4400 && z < 4400 && !inCentre(x, z);
+const town = (x, z) => x > -5000 && x < 1400 && z > -4400 && z < 4400;
 const EAVES = [0xf4efe2, 0xb0563e, 0xe9dcc0, 0xd9d2c3];
 
 const TERRACED = ['San García', 'La Juliana', 'Getares'];
@@ -73,7 +74,7 @@ function colour(h, p, style) {
     return
   }
   // The brick panel keeps its own colour; a second one over it turns it black.
-  if (plan.family !== 'ladrillo') look.walls = [pick(a * 7 % 1, floors > 3 ? q[6] : q[5])]
+  if (plan.family !== 'ladrillo') look.walls = [nearby(p, floors > 3)?.wall ?? pick(a * 7 % 1, floors > 3 ? q[6] : q[5])]
 }
 
 // The window of each ground floor panel, in 256ths of the drawing.

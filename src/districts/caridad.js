@@ -14,6 +14,7 @@ import { urbanData } from '../data/urban.js';
 import { roadWidth } from '../scene/markings.js';
 import { foliageTint } from './paseo.js';
 import { lightMaterial } from '../scene/daylight.js';
+import { nearby, rowOf } from './muestras.js';
 register({ get caridad() { return caridad } });
 
 // Mercado Ingeniero Torroja, the Barrio de la Caridad and the two stations.
@@ -614,7 +615,7 @@ const caridad = (() => {
       bottom = max(bottom, c)
     }
     if (right < -940 || left > -270 || bottom < -40 || top > 530) continue;
-    const item = { b, h: b[0], p: b[1], style: b[2], ring, x, z, left, right, top, bottom, zone: inZone(x, z), signs: [] };
+    const item = { b, h: rowOf(b[1])?.height ?? b[0], p: b[1], style: b[2], ring, x, z, left, right, top, bottom, zone: inZone(x, z), signs: [] };
     for (let i = floor(left / 40); i <= floor(right / 40); i++)
       for (let j = floor(top / 40); j <= floor(bottom / 40); j++) {
         const id = i * 10000 + j;
@@ -757,11 +758,13 @@ const caridad = (() => {
     const r = hash(p[0], p[1]), rnd = generator(floor(r * 1e9));
     const floors = max(1, Math.round((h - .6) / 3.05));
     const ground = min(h - .15, 3.65);
-    const cell = styleOf(o, floors, r);
-    const tint = tints[floor(rnd() * tints.length)];
+    // Fronts noted from the street, or like those nearby: white panels tinted.
+    const row = rowOf(p), like = row || (o.style === 3 ? null : nearby(p, h > 10.4)), roll = floor(rnd() * tints.length);
+    const cell = !like ? styleOf(o, floors, r) : like.kind === 'ladrillo' ? 3 : floors > 4 || like.kind === 'reciente' || like.more.includes('x') || r < .35 ? 0 : 5;
+    const tint = !like || cell === 3 ? tints[roll] : like.wall;
     const bay = cell === 4 || cell === 8 ? 3.9 : cell === 3 ? 3.45 : 3.05;
     const shopping = commercial(o.x, o.z) && o.style !== 3;
-    const tiled = (o.style === 1 || floors <= 2) && rnd() < .72;
+    const luck = rnd() < .72, tiled = row ? row.more.includes('t') : (o.style === 1 || floors <= 2) && luck;
     if (!o.edges) o.edges = edges(o.ring).map(F => ({ F, kind: facing(F) }));
     const cover = [0xcba58e, 0xe0d4c6, 0xbd9883, 0xd6b89e][floor(rnd() * 4)];
     terrace(o.ring.flat(), top, tiled ? 0xc08a70 : cover);

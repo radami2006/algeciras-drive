@@ -1,9 +1,11 @@
 import { hub, register } from '../core/hub.js';
 import { buildings } from '../core/network.js';
 import { solids } from '../core/roam.js';
-import { ID, barrios, planOf } from '../scene/barrios.js';
+import { ID, barrios, inCentre, planOf } from '../scene/barrios.js';
 import { adjusted } from '../scene/precincts.js';
-import { PORTRAITS } from './retratosdatos.js';
+import { inZone as onSlope } from './ladera.js';
+import { nearby, rowOf, rows } from './muestras.js';
+import { colores } from './colores.js';
 register({ get retratos() { return retratos } });
 
 // Fronts of real houses, one by one: kind of building, colour of the wall and
@@ -12,32 +14,38 @@ register({ get retratos() { return retratos } });
 // (google.com/maps, images of 2014 to 2025) and in the game. The colours are
 // those that look alike under the light of the game, not measured ones; doors
 // and windows keep the drawing of their kind. Houses that are not in the table
-// are still drawn by lot in colores.js and coloresnorte.js.
+// are still drawn by lot in colores.js and coloresnorte.js; in the centre and
+// west of it, where those have no palette, they follow the portraits nearby.
 
-const STOREY = [3.6, 3.6, 6.7, 9.7, 12.8, 15.8, 18.9, 21.9, 25];
-const KIND = { p: 'pesca', c: 'chalet', b: 'bloque', l: 'ladrillo', r: 'reciente', a: 'adosado', o: 'obra', n: 'nave', v: 'civic', k: 'panel' };
-const hex = s => parseInt(s, 16), id = (x, z) => Math.round(x * 10) + ',' + Math.round(z * 10);
-// Rows: x z kind wall trim [options]. Options: x without balconies, s with
-// shops, f3 three floors, Rhhhhhh railings, t tiled roof, z tiled front.
-const rows = new Map(), counts = { rows: 0, found: 0, raised: 0 };
-for (const line of PORTRAITS.trim().split('\n')) {
-  const [x, z, kind, wall, trim, ...more] = line.split(' ');
-  rows.set(id(x, z), { kind: KIND[kind], wall: hex(wall), trim: hex(trim), more });
-  counts.rows++
-}
+const hex = s => parseInt(s, 16), counts = { rows: rows.size, found: 0, raised: 0, nearby: 0 };
 const portraits = new Map();
 for (const b of buildings) {
-  const [h, p] = b, row = rows.get(id(p[0], p[1]));
+  const [h, p] = b, row = rowOf(p);
   if (!row) continue;
   counts.found++; portraits.set(p, row);
-  const f = row.more.find(o => /^f\d+$/.test(o)), to = f && (STOREY[+f.slice(1)] ?? +f.slice(1) * 3.05 + .4);
-  if (!f || Math.abs(to - h) < .6) continue;
+  const to = row.height;
+  if (!to || Math.abs(to - h) < .6) continue;
   b[0] = to; adjusted.set(p, to); barrios.plans.delete(p); counts.raised++
 }
 for (const list of solids.values()) for (const o of list) if (o.type === 'building' && portraits.has(o.p) && adjusted.has(o.p) && o.rise !== adjusted.get(o.p)) { o.rise = adjusted.get(o.p); o.roof = undefined }
 
+// The town without a palette of its own: the centre, La Bajadilla, El Cobre.
+const loose = (x, z) => x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
+function follow(h, p, style) {
+  const plan = planOf(h, p, style);
+  if (plan.look !== undefined || plan.followed || ['nave', 'civic', 'panel'].includes(plan.family)) return;
+  plan.followed = true;
+  const row = nearby(p, h > 10.4);
+  if (!row) return;
+  counts.nearby++;
+  plan.family = row.kind === 'chalet' && !plan.detached ? 'adosado' : row.kind;
+  plan.look = { trim: row.trim, walls: [row.kind === 'ladrillo' ? 0xffffff : row.wall] };
+  if (row.more.includes('x')) plan.look.alt = ID[plan.family] + 2
+}
+
 const before = hub.building;
 hub.building = (h, p, detail, style) => {
+  if (!portraits.has(p) && style !== 3 && loose(p[0], p[1])) follow(h, p, style);
   const row = portraits.get(p), plan = row && planOf(h, p, style);
   if (plan && !plan.portrait) {
     plan.portrait = true; plan.family = row.kind;

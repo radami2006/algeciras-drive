@@ -12,6 +12,7 @@ import { crossingNear, crossings, parked, parkingColors } from '../scene/streets
 import { seat } from '../scene/waterfront.js';
 import { urbanData } from '../data/urban.js';
 import { laneInk, roadWidth } from '../scene/markings.js';
+import { nearby, rowOf } from './muestras.js';
 register({ get fuerzasArmadas() { return fuerzasArmadas } });
 
 // Avenida de las Fuerzas Armadas, the Escuela Politécnica Superior and the
@@ -768,9 +769,15 @@ const fuerzasArmadas = (() => {
     } else {
       Object.assign(s, { pattern: 2, tint: TILE[floor(rnd() * TILE.length)], trim: 0x6f706e, balcony: 0xe2ddd2, rails: rnd() < .4 })
     }
+    // Fronts noted from the street, or like those nearby where none was.
+    const row = members.map(f => rowOf(f.p)).find(Boolean), like = row || s.tint !== 0xa8c1d9 && s.tint !== 0xf6e2b0 && s.tint !== 0xf4f3ee && nearby(members[0].p, tall > 3);
+    if (like) {
+      const brick = like.kind === 'ladrillo';
+      Object.assign(s, { pattern: brick ? 0 : 1, tint: brick ? 0xb4634a : like.wall, trim: like.trim, balcony: brick ? 0xe8e1d3 : like.wall })
+    }
     // Column rhythm: B is a balcony bay, 0/1 window bays.
     s.rhythm = [['B', 0], [0, 'B', 'B', 0], [1, 1, 0], ['B', 1, 0], [0, 0, 1], ['B', 'B'], [1, 'B', 1]][floor(rnd() * 7)];
-    if (tall <= 2) s.rhythm = [0, 1, 0];
+    if (tall <= 2 || row?.more.includes('x')) s.rhythm = [0, 1, 0];
     for (const f of members) f.look = s
   }
 

@@ -53,7 +53,7 @@ for (const c of parkedCars) {
 }
 // For the districts that load after this one.
 hub.standCar=c=>{ const k=streetKinds[c.kind]; if (k.fixed) c.paint=k.coat; placeCar(c) };
-buildStreetCars(scene,parkedCars.length+90);
+buildStreetCars(scene,parkedCars.length+420);
 const streetDraws=[...new Set(streetKinds.flatMap(k=>[k.batch,k.far]))];
 
 // The player's own car: one of the everyday models in a common paint, new

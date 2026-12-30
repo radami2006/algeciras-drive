@@ -511,7 +511,7 @@ function building(h, p, detail, style) {
       (p[0] === -534 && p[1] === -498.4) || (p[0] === -530.1 && p[1] === -501.5) ||
       (p[0] === -531.7 && p[1] === -487.8)) return;
   const avenueBlock = p[0]<-520 && p[0]>-557 && p[1]<-235 && p[1]>-465 && h>25;
-  if (!terminal && !avenueBlock && !inCentre(p[0], p[1])) return house(h, p, detail, style);
+  if (!terminal && !avenueBlock && (!inCentre(p[0], p[1]) || planOf(h, p, style).look)) return house(h, p, detail, style);
   const plan = planOf(h, p, style);
   const color = avenueBlock ? (p[1]<-385?3:p[1]<-351?4:p[1]<-302?5:1) : floor(rand()*8);
   const lightWall = pick([0xd5c6b3, 0xe7d8c3, 0xe1cfb9, 0xcdbca9]);

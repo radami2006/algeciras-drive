@@ -12,6 +12,7 @@ import { seat } from '../scene/waterfront.js';
 import { urbanData } from '../data/urban.js';
 import { roadWidth } from '../scene/markings.js';
 import { lightMaterial } from '../scene/daylight.js';
+import { nearby, rowOf } from './muestras.js';
 register({ get centro() { return centro } });
 
 // Centro histórico: Plaza Alta, Calle Ancha (Regino Martínez), Alfonso XI,
@@ -1274,7 +1275,7 @@ const centro = (() => {
       cz += p[i + 1] * 2 / p.length
     }
     if (!inZone(cx, cz)) continue;
-    const rec = { h, p, style, cx, cz, ring: ringOf(p), skip: singular(p) };
+    const rec = { h: rowOf(p)?.height ?? h, p, style, cx, cz, ring: ringOf(p), skip: singular(p) };
     homes.push(rec);
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of rec.ring) {
@@ -1329,6 +1330,19 @@ const centro = (() => {
     rec.tiled = rec.old && rec.floors <= 3 && r(8) < .55;
     rec.terraces = rec.modern && r(9) < .4;
     rec.cierres = rec.old && rec.floors >= 2 && r(10) < .4;
+    // Houses noted from the street keep their own colours; the rest follow them.
+    const row = rowOf(p), like = row || nearby(p, h > 10.4);
+    if (like) {
+      rec.wall = like.kind === 'ladrillo' ? 0xb5704f : like.wall;
+      rec.trim = like.trim
+    }
+    if (row) {
+      rec.old = row.kind === 'pesca' || row.kind === 'adosado';
+      rec.modern = !rec.old;
+      rec.tiled = row.more.includes('t');
+      rec.terraces = rec.modern && !row.more.includes('x');
+      rec.cierres = rec.old && row.more.includes('c')
+    }
     rec.level = G(p[0], p[1]);
     rec.edges = edges(rec.ring);
     let longest = null;
