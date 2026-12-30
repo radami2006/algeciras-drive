@@ -169,4 +169,49 @@ for (const [x, z, L, W, a, k] of [[8236, -3378, 5, 2.6, 0, 2], [8226, -3343, 4.5
   for (const s of [-1, 1]) { const [X, Z] = f(0, s * (W + 1.3)); if (roadGap(X, Z) > 1 && !blockedAt(X, Z, 1.2)) bench(X, Z, a + (s > 0 ? PI : 0)) }
 }
 
+// ---- Levante promenade, southern half ----
+// Brick-red squares between pale bands, a white kerb wall in pieces towards
+// the sand, white benches, tall lamps and salt-burnt trees on the road side.
+{
+  const AXIS = [[9062, -2783], [9071, -2800], [9077, -2815], [9080, -2832], [9083.5, -2870], [9087, -2905], [9091, -2940], [9095, -2980], [9119, -3225], [9127.5, -3296], [9131, -3306], [9146, -3320], [9158, -3332]];
+  const at = [];
+  for (let i = 1, rest = 0; i < AXIS.length; i++) {
+    const [x, z] = AXIS[i - 1], [X, Z] = AXIS[i], d = hypot(X - x, Z - z), u = (X - x) / d, v = (Z - z) / d;
+    let t = rest; for (; t < d; t += 5) at.push([x + u * t, z + v * t, u, v]); rest = t - d
+  }
+  for (let k = 0; k < at.length; k += 12) {
+    const part = at.slice(k, k + 13), xs = part.map(p => p[0]), zs = part.map(p => p[1]);
+    paint([Math.min(...xs) - 5, Math.min(...zs) - 5, max(...xs) + 5, max(...zs) + 5], 5, c => {
+      for (const [x, z, u, v] of part) {
+        c.save(); c.transform(u, v, -v, u, x, z);
+        c.fillStyle = '#c9bfae'; c.fillRect(-.3, -3.2, 5.7, 6.4); c.fillStyle = '#94604f'; c.fillRect(.35, -2.2, 4.3, 4.4);
+        c.restore()
+      }
+    })
+  }
+  // The sand lies on the +v side of (u, v) turned right: x grows seawards.
+  const bare = (x, z, q) => add(x, z, detail => localFrame(x, z, q * 6, () => {
+    // Five limbs, each ending in a tuft of twigs, make a round crown.
+    const h = 1.6 + q * .4, n = detail ? 13 : 5, spike = (A, B, w, k) => { const a = Math.atan2(B[2] - A[2], B[0] - A[0]); tri([A[0] - w * sin(a), A[1], A[2] + w * cos(a)], [A[0] + w * sin(a), A[1], A[2] - w * cos(a)], B, 0x54473d, k) };
+    cylinder(0, 0, 0, .09, h, 0x5a4c40, 6);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.26, r = i ? .55 : .1, L = [r * cos(a), h + (i ? .75 : 1.1) + .2 * luck(i, x), r * sin(a)];
+      spike([0, h - .1, 0], [L[0] * 1.3, L[1] + .3, L[2] * 1.3], .07, .8);
+      for (let j = 0; j < n; j++) { const b = j * 2.4 + i, e = -.35 + 1.5 * luck(j + i * 7, z), R = .75; spike([L[0] * .8, L[1] - .15, L[2] * .8], [L[0] + R * cos(b) * cos(e), L[1] + R * sin(e), L[2] + R * sin(b) * cos(e)], detail ? .03 : .08, .75 + .35 * luck(j, i)) }
+    }
+  }));
+  at.forEach(([x, z, u, v], i) => {
+    const sea = [-v, u][0] > 0 ? 1 : -1, off = o => [x - v * sea * o, z + u * sea * o], q = luck(x, z), a = Math.atan2(v, u);
+    const free = (p, r) => roadGap(...p) > .5 && y0(...p) > .5 && !blockedAt(...p, r);
+    const w = off(3.6);
+    if (i % 9 > 1 && free(w, .4)) { solidBox(...w, 5, .4, a); add(...w, () => localFrame(...w, a, () => { box(0, -.3, 0, 5.02, .8, .36, 0xf0eee6) })) }
+    const t = off(-4);
+    if (i % 2 === 0 && free(t, .5)) { solidCircle(...t, .16, 'post'); bare(...t, q) }
+    if (i % 6 === 3) { const l = off(-3.1); if (free(l, .4)) { solidCircle(...l, .14, 'post'); add(...l, () => localFrame(...l, a, () => { cylinder(0, 0, 0, .1, 8.5, 0xeceeec, 7); box(0, 8.45, -.5, .3, .1, 1.1, 0x8d9294) })) } }
+    if (i % 6 === 0) { const b = off(2.4); if (free(b, 1)) { solidBox(...b, 1.8, .5, a); add(...b, () => localFrame(...b, a, () => { box(0, .38, 0, 1.8, .12, .5, 0xf3f1ea); for (const o of [-.7, .7]) box(o, 0, 0, .2, .4, .42, 0xe2dfd5) })) } }
+    // The other pavement of the avenue has the same trees.
+    if (i % 2 && z > -3215 && z < -2830) for (let o = -14; o > -30; o -= .5) { const p = off(o); if (roadGap(...p) > 1.6) { if (free(p, .5)) { solidCircle(...p, .16, 'post'); bare(...p, q) } break } }
+  })
+}
+
 export const lineaplazas = { get games() { return built } };
