@@ -396,3 +396,19 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+## Los Barrios, el pueblo (30-12-2026)
+
+Fuentes: ortofoto PNOA y modelo de superficies PNOA-LiDAR, ambos del Instituto Geográfico Nacional (CC BY 4.0); calles, plazas, piscinas, setos, muros e hileras de árboles de OpenStreetMap (ODbL); catastro INSPIRE; Google Street View solo a ojo (imágenes de 2014 a 2025). En el repositorio no hay fotos ni texturas de terceros.
+
+- **Edificios (`alturasbarrios.js`):** unas 970 alturas corregidas con el LiDAR, 26 contornos quitados porque hoy son pistas, piscinas o solares, y uno añadido.
+- **Edificios públicos (`losbarrioshitos.js`):** ayuntamiento con su patio cubierto, policía local, colegios y pabellones, y la plaza de toros cubierta La Montera.
+- **Plazas y parques (`losbarrios.js`):** plaza de la Iglesia, plaza del templete, fuente de Hércules, parque del mercado, avenida José Chamizo con sus arriates y vías de servicio, entorno de La Montera, polideportivo San Rafael y recinto ferial con su explanada, su arboleda central y el paseo de palmeras y cipreses.
+- **Árboles (`arbolesbarrios.js`):** 4.421 copas medidas una a una en la ortofoto y el LiDAR.
+- **Aceras (`pavimentosbarrios.js`):** cuadros rojos y blancos en casi todo el pueblo; caminos del campo sin acera, y ocho de ellos de tierra (`unpaved.js`).
+- **Parcelas del campo:** 183 piscinas medidas en la ortofoto, además de las de OpenStreetMap, y tapias con cancela junto a los caminos.
+- **Fachadas (`retratosdatos.js`):** unas 2.280 casas con el tipo, el color y el tejado que se ven en Street View. Las demás siguen a sus vecinas. Los comercios llevan nombres inventados.
+
+Aproximado: el reparto de puertas y ventanas de cada casa, los colores a ojo, el ancho de las parcelas del campo, sus cancelas y la altura de sus tapias, la forma de las piscinas medidas, y qué coches hay aparcados y dónde.
+
+Pendiente: casi la mitad de los edificios de la zona no tiene retrato propio, sobre todo casas del campo, traseras y calles sin fotos.
