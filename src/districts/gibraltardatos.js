@@ -714,6 +714,7 @@ export const CASAS = `
 8701.6 -1805.4 p d8a890 15
 8711.8 -2045.6 v f0e0c4 8
 8713.3 -1964.1 p b84838,e8dcc8 13
+8715.7 662.4 p f2f2ee 7 N
 8716.1 -1893.9 p e0e0e4 12
 8720 -1903.9 n e0dcd4 10
 8723.3 -1941.7 n d8a888 11
@@ -742,6 +743,7 @@ export const CASAS = `
 8793.6 -1922.4 n c8b080 7
 8798.7 -1950.6 n c8bca8 4
 8823 -952.7 p d8b8a8 10
+8832.2 -999.9 e e0a890 14 b
 8833.6 -1015.6 g e0a888 7 TN
 8837 -959.9 p e8c078 6 TN
 8847.6 -925.1 g ece0cc 8 N
@@ -749,15 +751,23 @@ export const CASAS = `
 8867.8 -1941 n a89c80 9
 8874.5 -1084 g f0b4a8,e8a890 7 TN
 8876.3 -2002 n a89c80 5
+8886.8 -1045.4 p e8a8a0 9 T
 8901.5 -1955.9 n a89c80 7
+8909.3 -280.1 e f2ecdc 15.8 b
+8914.1 -849.8 e f0e8d8 18 b
 8922.9 -1616 n d8c090 6
 8927.8 -1693.9 n e0d8a8 8
 8928.8 -1665.7 n e0c898 5
+8937.7 -1649.6 n d8c8a0 7
 8939.2 -1620.4 n d8c090 6
 8945.3 -1886.2 e b89868 13
+8949.9 -1675.8 n d8c8a0 7
 8963.5 -1773.3 n a88058 4
 8968.3 -1979.1 v ecdfc0 9
 8979.9 -1855.3 e c8b088 13
+9003.3 -1667.6 t e4e4e2 79.9
+9055.9 -1667.4 t e4e4e2 92
+9110.4 -1664.7 v b8babc 9
 `;
 // Height by first corner of the outline.
 export const ALTURAS = new Map(CASAS.trim().split('\n').map(line => { const [x, z, , , h] = line.split(' '); return [Math.round(x * 10) + ',' + Math.round(z * 10), +h] }));
