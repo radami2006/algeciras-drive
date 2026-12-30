@@ -1660,43 +1660,6 @@ const principe = (() => {
 
   // Perimeter walls of the three schools (OSM ways 266064854, 266221721 and
   // 266064819): rendered base with a green railing, broken at the gates.
-  function fence(flat) {
-    for (let i = 0; i + 3 < flat.length; i += 2) {
-      const x = flat[i], z = flat[i + 1], X = flat[i + 2], Z = flat[i + 3], d = hypot(X - x, Z - z);
-      const n = Math.ceil(d / 3);
-      let run = [];
-      const flush = () => {
-        if (run.length > 1) {
-          const line = run.slice();
-          wall(line, .85, 0xe3d9bd, 0xc9bfa2, .25);
-          const [a, b] = [line[0], line.at(-1)], L = hypot(b[0] - a[0], b[1] - a[1]);
-          site(a[0], a[1], detail => {
-            const m = max(1, Math.ceil(L / (detail && !low ? .55 : 3)));
-            const at = k => [a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m];
-            for (let k = 0; k <= m; k++) {
-              const [px_, pz_] = at(k);
-              box(px_, G(px_, pz_) + .85, pz_, .05, 1.25, .05, 0x2f6a4a);
-              if (!k) continue;
-              const [qx, qz] = at(k - 1);
-              quad([qx, G(qx, qz) + 1.98, qz], [px_, G(px_, pz_) + 1.98, pz_],
-                [px_, G(px_, pz_) + 2.06, pz_], [qx, G(qx, qz) + 2.06, qz], 0x2f6a4a)
-            }
-          })
-        }
-        run = []
-      };
-      for (let k = 0; k <= n; k++) {
-        const px_ = x + (X - x) * k / n, pz_ = z + (Z - z) * k / n;
-        const gate = d > 40 && abs(k - n / 2) < 1.2;
-        if (clear(px_, pz_, .45) && !gate) run.push([px_, pz_]);
-        else flush()
-      }
-      flush()
-    }
-  }
-  fence([-1593.8, -861.2, -1508.6, -850.7, -1464.8, -845.7, -1445.7, -843.5, -1422.8, -902.8, -1551.7, -954.9, -1560.9, -952.5, -1593.8, -861.2]);
-  fence([-1445.7, -843.5, -1452.7, -822.2, -1456.8, -811.5, -1463.3, -799.5, -1475.7, -793.6, -1486.5, -790.4, -1495.2, -790.4, -1535.8, -793.8, -1610.6, -800.1, -1616.2, -802.3, -1593.8, -861.2]);
-  fence([-1636, -790.6, -1652.3, -792.5, -1667.9, -793.9, -1699.5, -796.7, -1718.5, -803.3, -1731.7, -811.1, -1746.5, -825.1, -1771.1, -782.3, -1775, -736.6, -1716.5, -713.9, -1663.6, -743.5, -1636, -790.6]);
 
   // --------------------------------------- public stairs (OSM steps) --
   function stairs(a, b, width) {

@@ -48,10 +48,16 @@ function ivy(points, y0, y1) {
   const T = trace(points);
   T.run(0, T.L, 5, (a, b) => { const i = T.seg((a + b) / 2), g = t => elevation(...T.at(t)); for (const r of [-.22, .22]) sheet(T.point(a, g(a) + y0, r, i), T.point(b, g(b) + y0, r, i), T.point(b, g(b) + y1, r, i), T.point(a, g(a) + y1, r, i), ID.hedge, (b - a) / 1.7, 1.4, 0xd8e6c4, r > 0 ? 1 : .85) })
 }
+// Uneven stretches of a run, with bare fence between them.
+function tufts(points) {
+  const T = trace(points), out = [];
+  for (let s = 3, k = 0; s < T.L - 3; k++) { const e = min(T.L, s + 5 + (k * 7) % 9); out.push([T.at(s), ...T.s.slice(1, -1).filter(t => t > s + .3 && t < e - .3).map(t => T.at(t)), T.at(e)]); s = e + 6 + (k * 5) % 8 }
+  return out
+}
 const piers = (points, every, h, color) => wall(points, { h, w: .02, coping: 0, solid: false, piers: every, color });
 const KIND = {
   // Ochre wall with piers and dark bars between them, some of it under ivy.
-  adalides: p => { fence(p, { h: 1.25, plinth: .95, plinthColor: OCHRE, color: 0x23282b, every: 2.4 }); piers(p, 4.8, 2.2, OCHRE); if (p[0][0] > -2375) ivy(p, .7, 2.3) },
+  adalides: p => { fence(p, { h: 1.25, plinth: .95, plinthColor: OCHRE, color: 0x23282b, every: 2.4 }); piers(p, 4.8, 2.2, OCHRE); if (p[0][0] > -2375) for (const q of tufts(p)) ivy(q, .7, 2.3) },
   // Rendered wall under a galvanised railing.
   zinc: p => fence(p, { h: 1.35, plinth: .85, plinthColor: CEMENT, color: ZINC, every: 2.5 }),
   // White wall, with the bars in violet, blue and green by stretches.

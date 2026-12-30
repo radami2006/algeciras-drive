@@ -18,11 +18,12 @@ const boxOf = p => { const x = p.filter((_, i) => !(i % 2)), z = p.filter((_, i)
 
 function earth(c, detail) {
   const p = pathOf(EARTH);
-  c.fillStyle = '#d3c19f'; c.fill(p); c.strokeStyle = '#c9b48f'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke(p);
+  // Hues that the ground shader takes for earth, not for paving stones.
+  c.fillStyle = '#cdb585'; c.fill(p); c.strokeStyle = '#c2aa7b'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke(p);
   c.save(); c.clip(p);
   // Wheel tracks, paler where most cars go.
   c.lineCap = 'round';
-  for (const [w, k, a] of [[9, '#dccdad', .5], [3, '#c8b38d', .35], [1.2, '#e2d5b8', .5]]) { c.globalAlpha = a; c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(-1963, -1312); c.lineTo(-1964.5, -1175); c.moveTo(-1922, -1300); c.lineTo(-1922, -1178); c.moveTo(-2012, -1262); c.quadraticCurveTo(-1995, -1292, -1905, -1292); c.moveTo(-2010, -1186); c.lineTo(-1902, -1186); c.stroke() }
+  for (const [w, k, a] of [[9, '#dac18d', .5], [3, '#bca678', .35], [1.2, '#dcc491', .5]]) { c.globalAlpha = a; c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(-1963, -1312); c.lineTo(-1964.5, -1175); c.moveTo(-1922, -1300); c.lineTo(-1922, -1178); c.moveTo(-2012, -1262); c.quadraticCurveTo(-1995, -1292, -1905, -1292); c.moveTo(-2010, -1186); c.lineTo(-1902, -1186); c.stroke() }
   if (detail) { c.globalAlpha = .22; c.fillStyle = '#a58f68'; for (let i = 0; i < 260; i++) { const s = Math.sin(i * 91.7) * 9301.3, t = Math.sin(i * 47.3) * 4391.7, x = -2016 + 120 * (s - floor(s)), z = -1312 + 155 * (t - floor(t)); c.fillRect(x, z, .5 + (i % 5) * .3, .3) } }
   c.restore()
 }

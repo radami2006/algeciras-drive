@@ -78,7 +78,16 @@ for (const [x, z] of [[-2166.1, -423.8], [-2206.2, -417]]) {
   const R = trace(RAMPS[0], -1), q = [R.s[1] + 3, R.s[2], (R.s[2] + R.s[3]) / 2, R.s[3], R.L - 5].map(t => [...R.at(t, 3.6), R.value(t, 2) + .95]), K = trace(q);
   wall(q, { top: t => K.value(t, 2), color: CONCRETE, cap: 0xc9c3b6, w: .3, foot: -6 });
   const [x, z] = [-1995.6, -497.7], a = atan2(1.8, -2.6) + PI / 2, u = [cos(a), sin(a)], v = [-sin(a), cos(a)], P = (i, j) => [x + u[0] * i + v[0] * j, z + u[1] * i + v[1] * j];
-  site(x, z, () => { const y = elevation(-1991, -501), W = (i, I, y0, y1, j, c) => { const p = P(i, j), q = P(I, j); quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], c, 1); quad([q[0], y0, q[1]], [p[0], y0, p[1]], [p[0], y1, p[1]], [q[0], y1, q[1]], c, 1) }; for (const s of [-3.7, 3.7]) { const p = P(s, 0); box(p[0], y - 2, p[1], .5, 5.6, 7, CONCRETE, a) } box(x, y + 3, z, 7.9, .7, 7, 0xc6c0b3, a); W(-3.5, 3.5, y - 1, y + 3, 0, 0x101213) });
+  // The bank between the ramp, the door and the parapet is shut in by one wall, level with the ramp and paved on top.
+  const A = [...P(-3.9, 3.5), 43.1], C = [...P(-3.9, -3.5), 43.8], E = [...D.at(MOUTH[1], .15), DECK], I = [...P(3.9, 3.5), 43.1], B = trace([A, C, E]);
+  wall([A, C, E], { top: t => B.value(t, 2) + .35, color: CONCRETE, cap: 0xc9c3b6, w: .3, foot: -6 });
+  const top = [A, C, E, [...R.at(R.L, 3.4), DECK], [...R.at(R.s[3], 3.4), 43.7], I];
+  site(x, z, () => {
+    const y = elevation(-1991, -501), W = (i, I, y0, y1, j, c) => { const p = P(i, j), q = P(I, j); for (const [a, b] of [[p, q], [q, p]]) quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], c, 1) };
+    for (let k = 2; k < top.length; k++) { const T = [top[0], top[k - 1], top[k]].map(q => [q[0], q[2] + .08, q[1]]); tri(...T, 0x77736b, 1); tri(T[0], T[2], T[1], 0x77736b, 1) }
+    const jamb = P(3.7, 0); box(jamb[0], y - 2, jamb[1], .5, 6.2, 7, CONCRETE, a); const near = P(-3.6, 3.2); box(near[0], y - 2, near[1], .7, 6.2, .7, 0xc6c0b3, a);
+    W(-3.9, 3.9, y + 3, 43.55, 3.5, 0xc6c0b3); W(-3.5, 3.5, y - 1, 43, -.5, 0x101213)
+  });
   localObstacle([...P(-3.9, -1), ...P(3.9, -1), ...P(3.9, 1), ...P(-3.9, 1)], 'wall')
 }
 
