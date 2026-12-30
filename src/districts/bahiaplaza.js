@@ -27,7 +27,7 @@ for (const [x, z, h] of own) { const b = buildings.find(([, p]) => p[0] === x &&
 for (const [x, z] of [[775.1, -6652.6], [769.5, -6663.8]]) { const b = buildings.find(([, p]) => p[0] === x && p[1] === z); if (b) claim(b[1], .1) }
 
 // Paved from the motorway to calle Brújula, with lawns on the east side.
-floorOf([459, -6520, 480, -6560, 520, -6605, 552, -6632, 577, -6642, 603, -6660, 650, -6672, 690, -6680, 729, -6697, 775, -6664, 812, -6637, 826, -6619, 825, -6590, 795, -6545, 764, -6502, 743, -6480, 700, -6425, 669, -6392, 640, -6375, 566, -6335, 480, -6300, 440, -6330, 380, -6375, 354, -6400, 420, -6470], '#a19e98');
+floorOf([459, -6523, 480, -6563, 521, -6608, 553, -6635, 578, -6645, 604, -6663, 651, -6675, 691, -6683, 730, -6700, 776, -6667, 813, -6640, 827, -6622, 826, -6593, 796, -6548, 765, -6505, 744, -6483, 701, -6428, 670, -6395, 641, -6378, 567, -6338, 480, -6303, 440, -6333, 380, -6378, 354, -6403, 420, -6473], '#a19e98');
 for (const q of [[105, 3, 114, 3, 114, 60, 107, 60], [113, 82, 118, 82, 118, 108, 113, 108], [-22, -40, -18, -40, -18, 0, -22, 0]]) floorOf([0, 2, 4, 6].flatMap(i => P(q[i], q[i + 1])), '#8f9a66', false);
 // Red bays by the gate of the store, terracotta and blue ones on the forecourt.
 floorOf([[41, -72], [48, -72], [48, -30], [41, -30]].flatMap(q => P(...q)), '#b0776a'); floorOf([[-23, 3], [-7, 3], [-7, 72], [-23, 60]].flatMap(q => P(...q)), '#b5aa9c');
@@ -171,7 +171,7 @@ const post = (s, t, y0, y1, c = STEEL, r = .16) => bx(s - r, t - r, s + r, t + r
   dress(shops, -5.6, 47, -5.6, 27.4, -.4, 4.5, 0, 1, .3); on(boards[12], -6.4, 45, -6.4, 41, 6, 10); bx(-5.5, 27.2, 0, 47.4, foot, 4.6, 0x4d4d50);
   for (const t of [58, 64, 70]) lampAt(...f.at(3, t, 3));
   // White steel funnels of the forecourt.
-  for (const [x, z, k] of [[706, -6645, 0x3f8f52], [686.6, -6619.2, 0xd9d6cc], [657.6, -6592.4, 0xd9d6cc]]) {
+  for (const [x, z, k] of [[706.7, -6648, 0x3f8f52], [687.3, -6622.2, 0xd9d6cc], [658.2, -6595.4, 0xd9d6cc]]) {
     const g = elevation(x, z), F = axes(x, z, .4, g); solidCircle(x, z, .5); tube(x, g - .3, z, .5, .5, .5, 0xcfccc2, 10);
     for (let i = 0; i < 8; i++) { const a = i * PI / 4; F.rod(.25 * cos(a), .25 * sin(a), 0, .4 * cos(a), .4 * sin(a), 3.4, .05, 0xe8e6de); F.rod(.4 * cos(a), .4 * sin(a), 3.4, 1.9 * cos(a), 1.9 * sin(a), 5.6, .05, 0xe8e6de); const b = a + PI / 4; for (const [r, y] of [[1.9, 5.6], [2.1, 6.4]]) F.rod(r * cos(a), r * sin(a), y, r * cos(b), r * sin(b), y, .05, 0xe8e6de); F.rod(1.9 * cos(a), 1.9 * sin(a), 5.6, 2.1 * cos(a), 2.1 * sin(a), 6.4, .04, 0xe8e6de) }
     tube(x, g + 5.5, z, 1.7, 1.7, .12, k, 14)
@@ -249,7 +249,7 @@ const post = (s, t, y0, y1, c = STEEL, r = .16) => bx(s - r, t - r, s + r, t + r
   for (let t = 36; t < 54; t += 4) { post(-20.4, t, foot, 3.6, 0xb6bab8, .08); f.rod(-20.4, t, 3.6, s1, t, 4.6, .07, 0xb6bab8) } face([f.at(-20.4, 36, 3.65), f.at(-20.4, 52, 3.65), f.at(s1, 52, 4.65), f.at(s1, 36, 4.65)], 0x8f9f93);
   const grill = buildings.find(([, p]) => p[0] === 603.3 && p[1] === -6629.1); if (grill) {
     const { top } = nave(grill[1], 4.6, { wall: 0xa3a09a, roof: 0xb9b3a8, trim: 0x35363a, skin: 0, plinth: null, bay: 0, panes: false, doors: false }), g = top - G;
-    const K = axes(607.5, -6623, TURN, G); K.bx(-3.6, -8.6, 7.4, 1, -1, g + .5, 0x9b6a48); for (let k = 0; k < 22; k++) K.bx(-3.7, -8.5 + k * .44, 7.5, -8.4 + k * .44, -1, g + .5, 0x7d5236); K.bx(-1.5, -5, 3, -.8, g + .5, g + 2.6, 0x9b6a48);
+    const K = axes(608.1, -6626, TURN, G); K.bx(-3.6, -8.6, 7.4, 1, -1, g + .5, 0x9b6a48); for (let k = 0; k < 22; k++) K.bx(-3.7, -8.5 + k * .44, 7.5, -8.4 + k * .44, -1, g + .5, 0x7d5236); K.bx(-1.5, -5, 3, -.8, g + .5, g + 2.6, 0x9b6a48);
     K.hangOn(kit, S.brasa, -.8, -8.72, 4.6, -8.72, g - 1.6, g + .2); K.hangOn(kit, S.brasa, 7.62, -7, 7.62, -1.6, g - 1.6, g + .2); K.bx(-6, 9.4, 8, 10.4, g - .2, g + 1.9, 0x8c8b88); K.hangOn(kit, S.parrilla, 7.6, 10.5, -5.6, 10.5, g, g + 1.8); K.bx(-6, 9.2, 8, 13, g - .9, g - .6, 0x55585a); K.hangOn(shops, null, 7, 10.3, -5.4, 10.3, 0, 3.2, 0, .8);
     // Dark parasols over the terrace.
     for (const [s, t] of [[-6, 15], [-1.4, 15.4], [3.4, 15.2], [8, 14.6]]) { const p = K.P(s, t); if (roadGap(...p) < 2) continue; const y = elevation(...p); tube(p[0], y, p[1], .05, .05, 2.6, 0x6d6e6e, 5); tube(p[0], y + 2.3, p[1], 2, .1, .7, 0x36373a, 8); solidCircle(p[0], p[1], .2); for (const [i, j] of [[-1, 0], [1, 0]]) block(p[0] + i, y, p[1] + j, .7, .74, .7, 0x6b4a35, TURN) }
@@ -275,11 +275,11 @@ const post = (s, t, y0, y1, c = STEEL, r = .16) => bx(s - r, t - r, s + r, t + r
 }
 
 // --------------------------------------------------------------- petrol station
-for (const [x, z, a, w, d] of [[770.7, -6655.1, TURN, 9.4, 7], [776.2, -6647.4, 0, 9.4, 7.2], [786.7, -6639.5, 0, 7.8, 6], [797, -6632, 0, 7.8, 5.8]]) {
+for (const [x, z, a, w, d] of [[771.3, -6658, TURN, 9.4, 7], [776.6, -6650.4, 0, 9.4, 7.2], [787.7, -6644.3, 0, 7.8, 6], [797.4, -6636.8, 0, 7.8, 5.8]]) {
   const g = elevation(x, z), F = axes(x, z, a, g); F.bx(-w / 2, -d / 2, w / 2, d / 2, 4.7, 5.6, 0x24519f); F.bx(-w / 2 - .03, -d / 2 - .03, w / 2 + .03, d / 2 + .03, 4.6, 4.78, 0xd3552f); F.bx(-w / 2 + .1, -d / 2 + .1, w / 2 - .1, d / 2 - .1, 4.5, 4.62, 0xeceae4); F.slab(-w / 2 + .1, -d / 2 + .1, w / 2 - .1, d / 2 - .1, 5.63, 0xd9d8d2);
   for (const s of [-w * .3, w * .3]) { F.bx(s - .22, -.22, s + .22, .22, -.3, 4.6, 0xbdbfbd); F.bx(s + .5, -.35, s + 1.4, .35, 0, 1.9, 0xe9e8e3); F.bx(s + .48, -.36, s + 1.42, .36, 1.2, 1.7, 0x24519f); lampAt(...F.at(s, 0, 4.4)) } F.hangOn(kit, S.niebla, -1.8, -d / 2 - .06, 1.8, -d / 2 - .06, 4.75, 5.55); F.bx(-w * .3 - .5, -.8, w * .3 + 1.7, .8, -.2, .14, 0xc9c5ba); solidBox(x + .3 * cos(a), z + .3 * sin(a), w * .6 + 2, .9, a, 'wall')
 }
-{ const x = 746.5, z = -6671.5, g = elevation(x, z), F = axes(x, z, TURN + .9, g); F.bx(-1.1, -.2, 1.1, .2, -.3, 6.3, 0x24519f); F.hangOn(kit, S.precios, -1, -.25, 1, -.25, .8, 6.1); F.hangOn(kit, S.precios, 1, .25, -1, .25, .8, 6.1); solidBox(x, z, 2.2, .5, TURN + .9, 'wall') }
+{ const x = 747.2, z = -6674.5, g = elevation(x, z), F = axes(x, z, TURN + .9, g); F.bx(-1.1, -.2, 1.1, .2, -.3, 6.3, 0x24519f); F.hangOn(kit, S.precios, -1, -.25, 1, -.25, .8, 6.1); F.hangOn(kit, S.precios, 1, .25, -1, .25, .8, 6.1); solidBox(x, z, 2.2, .5, TURN + .9, 'wall') }
 
 for (const c of [kit, slats, shops, block3, row, glass, blue]) c.hang();
 settle();
