@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, cos, floor, hypot, junctions, max, min, routes, sin } from '../core/network.js';
-import { obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
+import { insideBuilding, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
 import { add, box, cylinder, quad, tri } from '../scene/world.js';
 import { palm, shrub } from '../scene/vegetation.js';
 import { localFrame } from '../scene/landmarks.js';
@@ -136,7 +136,7 @@ import { streetPoint } from '../districts/paseo.js';
       const nPalm = ri > 11 ? 5 : ri > 8 ? 3 : 1;
       for (let i = 0; i < nPalm; i++)
         place(nPalm === 1 ? 0 : ri * .32, i * PI * 2 / nPalm + seed * 5, (x, z) =>
-          palm(x, z, 6.2 + 2.6 * hash(z, x)))
+          insideBuilding(x, z, elevation(x, z) + 1) || palm(x, z, 6.2 + 2.6 * hash(z, x)))
     } else {
       place(0, 0, (x, z, y) => shrub(x, y, z, 1.25, 1.6, detail))
     }

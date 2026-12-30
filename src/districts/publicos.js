@@ -135,9 +135,10 @@ for (const [roof, shop, brand, ink, where, to] of [
 const doors = [], taken = new Set();
 function named(x, z, text, kind, r = 85) {
   let best = null;
-  // A school deep inside its own plot has its door far from any street.
-  for (const reach of [34, 60]) if (!best) for (const [h, p] of buildings) {
-    if (hypot(p[0] - x, p[1] - z) > r + 60) continue; const c = dim(p), d = hypot(c.x - x, c.z - z); if (d > r || c.area < (kind === 'school' ? 260 : 90) || h < 3 || h > (r < 61 && kind === 'school' ? 14 : 10.5) || taken.has(p)) continue;
+  // A school deep inside its own plot has its door far from any street, and a
+  // church or a hall may be taller than its storeys say.
+  for (const [reach, over] of [[34, 0], [60, 0], [34, 6], [60, 6]]) if (!best) for (const [h, p] of buildings) {
+    if (hypot(p[0] - x, p[1] - z) > r + 60) continue; const c = dim(p), d = hypot(c.x - x, c.z - z); if (d > r || c.area < (kind === 'school' ? 260 : 90) || h < 3 || h > (r < 61 && kind === 'school' ? 14 : 10.5) + over || taken.has(p)) continue;
     for (const e of edgesOf(p)) { if (e.d < 5) continue; const m = e.at(e.d / 2, 2.2), g = roadGap(...m); if (g < .3 || g > reach || insideBuilding(m[0], m[1], elevation(...m) + .5)) continue; const s = d * (kind === 'school' ? 1 : 2) + g * 1.2 - min(e.d, 20) * .8 - min(c.area, 1500) / (kind === 'school' ? 40 : 60); if (!best || s < best.s) best = { s, e, h, p } }
   }
   if (!best) { console.warn('No building for', text); return }

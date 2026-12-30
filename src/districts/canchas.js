@@ -192,7 +192,7 @@ for (const p of items) {
   const { L, W, kind, play, edge } = p, l = L / 2, w = W / 2;
   if (kind === 'eleven' || kind === 'seven') {
     const f = kind === 'eleven' ? [3.66, 2.44] : [3, 2];
-    for (const s of [-1, 1]) put(p, s * (l - 2.4), 0, (d, y) => goal(s, ...f, y, d), [.3, 2 * f[0]]);
+    for (const s of [-1, 1]) if (roadGap(...at(p, s * (l - 2.4), 0)) > .5) put(p, s * (l - 2.4), 0, (d, y) => goal(s, ...f, y, d), [.3, 2 * f[0]]);
     // Dugouts by the halfway line.
     if (L > 74) for (const s of [-1, 1]) if (!blockedAt(...at(p, s * 9, -w - 1.6), 2)) put(p, s * 9, -w - 1.6, (d, y) => { box(0, y, -.7, 5, 2, .08, 0x9dbcbf); box(0, y + 2, -.1, 5.2, .1, 1.4, 0x2f6a80); if (d) box(0, y + .4, -.3, 4.6, .08, .4, 0xd8a53c); for (const e of [-2.5, 2.5]) box(e, y, -.1, .08, 2, 1.3, 0x9dbcbf) }, [5, 1.4]);
     for (const u of [-.52, .52]) for (const v of [-1, 1]) mast(...at(p, u * l, v * (w + SIZE[kind] - .9)), kind === 'eleven' ? 15 : 10, p.a);

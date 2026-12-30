@@ -343,3 +343,15 @@ Aproximado: los frentes que miran al mar y a los patios, y las alturas de las cu
 Aproximado: porterías, canastas, redes, columpios, sombrillas y vallas son de tipo corriente; el lado de cada pabellón que no se ve desde la calle; todas las alturas.
 
 Pendiente: Bahía Park (piscinas y toboganes).
+
+### Toda la ciudad contra el LiDAR y la ortofoto (30 de diciembre de 2026)
+
+Fuentes: modelo de superficies normalizado de edificación del PNOA-LiDAR (MDSn, 2,5 m) y ortofoto PNOA, ambos del IGN (CC BY 4.0); catastro INSPIRE; Google Street View solo a ojo.
+
+- **Alturas (`src/core/alturas.js`):** se comparó la altura de unos 23.000 edificios del municipio con la medida. Se corrigen 1.641 que se desviaban más de dos metros: 868 bajan y 773 suben. Patios de luces y franjas estrechas conservan las plantas del catastro, porque la malla de 2,5 m no los separa de sus vecinos.
+- **Edificios que no existen:** 208 contornos del catastro son aparcamientos, piscinas, pistas, solares o casas derribadas. Entre ellos, los bloques de la calle Ebro y el pasaje Duero, en La Piñera, que hoy son un solar. Se revisaron uno a uno sobre la ortofoto.
+- **Edificios que faltaban:** 23 volúmenes trazados sobre la ortofoto (`buildingsmore.js`), entre ellos el edificio de la glorieta de la plaza Pangea y la hilera de la calle Escritora Emilia Danero.
+- **`src/districts/obras.js`:** los seis bloques en V y las cinco hileras de viviendas a medio construir de El Cobre, con sus forjados, pilares y ladrillo; cuatro marquesinas, dos de ellas las de los accesos del puerto; y los depósitos de contenedores y remolques de Cortijo Real, Los Pinos y Palmones.
+- **`src/districts/retratos.js`:** fachadas de casas reales, una a una, con su tipo, color y alturas. Empieza por La Piñera.
+
+Aproximado: el número de contenedores de cada fila, las fachadas de los edificios trazados y las alturas dentro de una planta. Pendiente: lo que el LiDAR no ve por ser posterior al vuelo.
