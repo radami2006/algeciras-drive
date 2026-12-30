@@ -1757,4 +1757,13 @@ export const PORTRAITS = `
 412 2573 a dca070 c08058 t
 457.8 2306.4 a f4f2ec b0604c t
 476.3 2318.8 a f4f6f8 5078b8
+4488.8 -8870.3 b eecb88 f3ead2
+4521.3 -8872.2 b eecb88 f3ead2
+4412.9 -8828.6 b f8f3e6 e3c071 x
+4407.2 -8844.5 b f8f3e6 e3c071 x
+4669.4 -8841.5 b f8f6f0 e0d3ba x
+4668.1 -8821.4 b f8f6f0 e0d3ba x
+4734 -8802.6 b f8f6f0 d9b05e x
+4622.4 -8960.4 b f8f6f0 e3cf9c x
+4576 -8951 b f8f6f0 e9e4d8
 `;

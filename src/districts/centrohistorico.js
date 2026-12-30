@@ -1267,16 +1267,18 @@ const centro = (() => {
   // ------------------------------------------- traditional buildings --
   const homes = [];
   const probeIndex = new Map();
-  for (const b of buildings) {
-    const [h, p, style] = b;
+  const centreOf = p => {
     let cx = 0, cz = 0;
     for (let i = 0; i < p.length; i += 2) {
       cx += p[i] * 2 / p.length;
       cz += p[i + 1] * 2 / p.length
     }
-    if (!inZone(cx, cz)) continue;
-    const rec = { h: rowOf(p)?.height ?? h, p, style, cx, cz, ring: ringOf(p), skip: singular(p) };
-    homes.push(rec);
+    return [cx, cz]
+  };
+  // One house of this kind. look: changes that another old town makes to it.
+  function enrol([h, p, style], look) {
+    const [cx, cz] = centreOf(p);
+    const rec = { h: rowOf(p)?.height ?? h, p, style, cx, cz, ring: ringOf(p), skip: singular(p), look };
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of rec.ring) {
       x0 = min(x0, x);
@@ -1290,7 +1292,9 @@ const centro = (() => {
         if (!probeIndex.has(k)) probeIndex.set(k, []);
         probeIndex.get(k).push(rec)
       }
+    return rec
   }
+  for (const b of buildings) if (inZone(...centreOf(b[1]))) homes.push(enrol(b));
   const covered = (x, z, self) => (probeIndex.get(floor(x / 16) * 10000 + floor(z / 16)) || [])
     .some(r => r !== self && insideRing(x, z, r.p));
   // Shopping streets: the pedestrian ways of the centre, Alfonso XI and the
@@ -1343,6 +1347,7 @@ const centro = (() => {
       rec.terraces = rec.modern && !row.more.includes('x');
       rec.cierres = rec.old && row.more.includes('c')
     }
+    rec.look?.(rec, row);
     rec.level = G(p[0], p[1]);
     rec.edges = edges(rec.ring);
     let longest = null;
@@ -1350,7 +1355,7 @@ const centro = (() => {
       const m = e.pt(e.d / 2, 0, 3.2);
       e.front = e.d >= 2.4 && !covered(m[0], m[2], rec);
       e.mid = e.pt(e.d / 2, 0);
-      e.shopping = e.front && shopping(e.mid[0], e.mid[2]);
+      e.shopping = e.front && (rec.trade ?? shopping)(e.mid[0], e.mid[2]);
       e.bays = max(1, Math.round(e.d / (rec.old ? 3 : 3.3)));
       e.shops = [];
       if (e.front && (!longest || e.d > longest.d)) longest = e
@@ -1420,15 +1425,21 @@ const centro = (() => {
     }
   }
 
+  // A painted band round an opening.
+  function surround(e, m, w, y0, y1, color) {
+    const { pt } = e;
+    quad(pt(m - w / 2 - .17, y0, .025), pt(m + w / 2 + .17, y0, .025), pt(m + w / 2 + .17, y1 + .17, .025), pt(m - w / 2 - .17, y1 + .17, .025), color, e.light)
+  }
+
   function house(rec, detail) {
     prepare(rec);
     const { h, p, floors, edges: list, level, wall, trim, plinth } = rec;
     const fine = detail && !low;
-    const top = level + h, parapet = rec.tiled ? .15 : .55;
+    const top = level + h, parapet = rec.roofed ? 0 : rec.tiled ? .15 : .55;
     const gf = level + (floors === 1 ? h - .35 : min(h - .2, rec.old ? 3.9 : 3.6));
     const st = floors > 1 ? (top - .4 - gf) / (floors - 1) : 0;
     const rnd = generator(floor(rec.cx * 31 + rec.cz * 17));
-    roofDeck(p, top, rec.tiled ? 0xc08a70 : rec.roof);
+    if (!rec.roofed) roofDeck(p, top, rec.tiled ? 0xc08a70 : rec.roof);
     for (const e of list) {
       const g0 = G(e.x, e.z), g1 = G(e.X, e.Z), { pt, d } = e;
       if (!e.front || !detail) {
@@ -1456,10 +1467,12 @@ const centro = (() => {
       // Top cornice, coping and the plinth along the pavement.
       if (detail) {
         slab(e, 0, d, top - .42, .2, 0, rec.old ? .28 : .16, trim);
-        if (!rec.tiled) quad(pt(0, top + parapet, .02), pt(d, top + parapet, .02), pt(d, top + parapet, -.25),
+        if (!rec.tiled && !rec.roofed) quad(pt(0, top + parapet, .02), pt(d, top + parapet, .02), pt(d, top + parapet, -.25),
           pt(0, top + parapet, -.25), trim, 1.12)
       }
-      if (rec.tiled) {
+      // Last row of tiles, out over the wall.
+      if (rec.clay) { tq(pt(0, top - .04, .4), pt(d, top - .04, .4), pt(d, top + .16, -.1), pt(0, top + .16, -.1), CELL.tile, .9, 0, max(1, d / 3), 0, .25); quad(pt(0, top - .2, .4), pt(d, top - .2, .4), pt(d, top - .04, .4), pt(0, top - .04, .4), 0xcfa283, e.light) }
+      if (rec.tiled && !rec.roofed) {
         // Front pitch of the Arab-tile roof with a short eave.
         tq(pt(0, top - .05, .42), pt(d, top - .05, .42), pt(d, top + 1.05, -2.1), pt(0, top + 1.05, -2.1), CELL.tile, .9);
         if (detail) quad(pt(0, top - .2, .42), pt(d, top - .2, .42), pt(d, top - .05, .42), pt(0, top - .05, .42), trim, e.light)
@@ -1516,16 +1529,19 @@ const centro = (() => {
             pt(m - ow / 2, y1, .12), 0x8e908c, e.light)
         } else if (kind === 'portal') {
           const w = min(bw - .6, 1.7), y0 = street + .02;
+          if (rec.frames) surround(e, m, w, y0, min(gf - .3, y0 + 2.75), rec.trim);
           panelOn(e, m - w / 2, m + w / 2, y0, min(gf - .3, y0 + 2.75), .04, rec.old ? CELL.portal : CELL.portalAlu);
           if (detail) slab(e, m - w / 2 - .25, m + w / 2 + .25, street - .3, .3, 0, .45, 0xc9c3b6)
         } else if (kind === 'reja' || kind === 'window') {
           const w = 1.2, y0 = max(high + .85, gf - 2.65), y1 = min(gf - .35, y0 + 1.7);
           if (y1 - y0 > .8) {
+            if (rec.frames) surround(e, m, w, y0, y1, rec.trim);
             panelOn(e, m - w / 2, m + w / 2, y0, y1, .04, kind === 'reja' ? CELL.reja :
               [CELL.winOpen, CELL.winHalf, CELL.winShut][floor(r0 * 53) % 3]);
             if (fine) slab(e, m - w / 2 - .1, m + w / 2 + .1, y0 - .1, .08, 0, .14, trim)
           }
         } else if (kind === 'door') {
+          if (rec.frames) surround(e, m, 1.1, street + .02, min(gf - .3, street + 2.3), rec.trim);
           panelOn(e, m - .55, m + .55, street + .02, min(gf - .3, street + 2.3), .04, CELL.doorOld)
         } else if (kind === 'garage') {
           panelOn(e, m - min(1.4, ow / 2), m + min(1.4, ow / 2), street + .02, min(gf - .3, street + 2.4), .04, CELL.garage)
@@ -1562,6 +1578,7 @@ const centro = (() => {
           }
           if (balcony) {
             const w = min(1.15, bw - .5), y0 = y + .08, y1 = y + min(2.3, st - .3);
+            if (rec.frames) surround(e, m, w, y0, y1, rec.trim);
             panelOn(e, m - w / 2, m + w / 2, y0, y1, .04, rec.old ? CELL.doorOld :
               (r1 < .1 ? CELL.doorShut : CELL.doorAlu));
             if (detail && !terrace) {
@@ -1585,6 +1602,7 @@ const centro = (() => {
             }
           } else {
             const y0 = y + .95, y1 = y + min(2.4, st - .35);
+            if (rec.frames) surround(e, m, ww, y0, y1, rec.trim);
             panelOn(e, m - ww / 2, m + ww / 2, y0, y1, .04, blindCell);
             if (fine) {
               slab(e, m - ww / 2 - .12, m + ww / 2 + .12, y0 - .12, .08, 0, .16, trim);
@@ -1600,7 +1618,7 @@ const centro = (() => {
     }
     // Rooftops: lift and stair housings, water tanks and aerials.
     if (!detail) return;
-    if (!rec.tiled && floors >= 3 && rec.entrance) {
+    if (!rec.tiled && !rec.roofed && floors >= 3 && rec.entrance) {
       const e = rec.entrance, [x, , z] = e.pt(e.d * .5, 0, -3.2);
       if (insideRing(x, z, p)) {
         const a = atan2(e.v, e.u);
@@ -2660,7 +2678,7 @@ const centro = (() => {
     c.restore()
   };
 
-  return { inZone, inPlaza, homes, prepare, hash, walkways, covered, onRoad, free, claim, terrace, PW, PA_A }
+  return { enrol, house, centreOf, inZone, inPlaza, homes, prepare, hash, walkways, covered, onRoad, free, claim, terrace, PW, PA_A }
 })();
 
 export { centro };

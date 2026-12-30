@@ -1689,7 +1689,11 @@ function house(h, p, detail, style) {
       quad(pt(0, h + .06), pt(d, h + .06), pt(d, h + .06, r), pt(0, h + .06, r), st.trim, light)
     }
   }
-  // Tiled pitches on simple plans, roof terraces on the rest.
+  roofing(h, p, detail, plan, st, tint)
+}
+// Tiled pitches on simple plans, roof terraces on the rest.
+function roofing(h, p, detail, plan, st, tint) {
+  const { floors, family, own } = plan, nave = family === 'nave';
   const box = plan.box, ratio = plan.area / (box.len * box.dep || 1);
   const real = roofTone(p), tiled = floors < 5 && (real === undefined || reddish(real) || plan.look?.roof === 'tile') && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < (real === undefined ? .5 : .75)) &&
     box.dep > 3.5 && box.dep < 17 && ratio > (plan.detached ? .78 : .94);
@@ -1718,6 +1722,13 @@ function house(h, p, detail, style) {
     quad(pt(0, h), pt(e.d, h), pt(e.d, top), pt(0, top), family === 'ladrillo' ? 0xb0634a : tint, .92);
     if (detail && railing && e.d > 1) hub.front(pt(0, top), pt(e.d, top), pt(e.d, top + .7), pt(0, top + .7), 64, max(1, Math.round(e.d / 1.9)), 1, 1)
   }
+}
+
+// The roof alone, for districts that raise the walls themselves.
+function roofOnly(h, p, detail, style, wall, look) {
+  const plan = planOf(h, p, style);
+  plan.look = { ...plan.look, roof: look.roof };
+  roofing(h, p, detail, plan, { ...STYLE[plan.family], ...look }, wall)
 }
 
 // ------------------------------------------------------------------- gardens
@@ -1989,4 +2000,4 @@ function nameSigns() {
 }
 
 const barrios = { FIRST, FAMILIES, STYLE, planOf, plans, house };
-export { ID, sheet, centreRoof, terrace, barrioAtlas, barrioGLSL, panes, planOf, house, inCentre, backWall, partySkin, nameSigns, barrios };
+export { ID, roofOnly, sheet, centreRoof, terrace, barrioAtlas, barrioGLSL, panes, planOf, house, inCentre, backWall, partySkin, nameSigns, barrios };
