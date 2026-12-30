@@ -1,12 +1,13 @@
 import { elevation } from '../core/terrain.js';
-import { PI, atan2, cos, floor, hypot, max, min, sin } from '../core/network.js';
+import { PI, abs, atan2, cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { solidBox } from '../core/roam.js';
 import { beam, block, face, tube } from '../scene/monument.js';
 import { arch, edgesOf, flag, frame, pane, prism, replace, ringOf } from '../scene/fixtures.js';
 import { group } from './lineakit.js';
+import { luck } from './campo.js';
 import { placards } from '../scene/placards.js';
 
-// La Línea: bullring, stadium, sports hall, covered market, bus station,
+// La Línea: bullring, stadium, sports hall, covered market, market stalls, bus station,
 // hospital, theatre, congress palace, hotel and parish churches. Outlines: Catastro
 // INSPIRE and OpenStreetMap (ODbL); heights: PNOA-LiDAR surface model of
 // 2.5 m (IGN, CC BY 4.0); plan of the stands: PNOA orthophoto. What each front
@@ -161,6 +162,28 @@ group(1500, () => {
   for (const e of edgesOf(q)) if (e.d > 9) along(e, 4.2, .6, (t, i) => i % 3 === 1 ? pane(e, t - 1.5, t + 1.5, Y, Y + 2.9, GLASS, .1) : pane(e, t - .9, t + .9, Y + 1.6, Y + 2.9, 0x4a6470, .1));
   const e = longest(q), s = edgesOf(q).filter(k => k.nz < -.3 && k.d > 9)[0] ?? e;
   for (const k of new Set([e, s])) hangOn(k, k.d / 2, Y + 5.2, board('ESTACIÓN DE AUTOBUSES', '#c4b48c', '#4a3a2c'), 11, .9, -.9)
+});
+
+// ---- market stalls of calle Focona: two rows of steel sheds with roller shutters ----
+// Grey shutters between posts, white sheet above and a low roof on a brown frame.
+group(1200, () => {
+  const STALLS = [[8265.6, -3225.4], [8256.2, -3198.5], [8263.1, -3168.5], [8254.3, -3157.4], [8250.5, -3088.6], [8249.1, -3069.3], [8257.7, -3083.6], [8259.4, -3056.8], [8260.8, -3083], [8262.2, -3108.9], [8264.4, -3149.9], [8264.4, -3153.9], [8273.3, -3182], [8274.3, -3205.6], [8275.9, -3234.9], [8266.6, -3244.7], [8266.5, -3266.9], [8246.6, -3017.1], [8257.1, -3004.5], [8247.3, -3043.4], [8258.4, -3030.4]];
+  const NAMES = ['FRUTAS LA VEGA', 'FLORES MARINA', 'BAZAR LEVANTE', 'CALZADOS RUIZ', 'TELAS PALMA', 'EL RINCÓN DEL PAN', 'BOLSOS NÁCAR'], FRAME = 0x4a3226, GREY = 0xa3a7ab;
+  const boards = NAMES.map(n => board(n, '#f4f4f0', '#2f6a3c'));
+  STALLS.forEach(([x, z], n) => {
+    const p = replace(x, z, 4.6); if (!p) return;
+    const q = ringOf(p), Y = foot(q), e = longest(q), roof = n === 3 ? 0xa04a40 : 0xe4e6e6;
+    prism(q, Y - 1, Y + 2.9, GREY, null); prism(q, Y + 2.9, Y + 4, 0xeceeee, null, .04);
+    for (const k of edgesOf(q)) {
+      const c = max(1, Math.round(k.d / 3.2)), w = k.d / c;
+      for (let i = 0; i <= c; i++) { const t = min(k.d - .12, max(.12, i * w)); pane(k, t - .12, t + .12, Y - .5, Y + 4, FRAME, .1) }
+      for (let i = 0; i < c; i++) for (let h = .35; h < 2.8; h += .35) pane(k, i * w + .2, (i + 1) * w - .2, Y + h, Y + h + .05, 0x868a8f, .06);
+      if (k.d > 12) for (const i of [1, 4]) if (i < c && luck(k.x + i, k.z) > .35) hangOn(k, (i + .5) * w, Y + 3.4, boards[floor(luck(k.z, i) * 7)], min(2.9, w - .3), .7, .14)
+    }
+    const W = q.reduce((m, v) => max(m, abs((v[0] - e.x) * e.nx + (v[1] - e.z) * e.nz)), 0), s = 1, F = frame(e.x + e.u * e.d / 2 - e.nx * W / 2 * s, e.z + e.v * e.d / 2 - e.nz * W / 2 * s, atan2(e.nz, e.nx), Y);
+    gable(F, -W / 2, W / 2, -e.d / 2, e.d / 2, 4.05, 5.3, roof, 0xeceeee, .7);
+    for (const v of [-e.d / 2 - .7, e.d / 2 + .7]) for (const o of [-1, 1]) F.face([[o * (W / 2 + .7), v, 3.75], [0, v, 5.1], [0, v, 5.32], [o * (W / 2 + .7), v, 3.97]], FRAME)
+  })
 });
 
 // ---- hospital: a stone podium and two ward wings joined by a bar ----
