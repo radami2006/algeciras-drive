@@ -75,7 +75,7 @@ for (const [x, z] of [[-2166.1, -423.8], [-2206.2, -417]]) {
 }
 // The ramp of the slip road is held by a low wall of the same concrete.
 { // It is held outside by a wall that climbs with it; at its foot, the door of the lower floors.
-  const R = trace(RAMPS[0], -1), q = [R.s[1] + 8, R.s[2], (R.s[2] + R.s[3]) / 2, R.s[3], R.L - 5].map(t => [...R.at(t, 3.6), R.value(t, 2) + .95]), K = trace(q);
+  const R = trace(RAMPS[0], -1), q = [R.s[1] + 8, R.s[2], (R.s[2] + R.s[3]) / 2, R.s[3], R.L - 5].map(t => [...R.at(t, 3.4), R.value(t, 2) + .95]), K = trace(q);
   wall(q, { top: t => K.value(t, 2), color: CONCRETE, cap: 0xc9c3b6, w: .3, foot: -6 });
   const [x, z] = [-1995.6, -497.7], a = atan2(1.8, -2.6) + PI / 2, u = [cos(a), sin(a)], v = [-sin(a), cos(a)], P = (i, j) => [x + u[0] * i + v[0] * j, z + u[1] * i + v[1] * j];
   // The bank between the ramp, the door and the parapet is shut in by one wall, level with the ramp and paved on top.
