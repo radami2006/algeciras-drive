@@ -1334,7 +1334,7 @@ export const PORTRAITS = `
 -974 -198.4 p f0eee8 b8b0a4
 -973.4 -250.6 p f0f0f0 b8b8b4
 -972.7 -509.8 b e8d0a8 c8a880
--970.5 -1620.7 b e8dcc0 d9ccac
+-970.5 -1620.7 b dcb8a4 c89880
 -969 2882.8 a dc9880 f0ece4
 -968.6 2889.3 a dc9880 f0ece4
 -967.8 -66.4 b ece4dc b0a898 x
@@ -1423,7 +1423,7 @@ export const PORTRAITS = `
 -907.8 -161.7 p f4f2ee e2c379
 -907 45.8 b f0f0ec b8b0a4
 -906.7 101.3 b 686868 c0c0bc
--906.5 -1675.8 b ecdec4 d8bcb4
+-906.5 -1675.8 b ecd4b0 d8a890
 -906.4 -494.7 b e0c0a0 c8a080
 -904.3 -3254.7 c d8c0a0 b89870 t
 -903.7 -4.9 p f0f0f0 2f6a40
@@ -1510,6 +1510,7 @@ export const PORTRAITS = `
 -862 -56 p f0eeea e0a838
 -861.5 1449.5 p e8a8a0 ad6565
 -861 -118.4 p f6f4f2 c8b8a0
+-860.8 -1551.8 b e8e4d8 b8b0a0
 -860.8 -33.2 p ecd4a0 f2f2f0
 -860.7 -999.2 l cba284 e8dcc8
 -860.7 -222.8 b e8dcc4 c8b8a0
@@ -1587,6 +1588,7 @@ export const PORTRAITS = `
 -831.1 173.1 p f0f0f0 b8b8b8
 -830.6 -48.3 p f6f4ee e2bd65
 -829.3 186.3 p 88a0b8 e0e4e8
+-829 -1471.5 b e8e4d8 b8b0a0
 -828.8 2043.1 p f4f4f8 5f79b5 t
 -828.4 101.7 p f2e4c4 e2bd73 t
 -826.9 -419 b c88e6c f0ece4

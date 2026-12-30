@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { atan2, hypot, max } from '../core/network.js';
 import { insideRing } from '../core/roam.js';
-import { bench, lamp, luck, open, paint, pathOf, roadGap, tree } from './campo.js';
+import { bench, lamp, open, paint, pathOf, roadGap } from './campo.js';
 import { fence } from './trazos.js';
 register({ get parquesnorte() { return parquesnorte } });
 
@@ -47,7 +47,7 @@ const LOOK = {
 const boundsOf = p => { const b = [Infinity, Infinity, -Infinity, -Infinity]; for (let i = 0; i < p.length; i += 2) { b[0] = Math.min(b[0], p[i]); b[1] = Math.min(b[1], p[i + 1]); b[2] = max(b[2], p[i]); b[3] = max(b[3], p[i + 1]) } return b };
 // Walks long enough to leave the park are streets of their own outside it.
 const within = (rings, x, z, r) => rings.some(p => insideRing(x, z, p)) || rings.some(p => { const b = boundsOf(p); return x > b[0] - r && z > b[1] - r && x < b[2] + r && z < b[3] + r });
-const counts = { lamps: 0, benches: 0, trees: 0 };
+const counts = { lamps: 0, benches: 0 };
 function clipped(path, rings) {
   const out = []; let run = null;
   for (let i = 0; i + 3 < path.length; i += 2) {
@@ -81,12 +81,11 @@ for (const [name, look] of Object.entries(LOOK)) {
     }
   }
 }
-// The dogs' ground: sand, a wire fence and seventeen trees in loose rows.
+// The dogs' ground: sand and a wire fence; its trees are in arboledas.js.
 {
   const ring = PARKS.dog.rings[0], pts = []; for (let i = 0; i < ring.length; i += 2) pts.push([ring[i], ring[i + 1]]);
   paint(boundsOf(ring), 3, c => { c.fillStyle = '#cbb387'; c.fill(pathOf(ring)) });
   if (pts.every(p => roadGap(...p) > .5)) fence(pts, { h: 1.3, kind: 'mesh', color: 0x4d6a58, every: 2.6 });
-  for (const [x, z] of [[-2461.8, -1386.1], [-2449.8, -1385.4], [-2441.7, -1384.4], [-2435.5, -1381.9], [-2427, -1378.3], [-2461.1, -1376.2], [-2454, -1377.6], [-2439.3, -1372.7], [-2450.8, -1370.6], [-2428.7, -1370.6], [-2460.4, -1368.5], [-2440.7, -1362.2], [-2432.9, -1362.2], [-2460.4, -1359.7]]) if (open(x, z, .5, 1)) { tree(x, z, 'shade', luck(x, z)); counts.trees++ }
 }
 const clearBefore = hub.keepClear, lines = Object.entries(LOOK).flatMap(([n, l]) => PARKS[n].paths.map(p => [boundsOf(p), p, (l.wide || 1.5) + .8]));
 hub.keepClear = (x, z) => {
