@@ -1,3 +1,4 @@
+import { COURTS } from './canchasdatos.js';
 import { hub } from '../core/hub.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
 import { PI, abs, areas, atan2, buildings, cos, floor, hypot, index, key, max, min, segments, sin } from '../core/network.js';
@@ -140,8 +141,11 @@ for (const [kind, p] of areas) {
     paint([b[0] - 5, b[1] - 5, b[2] + 5, b[3] + 5], 1, c => { c.strokeStyle = PAVE; c.lineJoin = 'round'; c.lineWidth = 9; c.stroke(path) })
   }
 }
+// The plots by the Guadarranque, in Huerta Benaraz and along the drove roads:
+// lanes with a dirt verge instead of a pavement.
+const farmland = (x, z) => x < -3640 && x > -6400 && (x < -4880 && z > -5650 && z < -4600 || z < -6735 && z > -7600 || x < -5560 && z < -4600 && z > -7600);
 // In the middle of a town the pavement runs from the kerb to the front doors.
-for (const s of segments) if (!s.route.structure && !(s.route.highwayRef && !s.route.urban) && s.w < 17 && bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)) {
+for (const s of segments) if (!s.route.structure && !(s.route.highwayRef && !s.route.urban) && s.w < 17 && bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2) && !farmland((s.x + s.X) / 2, (s.z + s.Z) / 2)) {
   const w = roadWidth(s) + 9;
   paint([min(s.x, s.X) - 9, min(s.z, s.Z) - 9, max(s.x, s.X) + 9, max(s.z, s.Z) + 9], 1, c => { c.strokeStyle = PAVE; c.lineCap = 'round'; c.lineWidth = w; c.beginPath(); c.moveTo(s.x, s.z); c.lineTo(s.X, s.Z); c.stroke() })
 }
@@ -175,6 +179,8 @@ function wayGap(x, z) {
   return best
 }
 
+// losbarrios.js plants and furnishes its own squares and parks.
+const townOfBarrios = (x, z) => x > -5480 && x < -3640 && z > -6720 && z < -4870;
 // ------------------------------------------------------------------ furniture
 const spots = new Map();
 const spaced = (x, z, r) => {
@@ -247,6 +253,8 @@ function pitch(q) {
   const u = (u0 + u1) / 2, v = (v0 + v1) / 2, x = u * cos(a) - v * sin(a), z = u * sin(a) + v * cos(a);
   // northGreens (accesonorte.js) has the fields up to the Palmones.
   if (x > -4300 && x < 300 && z > -5000) return;
+  // canchas.js has those of Guadacorte and Palmones.
+  if (x > -1000 && x < 1500 && z > -7900 && z < -4700 && COURTS.some(c => hypot(c[0] - x, c[1] - z) < 14)) return;
   const L = u1 - u0, W = v1 - v0;
   if (W < 8 || L > 135 || areaOf(q) < L * W * .8) return;
   const p = { x, z, a, L, W, sport: L > 74 ? 11 : L > 48 ? 7 : W < 12 ? 1 : L > 31 && L < 44 && W < 21 ? 2 : 5 };
@@ -332,7 +340,7 @@ function pitchKit(p) {
 for (const wire of pitches.map(pitchKit)) for (const q of wire) localObstacle(q, 'wall');
 
 // ---------------------------------------------- squares, car parks, yards, graves
-const plazas = [];
+const plazas = [], OWN_LOTS = [[178, -5060], [-5, -5156], [797, -4835]];
 for (const row of PLACES.split(',')) {
   const n = row.split(' ').map(Number), kind = n.shift(), b = boundsOf(n), path = pathOf(n), size = areaOf(n);
   // Longest side: the direction of the paving and of the bays.
@@ -349,7 +357,7 @@ for (const row of PLACES.split(',')) {
   if (kind === 0) {
     plazas.push({ n, b, size, mx, mz, a });
     paint(b, 6, c => { clipped(c, '#beb3a4', c => { c.lineWidth = .16; c.strokeStyle = '#a4988666'; ruled(c, 1.5, true); c.lineWidth = .45; c.strokeStyle = '#a08a76'; ruled(c, 6, true) }); c.strokeStyle = '#a08a76'; c.lineWidth = .8; c.stroke(path) });
-    if (size < 180) continue;
+    if (size < 180 || townOfBarrios(mx, mz)) continue;
     const sort = ['orange', 'palm', 'orange', 'plane'][floor(luck(mx, mz) * 4)];
     let k = 0;
     for (let i = 0, j = n.length - 2; i < n.length; j = i, i += 2) {
@@ -370,15 +378,18 @@ for (const row of PLACES.split(',')) {
       if (inside(X, Z, 6) && open(X, Z, 1.2, 2)) luck(z, x) < .75 ? bench(X, Z, a + PI / 2) : lamp(X, Z)
     }
   } else if (kind === 1) {
+    // orillapalmones.js draws these bay by bay.
+    if (OWN_LOTS.some(q => hypot(mx - q[0], mz - q[1]) < 12)) continue;
     // Rows of bays either side of lanes, along the longest side.
     paint(b, 6, c => clipped(c, '#5d5d5d', c => {
       c.lineWidth = .11; c.strokeStyle = '#d5d2c7';
       for (let t = -R + 1; t < R; t += 16) { c.beginPath(); for (let s = -R; s < R; s += 2.6) { c.moveTo(s, t); c.lineTo(s, t + 10) } c.moveTo(-R, t + 5); c.lineTo(R, t + 5); c.stroke() }
     }));
-    let cars = 0;
-    for (let t = -R + 1; t < R && cars < 26; t += 16) for (const q of [2.5, 7.5]) for (let s = -R + 1.3; s < R && cars < 26; s += 2.6) {
+    // From the refinery to Campamento the pictures show them well used.
+    let cars = 0; const own = cx > 1500 && cx < 6250, most = own ? 64 : 26;
+    for (let t = -R + 1; t < R && cars < most; t += 16) for (const q of [2.5, 7.5]) for (let s = -R + 1.3; s < R && cars < most; s += 2.6) {
       const [x, z] = P(s, t + q);
-      if (luck(x, z) > .36 || !inside(x, z, 2.6) || !open(x, z, 1.6, 1)) continue;
+      if (luck(x, z) > (own ? .6 : .36) || !inside(x, z, 2.6) || !open(x, z, 1.6, 1)) continue;
       cars++;
       parked(x, z, a + (q > 5 ? 0 : PI), parkingColors[floor(luck(z, x) * parkingColors.length)])
     }
@@ -432,16 +443,20 @@ function cemetery(n, b, path, a, P, R, inside) {
 
 // ---------------------------------------------------------------------- parks
 for (const [kind, p, [x0, z0, x1, z1], size] of parks) {
-  if (size < 260 || x0 > -4300 && x1 < 300 && z0 > -5000) continue;
+  if (size < 260 || townOfBarrios((x0 + x1) / 2, (z0 + z1) / 2) || x0 > -4300 && x1 < 300 && z0 > -5000) continue;
   const sort = floor(luck(p[0], p[1]) * 3), want = min(70, size / (kind === 'park' ? 170 : kind === 'garden' ? 260 : 420));
   for (let i = 0, n = 0; i < want * 4 && n < want; i++) {
     const x = x0 + (x1 - x0) * luck(i, p[0]), z = z0 + (z1 - z0) * luck(p[1], i), k = luck(x, z), q = luck(z, x);
     if (!insideRing(x, z, p) || !open(x, z, 1.1) || wayGap(x, z) < 1 || !spaced(x, z, 6.2)) continue;
+    // plaza de Armas and the Alameda of San Roque: see sanroque.js.
+    if (x > 5000 && x < 5045 && z < -8785 || x > 4588 && x < 4718 && z < -8862 && z > -8927) continue;
     n++;
+    // East of the Palmones the trees stand where the orthophoto has them.
+    const surveyed = x > 600 && !(x < 1500 && z > -7200);
     if (kind === 'park' && k < .1) lamp(x, z);
     else if (kind === 'park' && k < .2) bench(x, z, luck(i, i) * 6.28);
     else if (k < .34) add(x, z, detail => { if (k < .27) oleander(x, z, 1.2 + q * .6, 0, detail); else for (let e = 0; e < 3; e++) shrub(x + cos(e * 2.1 + q * 6) * 1.1, .02, z + sin(e * 2.1 + q * 6) * 1.1, .7 + q * .3, .7 + .25 * e, detail) });
-    else tree(x, z, sort === 0 && k < .8 ? 'pine' : sort === 1 && k < .7 ? 'palm' : q < .3 ? 'orange' : 'plane', q)
+    else if (!surveyed) tree(x, z, sort === 0 && k < .8 ? 'pine' : sort === 1 && k < .7 ? 'palm' : q < .3 ? 'orange' : 'plane', q)
   }
 }
 
@@ -456,4 +471,4 @@ function paintLayers(c, x, z, detail, top) {
 const under = hub.groundDetails;
 hub.groundDetails = (c, x, z, detail) => { paintLayers(c, x, z, detail, false); under(c, x, z, detail) };
 
-export { paintLayers, inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas };
+export { paintLayers, inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas, parks, farmland, townOfBarrios };

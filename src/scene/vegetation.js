@@ -140,7 +140,7 @@ function plantAtlas() {
   canvas.width = 2048;
   canvas.height = 2048;
   const leaves = scannedLeaves();
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   let state = 89213;
   const random = () => ((state = Math.imul(state, 1664525) + 1013904223 >>> 0) / 4294967296);
 
@@ -1086,7 +1086,7 @@ function* streetFences(gx, gz, detail, free, fresh) {
       const a = [s.x + u * t - v * side * gap, s.z + v * t + u * side * gap], b = [a[0] + u * 2.4, a[1] + v * 2.4];
       if (a[0] < gx || a[0] >= gx + 120 || a[1] < gz || a[1] >= gz + 120) continue;
       const land = landAt(a[0] - v * side * 5, a[1] + u * side * 5);
-      if (land.hard > .3 || elevation(...a) < 2 || abs(elevation(...a) - elevation(...b)) > 1.1) continue;
+      if (hub.noPlots?.(...a) || land.hard > .3 || elevation(...a) < 2 || abs(elevation(...a) - elevation(...b)) > 1.1) continue;
       if (![0, 3, 6].every(d => free(a[0] - v * side * d, a[1] + u * side * d) && free(b[0] - v * side * d, b[1] + u * side * d))) continue;
       if (!clearOfRoads(...a, 2.4) || !clearOfRoads(...b, 2.4) || blockedAt(...a, .8) || blockedAt(...b, .8)) continue;
       const kind = luck < .2 ? 0 : luck < .33 ? 3 : luck < .4 ? 4 : luck < .5 ? 5 : 1;
@@ -1169,7 +1169,7 @@ let billboards = null;
 function boardSheet() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1024;
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   const text = (s, x, y, font, color, align = 'left') => {
     c.font = font;
     c.fillStyle = color;

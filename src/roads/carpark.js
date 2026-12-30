@@ -6,6 +6,7 @@ import { grove, shrub } from '../scene/vegetation.js';
 import { parked, parkingColors } from '../scene/streets.js';
 import { carparks } from './carparks.js';
 import { roadGap } from './verge.js';
+import { lotsLinea } from './aparcalinea.js';
 
 // Car parks as one paved surface: asphalt to a kerb, painted bays, planted
 // islands and lane arrows. Before, each lane was drawn as a street of its own,
@@ -115,6 +116,25 @@ carparks.push(
   [[[-940, 1630, -924, 1630, -924, 1651, -938, 1653]], [[-939, 1631, 0, 5, 1], [-937.5, 1651, 0, 5, -1]], [], [], [], [], { bare: true, full: .7 }],
   [[[-511, 2078, -479.6, 2074, -448.9, 2199, -481, 2206]], [[-509, 2082.5, 1.332, 48, -1], [-492.3, 2085.7, 1.332, 46, 1], [-492.3, 2085.7, 1.332, 46, -1], [-480.2, 2078.5, 1.332, 47, 1]], [], [], [], [], { bare: true, full: .9 }]
 );
+// La Línea. Streets that run inside a lot for most of their length are its lanes.
+for (const [rings, rows, dirt] of lotsLinea) {
+  const lanes = [];
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  for (let i = 0; i < rings[0].length; i += 2) { l = min(l, rings[0][i]); r = max(r, rings[0][i]); t = min(t, rings[0][i + 1]); b = max(b, rings[0][i + 1]) }
+  routes.forEach((way, id) => {
+    const p = way.parts[0];
+    if (!p || way.structure || max(p.x, p.X) < l || min(p.x, p.X) > r || max(p.z, p.Z) < t || min(p.z, p.Z) > b) return;
+    let all = 0, hit = 0;
+    for (const s of way.parts) for (let k = .5; k < s.d; k += 2) { all++; hit += inRings(rings, s.x + s.dx * k, s.z + s.dz * k) }
+    if (hit > all * .7) lanes.push(id)
+  });
+  carparks.push([rings, rows, [], [], lanes, [], { dirt: !!dirt, bare: true, full: .4 }])
+}
+// The driving-test ground of La Menacha is mapped as a car park: it keeps its
+// asphalt, and explanadasnorte.js paints the test lines.
+for (const lot of carparks) if (lot[0][0].some((x, i, r) => !(i % 2) && x > -2425 && x < -2340 && r[i + 1] < -3590 && r[i + 1] > -3790)) lot[1] = lot[2] = lot[3] = [];
+// The parks of Isla Verde belong to lorries: puertovivo.js draws their bays.
+for (const lot of carparks) if ([[545, 700, 1015, 985], [-75, 320, 445, 610]].some(([a, b, A, B]) => lot[0][0].every((v, i) => i % 2 ? v > b && v < B : v > a && v < A))) lot[1] = lot[2] = lot[3] = [];
 function layCarParks() {
   for (const [rawRings, runs, rawKerbs, arrows, lanes, ways, { dirt, bare, full = .33 } = {}] of carparks) {
     // Rows of bays that end at an angle leave a sawtooth outline: pave over it.

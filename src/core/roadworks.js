@@ -32,7 +32,7 @@ function makePassage(entry) {
     const x=xy[i],z=xy[i+1];
     if (!i) nodes.push({x,z,s:0});
     else {
-      const prev=nodes.at(-1),d=hypot(x-prev.x,z-prev.z),n=Math.ceil(d/3.6);
+      const prev=nodes.at(-1),d=hypot(x-prev.x,z-prev.z),n=Math.ceil(d/(name==='Puente Romano' ? 1.4 : 3.6));
       for (let j=1;j<=n;j++) {
         const t=j/n;
         nodes.push({x:prev.x+(x-prev.x)*t,z:prev.z+(z-prev.z)*t,s:prev.s+d*t})
@@ -85,7 +85,8 @@ function makePassage(entry) {
   // A bridge between two embankments, level with the road at both ends and
   // half a metre higher in between.
   track.level=level==='level';
-  if (level?.lift) {
+  if (track.bore=!!level?.bore) boreThrough(nodes,first,last,track,level.floor);
+  else if (level?.lift) {
     // A deck settled by crossings.js, together with the ground at both ends.
     track.under=level.under;
     track.open=level.open;
@@ -120,6 +121,8 @@ function makePassage(entry) {
     if (!span && (bridge ? max(a.y-a.h,b.y-b.h)>1 : min(a.h-a.y,b.h-b.y)>.8))
     for (const r of [-half,half]) {
       if (track.open && track.open*r>0) continue;
+      // Calle Cádiz turns off right at the foot of the old bridge.
+      if (name==='Puente Romano' && max(a.x,b.x)>4709 && a.z+a.v*r>-5730.5) continue;
       // The parapet stands 1.1 m above the raised ramp (a cutting's is 1.1 m
       // above the street), so a car in the air flies over it.
       const wall=localObstacle([a.x+a.u*r,a.z+a.v*r,b.x+b.u*r,b.z+b.v*r],'parapet');
@@ -133,6 +136,21 @@ for (const entry of transport.spans) makePassage(entry[0][0]===1620 ? centredVia
 for (const [id,track] of Object.entries(SAME_RAMP)) routes[id].structure=passages.get(track);
 // The second pass settles streets that turn along with the wall.
 globalThis.roadRepairs.moved=[...clearWalls(passages),...clearWalls(passages)];
+
+// A tunnel driven straight through a hill, from the street at one end to the
+// street at the other, or level at a given depth with a ramp at both ends.
+function boreThrough(nodes,first,last,track,floor) {
+  const h0=nodes[0].h,h1=nodes.at(-1).h,s0=track.start,s1=track.end,L=track.length,ease=t=>t*t*(3-2*t);
+  nodes.forEach((p,i)=>{
+    p.mix=1;
+    const out=max(s0-p.s,p.s-s1,0),reach=p.s<s0 ? s0 : L-s1;
+    p.y=floor===undefined ? h0+(h1-h0)*p.s/L : floor+((p.s<s0 ? h0 : h1)-floor)*ease(min(1,out/(reach*.94)));
+    if (i<first || i>last) p.y=min(p.y,p.h)
+  });
+  // Up to where the cutting begins the road is an ordinary street.
+  for (const [from,to,step] of [[0,first,1],[nodes.length-1,last,-1]])
+    for (let i=from;i!==to && nodes[i].h-nodes[i].y<.3;i+=step) { nodes[i].y=nodes[i].h; nodes[i].mix=0; nodes[i].grade=true }
+}
 
 // An open cutting climbs from the portal at one gradient and ends where it
 // meets the street. Beyond that the road runs on the ground, with no walls,

@@ -11,6 +11,7 @@ import { landAt } from '../scene/landcover.js';
 import { urbanData } from '../data/urban.js';
 import { roadGap, site, tree } from './campo.js';
 import { vecindario } from './vecindario.js';
+import { skin } from './muros.js';
 register({ get ladera() { return ladera } });
 
 // The western quarters, house by house: La Bajadilla, the slope over the Agua
@@ -252,6 +253,7 @@ const homes = new Set();
 for (const [, p, style] of buildings) if (style !== 3 && inZone(p[0], p[1])) homes.add(floor(p[0] / 30) * 10000 + floor(p[1] / 30));
 const lived = (x, z) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (homes.has((floor(x / 30) + i) * 10000 + floor(z / 30) + j)) return true; return false };
 const FACES = [[0xf3efe4, 0xe3ddcf], [0xa89c86, 0x8f8470], [0xe9dcc2, 0xb5653f], [0xb9b3a6, 0xa39d90]];
+const STUFF = [['plaster', 0xf3efe4], ['rubble', 0xffffff], ['plaster', 0xe9dcc2], ['concrete', 0xd6d0c4]];
 const runs = [];
 for (const s of segments) {
   if (s.d < 12 || s.w > 12 || s.route.structure || s.route.highwayRef || s.route.ring || !inZone((s.x + s.X) / 2, (s.z + s.Z) / 2) || !lived((s.x + s.X) / 2, (s.z + s.Z) / 2)) continue;
@@ -271,6 +273,12 @@ for (const s of segments) {
 for (const { run, seed } of runs) for (let i = 1; i < run.length; i++) {
   const a = run[i - 1], b = run[i], T = .16, [wall, cap] = FACES[floor(seed * 4)], H = run.reduce((m, q) => max(m, q.H), 0);
   localObstacle([a.x, a.z, b.x, b.z, b.x + b.nx * T * 2, b.z + b.nz * T * 2, a.x + a.nx * T * 2, a.z + a.nz * T * 2], 'wall');
+  {
+    const n = floor(seed * 4), at = (q, r, y) => [q.x + q.nx * r, q.y + y, q.z + q.nz * r], u = i * 2.5;
+    skin(STUFF[n][0], at(a, -.006, -.4), at(b, -.006, -.4), at(b, -.006, H), at(a, -.006, H), u, u + 2.5, -.4, H, STUFF[n][1]);
+    skin(STUFF[n][0], at(a, 2 * T + .006, -1.6), at(b, 2 * T + .006, -1.6), at(b, 2 * T + .006, H), at(a, 2 * T + .006, H), u, u + 2.5, -1.6, H, STUFF[n][1], .85);
+    if (n === 2) for (const r of [-.1, 2 * T + .1]) skin('tile', at(a, r, H - .04), at(b, r, H - .04), at(b, T, H + .17), at(a, T, H + .17), u, u + 2.5, 0, .3, 0xffffff, r < 0 ? 1 : .92)
+  }
   site((a.x + b.x) / 2, (a.z + b.z) / 2, detail => {
     const at = (q, r, y) => [q.x + q.nx * r, q.y + y, q.z + q.nz * r];
     quad(at(a, 0, -.4), at(b, 0, -.4), at(b, 0, H), at(a, 0, H), wall, 1);

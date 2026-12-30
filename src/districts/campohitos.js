@@ -5,7 +5,7 @@ import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.j
 import { low } from '../core/graphics.js';
 import { T, add, box, cylinder, disc, polygon, quad, scene, tri } from '../scene/world.js';
 import { localFrame } from '../scene/landmarks.js';
-import { planOf } from '../scene/barrios.js';
+import { planOf, roofOnly } from '../scene/barrios.js';
 import { blockedAt, boulder, cane } from '../scene/vegetation.js';
 import { atm, atmGLSL } from '../scene/skystate.js';
 import { taller } from './taller.js';
@@ -14,8 +14,7 @@ import { bench, lamp, luck, open, paint, paintLayers, pathOf, roadGap, site, spa
 // Buildings that tell one town of the bay from another. Sources: footprints
 // from OpenStreetMap, seen against the PNOA orthophoto; San Isidro, see campo.js.
 // The two Torres de Hercules (Rafael de La-Hoz, 2009) stand 100 m high inside
-// a lattice of letters. No picture was found of Santa Maria la Coronada, so its
-// front is approximate: only plan, roofs and the place of its tower are known.
+// a lattice of letters. The town of San Roque has its own module, sanroque.js.
 const find = (x, z) => buildings.find(([, p]) => abs(p[0] - x) < 90 && abs(p[1] - z) < 90 && insideRing(x, z, p));
 const models = new Map();
 const STONE = 0xcbb58b, STONE2 = 0xb39a70, LIME = 0xf5efe1, TILE = 0xb5653f, DARK = 0x23262a, WOOD = 0x55392a;
@@ -72,9 +71,9 @@ function bell(x, y, z, r = .42) { cylinder(x, z, y, r, r * 1.5, 0x7a5a2e, 8); cy
 
 // ------------------------------------------------------------------ San Isidro
 {
-  const hit = find(-4765, -6105);
+  const hit = find(-4765, -6105), STONE = 0xc0a376, STONE2 = 0xa3875c;
   // Middle of the front, which looks on to the Plaza de la Iglesia.
-  const X = -4758.6, Z = -6129.4, a = atan2(-.4, -.915);
+  const X = -4757, Z = -6130.2, a = atan2(-.4, -.915);
   if (hit) models.set(hit[1], (h, p, detail) => {
     body(p, 6.8, LIME, 0xa85c3a, detail, [X, Z]);
     localFrame(X, Z, a, () => {
@@ -115,48 +114,6 @@ function bell(x, y, z, r = .42) { cylinder(x, z, y, r, r * 1.5, 0x7a5a2e, 8); cy
       cap(0, 32.75, c, 2.05, 2.1, 0xc9b48b, detail ? 12 : 8); cylinder(0, c, 34.6, .5, 1.1, 0xd8c59d, 8); cap(0, 35.7, c, .62, .8, 0xc9b48b, 8); finial(0, 36.4, c)
     })
   })
-}
-
-// -------------------------------------------------------- Santa Maria la Coronada
-{
-  const hit = find(5030, -8860), X = 5016, Z = -8859.5, a = atan2(1, -.05);
-  if (hit) models.set(hit[1], (h, p, detail) => {
-    body(p, 8.4, LIME, 0xa85c3a, detail, [X, Z]);
-    localFrame(X, Z, a, () => {
-      hall(0, -.4, 11.5, 33, 13, 3.6, LIME, detail);
-      hall(0, -21, 21, 9, 12, 3, LIME, detail);
-      // Front: pilasters, a carved door, a window and a stepped gable.
-      box(0, 0, -.2, 12.6, 13.6, 1, 0xf0e6d0);
-      for (const s of [-1, 1]) for (const q of [6, 2.9]) box(s * q, 0, .42, .8, q > 4 ? 13.8 : 8.2, .4, STONE);
-      box(0, 13.5, 0, 13.4, .6, 1.4, STONE); box(0, 8.1, .5, 7.2, .5, .8, STONE);
-      const g = [[-6, 14.1], [6, 14.1], [5.2, 15.6], [3.2, 16.2], [2.4, 18], [0, 19.1], [-2.4, 18], [-3.2, 16.2], [-5.2, 15.6]];
-      for (const z of [.3, -.6]) for (let i = 1; i < g.length - 1; i++) tri([...g[0], z], [...g[i], z], [...g[i + 1], z], 0xf0e6d0, z > 0 ? 1 : .7);
-      for (let i = 1; i < g.length; i++) { const [u, y] = g[i], [U, V] = g[(i + 1) % g.length]; if (i < g.length - 1) quad([u, y, .45], [U, V, .45], [U, V + .25, -.7], [u, y + .25, -.7], STONE, 1.1) }
-      arch(0, 0, .36, 4.2, 6.6, STONE); arch(0, 0, .42, 3, 5.6, WOOD); arch(0, 9.4, .36, 2.2, 3.2, STONE); arch(0, 9.7, .42, 1.5, 2.6, DARK);
-      finial(0, 19.1, 0);
-      // The tower stands to the north of the front, under a tiled spire.
-      localFrame(-9.6 * -1, -3.6, 0, () => {
-        for (const [y, H, w] of [[0, 15, 5.6], [15.5, 6.4, 5.2]]) { box(0, y, 0, w, H, w, y ? 0xf0e6d0 : LIME); for (const s of [-1, 1]) for (const e of [-1, 1]) box(s * w * .47, y, e * w * .47, .6, H, .6, STONE); box(0, y + H, 0, w + .9, .5, w + .9, STONE) }
-        for (const s of [-1, 1]) { arch(0, 16.7, s * 2.64, 1.7, 3.9, DARK); bell(0, 17.8, s * 2.7); const q = s * 2.64; quad([q, 16.7, -.85], [q, 16.7, .85], [q, 20.2, .85], [q, 20.2, -.85], DARK) }
-        const r = [[-2.7, -2.7], [2.7, -2.7], [2.7, 2.7], [-2.7, 2.7]];
-        r.forEach(([u, v], i) => { const [U, V] = r[(i + 1) % 4]; for (let k = 0; k < 4; k++) { const f = 1 - k / 4, F = 1 - (k + 1) / 4; quad([u * f, 22.4 + k * 1.25, v * f], [U * f, 22.4 + k * 1.25, V * f], [U * F, 23.65 + k * 1.25, V * F], [u * F, 23.65 + k * 1.25, v * F], k % 2 ? 0xc8684a : 0xe9ddc6, [.75, .9, 1.05, .85][i]) } });
-        finial(0, 27.3, 0); box(0, 9.5, 2.84, 1.7, 1.7, .08, 0xf7f4ea); box(0, 10.3, 2.9, .08, .65, .04, DARK); box(.2, 10.3, 2.9, .5, .08, .04, DARK)
-      })
-    })
-  });
-  // Chequered paving in front of it; the larger square to the south has trees.
-  paint([4966, -8880, 5018, -8842], 7, c => {
-    const path = pathOf([4982, -8868.5, 5005, -8871, 5014.5, -8871.5, 5015, -8849, 4982, -8846.5]);
-    c.save(); c.clip(path); c.translate(5000, -8860); c.rotate(.06);
-    for (let i = -26; i < 26; i++) for (let j = -22; j < 22; j++) { c.fillStyle = (i + j) % 2 ? '#d9d5cc' : '#8d8478'; c.fillRect(i * .9, j * .9, .92, .92) }
-    c.restore()
-  });
-  for (const [x, z] of [[5011, -8870], [5011.5, -8851.5], [5004, -8851], [4996.5, -8851.5]]) if (open(x, z, .5, .5) && spaced(x, z, 3)) tree(x, z, 'orange', .4);
-  tables(5007, -8846.5, 0, 0xe9e2cf);
-  // Plaza de Armas: three rows of trees and a bar under its awning.
-  for (let z = -8838; z < -8796; z += 7) for (const x of [5024.5, 5031]) if (open(x - (z + 8838) * .02, z, .5, .6) && spaced(x, z, 4)) x < 5030 && floor(z) % 2 ? bench(x, z, PI / 2) : tree(x, z, 'orange', luck(x, z));
-  paint([5019, -8848, 5040, -8788], 7, c => { c.fillStyle = '#beb3a4'; c.fill(pathOf([5021, -8846.5, 5036, -8844.5, 5034.5, -8791, 5021.5, -8793.5])); c.strokeStyle = '#a08a76'; c.lineWidth = .5; for (let z = -8845; z < -8792; z += 7) { c.beginPath(); c.moveTo(5021, z); c.lineTo(5036, z + 1.5); c.stroke() } });
-  for (const z of [-8830, -8812]) tables(5028, z, PI / 2, 0xc8452f)
 }
 
 // ------------------------------------------------------------- smaller churches
@@ -224,7 +181,6 @@ function bullring(X, Z, R, r, H, wall, trim) {
   });
   for (const [, p] of parts) if (p !== ring[1] && hypot(p[0] - X, p[1] - Z) < R) models.set(p, () => {})
 }
-bullring(4509, -8795, 32, 20, 8, 0xf3ead6, 0xc98f3a);
 bullring(-4380, -5435, 36, 22, 10, 0xe9d3ad, 0x9c4a34);
 
 // ---------------------------------------------------------------- old watchtowers
@@ -242,7 +198,6 @@ function watchtower(x, z, h, w) {
     })
   })
 }
-watchtower(780, -5035, 12, 6.4);
 watchtower(2762, -5779, 11, 5.6);
 
 // -------------------------------------------------------- market of Los Barrios
@@ -315,9 +270,11 @@ function frontOf(p, plan) {
   const { cx, cz } = plan.box, d = hypot(to[0] - cx, to[1] - cz);
   return plan.edges.filter(e => e.nx || e.nz).sort((a, b) => b.d * (b.nx * (to[0] - cx) + b.nz * (to[1] - cz)) / d - a.d * (a.nx * (to[0] - cx) + a.nz * (to[1] - cz)) / d)[0] || plan.main
 }
+// Walls, trim and roof of the public buildings whose colours are known.
+const coats = new Map();
 const COATS = [[0xf5efe1, 0xc9a566], [0xe9d3a4, 0xf4efe2], [0xf4f1e8, 0xa8684a], [0xe6d9c6, 0x8a9298], [0xdcb99a, 0xf4efe2]];
 function civic(h, p, detail, style) {
-  const plan = planOf(h, p, style), n = p.length / 2, H = max(4.4, min(h, 13)), floors = max(1, Math.round(H / 4)), F = (H - .5) / floors, [wall, trim] = COATS[floor(luck(p[0], p[1]) * COATS.length)], main = frontOf(p, plan);
+  const plan = planOf(h, p, style), n = p.length / 2, H = max(4.4, min(h, 13)), floors = max(1, Math.round(H / 4)), F = (H - .5) / floors, [wall, trim, clay] = coats.get(p) || COATS[floor(luck(p[0], p[1]) * COATS.length)], main = frontOf(p, plan);
   let t = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; t += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1] }
   const g = Math.sign(t), base = elevation(p[0], p[1]);
   for (let i = 0; i < n; i++) {
@@ -326,7 +283,7 @@ function civic(h, p, detail, style) {
     const u = (X - x) / d, v = (Z - z) / d, f = .84 + .2 * (v - u * .65) * g, at = (s, y, r) => [x + u * s + v * g * r, y, z + v * s - u * g * r], foot = min(0, elevation(X, Z) - base, elevation(x, z) - base) - .8;
     const panel = (s, S, y, Y, r, k, q = f) => quad(at(s, y, r), at(S, y, r), at(S, Y, r), at(s, Y, r), k, q);
     const band = (y, Y, r, k) => { panel(-r, d + r, y, Y, r, k); quad(at(-r, Y, 0), at(d + r, Y, 0), at(d + r, Y, r), at(-r, Y, r), k, 1.1); quad(at(-r, y, 0), at(d + r, y, 0), at(d + r, y, r), at(-r, y, r), k, .6) };
-    panel(0, d, foot, H, 0, wall); panel(0, d, H, H + .9, 0, wall); quad(at(0, H, -.3), at(d, H, -.3), at(d, H + .9, -.3), at(0, H + .9, -.3), wall, f * .8); quad(at(0, H + .9, .06), at(d, H + .9, .06), at(d, H + .9, -.3), at(0, H + .9, -.3), trim);
+    panel(0, d, foot, H, 0, wall); if (!clay) panel(0, d, H, H + .9, 0, wall); if (!clay) quad(at(0, H, -.3), at(d, H, -.3), at(d, H + .9, -.3), at(0, H + .9, -.3), wall, f * .8); if (!clay) quad(at(0, H + .9, .06), at(d, H + .9, .06), at(d, H + .9, -.3), at(0, H + .9, -.3), trim);
     // Downhill sides get further storeys below the first, down to the street.
     const low0 = -floor(max(0, .6 - foot - .8) / F), ground = low0 * F; panel(0, d, foot, ground + .75, .05, trim); band(H - .15, H + .15, .32, trim);
     if (d < 2.4) continue;
@@ -343,7 +300,7 @@ function civic(h, p, detail, style) {
       if (detail) { panel(s - .035, s + .035, y, Y, .12, 0xe9e4d6, 1); panel(s - .6, s + .6, (y + Y) / 2 + .3, (y + Y) / 2 + .37, .12, 0xe9e4d6, 1); if (!low) quad(at(s - .95, y - .18, .24), at(s + .95, y - .18, .24), at(s + .95, y - .18, 0), at(s - .95, y - .18, 0), trim, 1.15) }
     }
   }
-  polygon(p, H, 0xb9a48c)
+  if (clay) roofOnly(H, p, detail, style, wall, { roof: 'tile' }); else polygon(p, H, 0xb9a48c)
 }
 
 // ---------------------------------------------------- names on public buildings
@@ -379,10 +336,13 @@ hub.building = (h, p, detail, style) => { const own = models.get(p); if (own) ow
 
 // -------------------------------------------------- the riverside of Palmones
 {
-  const bank = [[62, -5049], [118, -5036], [190, -5009], [262, -4987], [332, -4962], [402, -4940], [470, -4923], [540, -4905], [612, -4889], [660, -4873], [716, -4853]];
+  // Promenade and its red cycle track, from OpenStreetMap (ODbL); `bank` runs
+  // ten metres nearer the water.
+  const WALK = [[57.1, -5056.9], [62.2, -5053.5], [82, -5048.2], [98.7, -5044], [114, -5040], [152.4, -5030.3], [192, -5019.8], [224, -5012.1], [249.9, -5004.3], [265.4, -4997.5], [299.1, -4981.5], [307.9, -4977.3], [335.9, -4962.9], [370.6, -4950.4], [418.9, -4937], [437.7, -4931.8], [450.5, -4928.2], [453.7, -4927.4], [509.7, -4912.9], [522.1, -4909.7], [593.7, -4890.8], [620.4, -4884.8], [632.3, -4882.2]], RED = [[58.8, -5059.1], [62.4, -5056.7], [98.9, -5047.1], [259.4, -5005], [299.3, -4985.8], [337.8, -4967.3], [451.9, -4934.5], [540.4, -4909.6], [621.2, -4886.8], [633, -4883.5], [635.2, -4882.6], [683.2, -4863.2], [712.6, -4847.3], [760.3, -4837.5], [766.5, -4841.4]];
+  const beside = o => WALK.map(([x, z], i) => { const a = WALK[max(0, i - 1)], b = WALK[min(WALK.length - 1, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / d * o, z + (b[0] - a[0]) / d * o] }), bank = beside(10);
   const along = (step, fn) => { let left = 0; for (let i = 1; i < bank.length; i++) { const [x, z] = bank[i - 1], [X, Z] = bank[i], d = hypot(X - x, Z - z), u = (X - x) / d, v = (Z - z) / d; let t = left; for (; t < d; t += step) fn(x + u * t, z + v * t, u, v, i * 1000 + t); left = t - d } };
-  const back = 10, line = bank.flatMap(([x, z]) => [x + .27 * back, z - .96 * back]);
-  paint([50, -5070, 730, -4850], 7, c => { const p = pathOf(line, false); c.lineCap = 'butt'; c.lineJoin = 'round'; for (const [w, k] of [[5.6, '#8f8577'], [5, '#beb3a4'], [.5, '#a5644a']]) { c.lineWidth = w; c.strokeStyle = k; c.stroke(p) } });
+  const line = WALK.flat(), stripe = RED.flat();
+  paint([50, -5070, 730, -4850], 7, c => { const p = pathOf(line, false); c.lineCap = 'butt'; c.lineJoin = 'round'; for (const [w, k] of [[5.6, '#8f8577'], [5, '#beb3a4']]) { c.lineWidth = w; c.strokeStyle = k; c.stroke(p) } c.lineWidth = 2; c.strokeStyle = '#a5644f'; c.stroke(pathOf(stripe, false)) });
   // Posts and rails over the water, lamps and palms behind.
   along(2.4, (x, z, u, v) => {
     const o = 7, a = [x + v * o, z - u * o], b = [a[0] + u * 2.4, a[1] + v * 2.4];
@@ -391,7 +351,7 @@ hub.building = (h, p, detail, style) => { const own = models.get(p); if (own) ow
     site(...a, detail => { const y = elevation(...a), Y = elevation(...b); box(a[0], y - .3, a[1], .1, 1.35, .1, 0xe9e6dc); for (const h of detail ? [.5, .98] : [.98]) quad([a[0], y + h, a[1]], [b[0], Y + h, b[1]], [b[0], Y + h + .07, b[1]], [a[0], y + h + .07, a[1]], 0x3d6f86) })
   });
   let k = 0;
-  along(9, (x, z, u, v) => { const o = 14, X = x + v * o, Z = z - u * o; k++; if (!open(X, Z, .8, .8) || !spaced(X, Z, 4)) return; if (k % 3 === 0) lamp(X, Z); else if (k % 3 === 1) tree(X, Z, 'palm', luck(X, Z)); else bench(X, Z, atan2(v, u)) });
+  along(9, (x, z, u, v) => { const o = 15.6, X = x + v * o, Z = z - u * o; k++; if (!open(X, Z, .8, .8) || !spaced(X, Z, 4)) return; if (k % 3 === 0) lamp(X, Z); else if (k % 3 === 1) tree(X, Z, 'palm', luck(X, Z)); else bench(X, Z, atan2(v, u)) });
   // Loose stone from the rail down to the water.
   along(1.5, (x, z, u, v, i) => { for (const o of [.4, 1.9, 3.4, 4.9]) { const q = luck(i, o), s = o + q - .5, X = x + v * s, Z = z - u * s; if (elevation(X, Z) > 1.3 || roadGap(X, Z) < 1 || blockedAt(X, Z, .5)) continue; add(X, Z, detail => { if (detail || o > 1 && o < 4) boulder(X, Z, .55 + .4 * luck(o, i)) }) } });
   // Small boats on their moorings and two landing stages.
@@ -438,4 +398,4 @@ for (const z of [-5507, -5480]) {
 const under = hub.groundDetails;
 hub.groundDetails = (c, x, z, detail) => { under(c, x, z, detail); paintLayers(c, x, z, detail, true) };
 
-export { chapel, models, panel, raiseSheet, sheet };
+export { arch, bell, body, cap, chapel, coats, finial, find, hall, models, panel, prism, raiseSheet, sheet };

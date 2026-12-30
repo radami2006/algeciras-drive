@@ -35,7 +35,9 @@ const ID = {
   // its wall, a glazed gallery, the back of a terrace, a plain window, a strip.
   hueco: 179, galeria: 180, fondo: 181, lisa: 182, corrida: 183,
   // Clipped hedges, plain and variegated, and the bush of a planter.
-  seto: 184, setoclaro: 185, setopardo: 186
+  seto: 184, setoclaro: 185, setopardo: 186,
+  // Gibraltar, districts/gibraltarcasas.js: a sash between pale louvres, and a bare one.
+  persiana: 190, guillotina: 191
 };
 // Window rectangle of every panel in its 256 px space.
 const panes = Array.from({ length: ROWS * 8 }, () => new T.Vector4());
@@ -53,7 +55,9 @@ function barrioAtlas() {
   const unit = lite ? .5 : 1, canvas = document.createElement('canvas');
   canvas.width = 2048 * unit;
   canvas.height = 256 * ROWS * unit;
-  const c = canvas.getContext('2d');
+  // Drawn by the processor: on a graphics card short of memory Chrome drops part
+  // of a canvas this big, and whole panels and roofs came out black.
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   c.scale(unit, unit);
   let s = 7331, id = 0;
   const r = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296;
@@ -553,7 +557,9 @@ function barrioAtlas() {
     shape([[58, 208], [198, 208], [180, 224], [76, 224]], '#4a2f1b'); fade(66, 224, 124, 22, '#2d241a48', '#2d241a00')
   };
   // Blocks of the new town: pale render, louvred shutters, claustra screens.
-  const enduit = (band = true) => { plaster('#fbf8ef', .7); if (band) { fill(0, 0, 256, 9, '#fffdf6'); fill(0, 9, 256, 4, '#8f846f55') } };
+  // Whitewash, colder than the Spanish render: the light of the bay warms it.
+  const chalk = wear => { plaster('#ffffff', wear); fill(0, 0, 256, 256, '#f1f5fcb0') };
+  const enduit = (band = true) => { chalk(.7); if (band) { fill(0, 0, 256, 9, '#fffdf6'); fill(0, 9, 256, 4, '#8f846f55') } };
   const persienne = (x, y, w, h, k, dark) => { fill(x - 2, y - 2, w + 4, h + 4, '#2d241a40'); slats(x, y, w, h, k, dark, 7); fill(x, y, 4, h, k); fill(x + w - 4, y, 4, h, k); fill(x, y + h * .5 - 3, w, 6, k) };
   art[ID.ville] = () => {
     enduit(false); fill(0, 214, 256, 42, '#cfc6b2');
@@ -580,27 +586,27 @@ function barrioAtlas() {
     for (let b = 0; b < 4; b++) for (let a = 0; a < 2; a++) { const X = x + w * (a + .5) / 2, Y = y + h * (b + .5) / 4, q = min(w / 4, h / 8) - 4; c.strokeRect(X - q, Y - q, 2 * q, 2 * q); c.beginPath(); c.moveTo(X, Y - q); c.lineTo(X + q, Y); c.lineTo(X, Y + q); c.lineTo(X - q, Y); c.closePath(); c.stroke() }
     fill(x + w / 2 - 1, y, 3, h, '#1b1a1a80')
   };
-  art[ID.douar] = () => { plaster('#fbf6ea', .9); fill(0, 226, 256, 30, '#a9a08c'); zellige(58, 44, 140, 212); fill(76, 62, 104, 194, '#1b1a1a'); ferronnerie(79, 65, 98, 191, '#7a4a2c', '#d9b46a'); fill(44, 28, 168, 12, '#e9dfc8') };
-  art[ID.douar + 1] = () => { plaster('#fbf6ea', .9); roller(30, 48, 196, ['#5f8f9a', '#8fa8a2', '#5d7f6c'][floor(r() * 3)], '#3f5f68'); fill(20, 34, 216, 12, '#e9dfc8') };
+  art[ID.douar] = () => { chalk(.9); fill(0, 226, 256, 30, '#a9a08c'); zellige(58, 44, 140, 212); fill(76, 62, 104, 194, '#1b1a1a'); ferronnerie(79, 65, 98, 191, '#7a4a2c', '#d9b46a'); fill(44, 28, 168, 12, '#e9dfc8') };
+  art[ID.douar + 1] = () => { chalk(.9); roller(30, 48, 196, ['#5f8f9a', '#8fa8a2', '#5d7f6c'][floor(r() * 3)], '#3f5f68'); fill(20, 34, 216, 12, '#e9dfc8') };
   art[ID.douar + 2] = () => {
-    plaster('#fbf6ea', .9); fill(0, 0, 256, 6, '#e9dfc8'); fill(0, 6, 256, 3, '#8f846f55');
+    chalk(.9); fill(0, 0, 256, 6, '#e9dfc8'); fill(0, 6, 256, 3, '#8f846f55');
     c.fillStyle = '#e9d9b6'; c.beginPath(); c.arc(128, 74, 66, PI, 0); c.lineTo(194, 186); c.lineTo(62, 186); c.closePath(); c.fill();
     win(78, 74, 100, 104, '#efe9da', 2); grille(74, 70, 108, 112, '#f3efe4')
   };
-  art[ID.douar + 3] = () => { plaster('#fbf6ea', .9); fill(0, 0, 256, 6, '#e9dfc8'); win(24, 50, 104, 198, '#7a4a2c', 2, false); fill(150, 70, 74, 74, '#d9cdb2'); for (let y = 74; y < 140; y += 17) for (let x = 154; x < 220; x += 17) oval(x + 7, y + 7, 6, 6, '#3a3a36'); laundry(150, 3) };
+  art[ID.douar + 3] = () => { chalk(.9); fill(0, 0, 256, 6, '#e9dfc8'); win(24, 50, 104, 198, '#7a4a2c', 2, false); fill(150, 70, 74, 74, '#d9cdb2'); for (let y = 74; y < 140; y += 17) for (let x = 154; x < 220; x += 17) oval(x + 7, y + 7, 6, 6, '#3a3a36'); laundry(150, 3) };
   // Art deco and "paquebot" fronts of the boulevard: smooth cream render,
   // three horizontal lines, wide windows with thin steel frames.
-  const paquebot = () => { plaster('#fdf8ea', .5); for (const y of [186, 198, 210]) { fill(0, y, 256, 5, '#e2d4b4'); fill(0, y + 5, 256, 2, '#8f846f66') } };
+  const paquebot = () => { chalk(.5); for (const y of [186, 198, 210]) { fill(0, y, 256, 5, '#e2d4b4'); fill(0, y + 5, 256, 2, '#8f846f66') } };
   art[ID.deco] = () => {
-    plaster('#fdf8ea', .5); fill(0, 220, 256, 36, '#4a4f4e'); fill(34, 14, 188, 242, '#e2d4b4');
+    chalk(.5); fill(0, 220, 256, 36, '#4a4f4e'); fill(34, 14, 188, 242, '#e2d4b4');
     for (const t of [0, 10, 20]) { fill(44 + t, 24 + t, 168 - 2 * t, 232 - t, t === 10 ? '#cdbb94' : '#f4ead0') }
     fill(74, 54, 108, 202, '#17201f'); glass(80, 60, 96, 196);
     for (const x of [80, 103, 126, 149, 172]) fill(x, 60, 4, 196, '#b99a55');
     for (let i = 0; i < 7; i++) curve([[128, 128], [128 + (i - 3) * 9, 94], [128 + (i - 3) * 15, 62]], '#b99a55', 3); fill(80, 126, 96, 6, '#b99a55')
   };
-  art[ID.deco + 1] = () => { plaster('#fdf8ea', .5); fill(0, 220, 256, 36, '#4a4f4e'); win(20, 58, 216, 124, '#8d9290', 5, false); fill(12, 42, 232, 10, '#e2d4b4'); fill(12, 188, 232, 8, '#e2d4b4') };
+  art[ID.deco + 1] = () => { chalk(.5); fill(0, 220, 256, 36, '#4a4f4e'); win(20, 58, 216, 124, '#8d9290', 5, false); fill(12, 42, 232, 10, '#e2d4b4'); fill(12, 188, 232, 8, '#e2d4b4') };
   art[ID.deco + 2] = () => { paquebot(); win(26, 54, 204, 108, '#8f9d98', 4, false); fill(14, 34, 228, 12, '#f4ead0'); fill(14, 46, 228, 5, '#8f846f66'); fill(20, 168, 216, 8, '#fffaf0') };
-  art[ID.deco + 3] = () => { plaster('#f3e9d0', .5); win(40, 30, 176, 218, '#8f9d98', 4, false); fill(0, 0, 30, 256, '#fdf8ea'); fill(226, 0, 30, 256, '#fdf8ea'); fill(30, 0, 4, 256, '#8f846f55'); fill(222, 0, 4, 256, '#8f846f55') };
+  art[ID.deco + 3] = () => { plaster('#f1ece0', .5); win(40, 30, 176, 218, '#8f9d98', 4, false); fill(0, 0, 30, 256, '#fdf8ea'); fill(226, 0, 30, 256, '#fdf8ea'); fill(30, 0, 4, 256, '#8f846f55'); fill(222, 0, 4, 256, '#8f846f55') };
   // And over the border, in English.
   shop(88, 'The Tipsy Macaque', '#f0d9a0', '#123b2c', '#1f4d3a', () => {
     fill(20, 176, 150, 44, '#4a2c1a');
@@ -940,6 +946,8 @@ function barrioAtlas() {
   art[184] = clipped('#2c3f1e', ['#3d5a2a', '#4d6f35', '#5f8440', '#35502a', '#70964c']);
   art[185] = clipped('#4c5a2c', ['#7d8f4a', '#a3b063', '#c3ca86', '#66793b', '#d8dba6']);
   art[186] = clipped('#3a2a20', ['#5a4030', '#74543e', '#49352a', '#8a674c']);
+  art[190] = () => { stucco(.3); sash(92, 58, 72, 124); leaf(46, 56, 40, 128, '#d9d6cb', '#a9a698'); leaf(170, 56, 40, 128, '#d9d6cb', '#a9a698', true); fill(84, 44, 88, 7, '#ffffff') };
+  art[191] = () => { stucco(.3); fill(80, 46, 96, 148, '#fffdf6'); sash(88, 54, 80, 128); fill(76, 184, 104, 9, '#f4f0e6'); fill(76, 193, 104, 3, '#00000030') };
   for (id = 0; id < ROWS * 8; id++) {
     if (!art[id]) continue;
     c.save(); c.translate(id % 8 * 256, floor(id / 8) * 256);
@@ -1189,7 +1197,7 @@ function planOf(h, p, style) {
     // Sheds of the harbour.
     const docks = p[0] > 1700 && p[0] < 2240 && p[1] > 15380 && p[1] < 15800 && !(p[0] < 1830 && p[1] > 15560);
     family = docks ? 'nave' : style === 1 || p[0] > 960 && p[0] < 1700 && p[1] > 15560 && p[1] < 16240 ? 'medina' : boulevard && floors > 2 && own < .72 ? 'deco' :
-      floors >= 5 ? (own < (floors > 8 ? .45 : .22) ? 'reciente' : 'ville') : floors === 4 ? (own < .5 ? 'ville' : 'douar') : own < .1 ? 'reciente' : 'douar'
+      floors >= 5 ? (own < (floors > 8 ? .16 : .1) ? 'reciente' : 'ville') : floors === 4 ? (own < .5 ? 'ville' : 'douar') : own < .1 ? 'reciente' : 'douar'
   }
   else if (inGibraltar(box.cx, box.cz)) {
     // The walled town, the slopes south of it and Catalan Bay are old; the
@@ -1690,7 +1698,7 @@ function house(h, p, detail, style) {
         }
         for (const [k0, k1, id] of groups) {
           flat(k0 * w, k1 * w, ground, top, id, k1 - k0, rows);
-          if (!detail || id !== alt || nave || civic || garrison || family === 'pesca' || family === 'medina' || family === 'obra') continue;
+          if (!detail || id !== alt || look?.plain || nave || civic || garrison || family === 'pesca' || family === 'medina' || family === 'obra') continue;
           for (let j = 0; j < rows; j++)
             balcony(pt, k0 * w + .12, k1 * w - .12, ground + j * step + .02, family === 'reciente' || family === 'tower' ? 1.35 : family === 'douar' ? .8 : family === 'adosado' || family === 'georgian' || family === 'regency' ? .75 : 1.05, family, light, st);
           // Washing, awnings and dishes on the balconies of Tangier.
@@ -1708,6 +1716,10 @@ function house(h, p, detail, style) {
       quad(pt(0, h + .06), pt(d, h + .06), pt(d, h + .06, r), pt(0, h + .06, r), st.trim, light)
     }
   }
+  roofing(h, p, detail, plan, st, tint)
+}
+function roofing(h, p, detail, plan, st, tint) {
+  const { family, own } = plan, nave = family === 'nave';
   const box = plan.box, ratio = plan.area / (box.len * box.dep || 1), roof = roofKind(p, plan, st);
   plan.tiled = roof !== 'flat';
   if (roof === 'pitched') {
@@ -1731,6 +1743,13 @@ function house(h, p, detail, style) {
     quad(pt(0, h), pt(e.d, h), pt(e.d, top), pt(0, top), family === 'ladrillo' ? 0xb0634a : tint, .92);
     if (detail && railing && e.d > 1) hub.front(pt(0, top), pt(e.d, top), pt(e.d, top + .7), pt(0, top + .7), 64, max(1, Math.round(e.d / 1.9)), 1, 1)
   }
+}
+
+// The roof alone, for districts that raise the walls themselves.
+function roofOnly(h, p, detail, style, wall, look) {
+  const plan = planOf(h, p, style);
+  plan.look = { ...plan.look, roof: look.roof };
+  roofing(h, p, detail, plan, { ...STYLE[plan.family], ...look }, wall)
 }
 
 // --------------------------------------------------------------- from afar
@@ -1816,12 +1835,15 @@ function garden(plan, e) {
   const steps = floor(e.d / 2) + 1, gateT = e.d * (own < .5 ? .25 : .75);
   for (let k = 0; k <= steps; k++) if (!open(at(e.d * k / steps)) || !open(at(e.d * k / steps, out * .5))) return;
   const kind = floor(own * 47) % 3, tone = kind === 1 ? 0xb0634a : choose(own * 31 % 1, STYLE.chalet.walls), H = kind === 2 ? .55 : 1.05;
+  // Whoever knows the real walls draws them instead (districts/tapias.js).
+  (hub.yards ||= []).push({ a: at(0), b: at(e.d), c: at(0, .1), d: at(e.d, .1), s: gateT - .8, S: gateT + .8, L: e.d, nx: -e.nx, nz: -e.nz, own, tone });
   for (const [a, b] of [[at(0, .1), at(0)], [at(0), at(gateT - .8)], [at(gateT + .8), at(e.d)], [at(e.d), at(e.d, .1)]]) {
     const L = hypot(b[0] - a[0], b[1] - a[1]);
     if (L < .6) continue;
     const nx = -(b[1] - a[1]) / L * .1, nz = (b[0] - a[0]) / L * .1;
     localObstacle([a[0] + nx, a[1] + nz, b[0] + nx, b[1] + nz, b[0] - nx, b[1] - nz, a[0] - nx, a[1] - nz], 'wall');
     site((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, detail => {
+      if (hub.yardsDrawn) return;
       const y = elevation(...a), Y = elevation(...b);
       const A = (s, up) => [a[0] + nx * s, y + up, a[1] + nz * s], B = (s, up) => [b[0] + nx * s, Y + up, b[1] + nz * s];
       for (const s of [-1, 1]) quad(A(s, -.4), B(s, -.4), B(s, H), A(s, H), tone, s > 0 ? .95 : .82);
@@ -1838,7 +1860,7 @@ function garden(plan, e) {
   }
   const gate = at(gateT);
   site(...gate, detail => {
-    if (!detail) return;
+    if (!detail || hub.yardsDrawn) return;
     const y = elevation(...gate), g = (t, up) => { const q = at(gateT + t); return [q[0], y + up, q[1]] };
     for (const t of [-.8, .8]) prism(g(t, -.3), .3, 1.75, .3, tone, box);
     quad(g(-.66, .1), g(.66, .1), g(.66, 1.25), g(-.66, 1.25), choose(own * 5 % 1, [0x2f6272, 0x5f3d29, 0x4e7059]))
@@ -2058,4 +2080,4 @@ function nameSigns() {
 }
 
 const barrios = { FIRST, FAMILIES, STYLE, planOf, plans, house };
-export { ID, sheet, centreRoof, terrace, barrioAtlas, barrioGLSL, panes, planOf, house, inCentre, backWall, partySkin, nameSigns, barrios };
+export { ID, roofOnly, sheet, centreRoof, terrace, barrioAtlas, barrioGLSL, panes, planOf, house, inCentre, backWall, partySkin, nameSigns, barrios };

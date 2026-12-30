@@ -45,8 +45,9 @@ for (const [kind,points] of urbanData.paths) {
   cover(x,z,X,Z,'walks',{path,kind})
 }
 
-function paintPaths(c,tile) {
-  const surfaces = ['#b2aa94','#beb3a4','#b1a89b','#a76151','#707070','#baa683'];
+function paintPaths(c,tile,z=0) {
+  // The cycle tracks of the south of Algeciras are green, not red.
+  const surfaces = ['#b2aa94','#beb3a4','#b1a89b',z>239 && z<4000 ? '#71907a' : '#a76151','#707070','#baa683'];
   const widths = [1.73,5.25,2.4,2.72,4.52,1.58];
   c.save();
   c.lineCap=c.lineJoin='round';

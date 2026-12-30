@@ -15,7 +15,7 @@ register({ get retratos() { return retratos } });
 // those that look alike under the light of the game, not measured ones; doors
 // and windows keep the drawing of their kind. Houses that are not in the table
 // are still drawn by lot in colores.js and coloresnorte.js; in the centre and
-// west of it, where those have no palette, they follow the portraits nearby.
+// west of it, where those have no palette, and in La Línea they follow the portraits nearby.
 
 const hex = s => parseInt(s, 16), counts = { rows: rows.size, found: 0, raised: 0, nearby: 0 };
 const portraits = new Map();
@@ -29,8 +29,14 @@ for (const b of buildings) {
 }
 for (const list of solids.values()) for (const o of list) if (o.type === 'building' && portraits.has(o.p) && adjusted.has(o.p) && o.rise !== adjusted.get(o.p)) { o.rise = adjusted.get(o.p); o.roof = undefined }
 
-// The town without a palette of its own: the centre, La Bajadilla, El Cobre.
-const loose = (x, z) => x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
+// The towns without a palette of their own: the centre, La Bajadilla, El Cobre,
+// Los Barrios and La Línea.
+// So do the towns of the arc of the bay that have no palette: Puente Mayorga,
+// Campamento, Guadarranque, Taraguilla, the Station and western San Roque.
+const bayTowns = (x, z) => z < -4700 && x < 6250 && (z < -7400 ? x > 500 && (x < 4240 || z > -8560) : x > 1700);
+// And Palmones, Los Cortijillos and the estates of Guadacorte.
+const palmones = (x, z) => x > -1000 && x < 1700 && z < -4760 && z > -7950;
+const loose = (x, z) => bayTowns(x, z) || palmones(x, z) || x > -5480 && x < -3640 && z > -6720 && z < -4870 || x > 6000 && z > -9200 && z < -2760 || x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
 function follow(h, p, style) {
   const plan = planOf(h, p, style);
   if (plan.look !== undefined || plan.followed || ['nave', 'civic', 'panel'].includes(plan.family)) return;

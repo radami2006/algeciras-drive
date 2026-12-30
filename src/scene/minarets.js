@@ -3,7 +3,7 @@ import { spatial } from './acoustics.js';
 
 // Locations of the shafts in medina.js and tanger.js. The late-August
 // solar arc follows atmosphere.js. These are game cues, not a calendar.
-const towers=[[1214,16207.5],[1286,15745],[690,16520],[1548,15984],[1801,15598],[-1927,18356]].map(([x,z])=>({x,z}));
+const towers=[[1178,16190.5],[1286,15745],[690,16520],[1548,15984],[1801,15598],[-1927,18356]].map(([x,z])=>({x,z}));
 const rad=Math.PI/180, half=Math.acos(-Math.tan(36.13*rad)*Math.tan(12*rad))/(15*rad);
 const times=[13.7-half-.8,13.7,17.26,13.7+half,13.7+half+1.32];
 const contours=[

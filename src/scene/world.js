@@ -326,7 +326,7 @@ function* paintSurface(x, z, detail, plain = 192) {
   const cuts=hub.rampCuts.get(key(x,z));
   const promenade = x >= -600 && x <= -300 && z >= -840 && z < -120;
   const size = tile?.streets.length || promenade ? (lite ? 320 : detail ? (low ? 512 : 960) : plain) :
-    tile?.walks.length ? (detail ? (lite ? 256 : 512) : plain) : 96;
+    tile?.walks.length || tile?.lanes ? (detail ? (lite ? 256 : 512) : plain) : 96;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size + 4;
   const surface = canvas.getContext('2d', {
@@ -345,7 +345,7 @@ function* paintSurface(x, z, detail, plain = 192) {
       if (edge) { c.strokeStyle = color; c.lineWidth = edge; c.lineJoin = 'round'; c.stroke(path) }
     }
     yield* dry('zones');
-    hub.paintPaths(c, tile);
+    hub.paintPaths(c, tile, z);
     paintTracks(c, x, z);
     yield* dry('paths');
     hub.groundDetails(c, x, z, detail);

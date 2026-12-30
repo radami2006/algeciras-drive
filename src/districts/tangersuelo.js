@@ -10,6 +10,7 @@ import { block, face, raiseField, tube } from '../scene/monument.js';
 import { T, mesh, scene } from '../scene/world.js';
 import { yardFinish } from './puertovivo.js';
 import { watch } from '../roads/repairs.js';
+import { quarters } from './tangercalles.js';
 
 // The ground of Tangier, put right before anything is drawn on it: the quays
 // of the port at one level, streets without the short steps of the relief
@@ -225,9 +226,11 @@ function townStreets() {
     for (const s of route.parts) { const other = hub.nearbyStreets(s); for (const side of [-1, 1]) hub.curb(s, other, side) }
   }
   // Corners were filed as country ones too: only their colours can change.
-  const DUST = { '#9a8765': '#c2b198', '#8b7a5b': '#cfc6b4' }, paint = hub.paintStreets, P = CanvasRenderingContext2D.prototype;
+  const DUST = { '#9a8765': '#c2b198', '#8b7a5b': '#cfc6b4' }, paint = hub.paintStreets;
   hub.paintStreets = (c, tile, x, z, detail) => {
     if (z < southZ || !tile.streets.some(s => town.has(s.route))) return paint(c, tile, x, z, detail);
+    // The canvas itself, or the notes that inkwell.js takes for it.
+    const P = Object.getPrototypeOf(c);
     for (const name of ['strokeStyle', 'fillStyle']) {
       const d = Object.getOwnPropertyDescriptor(P, name);
       Object.defineProperty(c, name, { configurable: true, get: () => d.get.call(c), set: v => d.set.call(c, DUST[v] || v) })
@@ -237,7 +240,7 @@ function townStreets() {
   }
 }
 
-if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); paved(); townStreets(); winter(); distant() }
+if (south) { harbour(); for (let k = 0; k < 4 && streets(); k++); paved(); townStreets(); quarters(); winter(); distant() }
 
 // ---- quays ----
 // Vertices of the coast whose edge is a slope of rock, not a wall.

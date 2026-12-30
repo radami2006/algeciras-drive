@@ -7,6 +7,7 @@ import { add, blob, box, cylinder, quad, tri } from '../scene/world.js';
 import { beam, block, free, raiseField, tube } from '../scene/monument.js';
 import { pave } from './tangersuelo.js';
 import { BLIND, LINKS, footNetwork, openLanes } from './tangerlanes.js';
+import { rampart } from './tangermurallas.js';
 import { board, chair, clear, cone, frame, lettering, near, painted, panel, site, slab, table, wallAt } from './tangerkit.js';
 
 // The old city of Tangier: its walls and gates, the lanes with their arches,
@@ -240,7 +241,7 @@ const sebka = (back, line, inner) => painted(c => {
   for (let y = -1; y < 5; y++) for (let x = 0; x < 5; x++) { const X = x * 64 + (y & 1 ? 32 : 0), Y = y * 56 + 28; lozenge(c, X, Y, 30, 54, line); lozenge(c, X, Y, 22, 42, inner); lozenge(c, X, Y, 9, 18, line) }
   fill(c, 0, 0, 256, 10, line); fill(c, 0, 246, 256, 10, line)
 });
-const SEBKA = [sebka('#c9563c', '#f3ead2', '#2f7f9a'), sebka('#e9dfc4', '#2c8a66', '#f7f3e6')];
+const SEBKA = [sebka('#c9563c', '#f3ead2', '#2f7f9a'), sebka('#e9dfc4', '#2c8a66', '#f7f3e6'), sebka('#8a4c40', '#c4917a', '#7a4238')];
 const DATES = painted(c => {
   fill(c, 0, 0, 256, 256, '#5b3f28');
   ['#d8752a', '#7a2f1c', '#c9a33a', '#5f8f3a', '#e0a93a', '#8f3a2a', '#a8672f', '#e9d9a8', '#4f6f2f'].forEach((k, i) => {
@@ -434,43 +435,68 @@ const WALL = [[1686, 15740, 1693, 15731, 1693, 15725, 1696, 15723, 1696, 15702, 
   [1655, 16046, 1637, 15980], [1626, 15979, 1634, 15974, 1618, 15942, 1584, 15935, 1579, 15921, 1584, 15898, 1579, 15881, 1571, 15860, 1592, 15814, 1607, 15801, 1623, 15792, 1630, 15782, 1654, 15743, 1668, 15733, 1675, 15735]];
 const GATES = [
   // x, z, direction of the way through, half width, name
-  [1286, 16098, 1, .55, 3, 'Bab Fahs', 'باب الفحص'], [1353, 15752, -.1, 1, 2.2, 'Bab el-Assa', 'باب العصا'], [1348, 15660, 0, 1, 2.1, 'Bab Bhar', 'باب البحر'],
+  [1268, 16123.5, .5, -1, 2.3, 'Bab Fahs', 'باب الفحص', LIME], [1353, 15752, -.1, 1, 2.2, 'Bab el-Assa', 'باب العصا'], [1348, 15660, 0, 1, 2.1, 'Bab Bhar', 'باب البحر'],
   [1105, 15696, 1, -.25, 3, 'Bab Kasbah', 'باب القصبة'], [1627, 15982, 1, -.55, 2.4, 'Bab Marsa', 'باب المرسى']
 ];
 const onLane = (x, z) => LANES.some(([, ...p]) => {
   for (let i = 2; i < p.length; i += 2) {
     const u = p[i] - p[i - 2], v = p[i + 1] - p[i - 1], t = max(0, min(1, ((x - p[i - 2]) * u + (z - p[i - 1]) * v) / (u * u + v * v)));
-    if (hypot(x - p[i - 2] - u * t, z - p[i - 1] - v * t) < 3.4) return true
+    if (hypot(x - p[i - 2] - u * t, z - p[i - 1] - v * t) < 1.9) return true
   }
   return false
 });
-for (const p of WALL) for (let i = 2; i < p.length; i += 2) {
-  const x = p[i - 2], z = p[i - 1], X = p[i], Z = p[i + 1], l = hypot(X - x, Z - z), a = atan2(Z - z, X - x), n = max(1, Math.round(l / 6));
-  for (let k = 0; k < n; k++) {
-    const u = x + (X - x) * (k + .5) / n, v = z + (Z - z) * (k + .5) / n, d = l / n, y = elevation(u, v);
-    if (y < 1 || !free(u, v, 6) || under(u, v) || onLane(u, v) || GATES.some(g => hypot(g[0] - u, g[1] - v) < 5)) continue;
-    const H = 5.2 + 1.2 * rnd(floor(u / 40), floor(v / 40)), tone = pick(rnd(floor(u / 25), 2), [OCHRE, STONE, 0xe6dcc4]);
-    block(u, y - 5, v, d + .3, H + 5, 1.6, tone, a);
-    for (let m = 0; m < floor(d / 1.5); m++) { const o = (m + .5) * 1.5 - d / 2; block(u + o * cos(a), y + H, v + o * sin(a), .85, .85, .55, tone, a) }
-    solidBox(u, v, d, 1.6, a)
-  }
-}
+rampart(WALL, (x, z) => onLane(x, z) || GATES.some(g => hypot(g[0] - x, g[1] - z) < g[4] + 1.6));
 // Horseshoe gateway between two piers, w metres of half width.
 function gate([x, z, dx, dz, w, fr, ar]) {
+  const tone = 0xd9c7a2;
   const l = hypot(dx, dz), s = dx / l, c = dz / l, a = atan2(s, -c), y = elevation(x, z), W = w + 1.3, H = w * 1.1 + 4.4;
   site(x, z, () => {
-    arch(x, z, a, w + .3, w + .3, y, 2.4, false, 0xd9c49c);
+    arch(x, z, a, w + .3, w + .3, y, 2.4, false, 0xc99f74);
     const f = (u, h, o) => [x + u * -c + o * s, y + h, z + u * s + o * c];
-    for (const q of [-1, 1]) slab(f, q * w + (q < 0 ? -1.3 : 0), q * w + (q < 0 ? 0 : 1.3), -1, H, -1.5, 1.5, OCHRE, .98), quad(f(q * w, -1, -1.5), f(q * (w + 1.3), -1, -1.5), f(q * (w + 1.3), H, -1.5), f(q * w, H, -1.5), OCHRE, .84);
+    for (const q of [-1, 1]) slab(f, q * w + (q < 0 ? -1.3 : 0), q * w + (q < 0 ? 0 : 1.3), -1, H, -1.5, 1.5, tone, .98), quad(f(q * w, -1, -1.5), f(q * (w + 1.3), -1, -1.5), f(q * (w + 1.3), H, -1.5), f(q * w, H, -1.5), tone, .84);
     const t = 2.7 + min(1.35, (2 * w + .6) * .42);
-    if (H > t) for (const o of [-1.25, 1.25]) quad(f(-w, t, o), f(w, t, o), f(w, H, o), f(-w, H, o), OCHRE, .92);
-    for (let u = -W + .4; u < W; u += 1.2) for (const o of [-1.2, 1.2]) { const q = f(u, H, o); box(q[0], q[1], q[2], .7, .8, .5, OCHRE, a) }
+    if (H > t) for (const o of [-1.25, 1.25]) quad(f(-w, t, o), f(w, t, o), f(w, H, o), f(-w, H, o), tone, .92);
+    for (let u = -W + .4; u < W; u += 1.2) for (const o of [-1.2, 1.2]) { const q = f(u, H, o); box(q[0], q[1], q[2], .7, .8, .5, tone, a) }
   });
   const name = lettering(fr, ar, '#f3ead2', '#2b4a63', '#2b4a63');
   for (const q of [-1, 1]) { const w2 = { x: x + q * s * 1.53, z: z + q * c * 1.53, tx: -q * -c, tz: -q * s, nx: q * s, nz: q * c }; board(name, w2, y, 1.7, H - 1.15, 0, .03) }
   for (const q of [-1, 1]) solidBox(x + q * (w + .65) * -c, z + q * (w + .65) * s, 1.3, 3, atan2(s, -c), 'wall')
 }
-for (const g of GATES) if (!under(g[0], g[1])) gate(g);
+// Bab Fahs: a tall white front with a pointed horseshoe arch inside a square
+// frame, under a crest of green tile.
+function whiteGate([x, z, dx, dz, w, fr, ar]) {
+  const l = hypot(dx, dz), s = dx / l, c = dz / l, a = atan2(s, -c), y = elevation(x, z), W = w + 1.3, H = 8.6, D = 1.5, spring = 3.3;
+  const f = (u, h, o) => [x + u * -c + o * s, y + h, z + u * s + o * c], white = 0xffffff;
+  // Half of the arch: it swells over the capitals and closes in a point.
+  const half = [[w, -1], [w, spring], [w + .22, spring + .5], [w + .2, spring + 1.1], [w - .15, spring + 1.75], [w - .75, spring + 2.35], [w * .32, spring + 2.85], [0, spring + 3.1]];
+  site(x, z, () => {
+    for (const o of [-D, D]) for (const q of [-1, 1]) {
+      for (let i = 1; i < half.length; i++) {
+        const [u, h] = half[i - 1], [U, J] = half[i];
+        quad(f(q * u, h, o), f(q * W, h, o), f(q * W, J, o), f(q * U, J, o), white, o > 0 ? 1 : .92)
+      }
+      quad(f(0, spring + 3.1, o), f(q * W, spring + 3.1, o), f(q * W, H, o), f(0, H, o), white, o > 0 ? 1 : .92);
+      // Raised frame and mouldings.
+      const e = o * 1.06;
+      quad(f(q * (W - .55), 0, e), f(q * (W - .4), 0, e), f(q * (W - .4), H - 1, e), f(q * (W - .55), H - 1, e), 0xdcd9cf);
+      quad(f(0, H - 1.15, e), f(q * (W - .4), H - 1.15, e), f(q * (W - .4), H - 1, e), f(0, H - 1, e), 0xdcd9cf);
+      quad(f(q * (w + .02), spring - .3, e), f(q * (w + .5), spring - .3, e), f(q * (w + .5), spring, e), f(q * (w + .02), spring, e), 0xdcd9cf);
+      // Sloping crest of tile.
+      quad(f(0, H, o * 1.25), f(q * (W + .15), H, o * 1.25), f(q * (W + .15), H + 1.1, 0), f(0, H + 1.1, 0), 0x2c7a55)
+    }
+    for (const q of [-1, 1]) {
+      for (let i = 1; i < half.length; i++) { const [u, h] = half[i - 1], [U, J] = half[i]; quad(f(q * u, h, -D), f(q * u, h, D), f(q * U, J, D), f(q * U, J, -D), white, .7) }
+      quad(f(q * W, -1, -D), f(q * W, -1, D), f(q * W, H, D), f(q * W, H, -D), white, .85);
+      quad(f(q * W, H, -D), f(q * W, H, D), f(q * W, H + 1, 0), f(q * W, H, -D), white, .85)
+    }
+  });
+  const name = lettering(fr, ar, '#f3ead2', '#2b4a63', '#2b4a63');
+  for (const q of [-1, 1]) {
+    board(name, { x: x + q * s * 1.6 + (w + .55) * -c, z: z + q * c * 1.6 + (w + .55) * s, tx: q * c, tz: -q * s, nx: q * s, nz: q * c }, y, .8, 2.1, 0, .03);
+    solidBox(x + q * (w + .65) * -c, z + q * (w + .65) * s, 1.3, 3, atan2(s, -c), 'wall')
+  }
+}
+for (const g of GATES) if (!under(g[0], g[1])) (g[7] === LIME ? whiteGate : gate)(g);
 
 // The terrace of Borj al-Hajoui, over the harbour.
 pave(BORJ, '#bdb29c');
@@ -494,19 +520,18 @@ function tiled(x, z, w, y, H, uv, a = 0, share = .72) {
   }
 }
 export function sidiBouAbid(x, z) {
-  // Pink brick shaft with a lattice of tile, from 1917.
-  const y = elevation(x, z) - .5, w = 5;
-  block(x, y, z, w, 25, w, 0xe2ac8f);
-  tiled(x, z, w, y + 7.5, 7, SEBKA[0]); tiled(x, z, w, y + 16, 7, SEBKA[0]);
-  for (const h of [6.6, 15.2, 23.6]) block(x, y + h, z, w + .25, .45, w + .25, 0xf3ead2);
-  block(x, y + 25, z, w + .5, .5, w + .5, 0xf3ead2);
-  for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { block(x + i * 1.1, y + 25.5, z + s * 2.5, .65, .9, .3, 0xe2ac8f); block(x + s * 2.5, y + 25.5, z + i * 1.1, .3, .9, .65, 0xe2ac8f) }
-  block(x, y + 25, z, 2.3, 4.8, 2.3, 0xe2ac8f); tiled(x, z, 2.3, y + 26.2, 2.6, SEBKA[1]);
+  // Red brick shaft with a lattice of the same brick, from 1917.
+  const y = elevation(x, z) - .5, w = 5, brick = 0xbb7c6c;
+  block(x, y, z, w, 25, w, brick);
+  tiled(x, z, w, y + 7.5, 7, SEBKA[2]); tiled(x, z, w, y + 16, 7, SEBKA[2]);
+  for (const h of [6.6, 15.2, 23.6]) block(x, y + h, z, w + .25, .45, w + .25, 0xb9745f);
+  block(x, y + 25, z, w + .5, .5, w + .5, 0xb9745f);
+  for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { block(x + i * 1.1, y + 25.5, z + s * 2.5, .65, .9, .3, brick); block(x + s * 2.5, y + 25.5, z + i * 1.1, .3, .9, .65, brick) }
+  block(x, y + 25, z, 2.3, 4.8, 2.3, brick); tiled(x, z, 2.3, y + 26.2, 2.6, SEBKA[1]);
   tube(x, y + 29.8, z, 1.4, .12, 1.5, 0x2c8a66, 8);
   for (let k = 0; k < 3; k++) tube(x, y + 31.2 + k * .8, z, .34 - k * .08, .34 - k * .08, .5, 0xd6a93a, 6);
   solidBox(x, z, w, w, 0)
 }
-sidiBouAbid(1214, 16207.5);
 {
   const x = 1286, z = 15745, y = elevation(x, z) - 1, R = 2.7;
   tube(x, y, z, R, R, 25, 0xf4efe2, 8);
@@ -520,23 +545,7 @@ sidiBouAbid(1214, 16207.5);
 }
 
 // ---- the kasbah ----
-pave([1330, 15738, 1331, 15681, 1364, 15681, 1366, 15712, 1360, 15738], '#bdb29c');
 {
-  // The gate of the old palace of the governors, today a museum.
-  const w = wallAt(1350, 15706, -1, .1, 40);
-  if (w) {
-    const y = elevation(w.x + w.nx, w.z + w.nz), f = frame(w, y);
-    site(w.x + w.nx, w.z + w.nz, () => {
-      slab(f, -4.4, 4.4, -1, 5.6, 0, .5, LIME); slab(f, -4.7, 4.7, 5.6, 6, 0, 1.3, 0x2c8a66, .9);
-      for (const u of [-3, 0, 3]) {
-        const n = 10;
-        for (let i = 0; i < n; i++) { const a = PI * i / n, b = PI * (i + 1) / n; tri(f(u, 2.7, .53), f(u - 1.05 * cos(a), 2.7 + 1.15 * sin(a), .53), f(u - 1.05 * cos(b), 2.7 + 1.15 * sin(b), .53), u ? 0x2b3236 : WOOD, .8) }
-        quad(f(u - .92, 0, .53), f(u + .92, 0, .53), f(u + .92, 2.72, .53), f(u - .92, 2.72, .53), u ? 0x2b3236 : WOOD, .8)
-      }
-    });
-    for (const u of [-1.5, 1.5]) board(ZELLIGE, w, y, .75, .2, u, .56, 260, 0, 2.6);
-    board(lettering('Musée de la Kasbah', 'متحف القصبة', '#f3ead2', '#2b4a63'), w, y, 2.5, 4.15, 0, .56)
-  }
   // Lamps, a bench and pots of geraniums along the square.
   for (const [x, z] of [[1344, 15690], [1358, 15690], [1343, 15718], [1354, 15719]]) {
     if (under(x, z)) continue;

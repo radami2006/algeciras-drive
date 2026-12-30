@@ -1,5 +1,6 @@
 import { index, roads, routes } from '../core/network.js';
 import { urbanData } from '../data/urban.js';
+import { VIAS } from '../data/gibraltarvias.js';
 
 // Which streets run one way, above all outside Algeciras. The street data of the bay and
 // of Tangier came without it, so both carriageways of every avenue and motorway
@@ -12,7 +13,7 @@ import { urbanData } from '../data/urban.js';
 // order of its points. With a colon: stretches, f forward, b backward and t
 // two-way, each up to so many thousandths of its length. A segment's own direction
 // is s.flow; without it, its route rules.
-const WAY = {f: 1, b: -1, t: 0}, FIRST = 4955, COUNT = 15844;
+const WAY = {f: 1, b: -1, t: 0}, FIRST = 4955, COUNT = 15844, MAPPED = 15842;
 const TABLE = '5 3 2 1 p b 6 1 7 4 1 2 k 9 1 1 2 5 4 1 3 2 4 5 4 1 2 3 2 1 4 1 1 1 1 2 3 h 1 4 3 4 1 1 1 1 4 1 2 1 1 1 1 1 1 1 1 1 1 1 6:b622.t1000 1 3 1 4 1 1 g 1 1 ' +
   '1 z g c 4 2 1 1 1 1 3 4 3 m 4 3 1 2 1 1 1 4 1 1 1 2 1 b 1 1 1 4 2 7 6 1 2 5 5 1 2 6 2 1 1 4 1 1 a 2 5 1 2 1 7 6 1 1 1 1 1 1 1 1 2 1 2 1 1 a 2 1 ' +
   '6:b830.t1000 1 1 1 1 1 1 4 2 4 2 8 12 4 2 2 1 5 1 b 1 2 3 1 2 1 1 5 3 1 c 1 3 5 2 5 2 1 1 1 1 1 4 6 4 3 1 1 1 1 1 1 5 3 1 1 7 1 8 1 3 1 2 3 1 1 1 1 2 ' +
@@ -114,14 +115,15 @@ else for (const [first, table] of [[0, HOME], [FIRST, TABLE]]) {
   for (const item of table.trim().split(' ')) {
     const [step, runs] = item.split(':');
     id += parseInt(step.replace('-', ''), 36);
-    const {parts} = routes[id];
+    // The ways that repairs.js adds come after the streets of Gibraltar.
+    const way = id < MAPPED ? id : id + VIAS.length, {parts} = routes[way];
     if (!parts.length) continue;
     const whole = parts.reduce((n, s) => n + s.d, 0), list = runs?.split('.').map(r => [WAY[r[0]], Number(r.slice(1)) / 1000 * whole]);
     let at = 0;
     // Streets joined later cut the parts up: the middle of each one decides.
     for (const s of parts) { s.flow = list ? (list.find(r => at + s.d / 2 < r[1]) || list.at(-1))[0] : step.endsWith('-') ? -1 : 1; at += s.d }
     // Signs, arrows and kerbside bays go by the whole way (scene/markings.js).
-    if (parts.every(s => s.flow === 1)) urbanData.ways[id] = (urbanData.ways[id] || 0) | 16
+    if (parts.every(s => s.flow === 1)) urbanData.ways[way] = (urbanData.ways[way] || 0) | 16
   }
 }
 

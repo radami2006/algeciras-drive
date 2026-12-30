@@ -7,6 +7,7 @@ import { localFrame } from '../scene/landmarks.js';
 import { blockedAt } from '../scene/vegetation.js';
 import { luck, paint, pathOf, roadGap, site, wayGap } from './campo.js';
 import { COURTS } from './canchasdatos.js';
+import { COURTS as LINEA } from './lineaosm.js';
 
 // Sports pitches, school courts, pools and playgrounds of Algeciras, each on its
 // real outline. Place, size, sport and colours come from the map and from the
@@ -15,8 +16,8 @@ import { COURTS } from './canchasdatos.js';
 // Goals, hoops, nets, slides, umbrellas and fences are of the usual kind and do
 // not copy the ones of each place.
 const SIZE = { eleven: 4.4, seven: 3, tennis: .6, padel: 0, court: 1, basket: 1 };
-const TURF = ['#3b6540', '#447049'], SAND = ['#c9b893', '#c3b18a'];
-const items = COURTS.map(([x, z, a, L, W, level, kind, play, edge, ring], n) => ({ x, z, a, L, W, level, kind, play, edge, ring, n, u: [cos(a), sin(a)], R: hypot(L, W) / 2 }));
+const TURF = ['#3b6540', '#447049'], SAND = ['#c9b893', '#c3b18a'], BLUE = ['#2f5fb0', '#3a69b8'];
+const items = [...COURTS, ...LINEA].map(([x, z, a, L, W, level, kind, play, edge, ring], n) => ({ x, z, a, L, W, level, kind, play, edge, ring, n, u: [cos(a), sin(a)], R: hypot(L, W) / 2 }));
 const at = (p, u, v) => [p.x + u * p.u[0] - v * p.u[1], p.z + u * p.u[1] + v * p.u[0]];
 const into = (p, x, z) => [(x - p.x) * p.u[0] + (z - p.z) * p.u[1], (z - p.z) * p.u[0] - (x - p.x) * p.u[1]];
 const within = (p, x, z, pad) => { const [u, v] = into(p, x, z); return abs(u) < p.L / 2 + pad && abs(v) < p.W / 2 + pad };
@@ -49,7 +50,7 @@ function markings(c, p) {
   if (kind === 'eleven' || kind === 'seven') {
     const sand = play === 'sand', n = L > 74 ? 14 : 8, m = 2.4, h = l - m, k = w - m, f = min(1, L / 100);
     fill(sand ? '#b9aa88' : '#a8a498', l + 2.6, w + 2.6);
-    for (let i = 0; i < n; i++) { c.fillStyle = (sand ? SAND : TURF)[i % 2]; c.fillRect(-l + i * L / n, -w, L / n + .05, W) }
+    for (let i = 0; i < n; i++) { c.fillStyle = (sand ? SAND : play === 'blue' ? BLUE : TURF)[i % 2]; c.fillRect(-l + i * L / n, -w, L / n + .05, W) }
     c.lineWidth = .15; if (sand) c.globalAlpha = .55;
     rect(-h, -k, h, k); line(0, -k, 0, k); ring(0, 0, 9.15 * f);
     for (const s of [-1, 1]) {

@@ -397,6 +397,223 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
 
+### Algeciras sur y suroeste, lote 2: suelo real, recintos, aparcamientos y La Bajadilla (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0) para el suelo, los muros y las filas de coches; caminos, recintos y aparcamientos de OpenStreetMap (ODbL); Google Street View solo a ojo, para colores, materiales y mobiliario.
+
+- **Suelo (`src/data/suelosur.js`, `suelos.js`):** césped, tierra, hormigón y asfalto de todo el sur sacados de la ortofoto, en lugar de las plazas, pistas y tendederos que se repartían por sorteo entre los bloques (`barriadas.js`, `plazuelas.js`). El archivo pesa unos 213 KB: son contornos, y no hay forma de deducirlos en tiempo de ejecución.
+- **Sendas:** 700 caminos, escaleras, calles peatonales y plazoletas de OpenStreetMap, pintados con su ancho.
+- **Recintos (`recintos.js`, nuevo):** cierres de los institutos El Saladillo y García Lorca, los colegios Andalucía, Virgen del Pilar, San García, Montecalpe y Parque del Estrecho, la antigua cárcel, El Loren y los parques de Pomponio Mela, Segre, Sotorrebolo, La Carpa, plaza de Ceuta y Santa Teresa Jornet. Cada valla es una sola línea con extremos compartidos.
+- **Aparcamientos (`aparcasur.js`, nuevo):** Sotorrebolo, hospital, playa de Getares, puerto deportivo, El Rodeo, 28 de Febrero, El Saladillo, La Piñera y La Bajadilla, fila a fila y con la ocupación de la foto aérea.
+- **La Bajadilla (`bajadilla.js`, nuevo):** plaza de la calle San José, escultura de la plaza de España, rotonda de Agua Marina, centro de salud, almacén de la calle Cid Campeador, pista y solar vallado de Miguel Ángel Blanco, jardín triangular y césped del acueducto.
+- **La Yesera, Los Pastores y El Cobre (`cobre.js`, nuevo):** huertos, plaza del laberinto, campo de fútbol y parque del barranco; campo Juan Gandiaga y sus tres colegios; CEIP Los Arcos; parque de bomberos con sus cinco puertas numeradas.
+- **San García:** el supermercado cerrado de la avenida 28 de Febrero sustituye a un anillo del catastro que no era un edificio.
+- **Fachadas (`retratosdatos.js`):** unas 550 casas más del sur. Las de la urbanización Algetares comparten la gama de ocres que se ve en doce fotos: no están miradas una a una.
+
+Aproximado: alturas de muros y árboles, número de barrotes, qué plazas están ocupadas, el dibujo de la escultura y el reparto de los huertos.
+
+### Algeciras sur y suroeste, lote 3: Villa Vieja, la Conferencia, Pescadores, San García y Getares (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0) y OpenStreetMap (ODbL) para los trazados; Google Street View solo a ojo, para materiales, colores y mobiliario.
+
+- **Nudo del acceso sur (`conferencia.js`, nuevo):** el óvalo de césped con sus setos, el abanico de tierra con arriates de adelfa, la rosaleda entre los ramales, el triángulo de césped y la franja de tierra de la calle Marina del Carmen con su quitamiedos. Se quita una losa de hormigón que no existe, en la ladera entre la vía y los ramales.
+- **Paseo de la Conferencia:** muro bajo encalado con verja verde al norte, murete con barrotes al sur, tapia de mampostería bajo el hotel, buganvilla de la curva y la hilera de laureles frente a los bloques.
+- **Villa Vieja:** tapia blanca de la calle Emilio Burgos, tapia ocre del colegio en San Nicolás, muro viejo de mampuesto y bolardos de la calle Aníbal.
+- **Pescadores:** muro de bloque del descampado de Reyes Católicos, tapia turquesa de las pistas, tapia de ladrillo del campo de fútbol, muro de contención de Victoria Eugenia y Parque del Chumbo.
+- **San García (`sangarcia.js`, `callessur.js`, nuevos):** colegio Puertoblanco, recinto policial de la CA-223, pórtico del final de la calle Delfín, caseta y vallas de los solares, y los naranjos de las calles Trucha y Pez Espada.
+- **Getares:** acebuches de la ladera sobre el río, pinos de la calle Cielo y estación de bombeo del paseo.
+- **Fachadas (`retratosdatos.js`):** unas 420 casas más, vistas en las fotos de cada calle.
+
+- **Carretera del faro (`carreterafaro.js`, nuevo):** quitamiedos sobre el mar, muros de contención bajo la ladera, bolardos de piedra de la acera y matorral a los dos lados. Se quitan las tapias inventadas que salían junto a la calzada.
+- **Jardines y patios (`jardinessur.js`, nuevo):** jardín con fuente donde acaba la avenida Gesto por la Paz, jardinera de barro de la glorieta de la calle Cielo, patio y valla del colegio de la calle José de Espronceda, y carril bici con su muro en la esquina de Paco de Lucía. En `callessur.js`, las letras de La Juliana y las adelfas de la calle Jarcia.
+- **Más fachadas:** unas 230 casas nuevas o corregidas de El Saladillo, Pastora, Los Pastores, San García, Getares, El Cobre y La Miel.
+- **Carriles:** farolas, árboles y bancos de esta zona se apartan de la calzada (`surkit.js`). `vegetation.js` pregunta a `hub.noPlots` antes de poner una valla inventada.
+
+Aproximado: alturas de muros, número de barrotes, posición exacta de árboles, arbustos y bolardos. Las vallas publicitarias van en blanco. En la carretera del faro, el principio y el final de cada muro pueden variar unos diez metros.
+
+Comprobado: misiones correctas; 670.425 puntos de carril sin ningún obstáculo nuevo respecto a la base; tiempo por fotograma en diez puntos, 49,2 ms sumados frente a 52,0 de la base; HTML portátil de 101.447.056 bytes, unos 235 KB más que al empezar la zona (casi todo son las filas de fachadas).
+
+Qué queda: las casas que no salen en ninguna foto siguen con fachada deducida; el muro asalmonado junto a la calle Carteya, donde la avenida va elevada y el juego la tiene llana; y las obras del acceso sur, que cambian de un mes a otro.
+
+### Algeciras sur y suroeste, lote 4: muros, tapias y puertas de valla (30 de diciembre de 2026)
+
+Fuentes: las mismas. Los materiales se dibujan por código; no hay ninguna foto dentro del juego.
+
+- **Materiales (`muros.js`, nuevo):** enlucido, mampostería, piedra encalada, piedra partida, bloque, ladrillo y hormigón; celosía blanca y de barro, tejas de remate, malla, barrotes y chapa. La malla, las rejas y las celosías son caladas.
+- **Puertas:** de chapa, de barrotes, de chapa con barrotes arriba y de lamas de garaje, cerradas y entre pilares. Las hay en las tapias de las casas y en los recintos donde la foto las enseña.
+- **Tapias de las casas (`tapias.js`):** unos 23 km de tapia en San García, La Juliana, El Saladillo y Getares, y además las de los jardines de `barrios.js` y `barriadas.js`, que eran lisas y no tenían puerta de verdad. Esos dos módulos solo entregan el trazado y dejan de dibujarlas cuando `tapias.js` se hace cargo.
+- **Vallas vistas en foto:** colegio Puertoblanco con sus dos puertas, celosía y nombre; colegio de José de Espronceda con su puerta verde; paseo de la Conferencia, Pescadores y carretera del faro.
+- **Laderas de El Cobre (`ladera.js`):** los muretes llevan enlucido, piedra, teja u hormigón.
+
+Aproximado: 31 tapias de casas copian una foto de su calle; las demás llevan un tipo sacado de las que se ven en el barrio, con reparto inventado. Alturas y anchos de puerta, a ojo.
+
+Comprobado: misiones correctas; 670.425 puntos de carril sin obstáculos nuevos; tiempo por fotograma en diez puntos, 71 y 85 ms sumados en dos pasadas frente a 79 y 76 de la base, medidos con suavizado de bordes; HTML portátil de 101.459.367 bytes.
+
+Qué queda: las tapias con garaje de los adosados de la calle Cielo, donde la planta de las casas llega hasta la acera, y 21 tapias vistas en foto que no encuentran su parcela en el juego.
+## Los Barrios, el pueblo (30-12-2026)
+
+Fuentes: ortofoto PNOA y modelo de superficies PNOA-LiDAR, ambos del Instituto Geográfico Nacional (CC BY 4.0); calles, plazas, piscinas, setos, muros e hileras de árboles de OpenStreetMap (ODbL); catastro INSPIRE; Google Street View solo a ojo (imágenes de 2014 a 2025). En el repositorio no hay fotos ni texturas de terceros.
+
+- **Edificios (`alturasbarrios.js`):** unas 970 alturas corregidas con el LiDAR, 26 contornos quitados porque hoy son pistas, piscinas o solares, y uno añadido.
+- **Edificios públicos (`losbarrioshitos.js`):** ayuntamiento con su patio cubierto, policía local, colegios y pabellones, y la plaza de toros cubierta La Montera.
+- **Plazas y parques (`losbarrios.js`):** plaza de la Iglesia, plaza del templete, fuente de Hércules, parque del mercado, avenida José Chamizo con sus arriates y vías de servicio, entorno de La Montera, polideportivo San Rafael, pérgola de la calle Alcaría y recinto ferial con su explanada, su arboleda central y las palmeras y cipreses de la avenida del III Centenario.
+- **Árboles (`arbolesbarrios.js`):** 4.421 copas medidas una a una en la ortofoto y el LiDAR.
+- **Aceras (`pavimentosbarrios.js`):** cuadros rojos y blancos en casi todo el pueblo; caminos del campo sin acera, y ocho de ellos de tierra (`unpaved.js`).
+- **Parcelas del campo:** 183 piscinas medidas en la ortofoto, además de las de OpenStreetMap, y tapias con cancela junto a los caminos.
+- **Fachadas (`retratosdatos.js`):** unas 2.530 casas con el tipo, el color y el tejado que se ven en Street View. Las demás siguen a sus vecinas. Los comercios llevan nombres inventados.
+
+Aproximado: el reparto de puertas y ventanas de cada casa, los colores a ojo, el ancho de las parcelas del campo, sus cancelas y la altura de sus tapias, la forma de las piscinas medidas, y qué coches hay aparcados y dónde. La pérgola es algo menor que la real, para dejar libres los carriles del juego, y los bloques de bandas rojas y crema de la avenida Antonio Machado solo llevan el color de fondo y los remates.
+
+Pendiente: casi la mitad de los edificios de la zona no tiene retrato propio, sobre todo casas del campo, traseras y calles sin fotos.
+### Tánger: plano real, murallas, plazas, mezquitas y centro (30 de diciembre de 2026)
+
+Fuentes: OpenStreetMap (© sus colaboradores, ODbL) para calles, contornos, mezquitas, puertas y árboles; Overture Maps, edición de diciembre de 2026 (OpenStreetMap y Microsoft ML Buildings, ODbL), para las casas de las afueras; Google Street View, solo a ojo, con las esferas de la oficina regional de turismo y de visitantes; Wikimedia Commons, solo a ojo (autores y licencias en `tangerplazas.js`). En Tánger casi no hay Street View de coche: muchas calles no tienen ninguna foto.
+
+- **Casas (`tangerplots.js`, `tangerhouses.js`):** 13.941 casas reales en los barrios de fuera, que estaban vacíos. En la medina se quitan 368 parcelas inventadas que tapaban la ladera, la plaza de la kasba, la explanada y la Mendoubia, y se añaden 216 donde faltaban. Unas 970 parcelas al sur del bulevar son de relleno.
+- **Murallas (`tangermurallas.js`):** lienzos continuos con extremos compartidos y almenas, en lugar de cajas sueltas; Bab Fahs, blanca y alta, con arco de herradura apuntado, recuadro y remate de teja verde (`medina.js`).
+- **Plazas (`tangerplazas.js`):** plaza de la Kasba con palacio, museo y mezquita; Borj en-Nâam; Zoco Grande con Sidi Bou Abid, su arcada y su alminar de ladrillo rojizo; explanada bajo las murallas.
+- **Mezquitas (`tangermezquitas.js`, `tangergreen.js`):** las de barrio en su sitio, con alminar, y unos 2.600 árboles de avenida.
+- **Ciudad nueva (`tangerhitos.js`):** catedral, mezquita Mohammed V, Gran Mezquita, mezquita del Puerto, San Andrés, Correos, torres de la estación, bordillos rojos y blancos y aceras ajedrezadas del bulevar.
+- **Calles de barrio (`tangercalles.js`, `tangerstreets.js`):** 558 km de calles pequeñas que faltaban, pintadas en el suelo con su acera, y cemento entre las casas en lugar de campo. No llevan tráfico.
+- **Parques y bosques (`tangerbosques.js`, `tangercampo.js`):** parque de Villa Harris, bosques de Malabata, el gran parque al oeste de la plaza circular y los jardines de la plaza de las Naciones; 12 km de paseos y 36 plazas pequeñas.
+- **Corniche (`tangerville.js`):** losa clara con franja de césped y palmeras junto a la avenida, cajas de vidrio de las escaleras del aparcamiento y dunas. Bordillos de la avenida en gris, sin pintar.
+- **Plazas de Francia y de las Naciones (`tangerhitos.js`):** fuente en la rotonda; losas claras, césped, palmeras y macetones.
+- **Puerto y Malabata:** solares de tierra del puerto nuevo; hoteles y bloques de Malabata con su altura, leída por la sombra en la vista aérea.
+- **Color (`barrios.js`):** el enlucido de las tres familias de fachadas de Tánger es más blanco; las españolas no cambian.
+
+La vista aérea es Esri World Imagery, mirada solo a ojo.
+
+Aproximado por falta de fotos: alturas y ventanas de casi todas las casas; el dibujo de las parcelas de la medina; altura, color y esquina del alminar de cada mezquita de barrio; la especie y el lugar de cada árbol de los parques; el ancho de las calles de barrio; las alturas de Malabata; los lados no visibles de la catedral, las grandes mezquitas y San Andrés; Malabata, el aeropuerto y los barrios de fuera, que siguen el plano pero no tienen fachadas retratadas. Los rótulos de comercios y hoteles son inventados.
+### Gibraltar: carreteras que faltaban, monumentos, muros y primeras fachadas (30 de diciembre de 2026)
+
+Fuentes: trazados, contornos, muros, escaleras, piscinas y arbolado de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego. La ortofoto PNOA no cubre Gibraltar.
+
+- **Carreteras (`viasgibraltar.js`, `data/gibraltarvias.js`):** casi 8 km que no estaban: la costa este (Sir Herbert Miles), Dudley Ward Way y Keightley Way con sus túneles y Kingsway bajo la pista. Ya se puede dar la vuelta al Peñón.
+- **Edificios singulares (`gibraltarobras.js`, `gibraltarpublicos.js`):** terminal acristalada con Kingsway por debajo, catedral de la Santísima Trinidad, King's Chapel, cuartel de Casemates con sus arcos, galería de Dudley Ward, ayuntamiento, el Convent con su cuerpo de guardia, Santa María la Coronada, el Sagrado Corazón y el bloque acristalado de Main Street. El faro de Punta Europa lleva su segundo cuerpo blanco y la linterna.
+- **Fachadas (`gibraltarcasas.js`, `gibraltardatos.js`):** tipo, colores y altura casa a casa, leídos en la foto. Las casas que no se ven toman el aspecto de una de las tres vecinas anotadas más próximas de su tamaño. Las fachadas sin balcones ya no salen con balcón corrido en todas las plantas. Los bloques de Laguna llevan su cubierta gris volada.
+- **Muros (`gibraltarmuros.js`, `data/gibraltarmuros.js`):** muros de contención, tapias, vallas, setos, escalinatas y piscinas sobre su trazado real, en cintas continuas con huecos en las puertas.
+- **Arbolado (`gibraltarverde.js`):** unos 1.540 árboles en su sitio.
+
+Aproximado: alturas y materiales de los muros, que el mapa no da; número de ventanas y sitio de cada mirador; especie y tamaño de los árboles; cubiertas y traseras de los monumentos; la torre del reloj de Santa María. Los comercios llevan nombre inventado.
+
+### Gibraltar: segunda pasada, 867 fachadas, bloques, suelos y gasolineras (30 de diciembre de 2026)
+
+Fuentes: las mismas (OpenStreetMap, ODbL; Google Street View a ojo). Los colores y las alturas se leen en la foto con una escala de metros encima.
+
+- **Fachadas (`gibraltardatos.js`):** 867 de unos 2.120 edificios anotados uno a uno, con sus alturas: casco viejo, torres del relleno oeste, Rosia, Punta Europa, el pueblo de Catalan Bay, Devil's Tower Road y Halifax Road.
+- **Sandy Bay (`gibraltarobras.js`):** las casas blancas de tablas con medio tejado rojo junto a la carretera y sus pisos de balcones hacia la playa, donde había un bloque.
+- **Gasolineras y marquesina de la terminal (`gibraltarobras.js`):** cuatro contornos que salían como bloques de pisos son ahora cubiertas sobre postes, con surtidores, y se puede pasar por debajo.
+- **Suelos (`gibraltarsuelos.js`, `data/gibraltarsuelos.js`):** 234 aparcamientos al aire libre con sus rayas, 33 plazas y 22 parques infantiles que se veían como hierba.
+- **Mezquita de Punta Europa:** toda blanca, con el minarete rematado en aguja.
+- **Calles y muros:** las calles nuevas se apartan de las casas y las estrechas llevan su ancho; los muros se corren fuera de la calzada en lugar de desaparecer. Las bocas de los túneles siguen la ladera.
+
+Aproximado: los aproximadamente 1.250 edificios sin anotar toman el aspecto de sus vecinos; número y reparto de las plazas de aparcamiento, que se trazan a lo largo de los lados; sitio de postes y surtidores; número de casas y plantas de Sandy Bay; traseras y patios.
+
+Queda: el resto de casas pequeñas, sobre todo las que no se ven desde ninguna calle; los bajos comerciales con arcos de Waterport Terraces; la estación inferior del teleférico, el astillero y el Parlamento, que siguen simplificados; mobiliario y barandillas de los paseos.
+### Algeciras norte: Puerta Europa, Las Palomas, plazas y colegios (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA, MDT y LiDAR (IGN, CC BY 4.0); contornos de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Centro comercial junto a la salida 106 (`puertaeuropa.js`, `plataforma.js`, nuevos):** era una nave beis en una ladera. Ahora es una losa a cota 45 sobre dos plantas de aparcamiento de hormigón con lamas, y encima el edificio curvo con su frente de franjas de color, el tramo blanco de los rótulos, el frente rojo y los cines, blancos y más altos, en el extremo oeste. Rampa junto al pretil, puerta de las plantas bajas, placas solares, lucernarios y aparcamiento.
+- **Centro comercial Las Palomas (`laspalomas.js`, nuevo):** esquina naranja, pirámide de vidrio, soportal de pilares blancos con pérgolas y paseo central de naranjos.
+- **Plazas (`plazasnorte.js`, nuevo):** Picasso y Pangea, óvalos de albero con anillos de losa; Agua Clara, jardín cercado con pilares de ladrillo; El Querer, glorieta con setos.
+- **Colegios y campos (`recintosnorte.js`, nuevo):** el cerramiento de dieciséis recintos según se ve desde la calle: ocre con barrotes en Adalides, blanco con barrotes de colores en Virgen de la Esperanza, gris con malla verde en la escuela infantil Clara Campoamor, rojo con malla en Isla Verde y Puerta del Mar.
+- **`trazos.js` (nuevo):** muros, vallas y bandas continuas en alturas absolutas, con los extremos compartidos.
+
+Aproximado: el largo de cada franja de color, el patio trasero y el interior del aparcamiento de Puerta Europa; todas las alturas de vallas; un solo tipo de cerramiento por recinto; el lugar de bancos y farolas de las plazas. El carril de entrada a las plantas bajas acaba en su puerta. Los nombres de los locales y de los cines son inventados.
+
+### Algeciras norte: parques, aceras, tejados y fachadas (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0); parques, caminos y gasolineras de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Parques (`parquesnorte.js`, nuevo):** eran suelo sin tratar. Ahora tienen sus caminos, con el suelo, las farolas y los bancos: jardín de la ermita de Los Milagros, Huerta de las Pilas, avenida de América, gradas de Torre Almirante y los bloques de La Trinidad. Las plazas Rafael Montoya y Comunitaria llevan su despiece de losas, y el recinto para perros de Las Flores, su arena, su valla y sus árboles.
+- **Aceras por barrios (`acerasnorte.js`, nuevo):** adoquín ocre en San Bernabé, El Anteojo y Las Flores; baldosa en La Granja, San José Artesano, El Príncipe y junto a la bahía; cemento en las calles viejas de Las Colinas, La Juliana, Los Pinos y El Rinconcillo.
+- **Monumentos (`monumentosnorte.js`, nuevo):** la pandereta de la rotonda, la ermita de Los Milagros, las palmeras y el bordillo azul de El Pajarete y la pérgola de ladrillo de La Trinidad. La baranda del colegio Virgen de la Esperanza lleva sus siete colores.
+- **Pistas y juegos (`canchasdatos.js`):** pista y juegos de La Trinidad y los dos parques infantiles de Hermanos Portilla.
+- **Piscinas (`piscinasnorte.js`, nuevo):** 527 piscinas de jardines, medidas en la ortofoto (sitio, tamaño, giro y tono) y pintadas en el suelo. Aproximado: las de forma libre salen rectangulares o redondas.
+- **Prado seco:** el jardín de la ermita y dos descampados junto a la avenida ya no son césped.
+- **Gasolineras (`publicos.js`):** la de Entrepinos con su lavadero, la de La Menacha junto al río y la del polígono Cortijo Real. El restaurante de Entrepinos ocupaba en el juego todo su aparcamiento; ahora tiene su planta.
+- **Tejados (`roofs.js`):** los edificios añadidos a mano no tenían color medido y salían de teja. Se ha medido en la ortofoto el de los 58 del norte, colegios incluidos.
+- **Campo de examen de La Menacha:** asfalto con sus marcas, sin plazas de aparcamiento encima.
+- **Fachadas (`retratosdatos.js`):** más casas de todos los barrios.
+
+Aproximado: una sola acera por barrio, aunque haya calles sueltas distintas; el lugar de farolas y bancos; las marquesinas de las gasolineras, con nombre inventado. La gasolinera de la A-7 junto a La Granja está en obras en las fotos y se deja como estaba.
+
+### Algeciras norte: supermercado de El Pajarete, rampa de Puerta Europa y más fachadas (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA y MDT (IGN, CC BY 4.0); OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Supermercado junto a la rotonda (`supernorte.js`, nuevo):** era una nave que flotaba sobre la ladera. Ahora es el edificio gris levantado sobre su aparcamiento, con la esquina acristalada, el muro blanco, las rocas, las palmeras y el muro de contención de atrás. La parcela se ha allanado a cota 48,4 (`plataforma.js`). Rótulo inventado.
+- **El Pajarete (`monumentosnorte.js`):** césped, bordillo azul y las once palmeras que el mapa daba como árboles sin especie.
+- **Rampa de Puerta Europa (`plataforma.js`, `puertaeuropa.js`):** ya no asoma tierra entre la rampa y el pretil ni queda un lomo de asfalto por fuera del muro.
+- **Obstáculos fuera de los carriles:** muros de la rampa, valla de Las Palomas, un surtidor de Entrepinos y un poste de las explanadas.
+- **Fachadas (`retratosdatos.js`):** unas 800 filas nuevas o revisadas en Las Colinas, La Granja, El Rinconcillo, La Juliana, Las Flores y El Cobre.
+- **Tejados y paredes negros (`barrios.js`, `facades.js`, `architecture.js`, `vegetation.js`):** con la memoria de la tarjeta gráfica llena, el navegador perdía trozos de las láminas de dibujos y salían edificios negros. Ahora esas láminas se dibujan en la memoria principal.
+
+Aproximado: medidas del supermercado, cuya ortofoto es anterior a la obra; reparto de huecos de cada fachada, que sigue uno de los tipos comunes. Queda: las casas del norte todavía sin anotar, que toman el aspecto de sus vecinas; las traseras; el interior de las plantas bajas de Puerta Europa; un trozo de bordillo claro en la punta este de El Pajarete.
+
+### San Roque: el casco antiguo y el arco de la bahía desde el aire (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA y PNOA-LiDAR (IGN, CC BY 4.0); plantas del catastro (INSPIRE); calles y usos de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Alturas (`src/core/alturasbahia.js`, nuevo):** 1.371 edificios entre Palmones y La Línea y en San Roque, con las plantas que mide el LiDAR.
+- **Tejados y árboles (`src/core/roofsbahia.js`, `src/districts/copasbahia.js`, nuevos):** color de cada cubierta y 1.721 copas con su sitio, alto y ancho. Se quitan los árboles al azar de los parques de esta zona.
+- **San Roque (`src/districts/sanroque.js`, nuevo):** casas encaladas con zócalo, rejas y teja; Santa María la Coronada con su torre y su terraza; la plaza de la Iglesia ajedrezada con sus setos recortados y su farola; plaza de Armas; plaza de toros de 18 lados; cuartel y ayuntamiento; la Alameda con palmeras, fuente, pilares y verja de línea continua.
+- **Calles (`src/districts/callessanroque.js`, nuevo):** adoquín, losa y ajedrezado de cada calle del casco; la calzada pintada es más estrecha, la anchura para conducir no cambia.
+
+Aproximado: el reparto de puertas y ventanas de las casas, el interior de la plaza de toros y los setos uno a uno. Pendiente: las casas del casco no son retratos una a una, sino del tipo y color de su calle; las barriadas del oeste solo tienen alturas, tejados y nueve bloques vistos.
+### Palmones: parque comercial, Guadacorte y el pueblo (30 de diciembre de 2026)
+
+Fuentes: catastro INSPIRE; ortofoto PNOA y alturas PNOA-LiDAR (IGN, CC BY 4.0); OpenStreetMap (ODbL); Google Street View solo a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Escala de los mapas:** las capas del IGN y OpenStreetMap se leían con una constante de coordenadas algo desviada. Con la buena (`lon = -5.44 + x/90000`, `lat = 36.13 - z/111000`) se midieron otra vez tejados, alturas y árboles, y la gasolinera y su explanada se movieron tres metros. Ningún otro edificio se movió.
+- **Bahía Plaza (`bahiaplaza.js`, `laminas.js`, nuevos):** centro comercial con su cine, tienda de electrónica, tienda de deportes, locales y gasolinera.
+- **Guadacorte (`guadacorte.js`, nuevo):** hipermercado, almacenes de bricolaje, galería comercial, oficinas de cristal y unas 200 naves con sus portones; tres edificios que faltaban en el catastro.
+- **Arbolado (`arboledaspalmones.js`, nuevo):** copas situadas con el LiDAR y la ortofoto.
+- **El pueblo (`palmones.js`, nuevo):** iglesia con su espadaña, torre de Entrerríos en ruinas (salía entera y con almenas), colegio de la calle Almadraba, residencia de mayores, naves azules de la entrada, tapias de la acería y del campo de fútbol en una sola línea y filas de palmeras. Cincuenta tramos de calle pasan de asfalto a adoquín (`cobbles.js`); en los cruces entre calles de adoquín las esquinas ya no quedan de asfalto (`junctions.js`).
+- **Orilla del río y playa (`orillapalmones.js`, nuevo):** paseo de losa gris y franja de ladrillo sobre su trazado real, letras de Palmones, aparcamientos con sus filas de plazas, plaza de la rosa de los vientos con su zona de juegos, polideportivo Las Marismas, bar de la playa, tablas y sombrillas, y las farolas negras de cuello de cisne de la avenida de Andalucía.
+- **Pistas y piscinas (`canchasdatos.js`, `piscinaspalmones.js`):** las veinte pistas de tenis, los campos de fútbol (el grande es azul) y la piscina del club de Guadacorte, las pistas de los dos colegios de Palmones y unas 530 piscinas de jardín medidas en la ortofoto.
+- **Aceras (`aceraspalmones.js`, nuevo):** cuadros rosas y blancos en las calles viejas, losa roja en las nuevas y ladrillo en la avenida de Andalucía.
+- **Tapias (`tapias.js`):** las urbanizaciones de Guadacorte y Los Cortijillos tienen sus tapias de jardín con puertas, cocheras y setos; nueve son las de la foto y el resto se reparte por sorteo con la mezcla vista en cada barrio.
+- **Fachadas (`retratosdatos.js`):** unas 770 de las 2.500 construcciones de la zona, del pueblo, de Los Cortijillos y de Guadacorte, vistas una a una desde la calle. Las que no se han visto toman el tipo y el color de las retratadas a menos de 200 metros (`retratos.js`).
+
+Aproximado: los lados que no se ven desde la calle, la altura de las plantas del colegio (posterior al vuelo del LiDAR), el reparto de puertas y ventanas, la forma exacta de la ruina de la torre, el lugar de cada palmera y qué nave tiene cada color. Los nombres de los comercios son inventados.
+### San Roque, segunda pasada: tapias, Campamento, Puente Mayorga, fachadas e Isla Verde (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0); muros, vallas, setos y líneas eléctricas de OpenStreetMap (ODbL); Google Street View solo a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Tapias, vallas, setos y líneas eléctricas (`linderos.js`, `linderosdatos.js`, nuevos):** cada lindero entre San Roque, Puente Mayorga y Campamento va por su línea del mapa, en tramos continuos, y se corta donde pisaría un carril, una puerta o una casa. Líneas de 400, 220 y 66 kV con sus torres en su sitio.
+- **Campamento y Puente Mayorga (`campamento.js`, nuevo):** explanadas del astillero, recinto ferial, parque de arena, pista de patinaje y paseo de las Palmeras con adoquín, barandilla, farolas y palmeras a los dos lados.
+- **Puente Romano (`stoneBridge` en `infrastructure.js`):** arcos y pretiles de piedra y lomo de la calzada. El pretil del este se corta donde sale la calle Cádiz.
+- **Fachadas (`retratosdatos.js`):** 397 más en Campamento, Puente Mayorga, Guadarranque, la Estación y el oeste de San Roque. Una casa sin anotar toma los rasgos de sus vecinas anotadas.
+- **Isla Verde (`camiones.js`, nuevo; `puertovivo.js`, `carpark.js`):** aparcamientos de camiones con su contorno y sus filas. Se quitan las palas de aerogenerador, los cubos y la plataforma del extremo exterior, que eran inventados: allí hay suelo desnudo, matorral y dos bloques de contenedores.
+- **Industria (`fabricas.js`):** tres balsas de decantación que faltaban. Refinería, Acerinox y central térmica se compararon con la ortofoto y no necesitaron más cambios.
+
+Aproximado: altura y material de cada tapia (el mapa no los da), color de cada camión y qué plaza está libre, ventanas y puertas de las casas sin anotar, y el lugar exacto de cada palmera del paseo. Pendiente: retratar una a una las casas que quedan y el interior de las plantas industriales, que solo se conoce desde el aire.
+Aproximado: las fachadas sin retrato, qué tapia tiene cada parcela, los lados que no se ven desde la calle, la altura de las plantas del colegio (posterior al vuelo del LiDAR), el reparto de puertas y ventanas, la forma exacta de la ruina de la torre, el lugar de cada palmera y de cada farola, cuántos coches hay aparcados, el interior del bar de la playa, y qué nave tiene cada color. Unas 60 piscinas del mapa no se distinguen en la ortofoto y no están. Los nombres de los comercios son inventados.
+### La Línea de la Concepción (30 de diciembre de 2026)
+
+Fuentes: catastro INSPIRE; ortofoto PNOA y alturas PNOA-LiDAR (IGN, CC BY 4.0); OpenStreetMap (ODbL, diciembre de 2026); Google Street View (2014 a 2025) solo a ojo, desde el mismo punto y rumbo en el juego. Ninguna foto ni textura de terceros está en el repositorio.
+
+- **Edificio a edificio (`lalineadatos.js`, `lalinearows.js`):** plantas medidas con el LiDAR, color de cada cubierta, 537 edificios que faltaban y contornos que no lo eran fuera.
+- **Edificios públicos (`lineacivil.js`, `lineaedificios.js`, `lalinea.js`):** ayuntamiento, museos, conservatorio, mercado, estadio, hospital, colegios y plaza de toros. La iglesia lleva su zócalo y su cornisa ocres también en los costados.
+- **Fachadas (`retratosdatos.js`):** unas 2.600 casas anotadas una a una desde la calle: tipo, color del muro y del remate, zócalo, teja y locales.
+- **Calles tan anchas como dejan sus casas (`profile.js`):** la calzada de las calles estrechas se ajusta a la pareja de fachadas más próxima, con 3,4 m como mínimo. Las tiras de balcones que el catastro da como edificio ya no pisan la calzada y se quita una mediana que cruzaba una vía de servicio.
+- **Rotondas (`lineaglorietas.js`, nuevo):** 32 isletas con su bordillo pintado, su suelo, su plantación y su monumento (arcos de ladrillo con tinajas, mástil de Carlos III, panel de barro).
+- **Aparcamientos (`aparcalinea.js`, nuevo):** 133, con unas 3.000 plazas pintadas, incluido el del estadio.
+- **Plazas (`lineaplazas.js`, nuevo):** plaza de la Constitución con su losa y su césped, fuentes, estatuas, juegos infantiles y suelo del parque Princesa Sofía.
+- **Mobiliario (`lineamobiliario.js`, nuevo):** contenedores, bancos, papeleras, marquesinas, quioscos, duchas de playa y bolardos donde los sitúa OpenStreetMap. Medianas azules y blancas en Pedreras, Cartagena, Virgen de Loreto, paseo del Mediterráneo y avenida de España; azul entera en la ronda del Norte, junto al hospital.
+- **Paseo de Levante (`lineaplazas.js`):** la mitad sur estaba vacía; ahora lleva sus cuadros de losa roja, el murete blanco, bancos, farolas altas y árboles pelados por la sal.
+- **Mercadillo de la calle Focona (`lineaedificios.js`):** 21 puestos con persiana y techo bajo donde el juego ponía casas de dos plantas.
+- **Verde (`lineaosm.js`, `lineaverde.js`, `copaslinea.js`):** tapias, piscinas, pistas y 11.300 copas con el sitio y la altura del LiDAR.
+- **Misión `atunara`:** empezaba dentro de una casa; el punto se mueve 17 m, a la calle.
+
+Aproximado: el reparto de puertas y ventanas, los lados que no se ven desde la calle, las figuras de las estatuas, qué juegos hay en cada parque, la altura de las tapias y las plazas de los aparcamientos sin líneas visibles. Los nombres de los comercios son inventados. En las calles viejas de menos de 3,4 m la calzada roza alguna fachada (menos de 30 cm).
+
+Tamaño: los datos nuevos (copas, aparcamientos y fachadas) son los que más pesan; el HTML portátil sigue por debajo del límite de 104.857.600 bytes.
+
+Pendiente: el resto de casas de los barrios, que llevan altura y color de cubierta reales pero fachada genérica; el norte de Santa Margarita y La Alcaidesa, donde casi no hay fotos de calle; los búnkeres del parque y el puerto de La Atunara, sin segunda revisión; los toldos y rótulos de cada comercio.
+
 ### Niveles de detalle y rendimiento (30 de diciembre de 2026)
 
 Sin fuentes nuevas: los datos y las formas de la ciudad son los mismos.

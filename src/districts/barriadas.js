@@ -50,41 +50,7 @@ const around = (x, z, r) => {
   return list
 };
 
-// ----------------------------------------------------------------- pavement
-// Between the front doors and the kerb, and round the blocks. Mapped parks and
-// courts keep their colour, and footpaths and cycle lanes are laid again on top.
-const JOINT = '#a4998680';
-const before = hub.groundDetails;
-hub.groundDetails = (c, x, z, detail) => {
-  const tile = pavement.get(key(x, z));
-  if (tile && x + 120 > X0 && x < X1 && z + 120 > Z0 && z < Z1) {
-    const wide = new Path2D(), small = new Path2D();
-    let any = false;
-    for (const p of tile.shadows) {
-      const b = known.get(p);
-      if (!b || theirs(b.x, b.z)) continue;
-      if (b.close === undefined) b.close = around(b.x, b.z, 34).length;
-      if (b.close < 4 && b.h < 9) continue;
-      any = true;
-      (b.h > 9 || humble(b.x, b.z) ? wide : small).addPath(pathOf(p))
-    }
-    if (any) {
-      c.save();
-      if (tile.zones.length) {
-        const open = new Path2D(); open.rect(x - 20, z - 20, 160, 160);
-        for (const q of tile.zones) open.addPath(q.path);
-        c.clip(open, 'evenodd')
-      }
-      c.lineJoin = 'round';
-      c.strokeStyle = '#b8ae9d';
-      c.lineWidth = 12.4; c.stroke(wide);
-      c.lineWidth = 7; c.stroke(small);
-      c.restore();
-      hub.paintPaths(c, tile)
-    }
-  }
-  before(c, x, z, detail)
-};
+const JOINT = '#a4998680', before = hub.groundDetails;
 
 // ------------------------------------------------------------- free ground
 // A plan of the south at two metres to the pixel with everything that stands or
@@ -426,6 +392,8 @@ for (const b of houses) {
     c.strokeStyle = '#bdb2a0'; c.lineWidth = 2.2; c.beginPath(); c.moveTo((A[0] + B[0]) / 2, (A[1] + B[1]) / 2); c.lineTo(mu, mv); c.stroke(); c.strokeRect(size[0], size[1], size[2] - size[0], size[3] - size[1]);
     if (pool) { const v = side === 1 ? v0 + 2.5 : v1 - 2.5; c.fillStyle = '#c9c0ae'; c.fillRect(mu - 3.4, v - 1.9, 6.8, 3.8); c.fillStyle = '#3f93a8'; c.fillRect(mu - 2.7, v - 1.25, 5.4, 2.5) }
   });
+  // tapias.js gives these walls their materials and closes their gates.
+  { const at = k => P(...ring[(gate + k) % 4]), L = hypot(B[0] - A[0], B[1] - A[1]), w = a + gate * PI / 2, near = roadGap(...P((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)) < 9; (hub.yards ||= []).push({ a: at(0), b: at(1), rest: [[at(1), at(2)], [at(2), at(3)], [at(3), at(0)]], s: L / 2 - 1.5, S: L / 2 + 1.5, L, nx: -sin(w), nz: cos(w), own: q * 3 % 1, tone: wall, near }) }
   ring.forEach((C, k) => {
     const D = ring[(k + 1) % 4], d = hypot(D[0] - C[0], D[1] - C[1]), n = max(1, Math.round(d / 4.4)), runs = [];
     if (k === gate) { const m = 1.5 / d; runs.push([0, .5 - m], [.5 + m, 1]) } else for (let i = 0; i < n; i++) runs.push([i / n, (i + 1) / n]);
@@ -433,6 +401,7 @@ for (const b of houses) {
       const e = P(C[0] + (D[0] - C[0]) * s, C[1] + (D[1] - C[1]) * s), f = P(C[0] + (D[0] - C[0]) * t, C[1] + (D[1] - C[1]) * t), w = a + k * PI / 2, nx = -sin(w) * .1, nz = cos(w) * .1;
       localObstacle([e[0] + nx, e[1] + nz, f[0] + nx, f[1] + nz, f[0] - nx, f[1] - nz, e[0] - nx, e[1] - nz], 'wall', 1.1);
       site((e[0] + f[0]) / 2, (e[1] + f[1]) / 2, () => {
+        if (hub.yardsDrawn) return;
         const y = elevation(...e), Y = elevation(...f), band = (o, h0, h1, tone, l) => quad([e[0] + nx * o, y + h0, e[1] + nz * o], [f[0] + nx * o, Y + h0, f[1] + nz * o], [f[0] + nx * o, Y + h1, f[1] + nz * o], [e[0] + nx * o, y + h1, e[1] + nz * o], tone, l);
         for (const o of [-1, 1]) band(o, -.6, .95, wall, o > 0 ? 1 : .84);
         for (const [X, Z, g] of [[...e, y], [...f, Y]]) quad([X - nx, g - .5, Z - nz], [X + nx, g - .5, Z + nz], [X + nx, g + .95, Z + nz], [X - nx, g + .95, Z - nz], wall, .9);
@@ -445,48 +414,9 @@ for (const b of houses) {
   const corner = P(u1 - 1.6, v1 - 1.6); if (q * 11 % 1 < .5 && !blockedAt(...corner, 1.3)) tree(...corner, q < .5 ? 'orange' : 'wood', q)
 }
 
-// By hand, the two wide grounds of El Saladillo: under the towers of Antonio
-// Machado and between Reyes Católicos and the houses of Federico Mayo.
-make('square', -722, 1396, .1);
-make('court', -648, 992, 1.35);
-make('square', -628, 1066, 1.2);
-{
-  const spots = [];
-  for (let z = Z0 + 6; z < Z1 - 6; z += 6) for (let x = X0 + 6; x < X1 - 6; x += 6) {
-    if (freeAt(x, z) < 5 || !inside(x, z)) continue;
-    const list = around(x, z, humble(x, z) ? 45 : 38);
-    if (list.length < 3) continue;
-    let b = list[0];
-    for (const q of list) if (hypot(q.x - x, q.z - z) - q.r < hypot(b.x - x, b.z - z) - b.r) b = q;
-    spots.push([x, z, b.a, freeAt(x, z), list.some(q => q.h > 9), hypot(b.x - x, b.z - z)])
-  }
-  spots.sort((a, b) => b[3] - a[3]);
-  for (const kind of ['court', 'square', 'play', 'dirt', 'bowls', 'garden', 'lines']) {
-    const [, L, D, rise, gap] = KITS[kind], done = placed.filter(q => q[0] === kind).map(q => q.slice(1));
-    // The tightest space that holds it leaves the wide ones for the next.
-    for (const [x, z, a, r, tall] of kind === 'court' || kind === 'square' ? spots : [...spots].reverse()) {
-      const poor = humble(x, z), apart = poor ? gap : gap * 1.7;
-      if (r < D / 2 + 1 || !poor && (kind === 'lines' || kind === 'dirt' || kind === 'court') || !tall && (kind === 'lines' || kind === 'court')) continue;
-      if (kind === 'dirt' && roadGap(x, z) > 20 || done.some(q => hypot(q[0] - x, q[1] - z) < apart)) continue;
-      const turn = [a, a + PI / 2].find(t => fits(x, z, t, L, D, rise));
-      if (turn === undefined) continue;
-      done.push([x, z]); make(kind, x, z, turn)
-    }
-  }
-  // Trees in what is left near the homes.
-  for (let z = Z0 + 5; z < Z1; z += 9) for (let x = X0 + 5; x < X1; x += 9) {
-    const q = luck(x, z), X = x + 5 * luck(z, x) - 2.5, Z = z + 5 * q - 2.5, poor = humble(X, Z);
-    if (q > (poor ? .34 : .18) || freeAt(X, Z) < 2 || !inside(X, Z) || taken.some(t => hypot(t[0] - X, t[1] - Z) < t[2] + 1)) continue;
-    const list = around(X, Z, 13);
-    if (!list.length || blockedAt(X, Z, 2)) continue;
-    planted(X, Z, TREES[floor(luck(Z, X) * 6)])
-  }
-}
-
-green([-801, 1308, -765, 1312, -737, 1325, -734, 1372, -692, 1380, -692, 1398, -716, 1432, -732, 1432, -748, 1394, -784, 1337],
-  [[-806, 1303, -770, 1318, -742, 1332, -738, 1372, -728, 1384], [-782, 1366, -756, 1370, -738, 1372], [-738, 1408, -726, 1430]]);
-green([-686, 978, -662, 962, -626, 970, -609, 1008, -604, 1050, -594, 1092, -594, 1120, -618, 1132, -652, 1132, -666, 1100],
-  [[-684, 1012, -652, 1022, -632, 1050], [-652, 1022, -608, 1026], [-630, 1082, -634, 1106, -660, 1116], [-634, 1106, -596, 1106]]);
+// The squares, courts, bowls and trees that used to be dealt out here are gone:
+// suelos.js, bajadilla.js, saladillo.js and pinera.js have the ground and the
+// places that are really there.
 
 // Beds along the blind foot of the blocks: a kerb, earth and a hedge.
 for (const { h, p, style, x, z } of homes) {

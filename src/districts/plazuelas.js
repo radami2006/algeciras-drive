@@ -41,7 +41,9 @@ const PLACES = [
 ];
 
 const KERB = '#8f8577', PAVE = '#b9ad99', EARTH = '#b59a72';
+// The south has its real squares and ground instead (suelos.js and the districts there).
 for (const [use, x, z, R] of PLACES) {
+  if (z > 300 || x < -1250 && z > -300) continue;
   const road = nearest(x, z), a = road ? Math.atan2(road.s.Z - road.s.z, road.s.X - road.s.x) : luck(x, z) * PI, own = luck(x, z, 71);
   const c = cos(a), s = sin(a);
   const at = (u, v) => [x + u * c - v * s, z + u * s + v * c];

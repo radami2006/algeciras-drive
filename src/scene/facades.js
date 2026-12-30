@@ -13,7 +13,7 @@ register({ get makeFronts() { return makeFronts }, set makeFronts(v) { makeFront
 function makeFronts() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   const paint = (x, y, w, h, color) => {
     c.fillStyle = color;
     c.fillRect(x, y, w, h)

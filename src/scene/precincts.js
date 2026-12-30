@@ -1,6 +1,7 @@
 import { abs, buildings, floor, hypot, max, min } from '../core/network.js';
 import { solids } from '../core/roam.js';
 import { elevation } from '../core/terrain.js';
+import { ALTURAS } from '../districts/gibraltardatos.js';
 
 // Gibraltar and La Línea before anything is drawn: which streets without cars
 // are lined with shops, and how high the buildings of Gibraltar stand. The
@@ -72,7 +73,7 @@ const adjusted = new Map();
 for (const b of buildings) {
   const [h, p] = b;
   if (!inGibraltar(p[0], p[1])) continue;
-  let to = KNOWN[id(p[0], p[1])];
+  let to = ALTURAS.get(Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10)) ?? KNOWN[id(p[0], p[1])];
   const y = elevation(p[0], p[1]);
   if (to === undefined && y > 105 && h > 4.5) to = STOREY[1];
   // 15.8 m is the value given to every building without a known height.

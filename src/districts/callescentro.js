@@ -1,5 +1,5 @@
 import { hub, register } from '../core/hub.js';
-import { PI, atan2, cos, hypot, routes, sin } from '../core/network.js';
+import { PI, atan2, cos, hypot, nearest, routes, sin } from '../core/network.js';
 import { solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { add, box, cylinder } from '../scene/world.js';
@@ -8,6 +8,7 @@ import { blockedAt, grove, shrub } from '../scene/vegetation.js';
 import { roadWidth } from '../scene/markings.js';
 import { centro } from './centrohistorico.js';
 import { luck, roadGap } from './campo.js';
+import { SANROQUE_STREETS } from './callessanroque.js';
 register({ get callescentro() { return callescentro } });
 
 // The streets of the old centre as they are underfoot: pavements in grey and
@@ -21,6 +22,7 @@ const callescentro = (() => {
   // way: [pavement, bollards every, trees every, pots every, colour of the pots]
   const GREY = 'grey', RED = 'red', MIXED = 'mixed', ROSE = 'rose', BLUE = 0x2f62a8, SCARLET = 0xa83a34, CLAY = 0xa8603f, LIME = 0x5f8f3f;
   const STREETS = {
+    ...SANROQUE_STREETS,
     1124: [RED, 3.2], 1127: [RED, 3.2, 0, 16, SCARLET], 1148: [RED, 3.2, 0, 16, SCARLET], 1141: [GREY, 3.2], 1150: [RED, 0, 0, 12, SCARLET],
     1167: [GREY, 3], 1171: [RED, 3.6, 0, 12, BLUE], 1219: [RED, 0, 0, 10, LIME], 1220: [RED, 3.4], 1447: [RED, 3.6],
     3346: [RED, 3.2], 1440: [GREY, 3.2, 12], 1162: [ROSE, 0, 11, 12, CLAY], 956: [GREY, 4, 11], 957: [GREY, 3.6, 8],
@@ -44,6 +46,11 @@ const callescentro = (() => {
   // -------------------------------------------------------------- paving --
   // Colours stay warm: the ground shader takes neutral greys for asphalt.
   const tiles = {}, DRAW = {
+    // San Roque: calle General Lacy, San Nicolás, and its two squares whole.
+    chess: [1.6, 4, (c, i, j) => { c.fillStyle = (i + j) % 2 ? '#e6dfd0' : '#584c3e'; c.fillRect(i, j, 1, 1) }],
+    slab: [2.4, 4, (c, i, j) => { c.fillStyle = ['#b9b0a0', '#a39a8b', '#c6beae'][(i * 3 + j) % 3]; c.fillRect(i, j, 1, 1) }],
+    dama: [4.6, 4, (c, i, j) => { c.fillStyle = (i + j) % 2 ? '#cfc5b2' : '#7f6f5c'; c.fillRect(i, j, 1, 1) }],
+    plaza: [3.2, 4, (c, i, j) => { c.fillStyle = (i * 5 + j * 3) % 4 ? '#bdb3a2' : '#b3a998'; c.fillRect(i, j, 1, 1) }],
     grey: [1.6, 4, (c, i, j) => { c.fillStyle = (i + j) % 2 ? '#d6cbb8' : '#9a9080'; c.fillRect(i, j, 1, 1) }],
     red: [1.6, 4, (c, i, j) => { c.fillStyle = (i * 3 + j) % 4 ? '#a35c4b' : '#ae6a57'; c.fillRect(i, j, 1, 1) }],
     // General Castaños: red squares, each in a frame of cream ones.
@@ -68,7 +75,7 @@ const callescentro = (() => {
     p.setTransform(new DOMMatrix().translate(...a).rotate(turn).scale(size / px));
     return p
   }
-  const laid = (c, kind, route) => pattern(c, kind, [route.parts[0].x, route.parts[0].z], [route.parts.at(-1).X, route.parts.at(-1).Z]);
+  const laid = (c, kind, route) => kind === 'dama' ? pattern(c, kind, [4990, -8860], [4991, -8859.93]) : pattern(c, kind, [route.parts[0].x, route.parts[0].z], [route.parts.at(-1).X, route.parts.at(-1).Z]);
   const near = (route, x, z) => route.parts.some(s => Math.max(s.x, s.X) > x - 12 && Math.min(s.x, s.X) < x + 132 && Math.max(s.z, s.Z) > z - 12 && Math.min(s.z, s.Z) < z + 132);
   function pave(c, x, z, extra) {
     c.save();
@@ -95,7 +102,14 @@ const callescentro = (() => {
     c.restore()
   };
   hub.paintPavements = (c, x, z) => pave(c, x, z, 3.8);
-  hub.pavedAs = (c, route) => own(route)?.[0] === ROSE && laid(c, ROSE, route);
+  const PAVED = { [ROSE]: ROSE, dama: 'dama', plaza: 'plaza' };
+  hub.pavedAs = (c, route) => { const k = PAVED[own(route)?.[0]]; return k && laid(c, k, route) };
+
+  // In San Roque the rounded corners take the paving of the street they join.
+  hub.cornerAs = (c, q) => {
+    const route = q.z < -8560 && q.x > 4240 && q.x < 5345 && nearest(q.x, q.z)?.s.route;
+    return route && (hub.pavedAs(c, route) || route.setts && '#a79f91')
+  };
 
   // The map gives these streets one width from wall to wall, but the
   // carriageway is narrower: the pavement covers both edges of it, level with
@@ -103,7 +117,7 @@ const callescentro = (() => {
   const WHOLE = new Set([...OPEN, 956, 1162]);
   hub.pavementInside = (c, s, line) => {
     const route = s.route, look = own(route), w = roadWidth(s);
-    if (!look || WHOLE.has(route.from ?? route.id) || route.structure || route.lane) return;
+    if (!look || PAVED[look[0]] || WHOLE.has(route.from ?? route.id) || route.structure || route.lane) return;
     const n = route.oneWay ? 4.2 : 5;
     if (w - n < .7) return;
     const p = laid(c, look[0], route);
