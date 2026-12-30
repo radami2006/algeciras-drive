@@ -124,28 +124,37 @@ for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 
 }
 
 // ---- kerbs, pavements and laurels of the centre ----
-// Every kerb of the town is painted red and white, a metre and a half each.
+// Every kerb of the town is painted red and white, a metre and a half each,
+// but for those of the seafront.
 {
   // Distance to the asphalt as painted, which is narrower than on the map.
-  const edge = (x, z) => { const r = nearest(x, z); return r ? r.dist - hub.roadWidth(r.s) / 2 : 99 };
+  const edge = (x, z, list) => {
+    const r = nearest(x, z);
+    let best = r ? r.dist - hub.roadWidth(r.s) / 2 : 99;
+    // Where streets meet, the nearest axis is not always the widest one.
+    if (list) for (const s of list) { const t = max(0, min(1, ((x - s.x) * (s.X - s.x) + (z - s.z) * (s.Z - s.z)) / (s.d * s.d || 1))); best = min(best, hypot(x - s.x - (s.X - s.x) * t, z - s.z - (s.Z - s.z) * t) - hub.roadWidth(s) / 2) }
+    return best
+  };
   const inTown = (x, z) => x > 560 && x < 4200 && z > 16130 && z < 17760;
   const cells = new Map(), PAVED = /Pasteur|Mohamm?ed V$|Libert|Mexique|Belgique|Hollande|Fès/i, treeAt = [];
   for (const r of routes) {
     if (r.structure || r.w < 6 || !r.parts.length || !inTown(r.parts[0].x, r.parts[0].z)) continue;
     const paved = PAVED.test(r.parts[0].name || r.name || '');
+    // Along the beach the kerbs are bare stone.
+    const grey = /Mohamm?ed VI/i.test(r.parts[0].name || r.name || '');
     let tree = 9;
     for (const s of r.parts) {
-      const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, half = hub.roadWidth(s) / 2;
+      const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, half = hub.roadWidth(s) / 2, others = hub.nearbyStreets(s);
       for (const side of [-1, 1]) for (let t = 0; t < s.d; t += 9) {
         const e = min(s.d, t + 9), P = (l, o) => [s.x + u * l - v * side * (half + o), s.z + v * l + u * side * (half + o)], n = max(1, Math.round((e - t) / 1.5)), open = [];
-        for (let k = 0; k < n; k++) { const m = P(t + (k + .5) * (e - t) / n, .2); open.push(edge(...m) > .08) }
+        for (let k = 0; k < n; k++) { const m = P(t + (k + .5) * (e - t) / n, .2); open.push(edge(...m, others) > .08) }
         if (!open.some(Boolean)) continue;
         const m = P((t + e) / 2, .2);
         site(...m, detail => {
           if (!detail) return;
           for (let k = 0; k < n; k++) {
             if (!open[k]) continue;
-            const a = t + k * (e - t) / n, b = t + (k + 1) * (e - t) / n, A = P(a, .02), B = P(b, .02), C = P(b, .27), D = P(a, .27), h = (q, o) => [q[0], elevation(...q) + o, q[1]], c = (floor((s.start + a) / 1.5) & 1) ? 0xb5382f : 0xf0ede4;
+            const a = t + k * (e - t) / n, b = t + (k + 1) * (e - t) / n, A = P(a, .02), B = P(b, .02), C = P(b, .27), D = P(a, .27), h = (q, o) => [q[0], elevation(...q) + o, q[1]], c = (floor((s.start + a) / 1.5) & 1) ? grey ? 0xb9b6ad : 0xb5382f : grey ? 0xc4c1b8 : 0xf0ede4;
             quad(h(A, 0), h(B, 0), h(B, .17), h(A, .17), c, .85); quad(h(A, .17), h(B, .17), h(C, .175), h(D, .175), c, 1.05)
           }
         });

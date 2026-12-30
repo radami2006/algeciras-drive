@@ -100,7 +100,7 @@ for (const line of SHORE) {
         // Green glass box over the stairs of the car park, every hundred metres.
         if (deck && ++boxes % 3 === 1) {
           const c = p(l / 2, w * .55), g = elevation(...c);
-          site(...c, () => { box(c[0], g, c[1], 3.4, 4.6, 3.4, 0x9fc9bd, a); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(c[0] + 1.7 * (i * u - j * v), g, c[1] + 1.7 * (i * v + j * u), .16, 4.7, .16, 0x4c6b66, a); for (const h of [1.5, 3, 4.6]) box(c[0], g + h, c[1], 3.5, .1, 3.5, 0x4c6b66, a) });
+          site(...c, () => { box(c[0], g, c[1], 3.4, 6.2, 3.4, 0x9fc9bd, a); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(c[0] + 1.7 * (i * u - j * v), g, c[1] + 1.7 * (i * v + j * u), .16, 6.3, .16, 0x4c6b66, a); for (const h of [1.5, 3, 4.6, 6.2]) box(c[0], g + h, c[1], 3.5, .1, 3.5, 0x4c6b66, a) });
           solidBox(...c, 3.5, 3.5, a)
         }
       }

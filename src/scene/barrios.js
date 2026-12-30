@@ -1189,7 +1189,7 @@ function planOf(h, p, style) {
     // Sheds of the harbour.
     const docks = p[0] > 1700 && p[0] < 2240 && p[1] > 15380 && p[1] < 15800 && !(p[0] < 1830 && p[1] > 15560);
     family = docks ? 'nave' : style === 1 || p[0] > 960 && p[0] < 1700 && p[1] > 15560 && p[1] < 16240 ? 'medina' : boulevard && floors > 2 && own < .72 ? 'deco' :
-      floors >= 5 ? (own < (floors > 8 ? .45 : .22) ? 'reciente' : 'ville') : floors === 4 ? (own < .5 ? 'ville' : 'douar') : own < .1 ? 'reciente' : 'douar'
+      floors >= 5 ? (own < (floors > 8 ? .16 : .1) ? 'reciente' : 'ville') : floors === 4 ? (own < .5 ? 'ville' : 'douar') : own < .1 ? 'reciente' : 'douar'
   }
   else if (inGibraltar(box.cx, box.cz)) {
     // The walled town, the slopes south of it and Catalan Bay are old; the
