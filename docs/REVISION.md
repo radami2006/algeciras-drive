@@ -396,3 +396,18 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+### Algeciras sur y suroeste, lote 2: suelo real, recintos, aparcamientos y La Bajadilla (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0) para el suelo, los muros y las filas de coches; caminos, recintos y aparcamientos de OpenStreetMap (ODbL); Google Street View solo a ojo, para colores, materiales y mobiliario.
+
+- **Suelo (`src/data/suelosur.js`, `suelos.js`):** césped, tierra, hormigón y asfalto de todo el sur sacados de la ortofoto, en lugar de las plazas, pistas y tendederos que se repartían por sorteo entre los bloques (`barriadas.js`, `plazuelas.js`). El archivo pesa unos 213 KB: son contornos, y no hay forma de deducirlos en tiempo de ejecución.
+- **Sendas:** 700 caminos, escaleras, calles peatonales y plazoletas de OpenStreetMap, pintados con su ancho.
+- **Recintos (`recintos.js`, nuevo):** cierres de los institutos El Saladillo y García Lorca, los colegios Andalucía, Virgen del Pilar, San García, Montecalpe y Parque del Estrecho, la antigua cárcel, El Loren y los parques de Pomponio Mela, Segre, Sotorrebolo, La Carpa, plaza de Ceuta y Santa Teresa Jornet. Cada valla es una sola línea con extremos compartidos.
+- **Aparcamientos (`aparcasur.js`, nuevo):** Sotorrebolo, hospital, playa de Getares, puerto deportivo, El Rodeo, 28 de Febrero, El Saladillo, La Piñera y La Bajadilla, fila a fila y con la ocupación de la foto aérea.
+- **La Bajadilla (`bajadilla.js`, nuevo):** plaza de la calle San José, escultura de la plaza de España, rotonda de Agua Marina, centro de salud, almacén de la calle Cid Campeador, pista y solar vallado de Miguel Ángel Blanco, jardín triangular y césped del acueducto.
+- **La Yesera, Los Pastores y El Cobre (`cobre.js`, nuevo):** huertos, plaza del laberinto, campo de fútbol y parque del barranco; campo Juan Gandiaga y sus tres colegios; CEIP Los Arcos; parque de bomberos con sus cinco puertas numeradas.
+- **San García:** el supermercado cerrado de la avenida 28 de Febrero sustituye a un anillo del catastro que no era un edificio.
+- **Fachadas (`retratosdatos.js`):** unas 550 casas más del sur. Las de la urbanización Algetares comparten la gama de ocres que se ve en doce fotos: no están miradas una a una.
+
+Aproximado: alturas de muros y árboles, número de barrotes, qué plazas están ocupadas, el dibujo de la escultura y el reparto de los huertos.
