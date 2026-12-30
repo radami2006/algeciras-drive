@@ -32,7 +32,7 @@ function makePassage(entry) {
     const x=xy[i],z=xy[i+1];
     if (!i) nodes.push({x,z,s:0});
     else {
-      const prev=nodes.at(-1),d=hypot(x-prev.x,z-prev.z),n=Math.ceil(d/3.6);
+      const prev=nodes.at(-1),d=hypot(x-prev.x,z-prev.z),n=Math.ceil(d/(name==='Puente Romano' ? 1.4 : 3.6));
       for (let j=1;j<=n;j++) {
         const t=j/n;
         nodes.push({x:prev.x+(x-prev.x)*t,z:prev.z+(z-prev.z)*t,s:prev.s+d*t})

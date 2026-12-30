@@ -370,7 +370,7 @@ function traceCorner(c, q) {
 function paintCorners(c, id, extra, color, shoulder) {
   for (const q of corners.get(id) || []) {
     if (extra && (q.plain || (q.yard ??= hub.inYard(q.x, q.z)))) continue;
-    c.fillStyle = c.strokeStyle = q.country && extra > .17 ? shoulder : q.earth && !extra ? '#b59e7b' : color;
+    c.fillStyle = c.strokeStyle = q.country && extra > .17 ? shoulder : q.earth && !extra ? '#b59e7b' : !extra && hub.cornerAs?.(c, q) || color;
     traceCorner(c, q);
     c.fill();
     if (extra) { c.lineWidth = q.country ? extra * .52 : extra; c.stroke() }

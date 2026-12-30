@@ -538,3 +538,13 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0); parques, caminos y gasolineras de OpenS
 - **Fachadas (`retratosdatos.js`):** más casas de todos los barrios.
 
 Aproximado: una sola acera por barrio, aunque haya calles sueltas distintas; el lugar de farolas y bancos; las marquesinas de las gasolineras, con nombre inventado. La gasolinera de la A-7 junto a La Granja está en obras en las fotos y se deja como estaba.
+### San Roque: el casco antiguo y el arco de la bahía desde el aire (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA y PNOA-LiDAR (IGN, CC BY 4.0); plantas del catastro (INSPIRE); calles y usos de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Alturas (`src/core/alturasbahia.js`, nuevo):** 1.371 edificios entre Palmones y La Línea y en San Roque, con las plantas que mide el LiDAR.
+- **Tejados y árboles (`src/core/roofsbahia.js`, `src/districts/copasbahia.js`, nuevos):** color de cada cubierta y 1.721 copas con su sitio, alto y ancho. Se quitan los árboles al azar de los parques de esta zona.
+- **San Roque (`src/districts/sanroque.js`, nuevo):** casas encaladas con zócalo, rejas y teja; Santa María la Coronada con su torre y su terraza; la plaza de la Iglesia ajedrezada con sus setos recortados y su farola; plaza de Armas; plaza de toros de 18 lados; cuartel y ayuntamiento; la Alameda con palmeras, fuente, pilares y verja de línea continua.
+- **Calles (`src/districts/callessanroque.js`, nuevo):** adoquín, losa y ajedrezado de cada calle del casco; la calzada pintada es más estrecha, la anchura para conducir no cambia.
+
+Aproximado: el reparto de puertas y ventanas de las casas, el interior de la plaza de toros y los setos uno a uno. Pendiente: las casas del casco no son retratos una a una, sino del tipo y color de su calle; las barriadas del oeste solo tienen alturas, tejados y nueve bloques vistos.

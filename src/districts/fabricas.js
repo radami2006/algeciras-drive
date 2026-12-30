@@ -166,7 +166,7 @@ function wetCells(p, H, n) { // a row of cooling cells with a fan on each
 // ------------------------------------------------------------ the shipyard
 {
   yard(ASTILLERO, '#8f897e');
-  plot(ASTILLERO, [[5537, -4934, 15, { wall: 0xcfc6b6, roof: 0xa4564b, bay: 20, rise: 3, vent: 2 }], [5423, -4917, 9, { wall: 0xcfc6b6, roof: 0xa4564b }]], {}, 120);
+  plot(ASTILLERO, [[5537, -4934, 15, { wall: 0xcfc6b6, roof: 0x9c746b, bay: 20, rise: 3, vent: 2 }], [5423, -4917, 9, { wall: 0xcfc6b6, roof: 0x9c746b }]], {}, 120);
   const a = -.077, at = (s, t) => [5440 + cos(a) * s - sin(a) * t, -4792 + sin(a) * s + cos(a) * t], y = .75;
   // The graving dock lies in the ground of the map, which is low there: walls
   // stand over it instead, with the bottom stained by rust.

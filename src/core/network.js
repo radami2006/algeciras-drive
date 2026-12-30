@@ -9,6 +9,7 @@ import { HEIGHTS, VOID } from './alturas.js';
 import { ADDED, EMPTY, TALL } from './alturasbarrios.js';
 import { linea } from './lalinearows.js';
 import { BUILT, NOTHING, ROOFTOPS } from './palmonesdatos.js';
+import { BAY_HEIGHTS } from './alturasbahia.js';
 import './roofs.js'; // reads the rows before any is dropped or added
 register({ get $() { return $ }, get PI() { return PI }, get sin() { return sin }, get cos() { return cos }, get hypot() { return hypot }, get atan2() { return atan2 }, get abs() { return abs }, get min() { return min }, get max() { return max }, get floor() { return floor }, get roads() { return roads }, get buildings() { return buildings }, get areas() { return areas }, get sea() { return sea }, get junctions() { return junctions }, get segments() { return segments }, get index() { return index }, get cellSize() { return cellSize }, get key() { return key }, set key(v) { key = v }, get routes() { return routes }, get nearest() { return nearest }, set nearest(v) { nearest = v } });
 
@@ -35,7 +36,7 @@ for (const [x, z] of GONE) { const i = buildings.findIndex(([, p]) => p[0] === x
   for (const k of NOTHING.split('\n')) none.add(k);
   for (const r of ROOFTOPS.split('\n')) { const [x, z, , h] = r.split(' '); if (h) tall.set(x + ' ' + z, h / 10) }
   let n = 0;
-  for (const b of buildings) { const k = id(b[1]); if (none.has(k)) continue; const h = tall.get(k); if (h) b[0] = h; buildings[n++] = b }
+  for (const b of buildings) { const k = id(b[1]); if (none.has(k)) continue; const h = tall.get(k) ?? BAY_HEIGHTS.get(k); if (h) b[0] = h; buildings[n++] = b }
   buildings.length = n
 }
 // The port of Tangier is paved from the city to the ends of its moles.

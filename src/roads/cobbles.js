@@ -1,6 +1,8 @@
 // Streets paved with stone setts instead of asphalt, by way id: the surface
 // tagged in OpenStreetMap (through Overture Maps, ODbL 1.0), matched to city.js.
+import { SANROQUE_SETTS } from '../districts/callessanroque.js';
 export const COBBLES = new Set([
+  ...SANROQUE_SETTS,
   1152, 1154, 1166, 1336, 7749, 8202, 8205, 8209, 8210, 8864, 8870, 9489, 9520, 9657, 9660, 9662, 9663, 9668, 10305, 10760, 10940,
   10941, 10942, 10945, 11180, 11182, 11184, 11209, 11217, 12422, 12443, 12450, 12452, 12494, 12496, 12512, 12528, 12542, 12544,
   12548, 12551, 12559, 12567, 12583, 12622, 12625, 12626, 12627, 12628, 12699, 12835, 13066, 13091, 13092, 13094, 13144, 13147,
