@@ -1,0 +1,31 @@
+import { register } from '../core/hub.js';
+import { blockedAt } from '../scene/vegetation.js';
+import { insideRing } from '../core/roam.js';
+import { along, bushAt, treeAt } from './surkit.js';
+import { luck, roadGap, tree } from './campo.js';
+register({ get callessur() { return callessur } });
+
+// Street trees of San García: the bitter oranges that stand along both kerbs of
+// calle Trucha and calle Pez Espada, as seen by eye in Google Street View. Their
+// exact places are approximate; none is set in front of a gate on purpose.
+const STREETS = [
+  [-149.7, 2312, -163.3, 2522.4, -168.3, 2589.7, -171.1, 2637.5, -178.2, 2738.7, -181.5, 2752.2, -186.1, 2761.2],
+  [-53.8, 2290, -85.2, 2414.8, -89.7, 2463.4, -93.6, 2525.5, -97.2, 2599.4, -99.8, 2634],
+  [-100.6, 2674.4, -103.8, 2717.6, -108.6, 2795.1, -111, 2811.7, -117.1, 2823.3, -153.7, 2869]
+];
+let planted = 0;
+for (const street of STREETS) for (const side of [-4.5, 4.5]) for (const [x, z] of along(street, 11.5, side > 0 ? 3 : 8, side)) {
+  if (luck(x, z) < .2 || roadGap(x, z) < .6 || blockedAt(x, z, .9)) continue;
+  tree(x, z, 'orange', luck(z, x)); planted++
+}
+
+// The hillside of wild olives over the river of Getares, one dark crown beside
+// another; how many there are and where they stand is read off the orthophoto.
+const HILL = [-1172, 3218, -1150, 3196, -1104, 3176, -1072, 3215, -1062, 3300, -1092, 3352, -1080, 3388, -1112, 3396, -1148, 3372, -1166, 3340, -1168, 3280];
+for (let i = 0; i < 230; i++) {
+  const x = -1172 + 112 * luck(i, 7.3), z = 3176 + 222 * luck(5.9, i);
+  if (!insideRing(x, z, HILL) || roadGap(x, z) < 2.5) continue;
+  const r = 1.3 + 1.7 * luck(x, z); if (i % 5) bushAt(x, z, r, r * 1.3); else treeAt(x, z, r + .6, r * 1.9, 0, .72)
+}
+const callessur = { planted };
+export { callessur };
