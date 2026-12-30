@@ -1,6 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { cos, floor, sin } from '../core/network.js';
 import { paint, roadGap } from './campo.js';
+import { POOLS } from './piscinaspalmones.js';
 register({ get piscinasnorte() { return piscinasnorte } });
 
 // Private pools in the gardens of the north, measured on the PNOA orthophoto
@@ -101,7 +102,7 @@ const n = `
 -462 -7447 30 16 48 2 -400 -7378 30 16 7 2 -381 -6959 76 39 17 2 -375 -7440 31 18 84 2 -350 -7068 32 18 97 2 -323 -7192 41 28 96 2
 -264 -2744 24 14 2 2 -182 -7591 36 16 13 2 4 -7773 18 16 22 5 95 -7731 28 12 11 2 137 -7778 34 16 12 2 287 -2331 34 11 84 0
 461 -2070 38 25 80 0
-`.trim().split(/\s+/).map(Number), TONES = ['#8fd0d6', '#5fb3bd', '#5b9fc9'];
+${POOLS}`.trim().split(/\s+/).map(Number), TONES = ['#8fd0d6', '#5fb3bd', '#5b9fc9'];
 const pools = new Map(), all = [];
 for (let i = 0; i < n.length; i += 6) {
   const p = { x: n[i] / 2, z: n[i + 1] / 2, l: n[i + 2] / 10, w: n[i + 3] / 10, a: n[i + 4] / 50, tone: TONES[n[i + 5] % 3], round: n[i + 5] > 2 };

@@ -336,10 +336,13 @@ hub.building = (h, p, detail, style) => { const own = models.get(p); if (own) ow
 
 // -------------------------------------------------- the riverside of Palmones
 {
-  const bank = [[62, -5049], [118, -5036], [190, -5009], [262, -4987], [332, -4962], [402, -4940], [470, -4923], [540, -4905], [612, -4889], [660, -4873], [716, -4853]];
+  // Promenade and its red cycle track, from OpenStreetMap (ODbL); `bank` runs
+  // ten metres nearer the water.
+  const WALK = [[57.1, -5056.9], [62.2, -5053.5], [82, -5048.2], [98.7, -5044], [114, -5040], [152.4, -5030.3], [192, -5019.8], [224, -5012.1], [249.9, -5004.3], [265.4, -4997.5], [299.1, -4981.5], [307.9, -4977.3], [335.9, -4962.9], [370.6, -4950.4], [418.9, -4937], [437.7, -4931.8], [450.5, -4928.2], [453.7, -4927.4], [509.7, -4912.9], [522.1, -4909.7], [593.7, -4890.8], [620.4, -4884.8], [632.3, -4882.2]], RED = [[58.8, -5059.1], [62.4, -5056.7], [98.9, -5047.1], [259.4, -5005], [299.3, -4985.8], [337.8, -4967.3], [451.9, -4934.5], [540.4, -4909.6], [621.2, -4886.8], [633, -4883.5], [635.2, -4882.6], [683.2, -4863.2], [712.6, -4847.3], [760.3, -4837.5], [766.5, -4841.4]];
+  const beside = o => WALK.map(([x, z], i) => { const a = WALK[max(0, i - 1)], b = WALK[min(WALK.length - 1, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / d * o, z + (b[0] - a[0]) / d * o] }), bank = beside(10);
   const along = (step, fn) => { let left = 0; for (let i = 1; i < bank.length; i++) { const [x, z] = bank[i - 1], [X, Z] = bank[i], d = hypot(X - x, Z - z), u = (X - x) / d, v = (Z - z) / d; let t = left; for (; t < d; t += step) fn(x + u * t, z + v * t, u, v, i * 1000 + t); left = t - d } };
-  const back = 10, line = bank.flatMap(([x, z]) => [x + .27 * back, z - .96 * back]);
-  paint([50, -5070, 730, -4850], 7, c => { const p = pathOf(line, false); c.lineCap = 'butt'; c.lineJoin = 'round'; for (const [w, k] of [[5.6, '#8f8577'], [5, '#beb3a4'], [.5, '#a5644a']]) { c.lineWidth = w; c.strokeStyle = k; c.stroke(p) } });
+  const line = WALK.flat(), stripe = RED.flat();
+  paint([50, -5070, 730, -4850], 7, c => { const p = pathOf(line, false); c.lineCap = 'butt'; c.lineJoin = 'round'; for (const [w, k] of [[5.6, '#8f8577'], [5, '#beb3a4']]) { c.lineWidth = w; c.strokeStyle = k; c.stroke(p) } c.lineWidth = 2; c.strokeStyle = '#a5644f'; c.stroke(pathOf(stripe, false)) });
   // Posts and rails over the water, lamps and palms behind.
   along(2.4, (x, z, u, v) => {
     const o = 7, a = [x + v * o, z - u * o], b = [a[0] + u * 2.4, a[1] + v * 2.4];
@@ -348,7 +351,7 @@ hub.building = (h, p, detail, style) => { const own = models.get(p); if (own) ow
     site(...a, detail => { const y = elevation(...a), Y = elevation(...b); box(a[0], y - .3, a[1], .1, 1.35, .1, 0xe9e6dc); for (const h of detail ? [.5, .98] : [.98]) quad([a[0], y + h, a[1]], [b[0], Y + h, b[1]], [b[0], Y + h + .07, b[1]], [a[0], y + h + .07, a[1]], 0x3d6f86) })
   });
   let k = 0;
-  along(9, (x, z, u, v) => { const o = 14, X = x + v * o, Z = z - u * o; k++; if (!open(X, Z, .8, .8) || !spaced(X, Z, 4)) return; if (k % 3 === 0) lamp(X, Z); else if (k % 3 === 1) tree(X, Z, 'palm', luck(X, Z)); else bench(X, Z, atan2(v, u)) });
+  along(9, (x, z, u, v) => { const o = 15.6, X = x + v * o, Z = z - u * o; k++; if (!open(X, Z, .8, .8) || !spaced(X, Z, 4)) return; if (k % 3 === 0) lamp(X, Z); else if (k % 3 === 1) tree(X, Z, 'palm', luck(X, Z)); else bench(X, Z, atan2(v, u)) });
   // Loose stone from the rail down to the water.
   along(1.5, (x, z, u, v, i) => { for (const o of [.4, 1.9, 3.4, 4.9]) { const q = luck(i, o), s = o + q - .5, X = x + v * s, Z = z - u * s; if (elevation(X, Z) > 1.3 || roadGap(X, Z) < 1 || blockedAt(X, Z, .5)) continue; add(X, Z, detail => { if (detail || o > 1 && o < 4) boulder(X, Z, .55 + .4 * luck(o, i)) }) } });
   // Small boats on their moorings and two landing stages.

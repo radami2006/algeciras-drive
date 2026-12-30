@@ -6,7 +6,7 @@ import { low } from '../core/graphics.js';
 import { add, box, cylinder, quad } from '../scene/world.js';
 import { localFrame } from '../scene/landmarks.js';
 import { ID, sheet } from '../scene/barrios.js';
-import { parked, parkingColors } from '../scene/streets.js';
+import { parked, parkedCars, parkingColors } from '../scene/streets.js';
 import { blockedAt, palm, shrub } from '../scene/vegetation.js';
 import { crown } from '../scene/shadetrees.js';
 import { luck, paint, pathOf, roadGap, site } from './campo.js';
@@ -143,7 +143,7 @@ function fence(line, style) {
 // --------------------------------------------------------------------- floors
 // Colours stay warm: the ground shader takes neutral greys for asphalt.
 const FLOORS = {
-  earth: ['#a68d68', ['#8d765733', '#b89f7a3a', '#7d7a4e2c', '#c2aa8433']], dry: ['#a3935f', ['#8b7f4b3a', '#b6a5703a', '#7f7f4a33', '#c0ad7a30']],
+  park: ['#9a8a63', ['#9183603a', '#a393693a', '#8d855c33']], earth: ['#a68d68', ['#8d765733', '#b89f7a3a', '#7d7a4e2c', '#c2aa8433']], dry: ['#a3935f', ['#8b7f4b3a', '#b6a5703a', '#7f7f4a33', '#c0ad7a30']],
   lawn: ['#7d9250', ['#6d84452e', '#8f9f5a33', '#94955a26']], turf: ['#4f8a45', []], sand: ['#cdb58a', ['#bda47733', '#d9c49b3a']],
   gravel: ['#b3a78f', ['#a2967e30', '#c1b69d30']], asphalt: ['#5c5a57', ['#504e4b2c', '#67656133']], concrete: ['#b4ac9d', ['#a69e8f2e', '#c0b8a92e']],
   red: ['#a8604c', [], 1.2, '#8f4f3e80'], slab: ['#c4b69d', [], 1.6, '#a3957d80'], grey: ['#aaa294', [], 1, '#8b847780'], cream: ['#d3c6ab', [], 2, '#b5a88d80'], rubber: ['#a4634a', []], court: ['#5f7fa0', []]
@@ -214,7 +214,8 @@ function bays(x, z, X, Z, { full = .7, deep = 4.9, wide = 2.5, turn = PI / 2, si
   for (let i = 0; i < n; i++) {
     const q = x + u * (i + .5) * wide + s * deep / 2, w = z + v * (i + .5) * wide + t * deep / 2;
     if (luck(q, w) > full || blockedAt(q, w, 1.2)) continue;
-    parked(q, w, b + PI / 2 + (luck(w, q) < .5 ? PI : 0), parkingColors[floor(luck(w, q + 3) * parkingColors.length)])
+    const n = parkedCars.length; parked(q, w, b + PI / 2 + (luck(w, q) < .5 ? PI : 0), parkingColors[floor(luck(w, q + 3) * parkingColors.length)]);
+    if (parkedCars.length > n) hub.standCar?.(parkedCars.at(-1))
   }
 }
 // Kerb round a bed or a square, level with its own ground.

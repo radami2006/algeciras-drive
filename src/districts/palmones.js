@@ -9,6 +9,7 @@ import { roadWidth } from '../scene/markings.js';
 import { luck, roadGap, site } from './campo.js';
 import { CLAD, block, claim, dim, face, lampAt, nave, pipe, settle, tube } from './naves.js';
 import { cloth, gallery } from './laminas.js';
+import { lit } from './claras.js';
 register({ get palmones() { return palmones } });
 
 // What stands out in the village of Palmones: the church with its belfry, the
@@ -41,40 +42,43 @@ const plain = { skin: 0, plinth: null, bay: 0, panes: false, doors: false };
 // ------------------------------------------------------------------- church
 const church = find(148, -5125.1);
 if (church) {
-  claim(church, 6.4);
+  claim(church, 6.4); const { warm, slab, walls, light } = lit();
   const A = [143.4, -5102.7], B = [151.7, -5101.1], L = mid(church), d = hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / d, (B[1] - A[1]) / d], o = [-u[1], u[0]], a = atan2(u[1], u[0]);
   nave(church, 5.6, { ...plain, wall: 0xf4ead3, roof: 0xb0694a, trim: 0xb0694a, level: L });
-  const P = (s, y, r) => [A[0] + u[0] * s + o[0] * r, L + y, A[1] + u[1] * s + o[1] * r], W = 0xf6ecd6, bx = (s, S, y, Y, r, R, c, g = 0) => { const m = P((s + S) / 2, y, (r + R) / 2); block(m[0], m[1], m[2], S - s, Y - y, R - r, c, a, g) };
+  const P = (s, y, r) => [A[0] + u[0] * s + o[0] * r, L + y, A[1] + u[1] * s + o[1] * r], W = 0xf6ecd6, bx = (s, S, y, Y, r, R, c, g = 0) => { const m = P((s + S) / 2, y, (r + R) / 2); slab(m[0], m[1], m[2], S - s, Y - y, R - r, c, a) };
   // Front wall: stepped gable, ochre pilaster, deep arch with its iron gate.
   bx(-.6, d + .6, -1, 6.6, 0, .5, W); bx(d - .5, d + .7, -.5, 6.4, .5, .62, 0xdcb06a); bx(-.8, d + .8, 6.5, 6.8, -.1, .7, W);
   bx(d * .22, d * .78, 6.8, 7.7, 0, .5, W); bx(d * .3, d * .7, 7.7, 8.4, 0, .5, W);
   // Belfry with one tall opening over the ridge, tiled top and cross.
   const c = d / 2; for (const s of [-1, 1]) bx(c + s * .82 - .3, c + s * .82 + .3, 8.4, 11.2, 0, .5, W);
-  bx(c - 1.12, c + 1.12, 8.3, 8.8, -.05, .55, W); bx(c - 1.3, c + 1.3, 11.1, 11.4, -.15, .65, W); for (const s of [0, 1]) face([P(c + (s ? 1.12 : -1.12), 11.4, 0), P(c, 12.5, 0), P(c, 12.5, .5), P(c + (s ? 1.12 : -1.12), 11.4, .5)], W); for (const r of [0, .5]) face([P(c - 1.12, 11.4, r), P(c + 1.12, 11.4, r), P(c, 12.5, r)], W);
+  bx(c - 1.12, c + 1.12, 8.3, 8.8, -.05, .55, W); bx(c - 1.3, c + 1.3, 11.1, 11.4, -.15, .65, W); for (const s of [0, 1]) warm([P(c + (s ? 1.12 : -1.12), 11.4, 0), P(c, 12.5, 0), P(c, 12.5, .5), P(c + (s ? 1.12 : -1.12), 11.4, .5)], W); for (const r of [0, .5]) warm([P(c - 1.12, 11.4, r), P(c + 1.12, 11.4, r), P(c, 12.5, r)], W);
   bx(c - .52, c + .52, 8.9, 11, .2, .26, 0x3c6fae); bx(c - .22, c + .22, 9.2, 10.6, .27, .32, 0xf3efe4); bx(c - .04, c + .04, 12.4, 13.5, .2, .3, 0x2b2b2c); bx(c - .3, c + .3, 12.95, 13.05, .2, .3, 0x2b2b2c);
-  const arch = (r, y, k, w) => { const pts = [P(c - w, y, r), P(c + w, y, r)]; for (let i = 0; i <= 12; i++) pts.push(P(c + w * cos(i * PI / 12), 2.5 + w * sin(i * PI / 12), r)); face(pts, k) };
+  const arch = (r, y, k, w) => { const pts = [P(c - w, y, r), P(c + w, y, r)]; for (let i = 0; i <= 12; i++) pts.push(P(c + w * cos(i * PI / 12), 2.5 + w * sin(i * PI / 12), r)); warm(pts, k) };
   arch(.52, 0, 0xd9d2c2, 2); arch(.54, 0, 0x6f6a60, 1.86); bx(c - .8, c + .8, 0, 2.7, .55, .57, 0x5a2d20);
   for (let i = -6; i <= 6; i++) { const s = i * .3; pipe(P(c + s, 0, .66), P(c + s, 2.5 + Math.sqrt(max(0, 3.4 - s * s)), .66), .025, 0x222324) } for (const y of [.1, 1.2, 2.5]) pipe(P(c - 1.84, y, .66), P(c + 1.84, y, .66), .035, 0x222324);
+  walls(sidesOf(church), L - 1, L + 5.6, 0xf4ead3);
+  light((A[0] + B[0]) / 2, (A[1] + B[1]) / 2);
   lampAt(...P(d - 1.4, 3.6, .7))
 }
 
 // -------------------------------------------------------- tower of Entrerríos
 {
-  const x = 780.4, z = -5034.6, L = elevation(x, z), n = 14, turn = .32;
+  const { warm, slab, light } = lit(), x = 780.4, z = -5034.6, L = elevation(x, z), n = 14, turn = .32;
   const R = (k, t) => (4.1 - 1.15 * t) * (.96 + .07 * luck(k % n, floor(t * 9) + 3)), top = k => 8 + 2.2 * luck(k % n, 5), P = (k, t) => { const a = turn + k * 2 * PI / n, q = R(k, t); return [x + q * cos(a), L - .5 + (top(k) + .5) * t, z + q * sin(a)] };
   const STONE = [0xb9a58a, 0xa8957c, 0xc4b196, 0x9a8a74, 0xb09b80];
-  for (let k = 0; k < n; k++) for (let j = 0; j < 13; j++) { const t = j / 13, T = (j + 1) / 13; face([P(k, t), P(k + 1, t), P(k + 1, T), P(k, T)], STONE[floor(luck(k * 7 + j, j) * 5)]) }
-  face(Array.from({ length: n }, (_, k) => P(k, .93)), 0x8a7a63);
+  for (let k = 0; k < n; k++) for (let j = 0; j < 13; j++) { const t = j / 13, T = (j + 1) / 13; warm([P(k, t), P(k + 1, t), P(k + 1, T), P(k, T)], STONE[floor(luck(k * 7 + j, j) * 5)]) }
+  warm(Array.from({ length: n }, (_, k) => P(k, .93)), 0x8a7a63);
   // The breach on the side of the path, and loose stones at the foot.
-  for (let i = 0; i < 16; i++) { const a = luck(i, 2) * 2 * PI, r = 4.6 + 1.8 * luck(2, i), X = x + r * cos(a), Z = z + r * sin(a); block(X, elevation(X, Z) - .1, Z, .5 + .5 * luck(i, 8), .3 + .3 * luck(i, 9), .5, STONE[i % 5], a) }
-  const own = buildings.find(([, q]) => hypot(q[0] - 776.2, q[1] + 5036.9) < 4); if (own) claim(own[1], 9); else solidCircle(x, z, 4, 'wall')
+  for (let i = 0; i < 16; i++) { const a = luck(i, 2) * 2 * PI, r = 4.6 + 1.8 * luck(2, i), X = x + r * cos(a), Z = z + r * sin(a); slab(X, elevation(X, Z) - .1, Z, .5 + .5 * luck(i, 8), .3 + .3 * luck(i, 9), .5, STONE[i % 5], a) }
+  light(x, z);
+  const own = buildings.find(([, q]) => hypot(q[0] - 782, q[1] + 5038.8) < 3); if (own) claim(own[1], 9); else solidCircle(x, z, 4, 'wall')
 }
 
 // ------------------------------------------------------------- white school
 const cole = cloth(1024, 256, 21.6, (c, w, h) => {
   c.fillStyle = '#f3ead6'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9dad7'; for (const y of [.33, .66]) c.fillRect(0, h * y, w, 3);
   for (let j = 0; j < 3; j++) for (let k = 0; k < 6; k++) { const x = k * w / 6 + 26, y = h * (j / 3 + .1); c.fillStyle = '#c4c6c4'; c.fillRect(x - 3, y - 3, 126, 52); c.fillStyle = luck(k, j) < .25 ? '#5b676c' : '#2f393e'; c.fillRect(x, y, 120, 46); c.fillStyle = '#dcdcd8'; c.fillRect(x + 58, y, 4, 46) }
-}, 'c+=vec3(1.,.8,.5)*lampK*step(t.r,.4)*.25;');
+}, 'c*=vec3(1.42,1.22,1.06);c+=vec3(1.,.8,.5)*lampK*step(t.r,.4)*.25;');
 const school = find(914, -5023.9);
 if (school) {
   const L = mid(school), n = school.length, bare = { ...plain, wall: 0xf3e9d4, roof: 0xc9c7c0, trim: 0xe2e2de, level: L }; claim(school, 11.4); nave(school, 11.2, bare);
@@ -168,4 +172,4 @@ row(beside(ESTEROS, -5.6), 12); row(beside(ESTEROS, -11), 12, 10);
 row(beside(ACCESS, -7.4), 14);
 
 const palmones = { palms, lines: { ROJAS, ANGUILA, ESTEROS, ACCESS } };
-export { palmones };
+export { palmones, sidesOf };

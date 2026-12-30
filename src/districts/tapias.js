@@ -14,19 +14,23 @@ import { inZone as onSlope, luck, pick, wayNear } from './ladera.js';
 register({ get tapias() { return tapias } });
 
 // Garden walls of the estates of detached and terraced houses in the south of
-// Algeciras, and the wooden poles of its older quarters. Checked by eye in
+// Algeciras and in Guadacorte, and the wooden poles of its older quarters. Checked by eye in
 // Google Street View, nine points in each quarter (C. Trucha, C. Delfin, C.
 // Rosa de los Vientos, C. Venus, C. Corbeta, C. Poseidon, C. Microscopio, C.
 // Torre de San Garcia, C. Triton, Ctra. al Cobre, C. Padre Jorge...): white walls
 // with a row of tiles, stone with a hedge over it, salmon walls with pillars and
 // iron, brick lattice, metal garage gates. Which plot has which is by lot.
-const LIME = 0xf7f4ea, IVORY = 0xf0e2c4, SALMON = 0xdd9379, PINK = 0xe0a093, OCHRE = 0xe6ba83, STONE = 0xc4ab88;
+const LIME = 0xf7f4ea, IVORY = 0xf0e2c4, SALMON = 0xdd9379, PINK = 0xe0a093, OCHRE = 0xe6ba83, STONE = 0xc4ab88, RED = 0xb04a40;
 // [name, x0, z0, x1, z1, walls, and the odds of plain, lattice, stone, pillars and hedge]
 const ESTATES = [
   ['San García', -350, 1450, 1400, 2700, [LIME, LIME, LIME, IVORY, SALMON], [.36, .16, .22, .18, .08]],
   ['La Juliana', -900, 2150, -350, 2700, [PINK, OCHRE, LIME, IVORY], [.42, .12, .14, .26, .06]],
   ['El Saladillo', -900, 1500, -350, 2150, [LIME, IVORY, OCHRE], [.5, .14, .1, .22, .04]],
-  ['Getares', -1500, 2700, 700, 4400, [LIME, LIME, IVORY, SALMON, OCHRE], [.36, .12, .26, .18, .08]]
+  ['Getares', -1500, 2700, 700, 4400, [LIME, LIME, IVORY, SALMON, OCHRE], [.36, .12, .26, .18, .08]],
+  // Guadacorte: the streets named after birds, painters and composers.
+  ['Guadacorte', 760, -7800, 1600, -6570, [LIME, LIME, LIME, IVORY, OCHRE, RED], [.54, .05, .14, .07, .2]],
+  ['Los Cortijillos', -100, -7060, 430, -6680, [LIME, LIME, LIME, IVORY, SALMON], [.62, .05, .13, .12, .08]],
+  ['Los Cortijillos', -600, -6700, -30, -6090, [LIME, IVORY, IVORY, LIME, SALMON], [.56, .05, .19, .14, .06]]
 ];
 const estateAt = (x, z) => ESTATES.find(q => x > q[1] && z > q[2] && x < q[3] && z < q[4]);
 const KINDS = ['plain', 'lattice', 'stone', 'pillars', 'hedge'];
@@ -87,6 +91,10 @@ const SEEN = [
   [287, 2332, 300, { tone: 0xf0ddd2, H: 1.55, tiles: 1, hedge: 2.2 }], [105, 2285, 130, { tone: W, H: 1.25, base: [.55, 'brick', 0xffffff], bars: [.6, 0x3a2f2a], pier: W }], [499, 2354, 60, { skin: 'rubble', tone: 0xffffff, H: 2, tiles: 1 }],
   [-1044, 3346, 87, { tone: 0xc27a72, H: 1.7, garage: ['slats', 0x352b28] }], [-1044, 3346, 105, { skin: 'concrete', tone: 0xe6d8bc, H: 1.4 }], [-1008, 3310, 267, { tone: 0xeadfc4, H: 1.5, tiles: 1, door: ['sheet', BLACK] }], [-1008, 3310, 240, { tone: 0xeadfc4, H: 1.2, hedge: 2.3 }],
   [-707, 3338, 248, { tone: 0xeee4c8, H: 1.7, hedge: 2.2 }], [-899, 3281, 88, { tone: 0xdca57a, H: 1.7, garage: ['sheet', 0x2f4038], hedge: 2 }], [-895, 3374, 338, { tone: 0xe9d9c2, H: 2.4, bars: [.7, BLACK], pier: 0xe9d9c2 }], [-922, 3358, 80, { tone: 0xead9c4, H: 2.3, cap: 1, garage: ['sheet', 0x1d4a3c] }],
+  [1459, -6797, 183, { tone: 0xe6dcc6, H: 1.7, cap: 1 }], [1355, -6791, 119, { tone: W, H: 1.9, tiles: 1, garage: ['slats', 0x1d2326], door: ['sheet', 0x4a2f26] }], [1429, -6774, 92, { tone: 0xe9e0cc, H: 1.6, door: ['bars', BLACK] }],
+  [1300, -7000, 294, { tone: 0xf3efe2, H: 1.9 }], [1280, -7108, 292, { tone: W, H: .5, hedge: 2.2 }],
+  [1386, -6928, 119, { tone: W, H: 1.9, tiles: 1 }], [1338, -7016, 4, { skin: 'rubble', tone: 0xffffff, H: .9, hedge: 2.3, door: ['sheet', 0xeceae4] }],
+  [1223, -6928, 134, { tone: 0xd99a3c, H: 1.9, tiles: 1 }], [1298, -7083, 1, { tone: W, H: 1.8, door: ['sheet', 0x3a3431] }],
   [-1452, 3243, 195, { skin: 'brick', tone: 0xf0c9a8, H: 2, tiles: 1, garage: ['bars', 0x3b2a22], door: ['bars', 0x3b2a22] }], [-1443, 3624, 251, { tone: 0xf0c89c, H: 2.1, tiles: 1, garage: ['slats', 0x3d5a3c], door: ['sheet', 0x3a4238] }], [-1287, 3491, 226, { skin: 'split', tone: 0xf6e4c8, H: 1.8, garage: ['bars', 0x8d8f8c] }], [-1292, 3584, 236, { skin: 'split', tone: 0xfaf0da, H: 2.2 }],
   [-647, 1706, 83, { tone: W, H: .55, lat: [.55, 'lattice', 0xb0563c], tiles: 0, door: ['bars', 0x2c6a4b] }], [-762, 1803, 167, { tone: W, H: .75, lat: [.6, 'lattice', W] }], [-617, 1851, 141, { skin: 'block', tone: 0xffffff, H: 1.9 }], [-945, 1393, 116, { skin: 'rubble', H: 1, lat: [.45, 'lattice', W], garage: ['sheet', BLACK], door: ['sheet', BLACK] }]
 ];
