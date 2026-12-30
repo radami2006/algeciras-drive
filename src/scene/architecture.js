@@ -12,7 +12,7 @@ function districtMaterials() {
   const tile = 256, atlas = document.createElement('canvas');
   atlas.width = tile * 8;
   atlas.height = tile * 4;
-  const g = atlas.getContext('2d');
+  const g = atlas.getContext('2d', { willReadFrequently: true });
   // Do not change the seed used by the rest of the town.
   let s = 1936;
   const random = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296;

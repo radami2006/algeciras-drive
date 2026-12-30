@@ -140,7 +140,7 @@ function plantAtlas() {
   canvas.width = 2048;
   canvas.height = 2048;
   const leaves = scannedLeaves();
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   let state = 89213;
   const random = () => ((state = Math.imul(state, 1664525) + 1013904223 >>> 0) / 4294967296);
 
@@ -1168,7 +1168,7 @@ let billboards = null;
 function boardSheet() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1024;
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   const text = (s, x, y, font, color, align = 'left') => {
     c.font = font;
     c.fillStyle = color;
