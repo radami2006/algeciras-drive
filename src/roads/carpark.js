@@ -118,6 +118,8 @@ carparks.push(
 // The driving-test ground of La Menacha is mapped as a car park: it keeps its
 // asphalt, and explanadasnorte.js paints the test lines.
 for (const lot of carparks) if (lot[0][0].some((x, i, r) => !(i % 2) && x > -2425 && x < -2340 && r[i + 1] < -3590 && r[i + 1] > -3790)) lot[1] = lot[2] = lot[3] = [];
+// The parks of Isla Verde belong to lorries: puertovivo.js draws their bays.
+for (const lot of carparks) if ([[545, 700, 1015, 985], [-75, 320, 445, 610]].some(([a, b, A, B]) => lot[0][0].every((v, i) => i % 2 ? v > b && v < B : v > a && v < A))) lot[1] = lot[2] = lot[3] = [];
 function layCarParks() {
   for (const [rawRings, runs, rawKerbs, arrows, lanes, ways, { dirt, bare, full = .33 } = {}] of carparks) {
     // Rows of bays that end at an angle leave a sawtooth outline: pave over it.

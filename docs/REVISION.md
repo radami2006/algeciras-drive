@@ -574,3 +574,15 @@ Fuentes: catastro INSPIRE; ortofoto PNOA y alturas PNOA-LiDAR (IGN, CC BY 4.0); 
 - **Fachadas (`retratosdatos.js`):** casas del pueblo y de Los Cortijillos anotadas una a una.
 
 Aproximado: los lados que no se ven desde la calle, la altura de las plantas del colegio (posterior al vuelo del LiDAR), el reparto de puertas y ventanas, la forma exacta de la ruina de la torre, el lugar de cada palmera y qué nave tiene cada color. Los nombres de los comercios son inventados.
+### San Roque, segunda pasada: tapias, Campamento, Puente Mayorga, fachadas e Isla Verde (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0); muros, vallas, setos y líneas eléctricas de OpenStreetMap (ODbL); Google Street View solo a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Tapias, vallas, setos y líneas eléctricas (`linderos.js`, `linderosdatos.js`, nuevos):** cada lindero entre San Roque, Puente Mayorga y Campamento va por su línea del mapa, en tramos continuos, y se corta donde pisaría un carril, una puerta o una casa. Líneas de 400, 220 y 66 kV con sus torres en su sitio.
+- **Campamento y Puente Mayorga (`campamento.js`, nuevo):** explanadas del astillero, recinto ferial, parque de arena, pista de patinaje y paseo de las Palmeras con adoquín, barandilla, farolas y palmeras a los dos lados.
+- **Puente Romano (`stoneBridge` en `infrastructure.js`):** arcos y pretiles de piedra y lomo de la calzada. El pretil del este se corta donde sale la calle Cádiz.
+- **Fachadas (`retratosdatos.js`):** 397 más en Campamento, Puente Mayorga, Guadarranque, la Estación y el oeste de San Roque. Una casa sin anotar toma los rasgos de sus vecinas anotadas.
+- **Isla Verde (`camiones.js`, nuevo; `puertovivo.js`, `carpark.js`):** aparcamientos de camiones con su contorno y sus filas. Se quitan las palas de aerogenerador, los cubos y la plataforma del extremo exterior, que eran inventados: allí hay suelo desnudo, matorral y dos bloques de contenedores.
+- **Industria (`fabricas.js`):** tres balsas de decantación que faltaban. Refinería, Acerinox y central térmica se compararon con la ortofoto y no necesitaron más cambios.
+
+Aproximado: altura y material de cada tapia (el mapa no los da), color de cada camión y qué plaza está libre, ventanas y puertas de las casas sin anotar, y el lugar exacto de cada palmera del paseo. Pendiente: retratar una a una las casas que quedan y el interior de las plantas industriales, que solo se conoce desde el aire.

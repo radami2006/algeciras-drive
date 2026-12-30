@@ -121,6 +121,8 @@ function makePassage(entry) {
     if (!span && (bridge ? max(a.y-a.h,b.y-b.h)>1 : min(a.h-a.y,b.h-b.y)>.8))
     for (const r of [-half,half]) {
       if (track.open && track.open*r>0) continue;
+      // Calle Cádiz turns off right at the foot of the old bridge.
+      if (name==='Puente Romano' && max(a.x,b.x)>4709 && a.z+a.v*r>-5730.5) continue;
       // The parapet stands 1.1 m above the raised ramp (a cutting's is 1.1 m
       // above the street), so a car in the air flies over it.
       const wall=localObstacle([a.x+a.u*r,a.z+a.v*r,b.x+b.u*r,b.z+b.v*r],'parapet');
