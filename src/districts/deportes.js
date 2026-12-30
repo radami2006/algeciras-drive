@@ -186,3 +186,4 @@ settle();
 
 const others = hub.keepClear, KEEP = [[-1050, 1593, -1008, 1597, -996, 1650, -1031, 1655, -1042, 1610], [-44, 2396, 2, 2400, -9, 2461, -47, 2455], [-120, 2250, -73, 2234, -66, 2258, -110, 2275]];
 hub.keepClear = (x, z) => KEEP.some(r => insideRing(x, z, r)) || !!others?.(x, z);
+export { wall };

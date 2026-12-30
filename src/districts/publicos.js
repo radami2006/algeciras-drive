@@ -165,7 +165,7 @@ function named(x, z, text, kind, r = 85) {
 }
 // Points from the schools of OpenStreetMap, set on the main building over the
 // orthophoto; the fourth number narrows the search where houses stand close by.
-for (const [x, z, t, r] of [[-138, 2243, 'CEIP Caetaria'], [-969, -332, 'CEIP General Castaños'], [-602, 1181, 'CEIP Juan Sebastián Elcano'], [-653, -2106, 'CEIP Mediterráneo'], [-1548, -835, 'CEIP Puerta del Mar', 40], [-890, 2640, 'CEIP San García'],
+for (const [x, z, t, r] of [[-138, 2243, 'CEIP Caetaria'], [-969, -332, 'CEIP General Castaños'], [-606, 1212, 'CEIP Juan Sebastián Elcano'], [-653, -2106, 'CEIP Mediterráneo'], [-1548, -835, 'CEIP Puerta del Mar', 40], [-890, 2640, 'CEIP San García'],
   [-957, 3137, 'CEIP Parque del Estrecho', 40], [-1520, -396, 'CEIP Campo de Gibraltar', 32], [-1092, -985, 'CEIP Santa Teresa de Jesús'], [-1058, 1649, 'CEIP Tartessos'], [-1157, -1498, 'CEIP San Bernardo', 32], [-2307, -1200, 'CEIP Blanca de los Ríos', 60],
   [-2250, -1340, 'CEE Virgen de la Esperanza', 45], [-2378, -2017, 'CEIP Adalides', 45], [-722, -1157, 'CEIP Virgen del Mar', 40], [-1087, 695, 'CEIP Virgen del Pilar', 40], [-1201, 821, 'CEIP Andalucía', 40], [-963, 1281, 'CEIP Gloria Fuertes', 45],
   [-1682, 2107, 'CEIP Nuestra Señora de Europa', 45], [-2801, 1257, 'CEIP Los Arcos', 60], [-1244, -2531, 'Colegio La Inmaculada', 45], [-472, 2494, 'Colegio Montecalpe', 45], [149, 2330, 'Colegio Puertoblanco', 45], [-496, 518, 'Colegio San José', 60], [-2007, -2781, 'Colegio Los Pinos', 60], [-575, -3056, 'Colegio Los Milagros', 45],

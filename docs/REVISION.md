@@ -318,7 +318,7 @@ Aproximado: medidas de vuelos y bajos, número exacto de plantas y plazas, y alt
 
 Corrección: no hay viales del puerto bajo naves. Lo que se contaba como edificio son las losas del borde del muelle.
 
-Pendiente: esas losas tapan el asfalto de algún vial junto al cantil, como en (30, -313).
+Esas losas tapan el asfalto de algún vial junto al cantil, como en (30, -313); revisado después: allí el suelo real es de hormigón.
 
 ## Cámara de Comercio, Zona Franca y polideportivo (30-12-2026)
 
@@ -342,7 +342,7 @@ Aproximado: los frentes que miran al mar y a los patios, y las alturas de las cu
 
 Aproximado: porterías, canastas, redes, columpios, sombrillas y vallas son de tipo corriente; el lado de cada pabellón que no se ve desde la calle; todas las alturas.
 
-Pendiente: Bahía Park (piscinas y toboganes).
+Pendiente: nada (Bahía Park se hizo después, más abajo).
 
 ### Toda la ciudad contra el LiDAR y la ortofoto (30 de diciembre de 2026)
 
@@ -355,3 +355,16 @@ Fuentes: modelo de superficies normalizado de edificación del PNOA-LiDAR (MDSn,
 - **`src/districts/retratos.js`:** fachadas de casas reales, una a una, con su tipo, color y alturas. Empieza por La Piñera.
 
 Aproximado: el número de contenedores de cada fila, las fachadas de los edificios trazados y las alturas dentro de una planta. Pendiente: lo que el LiDAR no ve por ser posterior al vuelo.
+
+### Barrio a barrio: tejados, fachadas, tapias y Bahía Park (30 de diciembre de 2026)
+
+Fuentes: Google Street View a ojo, desde el mismo punto y rumbo en el juego; ortofoto PNOA (IGN, CC BY 4.0); contornos de piscinas de OpenStreetMap (ODbL).
+
+- **Tejados de teja (`barrios.js`):** Getares, San García, La Juliana, El Rinconcillo, San José Artesano y las urbanizaciones de Las Flores salían con azotea en cuanto la planta tenía entrantes. Ahora toda planta lleva sus dos faldones si la ortofoto da un color cálido. Las hileras de más de 850 m² ya no se dibujan como edificio público.
+- **Fachadas (`retratosdatos.js`):** unas 600 casas con el tipo, color y tejado que se ven en Street View, en todos los barrios: La Piñera, El Saladillo, La Bajadilla, La Reconquista, La Granja, San José Artesano, Las Flores, Las Colinas, El Rinconcillo, La Juliana, San García, Getares y El Cobre.
+- **`src/districts/cercas.js`:** tapias largas de Vicente de Paul, Fray Junípero Serra, avenida Gesto por la Paz y calle Pastora; verja del parque de Juan Ramón Jiménez; la nave sin techo de la antigua corchera de la calle Pablo Díaz con su muro de mampostería; pérgola del parque de la calle Sevilla.
+- **`src/districts/bahiapark.js`:** el parque acuático, que era un descampado: doce piscinas, nueve toboganes, río lento, castillo infantil, sombrillas y terrazas.
+- **CEIP Juan Sebastián Elcano:** su rótulo estaba en una casa particular; pasa a su edificio.
+- **Puerto:** camiones en la explanada junto al muelle de remolcadores. Las explanadas al oeste de la terminal coinciden con la ortofoto y no se tocan. La franja de (30, -313) es de hormigón también en la realidad: no era un fallo.
+
+Aproximado: alturas y apoyos de los toboganes, el interior de la corchera, el reparto de puertas y ventanas de cada casa y los anuncios del muro, que son inventados. Pendiente: las casas sin anotar siguen saliendo por sorteo dentro del tipo de su barrio.

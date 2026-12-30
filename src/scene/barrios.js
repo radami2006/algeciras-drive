@@ -1126,6 +1126,12 @@ function frameOf(p) {
   return { cx, cz, a, len, dep, c: cos(a), s: sin(a) }
 }
 
+// Estates where the red roofs seen from the air are tiles in the street too;
+// elsewhere a red roof may be a flat one paved with clay.
+const TILED = [[-1600, 1450, 1400, 4500], [-2350, -4000, -250, -2650], [-2700, -1720, -2000, -900]];
+const inEstate = box => TILED.some(q => box.cx > q[0] && box.cz > q[1] && box.cx < q[2] && box.cz < q[3]);
+const warmth = p => { const k = roofTone(p); return k === undefined ? 0 : (k >> 16) - (k & 255) };
+
 function planOf(h, p, style) {
   let plan = plans.get(p);
   if (plan) return plan;
@@ -1191,7 +1197,8 @@ function planOf(h, p, style) {
     const garrison = [[7883, -1679], [7831, -1698], [7705, -1640], [7634, -1655], [7699, -1520], [7850, -1763], [7879, -1721], [7648, -1075], [7986, -578], [8006, -545], [7782, -417], [8013, -1465], [8107, -1543]].some(([x, z]) => hypot(cx - x, cz - z) < 9) || [[7708, -686], [7779, -1726]].some(([x, z]) => hypot(p[0] - x, p[1] - z) < 2) || level > 105 && area < 900;
     family = garrison ? 'garrison' : floors >= 10 || cz < -2590 && area > 2500 || marina && floors >= 3 ? 'tower' : area > 900 && detached && floors < 5 && cz < -2050 ? 'nave' : old && floors < 7 ? (own < .55 ? 'georgian' : 'regency') : floors > 2 ? 'estate' : own < .5 ? 'georgian' : 'regency'
   }
-  else if (floors <= 3 && area > 850 && detached) family = 'civic';
+  // A long tiled row in an estate is houses, not a public building.
+  else if (floors <= 3 && area > 850 && detached && !(inEstate(box) && (p.length > 40 || box.dep < 34 && box.len > box.dep * 1.7) && warmth(p) > 12)) family = 'civic';
   else if (floors >= 9 && own < .62) family = 'panel';
   else {
     const q = QUARTERS.find(q => box.cx >= q[1] && box.cz >= q[2] && box.cx < q[3] && box.cz < q[4]);
@@ -1371,6 +1378,35 @@ function partySkin(e, y0, top, tint, floors, detail) {
 }
 
 const roofTints = [0xc99a80, 0xb98a72, 0xcfa88c, 0xa87c6a, 0xc79c84];
+// Two tiled slopes over a plan of any shape, with the ridge along its box: the
+// outline is cut along the ridge and each half lies on its own plane. The walls
+// go on up to the tiles, which gives the stepped gables of the terraced rows.
+function slopedRoof(plan, p, y, wall, ratio) {
+  const { cx, cz, c, s, dep } = plan.box, rise = min(2, dep * .17) * (ratio < .42 ? .25 : ratio < .65 ? .5 : 1), D = dep / 2, tint = choose(plan.own * 17 % 1, roofTints), k = ink(tint);
+  const F = hub.fronts, U = hub.frontUV, C = hub.frontTint, S = hub.solidFaces;
+  const V = []; for (let i = 0; i < p.length; i += 2) { const dx = p[i] - cx, dz = p[i + 1] - cz; V.push([dx * c + dz * s, dz * c - dx * s]) }
+  const at = ([u, v], top = y + rise * (1 - abs(v) / D)) => [cx + u * c - v * s, top, cz + u * s + v * c];
+  for (const side of [1, -1]) {
+    const half = [];
+    V.forEach((a, i) => {
+      const b = V[(i + 1) % V.length], A = a[1] * side, B = b[1] * side;
+      if (A >= 0) half.push(a);
+      if (A * B < 0) { const t = A / (A - B); half.push([a[0] + (b[0] - a[0]) * t, 0]) }
+    });
+    if (half.length < 3) continue;
+    half.forEach((a, i) => {
+      const b = half[(i + 1) % half.length];
+      if (abs(a[1]) + abs(b[1]) < .05 || abs(a[1]) > D - .1 && abs(b[1]) > D - .1) return;
+      quad(at(a, y - .02), at(b, y - .02), at(b), at(a), wall, .92)
+    });
+    const first = F.length / 3;
+    for (const a of half) {
+      F.push(...at(a)); C.push(k.r, k.g, k.b);
+      U.push((FIRST + ID.tile) * 128 + 60 + max(-59, min(59, a[0] / 2.6)), 60 + (D - abs(a[1])) / 3)
+    }
+    for (const f of T.ShapeUtils.triangulateShape(half.map(a => new T.Vector2(a[0], a[1])), [])) S.push(first + f[0], first + f[1], first + f[2])
+  }
+}
 function pitchedRoof(plan, y, wall) {
   const { cx, cz, len, dep, c, s } = plan.box, out = plan.detached ? .45 : .04, own = plan.own;
   const rise = min(2, dep * .2), hip = plan.detached && own * 10 % 1 < .55 ? min(len * .3, dep * .45) : 0;
@@ -1655,7 +1691,7 @@ function house(h, p, detail, style) {
   }
   // Tiled pitches on simple plans, roof terraces on the rest.
   const box = plan.box, ratio = plan.area / (box.len * box.dep || 1);
-  const real = roofTone(p), tiled = floors < 5 && (real === undefined || reddish(real)) && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < (real === undefined ? .5 : .75)) &&
+  const real = roofTone(p), tiled = floors < 5 && (real === undefined || reddish(real) || plan.look?.roof === 'tile') && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < (real === undefined ? .5 : .75)) &&
     box.dep > 3.5 && box.dep < 17 && ratio > (plan.detached ? .78 : .94);
   plan.tiled = !!tiled;
   if (tiled) {
@@ -1668,6 +1704,10 @@ function house(h, p, detail, style) {
     }
     return
   }
+  // Rows and plans with angles have their tiles too.
+  const estate = inEstate(box);
+  const clay = plan.look?.roof === 'tile' || real !== undefined && (reddish(real) && st.roof === 'tile' || estate && floors < 4 && (real >> 16) - (real & 255) > (plan.area > 300 ? 12 : 15)) || real === undefined && estate && floors < 4 && st.roof === 'tile';
+  if (clay && floors < 5 && !nave && family !== 'civic' && box.dep > 3.5 && (estate ? box.dep < 34 || p.length > 40 : box.dep < 24 && ratio > .42)) { plan.tiled = true; slopedRoof(plan, p, h, tint, ratio); return }
   flatRoof(p, plan, h, detail, st);
   if (nave) return;
   if (family === 'garrison') { parapet(plan, h); return }
