@@ -38,8 +38,20 @@ function profile(points, reach) {
 }
 const mean = (list, k, i, r) => { let s = 0, n = 0; for (let j = max(0, i - r); j <= min(list.length - 1, i + r); j++) { s += list[j][k]; n++ } return s / n };
 
+// The carriageways of the game are wider than the real ones: a wall that would
+// stand on one moves aside, all along and to the same side.
+function aside(points) {
+  const n = points.length, normal = i => { const a = points[max(0, i - 1)], b = points[min(n - 1, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / d, (b[0] - a[0]) / d] };
+  const tight = points.map(p => roadGap(...p) < .45);
+  if (!tight.includes(true)) return points;
+  let side = 0;
+  points.forEach(([x, z], i) => { if (tight[i]) { const [u, v] = normal(i); side += roadGap(x + u * 2.5, z + v * 2.5) - roadGap(x - u * 2.5, z - v * 2.5) } });
+  side = side < 0 ? -1 : 1;
+  const push = points.map(([x, z], i) => { if (!tight[i]) return 0; const [u, v] = normal(i); for (let r = .4; r <= 4.4; r += .4) if (roadGap(x + u * side * r, z + v * side * r) >= .45) return r; return 0 });
+  return points.map(([x, z], i) => { const [u, v] = normal(i), r = max(push[i], ((push[i - 1] ?? push[i]) + push[i] + (push[i + 1] ?? push[i])) / 3) * side; return [x + u * r, z + v * r] })
+}
 function ribbon(kind, line, q) {
-  const pts = profile(sample(line, STEP), kind === 'r' ? 2.6 : .4), T = kind === 'r' ? .45 : kind === 'h' ? .7 : .28;
+  const pts = profile(aside(sample(line, STEP)), kind === 'r' ? 2.6 : .4), T = kind === 'r' ? .45 : kind === 'h' ? .7 : .28;
   const H = kind === 'r' ? .95 : kind === 'w' ? 1.5 + .8 * (q * 7 % 1) : kind === 'h' ? 1.3 : 1.5;
   // Tops run smooth over the bumps of the relief and never sink into it.
   for (let i = 0; i < pts.length; i++) pts[i].top = max(mean(pts, 'high', i, 2), pts[i].high - .25) + H;
