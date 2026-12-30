@@ -43,7 +43,7 @@ const vecindario = (() => {
     if (!inZone(p)) return base(h, p, detail, style);
     tune(h, p, style);
     base(h, p, detail, style);
-    if (detail && p !== hub.truchaFootprint) dress(h, p, barrios.plans.get(p))
+    if (detail && !hub.modelled?.has(p) && p !== hub.truchaFootprint) dress(h, p, barrios.plans.get(p))
   };
 
   const pick = (r, list) => list[min(list.length - 1, floor(r * list.length))];

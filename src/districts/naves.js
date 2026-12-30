@@ -1,3 +1,4 @@
+import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, buildings, cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { floorObstacle, insideRing, localObstacle, solidBox, solidCircle, solids } from '../core/roam.js';
@@ -81,7 +82,7 @@ function nave(p, H, { wall = SHELL, roof = ROOF, stripe = 0, skin = CLAD, trim =
 // Take over a mapped footprint: no plain house there, near or far.
 const taken = new Set();
 function claim(p, h) {
-  taken.add(p); models.set(p, () => {});
+  taken.add(p); (hub.modelled ||= new Set()).add(p); models.set(p, () => {});
   const b = buildings.find(e => e[1] === p); if (b) b[0] = h;
   let x = Infinity, z = Infinity, X = -Infinity, Z = -Infinity;
   for (let i = 0; i < p.length; i += 2) { x = min(x, p[i]); X = max(X, p[i]); z = min(z, p[i + 1]); Z = max(Z, p[i + 1]) }
