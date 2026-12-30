@@ -80,18 +80,18 @@ const ring = (f, r, h, k, y = 0) => { const n = Math.round(r * 2 * PI / 1.1 / 2)
 const KERB = [0x2f62a8, 0xf0efea];
 // The Shark: a pool of turquoise tiles before a grassy bank with two bronze ovals.
 group(1200, () => {
-  const Y = y0(8999, -3327), f = frame(8999, -3327, .15, Y);
-  f.tube(0, 0, -.6, 13.6, 13.6, .75, 0x7a8f58, 32, 0x86984f);
+  const Y = y0(9002.5, -3327), f = frame(9002.5, -3327, .15, Y);
+  f.tube(0, 0, -.6, 13, 13, .75, 0x7a8f58, 32, 0x86984f);
   f.tube(5, 0, .1, 8, 3.5, 1.2, 0x7f9450, 20); 
   for (const [u, v, r] of [[-7, -3.5, 4.4], [-7.6, 0, 4.6], [-7, 3.5, 4.4]]) f.tube(u, v, 0, r, r, .62, 0xd8d4c6, 20, 0x5fb8c4);
   for (const [u, v] of [[-8, -4], [-8.6, 0], [-8, 4], [-6, 2], [-6, -2]]) f.tube(u, v, .6, .05, .28, 1.9, 0xe9f3f5, 5);
   // Two rings, one inside the other, leaning.
   const oval = (v, w, h, t, k, tilt) => { const n = 28; for (let i = 0; i < n; i++) { const p = a => [2.5 + tilt * (h + h * sin(a)), v + w * cos(a), 1.2 + h + h * sin(a)], a = i * 2 * PI / n, b = (i + 1) * 2 * PI / n, P = p(a), Q = p(b), s = (q, m) => [q[0], v + (q[1] - v) * m, 1.2 + h + (q[2] - 1.2 - h) * m], A = s(P, 1 - t), B = s(Q, 1 - t), d = .7, o = q => [q[0] + d, q[1], q[2]]; f.face([P, Q, B, A], k); f.face([o(P), o(Q), o(B), o(A)], k); f.face([P, Q, o(Q), o(P)], 0x8a6a38); f.face([A, B, o(B), o(A)], 0x6f5530) } };
   oval(-.4, 2.5, 4.3, .2, 0xa58350, -.12); oval(.5, 1.7, 2.6, .14, 0xc2a066, .02);
-  solidCircle(8999, -3327, 12.6, 'wall')
+  solidCircle(9002.5, -3327, 12.6, 'wall')
 });
 // Fountain of the Wish, on the roundabout of calle Cartagena.
-group(700, () => { const f = frame(8200, -5207, 0); ring(f, 6.6, .55, KERB, -.2); f.tube(0, 0, -.2, 6.4, 6.4, .6, 0x7c9156, 24); f.tube(0, 0, .2, 2.6, 2.6, .65, 0xd8d0bf, 16, 0x5f9aa6); f.tube(0, 0, .5, .3, .2, 1.5, 0xd8d0bf, 8); f.tube(0, 0, 1.9, .4, 1.2, .3, 0xd8d0bf, 12, 0x5f9aa6); solidCircle(8200, -5207, 6.7, 'wall') });
+group(700, () => { const f = frame(8200, -5207, 0); ring(f, 6.2, .55, KERB, -.2); f.tube(0, 0, -.2, 6, 6, .6, 0x7c9156, 24); f.tube(0, 0, .2, 2.6, 2.6, .65, 0xd8d0bf, 16, 0x5f9aa6); f.tube(0, 0, .5, .3, .2, 1.5, 0xd8d0bf, 8); f.tube(0, 0, 1.9, .4, 1.2, .3, 0xd8d0bf, 12, 0x5f9aa6); solidCircle(8200, -5207, 6.2, 'wall') });
 // Little basins of the squares: x, z, radius.
 for (const [x, z, r] of [[8425, -3369, 2], [8246, -3483, 1.6], [8256, -3973, 2.4], [8173, -3451, 3], [8013.5, -3483.5, 3.2], [7997.5, -3488, 3.2], [7981.5, -3341.5, 1.4], [7983.7, -3397.3, 2.8], [7968, -3326.7, 2.3], [8073.5, -3066, 1.9], [7710, -3795, 1.5], [7509.5, -3571.5, 4], [8618, -4740, 4.4], [9071, -4247, 3.4]]) {
   if (roadGap(x, z) < r || blockedAt(x, z, r * .7)) continue;

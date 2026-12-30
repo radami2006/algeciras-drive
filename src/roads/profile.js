@@ -147,6 +147,23 @@ function squeeze() {
   }
 }
 
+// The old lanes of La Línea run between house fronts closer than the width of
+// their class: there the roadway keeps to the tightest pair of fronts.
+function fitLanes() {
+  for (const r of routes) {
+    const p = r.parts[0];
+    if (r.structure || r.ring || r.wide > 7.5 || !p || !(p.x > 6880 && p.z > -7000 && p.z < -2790 || p.x > 5960 && p.z > -9100 && p.z < -6000)) continue;
+    let half = r.wide / 2;
+    for (const s of r.parts) for (let t = min(1, s.d / 2); t < s.d; t += 2) for (const side of [-1, 1])
+      while (half > 1.7) {
+        const o = side * (half + .15), x = s.x + s.dx * t + s.dz * o, z = s.z + s.dz * t - s.dx * o;
+        if (!insideBuilding(x, z, elevation(x, z) + .5)) break;
+        half -= .1
+      }
+    r.wide = min(r.wide, 2 * half)
+  }
+}
+
 // Called by markings.js once every way knows its direction and surroundings.
 function profileWays() {
   for (const r of routes) {
@@ -159,7 +176,8 @@ function profileWays() {
     settleWidth(r)
   }
   shareWidths();
-  squeeze()
+  squeeze();
+  fitLanes()
 }
 
 // Where the lanes lie across a street, in metres to the left of its middle:

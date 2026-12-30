@@ -46,7 +46,12 @@ function strip(s, t) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of index.get(k + i * 10000 + j) || []) {
     if (mine.has(n.route)) continue;
     const q = max(0, min(n.d, (mid[0] - n.x) * n.dx + (mid[1] - n.z) * n.dz)), d = hypot(mid[0] - n.x - n.dx * q, mid[1] - n.z - n.dz * q);
-    if (d < roadWidth(n) / 2 + (n.route.ring ? 2 : 1.6)) return null
+    if (d < roadWidth(n) / 2 + (n.route.ring ? 2 : 1.6)) return null;
+    // A slip road that shares the asphalt of the avenue: its edge is no kerb.
+    if (abs(n.dx * s.dx + n.dz * s.dz) > .97) for (const o of [a, b]) {
+      const [X, Z] = at(o), c = (X - n.x) * n.dx + (Z - n.z) * n.dz;
+      if (c > 0 && c < n.d && abs((X - n.x) * n.dz - (Z - n.z) * n.dx) < roadWidth(n) / 2 - 1.2) return null
+    }
   }
   const zebra = crossings.some(c => abs(c.x - mid[0]) < 14 && abs(c.z - mid[1]) < 14 && abs((c.x - mid[0]) * s.dx + (c.z - mid[1]) * s.dz) < 3.6);
   const fast = (s.route.open || p.n.route.open) && (s.route.kind === 'm' || s.route.kind === 't' || !!s.route.highwayRef);
