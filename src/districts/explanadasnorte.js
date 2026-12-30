@@ -4,7 +4,7 @@ import { floor } from '../core/network.js';
 import { insideRing, solidCircle } from '../core/roam.js';
 import { box, cylinder } from '../scene/world.js';
 import { fence } from './trazos.js';
-import { open, pathOf, site } from './campo.js';
+import { open, pathOf, site, roadGap } from './campo.js';
 register({ get explanadasnorte() { return explanadasnorte } });
 
 // Two open grounds of the north that the map gives as a net of streets or as
@@ -56,7 +56,7 @@ hub.finishRinconcillo = (c, x, z, detail) => { after?.(c, x, z, detail); for (co
 const poles = [];
 for (const x of [-1968.6, -1960.4, -1925.8, -1917.6]) for (let z = -1288; z < -1180; z += 11.2) poles.push([x, z]);
 for (const x of [-1954.5, -1945, -1935]) for (const z of [-1288, -1278, -1189, -1178]) poles.push([x, z]);
-for (const [x, z] of poles) if (open(x, z, .3, -9)) { solidCircle(x, z, .12); site(x, z, detail => { const y = elevation(x, z); cylinder(x, z, y, .08, 7, 0x9aa0a0, detail ? 7 : 4); box(x, y + 6.9, z, 1.1, .1, .26, 0xd9d9d2, 1.57) }) }
+for (const [x, z] of poles) if (open(x, z, .3, -9) && roadGap(x, z) > .9) { solidCircle(x, z, .12); site(x, z, detail => { const y = elevation(x, z); cylinder(x, z, y, .08, 7, 0x9aa0a0, detail ? 7 : 4); box(x, y + 6.9, z, 1.1, .1, .26, 0xd9d9d2, 1.57) }) }
 // White kerb wall and railing round the test ground.
 fence([[-2364, -3599], [-2359.4, -3636], [-2353.4, -3696], [-2347.4, -3742], [-2343, -3777]], { h: 1.7, plinth: .5, plinthColor: 0xe6e5df, color: 0xb9bebd, every: 2.6 });
 fence([[-2399.5, -3779], [-2407.5, -3753], [-2412, -3715], [-2417.6, -3670.5]], { h: 1.9, plinth: .4, plinthColor: 0xe6e5df, kind: 'mesh', color: 0x97a09c, every: 3 });

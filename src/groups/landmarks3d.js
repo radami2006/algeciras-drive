@@ -56,6 +56,7 @@ const turns = [
   () => import('../districts/carcel.js'),
   () => import('../districts/comercios.js'),
   () => import('../districts/puertaeuropa.js'),
+  () => import('../districts/supernorte.js'),
   () => import('../districts/laspalomas.js'),
   () => import('../districts/publicos.js'),
   () => import('../districts/interiores/index.js'),

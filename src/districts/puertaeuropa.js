@@ -75,7 +75,7 @@ for (const [x, z] of [[-2166.1, -423.8], [-2206.2, -417]]) {
 }
 // The ramp of the slip road is held by a low wall of the same concrete.
 { // It is held outside by a wall that climbs with it; at its foot, the door of the lower floors.
-  const R = trace(RAMPS[0], -1), q = [R.s[1] + 3, R.s[2], (R.s[2] + R.s[3]) / 2, R.s[3], R.L - 5].map(t => [...R.at(t, 3.6), R.value(t, 2) + .95]), K = trace(q);
+  const R = trace(RAMPS[0], -1), q = [R.s[1] + 8, R.s[2], (R.s[2] + R.s[3]) / 2, R.s[3], R.L - 5].map(t => [...R.at(t, 3.6), R.value(t, 2) + .95]), K = trace(q);
   wall(q, { top: t => K.value(t, 2), color: CONCRETE, cap: 0xc9c3b6, w: .3, foot: -6 });
   const [x, z] = [-1995.6, -497.7], a = atan2(1.8, -2.6) + PI / 2, u = [cos(a), sin(a)], v = [-sin(a), cos(a)], P = (i, j) => [x + u[0] * i + v[0] * j, z + u[1] * i + v[1] * j];
   // The bank between the ramp, the door and the parapet is shut in by one wall, level with the ramp and paved on top.
@@ -159,7 +159,7 @@ C.run(0, C.L, 9, (a, b, detail) => {
 const B = trace([[-2136.6, -453.6], [-2148.7, -445.4], [-2171.1, -436.6], [-2195.2, -431]], -1);
 B.run(0, B.L, 9, (a, b) => { B.wall(a, b, TOP - .5, CINE, 0xe9e9e4); B.flat(a, b, CINE, .02, -.7, 0xd3d5d2) });
 // The louvred cage beside the entrance, below the name of the cinemas.
-const CAGE = trace([[-2195.6, -424.8], [-2198.2, -420.1], [-2205.6, -422.9], [-2206, -426.4]], -1);
+const CAGE = trace([[-2195.6, -424.8], [-2196.6, -422.7], [-2205.4, -425.4], [-2206, -426.4]], -1);
 CAGE.run(0, CAGE.L, 4, (a, b, detail) => { CAGE.wall(a, b, DECK, DECK + 5, 0x4c5459, -.05); for (let y = DECK + .1; y < DECK + 5; y += detail ? .26 : .8) CAGE.wall(a, b, y, y + .13, 0xaab2b5, .02) });
 CAGE.solid(0, CAGE.L, -.2, 0);
 
