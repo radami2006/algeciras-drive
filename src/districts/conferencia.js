@@ -1,0 +1,67 @@
+import { register } from '../core/hub.js';
+import { cos, sin } from '../core/network.js';
+import { along, bushAt, fence, floorOf, keep, palmAt, treeAt } from './surkit.js';
+import { luck } from './campo.js';
+register({ get conferencia() { return conferencia } });
+
+// The loops of the N-350 beside the marina, calle Marina del Carmen, and the
+// walls of paseo de la Conferencia, calle Carteya and the lanes of the Villa
+// Vieja. Outlines: PNOA orthophoto (IGN, CC BY 4.0) and OpenStreetMap (ODbL).
+// Colours and materials: by eye from Google Street View (2024 to 2026).
+// Heights, bushes and the kind of each tree are approximate.
+const STEEL = 0x9aa09f;
+const RAIL = { h: 0, rails: [[.72, .3]], rail: 0xb3b8b6, post: [STEEL, 1, .1], step: 3.6 };
+
+// ------------------------------------------------------------- the west loop
+// A lawn cut in four by low hedges, in a frame of grass, with a few palms.
+const OVAL = [-324, 962, -309, 964, -302, 973, -299, 990, -299, 1010, -300, 1034, -303, 1045, -312, 1052, -322, 1052, -330, 1044, -335, 1028, -336, 1005, -334, 984, -330, 970];
+floorOf(OVAL, 'lawn', { order: 7.1 }); keep(OVAL);
+for (const [x, z, X, Z] of [[-325, 986, -313, 1002], [-326, 1004, -314, 1018], [-326, 1021, -314, 1036]]) fence([x, z, X, z, X, Z, x, Z, x, z], { hedge: [.55, .3], stop: false, step: 4 });
+for (const [x, z] of [[-306, 976], [-307, 1008], [-306, 1034], [-315, 1046], [-318, 970]]) palmAt(x, z, 6 + 2 * luck(x, z));
+
+// The bed of roses between the ramps: stone chips, gravel paths, small shrubs.
+const ROSES = [-325, 1066, -312, 1072, -302, 1067, -304, 1098, -312, 1100];
+floorOf(ROSES, 'gravel', { order: 7.1, edge: '#7c8a4e', wide: 1.4 }); keep(ROSES);
+for (const [x, z] of [[-319, 1072], [-313, 1077], [-307, 1072], [-316, 1080], [-309, 1081], [-314, 1086], [-307, 1088], [-311, 1093], [-306, 1094]]) for (let i = 0; i < 4; i++) bushAt(x + 1.6 * cos(i * 1.7), z + 1.4 * sin(i * 1.7), .45, .6);
+for (const [x, z, r] of [[-317, 1112, 5.4], [-311, 1118, 5], [-321, 1119, 4.4], [-313, 1108, 4]]) treeAt(x, z, r, 9, 0, .85);
+
+// ------------------------------------------------------------- the east loop
+// Bare earth with curved beds of oleander, grey for most of the year.
+const FAN = [-272, 962, -252, 958, -240, 968, -234, 990, -232, 1020, -233, 1050, -238, 1075, -247, 1094, -262, 1108, -272, 1102, -277, 1080, -277, 1020, -274, 980];
+floorOf(FAN, 'earth', { order: 7.1 }); keep(FAN);
+const BEDS = [[-271, 992, -258, 993, -244, 1000], [-272, 1022, -254, 1026, -238, 1031], [-273, 1050, -256, 1056, -238, 1066], [-274, 1078, -262, 1086, -250, 1096], [-272, 1100, -264, 1106]];
+for (const bed of BEDS) for (const o of [-1.2, 1.2]) for (const [x, z] of along(bed, 2.3, .6, o)) bushAt(x, z, .9 + .5 * luck(x, z), 1 + .7 * luck(z, x));
+for (const [x, z] of [[-268, 970], [-255, 988], [-268, 1012]]) palmAt(x, z, 5.5 + 2 * luck(x, z));
+// The triangle of turf and the long earth island to the south.
+const TURF = [-292, 1128, -277, 1131, -268, 1134, -278, 1150, -291, 1170, -297, 1184, -299, 1160, -296, 1138];
+floorOf(TURF, 'turf', { order: 7.1 }); keep(TURF);
+for (const [x, z] of along([-286, 1186, -279, 1206, -268, 1226, -272, 1240, -284, 1226, -288, 1204], 2.6, .5)) bushAt(x, z, .9 + .5 * luck(x, z), 1 + .6 * luck(z, x));
+for (const [x, z] of along([-258, 1150, -250, 1166, -246, 1184], 2.6, .5)) bushAt(x, z, .8 + .5 * luck(x, z), .9);
+
+// ----------------------------------------------------- calle Marina del Carmen
+// Earth between the ramp and the street, behind its guard rail; the slope of
+// the park rises on the other side over a kerb of yellow and blocks.
+const STRIP = [-274, 782, -282, 800, -290, 830, -303, 872, -316, 910, -322, 936, -292, 940, -286, 918, -278, 850, -272, 800];
+floorOf(STRIP, 'dry', { order: 7 }); keep(STRIP);
+fence([-277, 792, -284, 818, -297, 860, -309, 898, -319, 930], RAIL);
+fence([-352, 1100, -349, 1060, -347, 1010, -347, 985], RAIL);
+
+// The scrub of the hill between the railway and the ramps.
+floorOf([-478, 952, -352, 953, -350, 985, -351, 1062, -347, 1096, -400, 1088, -452, 1080, -480, 1030], 'dry', { order: 4.7 });
+floorOf([-340, 880, -318, 898, -326, 925, -352, 934, -470, 928, -480, 880], 'dry', { order: 4.7 });
+for (let i = 0; i < 70; i++) { const x = -472 + 118 * luck(i, 4.1), z = 958 + 116 * luck(8.3, i); if (i % 4) bushAt(x, z, 1 + 1.6 * luck(x, z), 1.1 + 1.7 * luck(z, x)); else treeAt(x, z, 2.2 + 1.6 * luck(x, z), 3.6 + 2 * luck(z, x), 0, .8) }
+
+// ---------------------------------------------------- paseo de la Conferencia
+// To the south, grey blocks under rusty wire with creepers over them; to the
+// north, the oleanders and the white wall of the hotel's lower garden.
+fence([-353, 865.6, -365, 867.4, -400, 869, -440, 870.6, -469, 872, -480, 871.2, -490, 869.4, -513, 862.8, -540, 850.4, -556, 841.6], { h: .95, t: .24, k: 0xa39c8e, mesh: 1.3, post: [0x8f8a7c, 1, .16], step: 3 });
+fence([-560, 820.4, -538, 832.6, -508, 845.6, -487, 852, -469, 854.6, -430, 853, -392, 851.4, -365, 850.2], { h: .6, t: .3, k: 0xe9e6dc, hedge: [1.9, .7], step: 4 });
+// Ivy that has climbed the wire here and there.
+for (const [x, z] of along([-365, 868.2, -440, 871.4, -469, 872.8, -490, 870.2, -513, 863.6], 3.4, 1)) if (luck(x, z) < .5) bushAt(x, z + .6, 1.1 + .5 * luck(z, x), 2 + .6 * luck(x, z));
+
+// ------------------------------------------------------------ calle San Nicolás
+// The ochre garden wall of the school, rounded on top.
+fence([-498.6, 526.4, -492.4, 525.4, -484, 523.4, -470, 517.6], { h: 2.1, t: .3, k: 0xd79a2c, cap: [0xc98a22, .05, .12], smooth: 4 });
+
+const conferencia = { OVAL, FAN };
+export { conferencia };
