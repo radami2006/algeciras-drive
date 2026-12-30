@@ -1,5 +1,5 @@
 import { hub, register } from '../core/hub.js';
-import { GROUND } from '../data/suelosur.js';
+import { GROUND, WALKS } from '../data/suelosur.js';
 import { paint } from './campo.js';
 register({ get suelos() { return suelos } });
 
@@ -27,6 +27,25 @@ for (const { i, j, by } of cells.values()) {
     c.lineJoin = 'round'; c.lineWidth = .7;
     for (const [k, q] of ready) { c.fillStyle = c.strokeStyle = INK[k]; c.stroke(q); c.fill(q, 'evenodd') }
   })
+}
+// Foot ways of OpenStreetMap that the street map of the game leaves out: walks of
+// pale concrete, trodden paths, pedestrian streets, steps and small squares.
+{
+  const data = atob(WALKS); let i = 0, x = 0, z = 0;
+  const num = () => { let v = 0, s = 0, b; do { b = data.charCodeAt(i++); v |= (b & 127) << s; s += 7 } while (b > 127); return v >>> 1 ^ -(v & 1) };
+  const LOOK = [['#b9ae9b', 1.9], ['#b09a76', 1.1], ['#bcae99', 3.6], ['#b3a894', 2.2], ['#bdb09b', .3]];
+  for (let n = num(); n > 0; n--) {
+    const kind = num(), p = []; for (let m = num(); m > 0; m--) { x += num(); z += num(); p.push(x, z) }
+    const xs = p.filter((_, k) => k % 2 === 0), zs = p.filter((_, k) => k % 2), [ink, wide] = LOOK[kind];
+    paint([Math.min(...xs) - 3, Math.min(...zs) - 3, Math.max(...xs) + 3, Math.max(...zs) + 3], 5.4 + (kind === 1 ? 0 : .1), c => {
+      const path = new Path2D(); for (let k = 0; k < p.length; k += 2) path.lineTo(p[k], p[k + 1]);
+      c.lineCap = kind === 3 ? 'butt' : 'round'; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = ink;
+      if (kind === 4) { path.closePath(); c.fill(path) }
+      if (kind !== 1) { c.strokeStyle = '#8f856f80'; c.lineWidth = wide + .3; c.stroke(path) }
+      c.strokeStyle = ink; c.lineWidth = wide; c.stroke(path);
+      if (kind === 3) { c.setLineDash([.1, .32]); c.strokeStyle = '#6f675a'; c.stroke(path) }
+    })
+  }
 }
 const suelos = { INK, tiles: cells.size };
 export { suelos };

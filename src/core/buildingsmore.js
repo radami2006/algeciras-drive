@@ -5,6 +5,8 @@
 // Same rows as in city.js: height, outline, kind. Heights come from the storeys
 // of the cadastre; those of the outlines drawn by hand are approximate.
 export const MORE = [
+  // The closed supermarket of San García, whose plot the cadastre draws as one ring.
+  [7.2, [-44.6, 2315.6, -45.4, 2322, -47.6, 2332.6, -55, 2332, -63.4, 2381.4, -31, 2388.4, -14.4, 2392.6, -9.4, 2366, -4, 2338, -3.4, 2330, -11.6, 2322.6], 2],
   // Sheds of the old cork factory of calle Pablo Díaz; its roofless hall is in cercas.js.
   [6.0, [-1372.8, 220.1, -1383.7, 248.7, -1392.5, 304.3, -1405.6, 302.9, -1404.0, 289.8, -1401.1, 290.2, -1394.8, 249.8, -1399.4, 249.5, -1398.2, 241.2, -1400.5, 219.0], 3],
   [6.0, [-1562.8, 290.2, -1405.6, 302.9, -1392.5, 304.3, -1392.8, 317.6, -1567.0, 302.7], 3],
@@ -145,7 +147,7 @@ export const MORE = [
 // two in the container yard and ten car shades taken down at Las Palomas. The
 // last four are the ones of Verdiales street that MORE brings back taller.
 // The second group are courts and pools that the cadastre lists as buildings.
-export const GONE = [[-1453, 217.4], [-1059.8, 1118], [-898.2, 2626.4], [-1145.3, 1689.4], [-1124, 1687.8], [-1311.7, 3051.9], [-958.3, 2229.6], [-440.2, -514.2], [-335.2, 2684.7],
+export const GONE = [[-44.4, 2283.9], [-1453, 217.4], [-1059.8, 1118], [-898.2, 2626.4], [-1145.3, 1689.4], [-1124, 1687.8], [-1311.7, 3051.9], [-958.3, 2229.6], [-440.2, -514.2], [-335.2, 2684.7],
   [-639.4, 4265.4], [-1300.8, 3227.8], [-1298.6, 3235], [-1305, -860.9], [-1281.5, -864], [-1262, -850.5], [3.5, 2401.3], [-30.7, 2459.5], [-64.8, 2407], [-1980.6, -1970.4],
   [-23.7, -1179.9], [-39.1, -1179.6], [-1949.5, -1504.8], [-1963.7, -1499.1], [-1962.8, -1434.4], [-1991.5, -1488],
   [-1921.1, -1436.8], [-1918.6, -1368.4], [-1924.9, -1366], [-1970.8, -1416.1], [-1983.9, -1369.5], [-1964.1, -1360.7],
