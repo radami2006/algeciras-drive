@@ -112,26 +112,9 @@ function premises(x, z, k, w = 9) {
 }
 
 // ------------------------------------------------------- the shopping centres
-{ // Beside the southern exit, a long curved building with its car park in front.
-  const p = at(-2060, -545, 60) || at(-2060, -520, 90), to = [-1955, -440];
-  if (p) {
-    claim(p, 13); const { top, level } = nave(p, 12, { wall: 0xe2d8c4, roof: 0xd6d2c6, trim: 0xb3292f, skin: 0, plinth: 0x9a8f80, bay: 0, panes: false, doors: false }), all = edgesOf(p).filter(e => e.d > 3 && toward(e, to) > .1);
-    const shops = ['zarpa', 'levantera', 'marisma', 'faro', 'burger', 'timon', 'hogar', 'amarre', 'cesta']; let n = 0, run = 0;
-    for (const e of all) { const m = e.at(e.d / 2, .1), g = max(level - 2, elevation(...e.at(e.d / 2, 3))) + .05, f = e.at(e.d / 2, .2), q = e.at(e.d / 2, 1.2);
-      block(m[0], g - 1, m[1], e.d, 6.4, .16, 0x5b6466, e.a); glass(f[0], g, f[1], e.nx, e.nz, e.d, 4.2, n); block(q[0], g + 4.4, q[1], e.d + .6, .4, 2.6, 0xf1ece0, e.a); block(m[0], g + 9.2, m[1], e.d, .5, .3, 0xb3292f, e.a);
-      for (let s = 4; s < e.d; s += 9) { const l = e.at(s, 1.8); lampAt(l[0], g + 4.3, l[1]) }
-      run += e.d; if (e.d > 8 && run > 16) { run = 0; const k = shops[n++ % shops.length], b = e.at(e.d / 2, .3), W = min(e.d * .84, 12); sign(b[0], g + 5.6, b[1], e.nx, e.nz, W, k) } }
-    const main = [...all].sort((a, b) => b.d - a.d)[0], b = main.at(main.d / 2, .6), a = main.a;
-    block(b[0], top - 3, b[1], 40, 6.2, 1, 0xf4f1e8, a); { const f = main.at(main.d / 2, 1.14); sign(f[0], top - 2.3, f[1], main.nx, main.nz, 38, 'estrecho') }
-    const g = max(level - 2, elevation(...main.at(main.d / 2, 4))); for (const s of [-12, 12]) { const c = main.at(main.d / 2 + s, 6.5); if (open(c[0], c[1], .7, .5)) { tube(c[0], g - .5, c[1], .5, .5, 9, 0xb3292f, 12); solidBox(c[0], c[1], 1, 1, 0, 'post') } } { const c = main.at(main.d / 2, 3.4); block(c[0], g + 8.4, c[1], 30, .6, 7, 0xb3292f, a); for (const s of [-9, 0, 9]) { const l = main.at(main.d / 2 + s, 5); lampAt(l[0], g + 8.3, l[1]) } }
-    // The cinema: a dark box over the western end.
-    { const x = -2163, z = -466; if (insideRing(x, z, p)) { block(x, top, z, 58, 7, 34, 0x35363c, -.42); const q = [x - sin(-.42) * 17.2, z + cos(-.42) * 17.2]; sign(q[0], top + 1.6, q[1], -sin(-.42), cos(-.42), 30, 'cine') } }
-    roofKit(p, top + .02); for (const [x, z, t] of [[-1935, -500, 1.1], [-1990, -455, .6], [-2050, -400, .5], [-1925, -560, 1.2]]) totem(x, z, t, ['estrecho', 'marisma', 'cine', 'burger', 'levantera'], 14)
-  }
-}
+// The one beside the southern exit is in puertaeuropa.js.
 { // The hypermarket on the hill of Las Palomas, with shades over the cars.
-  const p = at(-1800, -1550, 60), to = [-1850, -1380];
-  store(p, 'hiper', to, { h: 9.4, wall: 0xe9e6dc, pole: [-1905, -1380, .4], extra: (front, top, g) => { for (const [f, k] of [[.16, 'faro'], [.3, 'zarpa'], [.72, 'hogar'], [.86, 'amarre']]) { const b = front.at(front.d * f, .3); sign(b[0], g + 3.9, b[1], front.nx, front.nz, min(8, front.d * .13), k) } } });
+  // Drawn in laspalomas.js.
   totem(-1960, -1440, 1.2, ['palomas', 'hiper', 'faro', 'hogar'], 13)
 }
 

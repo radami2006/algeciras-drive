@@ -396,3 +396,15 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+### Algeciras norte: Puerta Europa, Las Palomas, plazas y colegios (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA, MDT y LiDAR (IGN, CC BY 4.0); contornos de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Centro comercial junto a la salida 106 (`puertaeuropa.js`, `plataforma.js`, nuevos):** era una nave beis en una ladera. Ahora es una losa a cota 45 sobre dos plantas de aparcamiento de hormigón con lamas, y encima el edificio curvo con su frente de franjas de color, el tramo blanco de los rótulos, el frente rojo y los cines, blancos y más altos, en el extremo oeste. Rampa junto al pretil, puerta de las plantas bajas, placas solares, lucernarios y aparcamiento.
+- **Centro comercial Las Palomas (`laspalomas.js`, nuevo):** esquina naranja, pirámide de vidrio, soportal de pilares blancos con pérgolas y paseo central de naranjos.
+- **Plazas (`plazasnorte.js`, nuevo):** Picasso y Pangea, óvalos de albero con anillos de losa; Agua Clara, jardín cercado con pilares de ladrillo; El Querer, glorieta con setos.
+- **Colegios y campos (`recintosnorte.js`, nuevo):** el cerramiento de dieciséis recintos según se ve desde la calle: ocre con barrotes en Adalides, blanco con barrotes de colores en Virgen de la Esperanza, gris con malla verde en la escuela infantil Clara Campoamor, rojo con malla en Isla Verde y Puerta del Mar.
+- **`trazos.js` (nuevo):** muros, vallas y bandas continuas en alturas absolutas, con los extremos compartidos.
+
+Aproximado: el largo de cada franja de color, el patio trasero y el interior del aparcamiento de Puerta Europa; todas las alturas de vallas; un solo tipo de cerramiento por recinto; el lugar de bancos y farolas de las plazas. El carril de entrada a las plantas bajas acaba en su puerta. Los nombres de los locales y de los cines son inventados.
