@@ -4,8 +4,9 @@ import { insideBuilding, localObstacle, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { add, quad } from '../scene/world.js';
 import { ID, sheet } from '../scene/barrios.js';
-import { grove, palm, shrub, stonePine } from '../scene/vegetation.js';
+import { blockedAt, fanPalm, grove, palm, shrub, stonePine } from '../scene/vegetation.js';
 import { luck, paint, roadGap, site } from './campo.js';
+import { PARK_PALMS } from './copaslinea.js';
 import { DIGITS, POOLS, TREES, WALLS } from './lineaosm.js';
 
 // The trees, garden walls, hedges and private pools of La Línea, each where
@@ -17,6 +18,8 @@ const counts = { trees: 0, walls: 0, metres: 0, pools: 0 };
 
 // ---- trees ----
 // Streets lined with palms, seen in Street View.
+// The Levante promenade has fan palms.
+const FANS = /Mediterráneo|Santa María/;
 const PALMS = /Ejército|Príncipe de Asturias|Mediterráneo|Avenida de España|Paseo Marítimo|María Guerrero/;
 for (const row of TREES.split('\n')) {
   const [i, j, ...kinds] = row.split(' ');
@@ -30,11 +33,20 @@ for (const row of TREES.split('\n')) {
     counts.trees++;
     solidCircle(x, z, .28);
     add(x, z, detail => {
-      if (palmy) palm(x, z, size === 5 || size === 0 ? 5.6 + q * 3 : 4.4 + size * 1.9);
+      if (palmy && road && FANS.test(road.s.route?.name || road.s.name || '')) fanPalm(x, z, 4.8 + q * 3, q * 40, .85);
+      else if (palmy) palm(x, z, size === 5 || size === 0 ? 5.6 + q * 3 : 4.4 + size * 1.9);
       else if (pine) stonePine(x, z, 5.4 + size * 1.3, 0, detail);
       else grove(x, z, size < 2, 0, detail)
     })
   }
+}
+
+// Fan and date palms among the trees of the Princesa Sofía park.
+for (const t of PARK_PALMS.split(' ')) {
+  const [x, z, h] = t.split(',').map(Number), q = luck(x, z);
+  if (roadGap(x, z) < .6 || blockedAt(x, z, .5)) continue;
+  counts.trees++; solidCircle(x, z, .28);
+  add(x, z, () => q < .5 ? fanPalm(x, z, h * .85, q * 40, .9) : palm(x, z, Math.min(7.2, h * .7)))
 }
 
 // ---- walls, fences and hedges ----
@@ -48,8 +60,12 @@ for (const row of WALLS.split('\n')) {
   // Cut into pieces of six metres at most, out of the streets.
   const run = [];
   for (let k = 1; k < p.length; k++) { const d = hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]), n = max(1, Math.round(d / 6)); for (let s = k > 1 ? 1 : 0; s <= n; s++) run.push([p[k - 1][0] + (p[k][0] - p[k - 1][0]) * s / n, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * s / n]) }
+  // Drawn in lineaplazas.js, or low planters in rose render, as on the square of the Constitution.
+  const [cx, cz] = [0, 1].map(i => run.reduce((t, q) => t + q[i], 0) / run.length);
+  if (hypot(cx - 8999, cz + 3327) < 16 || hypot(cx - 8200, cz + 5207) < 9 || cx > 7684 && cx < 7736 && cz > -3380 && cz < -3322) continue;
+  const planter = cx > 8210 && cx < 8300 && cz > -3482 && cz < -3318;
   const own = run.map(q => elevation(...q)), y = own.map((_, k) => { let t = 0, m = 0; for (let s = max(0, k - 2); s <= min(own.length - 1, k + 2); s++) { t += own[s]; m++ } return t / m });
-  const q = luck(...p[0]), tone = kind === 'f' ? 0x59636a : WALL[floor(q * WALL.length)], H = kind === 'h' ? 1.5 : kind === 'f' ? 1.9 : kind === 'r' ? 1 : 1.5 + luck(p[0][1], p[0][0]) * .8, tiled = kind === 'w' && q * 13 % 1 < .22, block = kind === 'w' && tone === 0xb9b4a8;
+  const q = luck(...p[0]), tone = planter ? 0xb8655a : kind === 'f' ? 0x59636a : WALL[floor(q * WALL.length)], H = planter ? .55 : kind === 'h' ? 1.5 : kind === 'f' ? 1.9 : kind === 'r' ? 1 : 1.5 + luck(p[0][1], p[0][0]) * .8, tiled = !planter && kind === 'w' && q * 13 % 1 < .22, block = !planter && kind === 'w' && tone === 0xb9b4a8;
   counts.walls++;
   for (let k = 1; k < run.length; k++) {
     const A = run[k - 1], B = run[k], mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2, d = hypot(B[0] - A[0], B[1] - A[1]);

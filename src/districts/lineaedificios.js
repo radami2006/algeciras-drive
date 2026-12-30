@@ -2,7 +2,8 @@ import { elevation } from '../core/terrain.js';
 import { PI, atan2, cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { solidBox } from '../core/roam.js';
 import { beam, block, face, tube } from '../scene/monument.js';
-import { arch, edgesOf, flag, frame, group as plain, pane, prism, replace, ringOf } from '../scene/fixtures.js';
+import { arch, edgesOf, flag, frame, pane, prism, replace, ringOf } from '../scene/fixtures.js';
+import { group } from './lineakit.js';
 import { placards } from '../scene/placards.js';
 
 // La Línea: bullring, stadium, sports hall, covered market, bus station,
@@ -13,12 +14,6 @@ import { placards } from '../scene/placards.js';
 // mouldings and everything on the courtyard sides are approximate.
 const GLASS = 0x2f4652, WHITE = 0xf5f3ec, OCRE = 0xd49a3a, TILE = 0xb0603f, IRON = 0x1f2426, CREAM = 0xe6d6b4;
 const signs = placards(), y0 = elevation;
-// The landmark shader shows its colours unconverted: lift a whole group to match the streets, a little warmer because its shade is blue.
-const group = (reach, draw) => {
-  const lod = plain(reach, draw), tone = lod?.levels[0].object.geometry.attributes.tone;
-  if (tone) for (let i = 0; i < tone.array.length; i++) if (i % 4 < 3) { const c = tone.array[i]; tone.array[i] = (c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055) * [1.04, .98, .86][i % 4] }
-  return lod
-};
 const board = (text, back = '#f7f4e8', ink = '#3a2c22') => signs.board(text, { back, ink, edge: null });
 const hangOn = (e, t, Y, row, w, h, r = .2) => signs.hang(row, e.x + e.u * t + e.nx * r, Y, e.z + e.v * t + e.nz * r, w, h, atan2(-e.nx, e.nz));
 const foot = q => q.reduce((m, p) => max(m, y0(...p)), -9), low = q => q.reduce((m, p) => min(m, y0(...p)), 99);
