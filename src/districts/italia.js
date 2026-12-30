@@ -919,7 +919,7 @@ const italia = (() => {
         if (e < 3.2 || e > 21.5 || !inBox(mx, mz) || inMir(mx, mz) || inCem(mx, mz, 3)) continue;
         const h = nearest(mx, mz);
         if (h && h.dist < roadWidth(h.s) * .5 + 2.4) continue;
-        if (inCapsule(mx, mz, RF + .6) || inReservoir(mx, mz, 8) || nearNorth(mx, mz, 3) || inLot(mx, mz) || inCourt(mx, mz, 2.6)) continue;
+        if (inCapsule(mx, mz, RF + .6) || inReservoir(mx, mz, 8) || nearNorth(mx, mz, 3) || inLot(mx, mz) || inCourt(mx, mz, 2.6) || hub.courtAt?.(mx, mz, 2)) continue;
         if (!lotRoom(mx, mz, 4.2)) continue;
         const [u, v] = ST(mx, mz);
         if (abs(u) < 34 && v > RF - 1 && v < RF + 16) continue;

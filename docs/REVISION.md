@@ -319,3 +319,27 @@ Aproximado: medidas de vuelos y bajos, número exacto de plantas y plazas, y alt
 Corrección: no hay viales del puerto bajo naves. Lo que se contaba como edificio son las losas del borde del muelle.
 
 Pendiente: esas losas tapan el asfalto de algún vial junto al cantil, como en (30, -313).
+
+## Cámara de Comercio, Zona Franca y polideportivo (30-12-2026)
+
+Niveles del MDT de 5 m del IGN; plantas de la ortofoto PNOA y el catastro; frentes, a ojo, de Google Street View
+(diciembre de 2026) y de la foto «Cámara comercio Algeciras.JPG» de Falconaumanni (Commons, CC BY-SA 3.0). Ninguna imagen va en el repositorio.
+
+- **`src/districts/terraces.js`:** terreno hecho (taludes, rampas, patios hundidos) que el relieve de 6 m no puede guardar.
+- **`camara.js`:** el edificio estaba subido a un montículo: el juego le ponía un talud inventado y el relieve suavizado daba 13-14,5 m donde el IGN da 12,6. Ahora la planta baja de piedra oscura queda a la altura de la calle y la de cristal, encima, sobre sus pilares. Escalera, rampa del garaje, verja, banderas y explanada.
+- **`zonafranca.js`:** el edificio de al lado, el centro de negocios de la Zona Franca: antes era un bloque de pisos.
+- **`cornisa.js`:** plaza de la Torre del Almirante con el bar, las pérgolas, el seto y los aparatos.
+- **`polideportivo.js`:** rehecho entero: pista con cubierta de pirámide, piscina sobre su talud, piscina de ocho lados, pádel, baloncesto, valla y puertas.
+
+Aproximado: los frentes que miran al mar y a los patios, y las alturas de las cubiertas interiores.
+
+## Pabellones, campos, piscinas y parques infantiles (30-12-2026)
+
+- **`src/districts/canchas.js` y `canchasdatos.js`:** 193 pistas, campos, piscinas y parques infantiles en su sitio, con su forma, su deporte y su color. Contornos de OpenStreetMap (ODbL); color medido en la ortofoto PNOA; nivel del MDT del IGN. Antes la mayoría eran una mancha verde y al norte los colores salían por sorteo. Nadie planta ni pone muebles encima.
+- **`src/districts/deportes.js`:** pabellones municipales Andrés Mateo y Manuel Marín Grandy «Periquito», El Loren con sus tres patios en escalón, gradas y tapias de La Bombonera, San García y el campo de la calle Séneca, pista cubierta del CEIP Caetaria y las cuatro pistas de encima del supermercado de Fernando de Herrera.
+- **Edificios que no lo eran:** 17 del catastro eran pistas o piscinas (`GONE`), entre ellos La Bombonera entera. El CEIP San García son cinco bloques y no uno; con eso desaparece el aviso «No building for CEIP San García».
+- **Colegios:** los que tienen sus pistas en el mapa ya no llevan además un patio inventado.
+
+Aproximado: porterías, canastas, redes, columpios, sombrillas y vallas son de tipo corriente; el lado de cada pabellón que no se ve desde la calle; todas las alturas.
+
+Pendiente: Bahía Park (piscinas y toboganes).

@@ -5,6 +5,7 @@ import { low } from '../core/graphics.js';
 import { luck, open, roadGap, tree } from './campo.js';
 import { panel, raiseSheet, sheet } from './campohitos.js';
 import { flag } from '../scene/fixtures.js';
+import { items as courts } from './canchas.js';
 import { at, edgesOf, toward } from './comercios.js';
 import { GREY, beam, block, claim, clear, dim, face, lampAt, nave, pipe, settle, tube, yard } from './naves.js';
 
@@ -134,9 +135,10 @@ for (const [roof, shop, brand, ink, where, to] of [
 const doors = [], taken = new Set();
 function named(x, z, text, kind, r = 85) {
   let best = null;
-  for (const [h, p] of buildings) {
+  // A school deep inside its own plot has its door far from any street.
+  for (const reach of [34, 60]) if (!best) for (const [h, p] of buildings) {
     if (hypot(p[0] - x, p[1] - z) > r + 60) continue; const c = dim(p), d = hypot(c.x - x, c.z - z); if (d > r || c.area < (kind === 'school' ? 260 : 90) || h < 3 || h > (r < 61 && kind === 'school' ? 14 : 10.5) || taken.has(p)) continue;
-    for (const e of edgesOf(p)) { if (e.d < 5) continue; const m = e.at(e.d / 2, 2.2), g = roadGap(...m); if (g < .3 || g > 34 || insideBuilding(m[0], m[1], elevation(...m) + .5)) continue; const s = d * (kind === 'school' ? 1 : 2) + g * 1.2 - min(e.d, 20) * .8 - min(c.area, 1500) / (kind === 'school' ? 40 : 60); if (!best || s < best.s) best = { s, e, h, p } }
+    for (const e of edgesOf(p)) { if (e.d < 5) continue; const m = e.at(e.d / 2, 2.2), g = roadGap(...m); if (g < .3 || g > reach || insideBuilding(m[0], m[1], elevation(...m) + .5)) continue; const s = d * (kind === 'school' ? 1 : 2) + g * 1.2 - min(e.d, 20) * .8 - min(c.area, 1500) / (kind === 'school' ? 40 : 60); if (!best || s < best.s) best = { s, e, h, p } }
   }
   if (!best) { console.warn('No building for', text); return }
   taken.add(best.p); const { e, h } = best, m = e.at(e.d / 2, .42), y = max(elevation(...e.at(e.d / 2, .6)), elevation(...e.at(e.d * .3, .6)), elevation(...e.at(e.d * .7, .6))), w = min(e.d * .8, 8.4), top = min(h - 1, 3.5), a = e.a, L = (s, q, H, l, k, d, c, g) => { const v = e.at(e.d / 2 + s, q); block(v[0], y + H, v[1], l, k, d, c, a, g) };
@@ -146,8 +148,9 @@ function named(x, z, text, kind, r = 85) {
   if (kind === 'health') { const q = e.at(e.d / 2 - w / 2 + .5, .42); put(...[q[0], y + top + w * .1 + .3, q[1]], e.nx, e.nz, 1.2, 1.2, CELL + 3, 1, 100 / 1024, 172 / 1024) }
   if (kind === 'parish') { // a belfry of one bell over the door
     const H = y + h - .4, q = e.at(e.d / 2, -.5); for (const s of [-1.1, 1.1]) L(s, -.5, h - .5, .6, 2.6, .7, 0xe9e2d0); L(0, -.5, h + 2.1, 3.2, .6, .8, 0xe9e2d0); L(0, -.5, h - .8, 3.4, .5, .9, 0xe9e2d0); tube(q[0], H + .9, q[1], .5, .2, .8, 0x6b5a33, 9); L(0, -.5, h + 2.7, .12, 1.5, .12, 0x2b2d2f); L(0, -.5, h + 3.6, .8, .12, .12, 0x2b2d2f) }
-  // A school playground on the nearest clear and level ground.
-  if (kind !== 'school') return;
+  // A school playground on the nearest clear and level ground, unless its own
+  // courts are on the map.
+  if (kind !== 'school' || courts.some(c => hypot(c.x - m[0], c.z - m[1]) < 95)) return;
   const c = { x: e.mx, z: e.mz }; let spot = null;
   for (let R = 16; R < 62 && !spot; R += 4) for (let i = 0; i < 28 && !spot; i++) for (const t of [a, a + PI / 2]) {
     const X = c.x + cos(i * PI / 14) * R, Z = c.z + sin(i * PI / 14) * R, ys = []; let ok = true;

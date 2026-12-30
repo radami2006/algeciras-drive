@@ -159,10 +159,12 @@ store(at(-1178, 1228, 22), 'marisma', [-1130, 1235], { h: 6.4, deck: true });
 store(at(-1905, -707, 25), 'nortea', [-1860, -690], { h: 6.2, wall: 0xe6e3da });
 store(at(-1322, -1885, 25), 'baldo', [-1300, -1920], { pole: [-1287, -1903, 1.1], f: 1 });
 store(at(-1263, -2723, 25), 'cesta', [-1240, -2660], { h: 6 });
+// Under the sports courts of deportes.js.
+store(at(-997, 1142, 25), 'capazo', [-985, 1105], { h: 4.7, solar: false, pole: null });
 
 // --------------------------------------------- shops under a block of flats
 for (const [x, z, k, w] of [
-  [-597, -217, 'express'], [-756, -827, 'express'], [-1046, -309, 'cesta', 12], [-995, 1132, 'cesta'], [-1225, -1373, 'cesta'], [-1509, -714, 'cesta', 11],
+  [-597, -217, 'express'], [-756, -827, 'express'], [-1046, -309, 'cesta', 12], [-1225, -1373, 'cesta'], [-1509, -714, 'cesta', 11],
   [-2727, -1150, 'capazo'], [-1455, -331, 'capazo'], [-2038, -2003, 'capazo'], [-37, 1983, 'capazo'], [-2635, 1585, 'gavia'], [-880, -678, 'gavia'], [-999, -2028, 'gavia'], [-852, -1802, 'cesta', 11], [-1066, -73, 'cesta'],
   [-1995, 74, 'noche', 7], [-1234, 1737, 'noche', 7], [-818, -335, 'burger'], [-1442, -1187, 'pollo'], [-329, 1277, 'pollo']]) premises(x, z, k, w);
 

@@ -244,10 +244,9 @@ const accesoNorte = (() => {
   return { track }
 })();
 
-// Open spaces of the north side: the mapped sports pitches and parks between
-// Los Pastores, the N-357 and El Rinconcillo. The map gives outlines only. The
-// sport is read from the size of each pitch, so markings, goals, nets, fences
-// and planting are an interpretation, as is the furniture along the paths.
+// Open spaces of the north side: the parks between Los Pastores, the N-357 and
+// El Rinconcillo. The map gives outlines only, so planting and the furniture
+// along the paths are an interpretation. The pitches are in canchas.js.
 const northGreens = (() => {
   const ZONE = [-4300, -5000, 300, -1000];
   const inside = (x, z) => x > ZONE[0] && x < ZONE[2] && z > ZONE[1] && z < ZONE[3];
@@ -275,7 +274,7 @@ const northGreens = (() => {
       for (const s of index.get(k + i * 10000 + j) || []) best = min(best, off(x, z, s.x, s.z, s.X, s.Z) - roadWidth(s) / 2);
     return best
   }
-  const plans = [], ways = new Map();
+  const ways = new Map();
   for (const [kind, p] of urbanData.paths) for (let i = 2; i < p.length; i += 2) {
     if (!inside(p[i], p[i + 1])) continue;
     const leg = [p[i - 2], p[i - 1], p[i], p[i + 1], kind];
@@ -292,7 +291,7 @@ const northGreens = (() => {
     return best
   }
 
-  // ------------------------------------------------------------- pitches --
+  // ------------------------------------------------------- ground paint --
   const paint = new Map();
   function groundPass(x, z, X, Z, draw) {
     for (let i = floor(x / 120); i <= floor(X / 120); i++) for (let j = floor(z / 120); j <= floor(Z / 120); j++) {
@@ -301,169 +300,7 @@ const northGreens = (() => {
       paint.get(k).push(draw)
     }
   }
-  const pitches = [];
-  for (const [kind, q] of areas) {
-    if (kind !== 'pitch' || q.length > 10) continue;
-    let x = 0, z = 0;
-    for (let i = 0; i < 8; i += 2) { x += q[i] / 4; z += q[i + 1] / 4 }
-    if (!inside(x, z) || taken(x, z) || hypot(x + 2257, z + 3674) < 20) continue;
-    const a0 = atan2(q[3] - q[1], q[2] - q[0]), d0 = hypot(q[2] - q[0], q[3] - q[1]), d1 = hypot(q[4] - q[2], q[5] - q[3]);
-    const a = d0 >= d1 ? a0 : a0 + PI / 2, L = max(d0, d1), W = min(d0, d1);
-    if (L > 125 || W < 8 || blockedAt(x, z, 2)) continue;
-    const sport = L > 74 ? 'eleven' : L > 50 ? 'seven' : W < 12 ? 'padel' : L > 31 && L < 44 && W < 21 ? 'tennis' : 'court';
-    pitches.push({ x, z, a, L, W, sport, n: pitches.length })
-  }
-  const at = (p, u, v) => [p.x + u * cos(p.a) - v * sin(p.a), p.z + u * sin(p.a) + v * cos(p.a)];
-  const inPitch = (x, z, pad) => pitches.some(p => {
-    const u = (x - p.x) * cos(p.a) + (z - p.z) * sin(p.a), v = -(x - p.x) * sin(p.a) + (z - p.z) * cos(p.a);
-    return abs(u) < p.L / 2 + pad && abs(v) < p.W / 2 + pad
-  });
-  const HARD = [['#3f6f8f', '#5b8f6a'], ['#a4573c', '#a4573c'], ['#4a7f63', '#a1583f'], ['#4b7a58', '#4b7a58']];
-
-  function paintPitch(c, p) {
-    const { L, W, sport } = p, l = L / 2, w = W / 2;
-    c.save();
-    c.translate(p.x, p.z);
-    c.rotate(p.a);
-    const rect = (u, v, U, V) => c.strokeRect(u, v, U - u, V - v), ring = (u, v, r, a = 0, b = 2 * PI) => { c.beginPath(); c.arc(u, v, r, a, b); c.stroke() };
-    const line = (u, v, U, V) => { c.beginPath(); c.moveTo(u, v); c.lineTo(U, V); c.stroke() };
-    c.strokeStyle = '#f1f1e8';
-    if (sport === 'eleven' || sport === 'seven') {
-      const n = sport === 'eleven' ? 14 : 10;
-      for (let i = 0; i < n; i++) {
-        c.fillStyle = i % 2 ? '#4f7f47' : '#5a8b4f';
-        c.fillRect(-l + i * L / n, -w, L / n + .05, W)
-      }
-      const m = 2, h = l - m, k = w - m, f = L / 105;
-      c.lineWidth = .17;
-      rect(-h, -k, h, k);
-      line(0, -k, 0, k);
-      ring(0, 0, 9.15 * f);
-      for (const s of [-1, 1]) {
-        rect(s * h, -min(k - 2, 20.16 * f), s * (h - 16.5 * f), min(k - 2, 20.16 * f));
-        rect(s * h, -9.16 * f, s * (h - 5.5 * f), 9.16 * f);
-        const b = .93, m0 = s > 0 ? PI - b : -b;
-        ring(s * (h - 11 * f), 0, 9.15 * f, m0, m0 + 2 * b)
-      }
-      // Bare ground in the goalmouths.
-      c.fillStyle = '#a1946a66';
-      for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * (h - 2.4), 0, 2.2, 4.2, 0, 0, 2 * PI); c.fill() }
-      c.restore();
-      return
-    }
-    const [play, out] = HARD[sport === 'padel' ? 0 : (p.n * 7 + floor(abs(p.x))) % 4];
-    c.fillStyle = out;
-    c.fillRect(-l, -w, L, W);
-    c.fillStyle = play;
-    c.lineWidth = .12;
-    if (sport === 'tennis' || sport === 'padel') {
-      const pad = sport === 'padel', h = pad ? l - .1 : 11.885, k = pad ? w - .1 : 5.485, q = pad ? k : 4.115, t = pad ? h - 3 : 6.4;
-      c.fillRect(-h, -k, 2 * h, 2 * k);
-      rect(-h, -k, h, k);
-      if (!pad) { line(-h, -q, h, -q); line(-h, q, h, q) }
-      line(-t, -q, -t, q); line(t, -q, t, q); line(-t, 0, t, 0)
-    } else {
-      const h = l - 1.4, k = w - 1.2;
-      c.fillRect(-h, -k, 2 * h, 2 * k);
-      rect(-h, -k, h, k);
-      line(0, -k, 0, k);
-      ring(0, 0, min(3, k * .4));
-      for (const s of [-1, 1]) {
-        rect(s * h, -min(2.45, k * .4), s * (h - min(5.8, h * .4)), min(2.45, k * .4));
-        ring(s * h, 0, min(6, k * .85), s > 0 ? PI / 2 : -PI / 2, s > 0 ? PI * 1.5 : PI / 2)
-      }
-    }
-    c.restore()
-  }
-  function drawPitch(p, detail) {
-    const { L, W, sport } = p, l = L / 2, w = W / 2, white = 0xf2f1ea;
-    const G = (u, v) => { const [x, z] = at(p, u, v); return elevation(x, z) };
-    const P = (u, v, h) => { const [x, z] = at(p, u, v); return [x, elevation(x, z) + h, z] };
-    const post = (u, v, h, r, k) => { const [x, z] = at(p, u, v); cylinder(x, z, G(u, v) - .2, r, h + .2, k, 6) };
-    const bar = (u, v, y, a, b, c, k) => { const [x, z] = at(p, u, v); box(x, G(u, v) + y, z, a, b, c, k, p.a) };
-    const goal = (u, half, h) => {
-      for (const s of [-half, half]) post(u, s, h, .06, white);
-      bar(u, 0, h - .06, .12, .12, half * 2, white);
-      if (detail) {
-        // Net: a few cords, slack towards the ground.
-        const s = Math.sign(u), cord = (A, B) => quad(A, B, [B[0], B[1] + .035, B[2]], [A[0], A[1] + .035, A[2]], 0xdfe2dc);
-        const back = (v, t) => P(u + s * (1.6 - .9 * t), v, h * t);
-        for (let i = 0; i <= 4; i++) cord(back(-half, i / 4), back(half, i / 4));
-        for (let i = 0, n = Math.round(half * 3); i <= n; i++) {
-          const v = -half + 2 * half * i / n, A = back(v, 0), B = back(v, 1);
-          quad(A, [A[0] + .03, A[1], A[2] + .03], [B[0] + .03, B[1], B[2] + .03], B, 0xdfe2dc);
-          if (i === 0 || i === n) cord(P(u, v, h - .05), back(v, 1))
-        }
-      }
-    };
-    if (sport === 'eleven' || sport === 'seven') {
-      const m = l - 2, f = L / 105;
-      for (const s of [-1, 1]) goal(s * m, sport === 'eleven' ? 3.66 : 3, sport === 'eleven' ? 2.44 : 2);
-      for (const s of [-1, 1]) {
-        bar(s * 9 * f, -w - 1.4, 0, 5, 2, .08, 0x9dbcbf);
-        bar(s * 9 * f, -w - .9, 2, 5.2, .1, 1.4, 0x2f6a80);
-        bar(s * 9 * f, -w - 1, .4, 4.6, .08, .4, 0xd8a53c)
-      }
-      if (detail) for (const s of [-1, 1]) for (const t of [-1, 1]) {
-        const [x, z] = at(p, s * m, t * (w - 2));
-        cylinder(x, z, G(s * m, t * (w - 2)), .025, 1.5, 0xe0b23a, 5)
-      }
-    } else if (sport === 'tennis' || sport === 'padel') {
-      const k = sport === 'padel' ? w : 6.4;
-      for (const s of [-k, k]) post(0, s, 1.05, .05, 0x2f3c3a);
-      const A = P(0, -k, .06), B = P(0, k, .06), C = P(0, k, .98), D = P(0, -k, .98);
-      hub.front(A, B, C, D, 64, k * 3, 2, .6);
-      quad([D[0], D[1] - .07, D[2]], [C[0], C[1] - .07, C[2]], C, D, white)
-    } else for (const s of [-1, 1]) {
-      goal(s * (l - 1.4), 1.5, 2);
-      // A basketball board over each goal.
-      post(s * (l - .5), 0, 3.4, .09, 0x2f6a80);
-      bar(s * (l - 1.1), 0, 3.3, 1.3, .1, .1, 0x2f6a80);
-      bar(s * (l - 1.7), 0, 2.9, .06, 1.05, 1.8, white);
-      bar(s * (l - 2), 0, 3.05, .45, .04, .45, 0xc9542c)
-    }
-    const tall = sport === 'eleven' ? 15 : sport === 'seven' ? 11 : 7;
-    for (const [u, v] of tall > 9 ? [[-l * .5, -w - 2.6], [l * .5, -w - 2.6], [-l * .5, w + 2.6], [l * .5, w + 2.6]] : [[-l * .55, -w - .7], [l * .55, w + .7]]) {
-      const [x, z] = at(p, u, v);
-      if (roadGap(x, z) < .6) continue;
-      post(u, v, tall, tall > 9 ? .15 : .08, 0x9aa19f);
-      bar(u, v, tall, tall > 9 ? 2.6 : 1.1, .5, .24, 0x59615f);
-      bar(u, v - Math.sign(v) * .14, tall + .06, tall > 9 ? 2.4 : 1, .38, .04, 0xf0eedd)
-    }
-  }
-  for (const p of pitches) {
-    const { L, W, sport } = p, l = L / 2, w = W / 2, R = hypot(l, w) + 4;
-    groundPass(p.x - R, p.z - R, p.x + R, p.z + R, c => paintPitch(c, p));
-    site(p.x, p.z, detail => drawPitch(p, detail));
-    // The fence stops at roads, footpaths, buildings and neighbouring courts.
-    const o = sport === 'eleven' || sport === 'seven' ? 4.4 : sport === 'padel' ? 0 : 1, H = o > 2 ? 1.15 : sport === 'padel' ? 3 : 2.9;
-    const ring = [[-l - o, -w - o], [l + o, -w - o], [l + o, w + o], [-l - o, w + o]];
-    for (let k = 0; k < 4; k++) {
-      const A = ring[k], B = ring[(k + 1) % 4], D = hypot(B[0] - A[0], B[1] - A[1]), n = max(2, Math.round(D / 5));
-      for (let i = 0; i < n; i++) {
-        if (i === floor(n / 2) && !(k % 2)) continue;
-        const a = at(p, A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n), b = at(p, A[0] + (B[0] - A[0]) * (i + 1) / n, A[1] + (B[1] - A[1]) * (i + 1) / n);
-        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        if ([a, b, m].some(q => roadGap(...q) < 1.7 || wayGap(...q) < 2.6 || blockedAt(...q, .3) || pitches.some(t => t !== p && t.n < p.n && (() => {
-          const u = (q[0] - t.x) * cos(t.a) + (q[1] - t.z) * sin(t.a), v = -(q[0] - t.x) * sin(t.a) + (q[1] - t.z) * cos(t.a);
-          return abs(u) < t.L / 2 + 1.6 && abs(v) < t.W / 2 + 1.6
-        })()))) continue;
-        plans.push([a, b]);
-        site(...m, detail => {
-          const y = elevation(...a), Y = elevation(...b), base = o > 2 ? 0 : .3;
-          if (base) for (const s of [-.1, .1]) {
-            const nx = -(b[1] - a[1]) / 5 * s, nz = (b[0] - a[0]) / 5 * s;
-            quad([a[0] + nx, y - .4, a[1] + nz], [b[0] + nx, Y - .4, b[1] + nz], [b[0] + nx, Y + base, b[1] + nz], [a[0] + nx, y + base, a[1] + nz], 0xb9b4a6, s > 0 ? .95 : .8)
-          }
-          if (detail || o < 2) hub.front([a[0], y + base, a[1]], [b[0], Y + base, b[1]], [b[0], Y + H, b[1]], [a[0], y + H, a[1]], 64, o > 2 ? 2 : 5, o > 2 ? 1 : 2, .55);
-          box(a[0], y - .2, a[1], .08, H + .28, .08, 0x5f6b68, p.a);
-          quad([a[0], y + H, a[1]], [b[0], Y + H, b[1]], [b[0], Y + H + .07, b[1]], [a[0], y + H + .07, a[1]], 0xd6d8d2)
-        })
-      }
-    }
-  }
-  // Registered together, so no fence hides the next one from its own test.
-  for (const [a, b] of plans) localObstacle([...a, ...b], 'wall');
+  const inPitch = (x, z, pad) => !!hub.courtAt?.(x, z, pad);
 
   // --------------------------------------------------------------- parks --
   const spots = new Map();
@@ -561,7 +398,7 @@ const northGreens = (() => {
     }
     under(c, x, z, detail)
   };
-  return { pitches, inPitch }
+  return { inPitch }
 })();
 
 export { accesoNorte, northGreens };

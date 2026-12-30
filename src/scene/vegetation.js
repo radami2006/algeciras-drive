@@ -621,6 +621,7 @@ function boulder(x, y, z, r, detail = true) {
 
 // Whether a trunk, wall or post at x, z would stand inside something solid.
 function blockedAt(x, z, r) {
+  if (hub.courtAt?.(x, z, r)) return true;
   for (const o of solids.get(key(x, z, obstacleCell)) || []) {
     if (o.type === 'limit' || x < o.left + 3 - r || x > o.right - 3 + r || z < o.top + 3 - r || z > o.bottom - 3 + r) continue;
     const p = o.p;
