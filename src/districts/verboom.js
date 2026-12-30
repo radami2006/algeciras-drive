@@ -961,7 +961,7 @@ const verboom = (() => {
         shelf(e, 0, e.d, head - .55, -1.9, 0, 0xbfb299, .66);
         panel(e, 0, e.d, head - .55, head, 0, cream);
         shelf(e, 0, e.d, D + .006, -1.9, 0, 0x9c9a94, .66)
-      } else panel(e, 0, e.d, floorY, head, 0, plaza || !west ? cream : 0xd9c9ab);
+      } else panel(e, 0, e.d, floorY, head, 0, west ? plaza ? cream : 0xd9c9ab : plaza ? cream : 0xe4dccb);
       // Glazing, shutters and doors of the ground floor.
       const back = arcade ? -1.86 : .03;
       for (let k = 0; k < bays && e.d > 2; k++) {
@@ -990,7 +990,10 @@ const verboom = (() => {
       }
       // Upper floors.
       const floors = max(1, Math.round((top - head - .25) / 3.05)), fh = (top - .25 - head) / floors;
-      panel(e, 0, e.d, head, top + .55, 0, wall);
+      // Towards the streets the south block is pale stone, with salmon panels
+      // under the windows from the second floor up and at both corners.
+      const pale = !west && !plaza;
+      panel(e, 0, e.d, head, top + .55, 0, pale ? 0xe0d6c4 : wall);
       panel(e, 0, e.d, head, head + .28, .12, cream);
       shelf(e, 0, e.d, head + .28, 0, .12, cream);
       panel(e, 0, e.d, top - .25, top + .05, .16, cream);
@@ -1000,6 +1003,10 @@ const verboom = (() => {
       if (e.d < 2.6) continue;
       for (let f = 0; f < floors; f++) {
         const y = head + f * fh;
+        if (pale && f) {
+          panel(e, .7, e.d - .7, y - .5, y + .82, .03, 0xc58d77);
+          if (e.d > 14) for (const t of [.35, e.d - 3.6]) panel(e, t, t + 3.25, y - .5, y + fh - .5, .02, 0xb87663)
+        }
         if (detail && !low && west) panel(e, 0, e.d, y + .28, y + .38, .02, 0x9d5741);
         for (let k = 0; k < bays; k++) {
           const t = (k + .5) * bay;
@@ -1018,9 +1025,9 @@ const verboom = (() => {
       // Vertical bands of the south block.
       if (!west) for (let k = 0; k <= bays; k += 3) {
         const t = min(e.d - .33, max(.33, k * bay));
-        panel(e, t - .32, t + .32, head, top + .55, .24, cream);
+        panel(e, t - .32, t + .32, head, top + .55, .24, pale ? 0xe0d6c4 : cream);
         for (const s of [-.32, .32])
-          quad(e.pt(t + s, head, 0), e.pt(t + s, head, .24), e.pt(t + s, top + .55, .24), e.pt(t + s, top + .55, 0), cream, e.light * .82)
+          quad(e.pt(t + s, head, 0), e.pt(t + s, head, .24), e.pt(t + s, top + .55, .24), e.pt(t + s, top + .55, 0), pale ? 0xe0d6c4 : cream, e.light * .82)
       }
       // Black pergola at the foot of the south block, facing the square.
       if (!west && plaza && e.d > 5) {
