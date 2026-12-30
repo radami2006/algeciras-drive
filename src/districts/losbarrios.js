@@ -306,6 +306,41 @@ function slide(x, z, tone, post) {
   }
 }
 
+// ------------------------------------------------------------ recinto ferial
+// The fairground between the two avenues is one esplanade of bare concrete and
+// beaten earth, empty but for cars, with the pale floors of the booths. Drawn
+// over the orthophoto; which cars stand there is approximate.
+const FAIR = [-4490, -5659, -4487, -5608, -4481, -5544, -4467, -5471, -4438, -5341, -4450, -5331, -4509, -5343, -4530, -5358, -4635, -5598, -4630, -5614, -4519, -5665];
+{
+  slab(FAIR, '#aeaba2', 6.2, '#c9c4b8');
+  for (const ring of [[-4557, -5650, -4519, -5664, -4497, -5656, -4495, -5632, -4541, -5608], [-4540, -5604, -4501, -5618, -4497, -5560, -4488, -5503, -4498, -5506], [-4505, -5413, -4483, -5421, -4490, -5490, -4478, -5488, -4460, -5400, -4442, -5344, -4452, -5335, -4508, -5346, -4522, -5362, -4504, -5376, -4500, -5390]]) slab(ring, '#c0b098', 6.25);
+  for (const ring of [[-4578, -5596, -4564, -5604, -4552, -5586, -4573, -5578], [-4571, -5576, -4551, -5584, -4541, -5562, -4561, -5554], [-4559, -5549, -4538, -5557, -4525, -5527, -4546, -5519], [-4543, -5517, -4523, -5523, -4516, -5506, -4530, -5499, -4536, -5503]]) slab(ring, '#cbc0b3', 6.3, '#a8a49a');
+  slab([-4586, -5639, -4576, -5642, -4560, -5602, -4569, -5601], '#b8a498', 6.3, '#a08c82');
+  paint(boundsOf(FAIR), 6.35, c => {
+    c.save(); c.clip(pathOf(FAIR)); c.lineCap = 'butt';
+    const line = (w, tone, ...q) => { c.lineWidth = w; c.strokeStyle = tone; c.beginPath(); for (let i = 0; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); c.stroke() };
+    line(8, '#9b9993', -4567, -5640, -4492, -5493, -4482, -5440); line(4.6, '#98948b', -4541, -5470, -4500, -5396); line(6, '#a19d94', -4546, -5402, -4476, -5430); line(3, '#a19d94', -4590, -5600, -4541, -5478);
+    // Joints of the concrete, five metres apart.
+    c.globalAlpha = .55;
+    for (let k = -30; k < 60; k++) line(.07, '#7f7c74', -4640 + k * 5 * .92, -5600 + k * 5 * -.39, -4530 + k * 5 * .92, -5345 + k * 5 * -.39);
+    for (let k = 0; k < 60; k++) line(.07, '#7f7c74', -4640 + k * 5 * .4, -5610 + k * 5 * .92, -4500 + k * 5 * .4, -5670 + k * 5 * .92);
+    c.restore()
+  });
+  const row = (x, z, X, Z, step, turn, rate) => {
+    const d = hypot(X - x, Z - z);
+    for (let t = 0; t < d; t += step) {
+      const a = x + (X - x) * t / d, b = z + (Z - z) * t / d;
+      if (luck(a, b) > rate || blockedAt(a, b, 1.1) || roadGap(a, b) < 1.6 || crossingNear(a, b, 4)) continue;
+      const n = parkedCars.length;
+      parked(a, b, turn, parkingColors[floor(luck(b, a) * parkingColors.length)], true);
+      if (parkedCars.length > n) hub.standCar(parkedCars.at(-1))
+    }
+  };
+  row(-4499.4, -5598, -4494, -5534, 3.3, 0, .8); row(-4557, -5648, -4545, -5618, 3.1, .35, .75); row(-4553, -5651, -4531, -5655, 3, 1.25, .7);
+  row(-4531, -5626, -4500, -5638, 4.4, 1.25, .6); row(-4596, -5621, -4585, -5588, 4.6, 1.2, .5); row(-4497, -5399, -4485, -5402, 3, 1.4, .8);
+  if (open(-4490, -5489, 3, 1)) { solidBox(-4490, -5489, 6, 7, .2, 'wall'); add(-4490, -5489, () => localFrame(-4490, -5489, .2, () => { box(0, -.2, 0, 6, 3, 7, 0xe9e5da); box(0, 2.8, 0, 6.6, .22, 7.6, 0xc9c3b6); for (const v of [-1.8, 1.8]) box(3.02, 0, v, .06, 2.1, .9, 0x4d6a5a) })) }
+}
+
 // ----------------------------------------------------------- round La Montera
 // Paving in a ring, the wide red and white steps to the avenue, lawns.
 {
@@ -467,7 +502,7 @@ for (const row of CROWNS.split('\n')) {
 const HOUSES = new Map(), cell = (x, z) => floor(x / 45) * 10000 + floor(z / 45);
 for (const [, p] of buildings) if (townOfBarrios(p[0], p[1])) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = cell(p[0] + i * 45, p[1] + j * 45); HOUSES.set(k, (HOUSES.get(k) || 0) + 1) }
 const others = hub.keepClear;
-hub.keepClear = (x, z) => townOfBarrios(x, z) && ((HOUSES.get(cell(x, z)) || 0) > (farmland(x, z) ? 2 : 5) || planted(x, z)) || !!others?.(x, z);
+hub.keepClear = (x, z) => townOfBarrios(x, z) && ((HOUSES.get(cell(x, z)) || 0) > (farmland(x, z) ? 2 : 5) || planted(x, z) || insideRing(x, z, FAIR)) || !!others?.(x, z);
 
 const losbarrios = { counts, crowns };
 export { clipped, date, hedge, lantern, orange, pairs, shade, slab, slide, square, wall, losbarrios };
