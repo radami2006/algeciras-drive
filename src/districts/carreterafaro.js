@@ -25,7 +25,7 @@ if (line.length) {
   openFronts.push([-760, 4380, -180, 4760], [-240, 4640, 1230, 5700]);
   const steel = { h: 0, rails: [[.72, .3]], rail: 0xb4b9b7, post: [0x9aa09e, 1, .1], step: 6 };
   for (const [a, b] of [[-560, -425], [-385, 560], [700, 1140]]) fence(stretch(a, b, -5.5), steel);
-  const concrete = { t: .3, k: 0xa19d92, step: 4, smooth: 3 };
+  const concrete = { t: .3, k: 0xc2beb4, skin: 'concrete', step: 4, smooth: 3 };
   fence(stretch(-600, -330, 6), { ...concrete, h: .95 });
   fence(stretch(-60, 520, 6.2), { ...concrete, h: 1.7 });
   fence(stretch(790, 1140, 9), { ...concrete, h: 1.3 });

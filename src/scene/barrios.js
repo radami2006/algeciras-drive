@@ -1747,12 +1747,15 @@ function garden(plan, e) {
   const steps = floor(e.d / 2) + 1, gateT = e.d * (own < .5 ? .25 : .75);
   for (let k = 0; k <= steps; k++) if (!open(at(e.d * k / steps)) || !open(at(e.d * k / steps, out * .5))) return;
   const kind = floor(own * 47) % 3, tone = kind === 1 ? 0xb0634a : choose(own * 31 % 1, STYLE.chalet.walls), H = kind === 2 ? .55 : 1.05;
+  // Whoever knows the real walls draws them instead (districts/tapias.js).
+  (hub.yards ||= []).push({ a: at(0), b: at(e.d), c: at(0, .1), d: at(e.d, .1), s: gateT - .8, S: gateT + .8, L: e.d, nx: -e.nx, nz: -e.nz, own, tone });
   for (const [a, b] of [[at(0, .1), at(0)], [at(0), at(gateT - .8)], [at(gateT + .8), at(e.d)], [at(e.d), at(e.d, .1)]]) {
     const L = hypot(b[0] - a[0], b[1] - a[1]);
     if (L < .6) continue;
     const nx = -(b[1] - a[1]) / L * .1, nz = (b[0] - a[0]) / L * .1;
     localObstacle([a[0] + nx, a[1] + nz, b[0] + nx, b[1] + nz, b[0] - nx, b[1] - nz, a[0] - nx, a[1] - nz], 'wall');
     site((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, detail => {
+      if (hub.yardsDrawn) return;
       const y = elevation(...a), Y = elevation(...b);
       const A = (s, up) => [a[0] + nx * s, y + up, a[1] + nz * s], B = (s, up) => [b[0] + nx * s, Y + up, b[1] + nz * s];
       for (const s of [-1, 1]) quad(A(s, -.4), B(s, -.4), B(s, H), A(s, H), tone, s > 0 ? .95 : .82);
@@ -1769,7 +1772,7 @@ function garden(plan, e) {
   }
   const gate = at(gateT);
   site(...gate, detail => {
-    if (!detail) return;
+    if (!detail || hub.yardsDrawn) return;
     const y = elevation(...gate), g = (t, up) => { const q = at(gateT + t); return [q[0], y + up, q[1]] };
     for (const t of [-.8, .8]) prism(g(t, -.3), .3, 1.75, .3, tone, box);
     quad(g(-.66, .1), g(.66, .1), g(.66, 1.25), g(-.66, 1.25), choose(own * 5 % 1, [0x2f6272, 0x5f3d29, 0x4e7059]))

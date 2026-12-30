@@ -14,7 +14,7 @@ register({ get recintos() { return recintos } });
 const OCHRE = 0xdba94c, CREAM = 0xd9c9a3, BLUE = 0x7288a0, CLAY = 0xdc9468, WHITE = 0xf2f0e9, IRON = 0x2e3230, GREEN = 0x2c6a4b;
 const W = {
   ochre: { h: 1.5, t: .24, k: OCHRE, base: [.3, 0xb98a3a] }, ochreLow: { h: .6, t: .3, k: OCHRE, cap: [0xc79640, .04, .08] },
-  lattice: { h: 1.35, t: .24, k: OCHRE, base: [.3, 0xb98a3a], cap: [0xf4f1ea, .02, .36] },
+  lattice: { h: 1.35, t: .24, k: OCHRE, base: [.3, 0xb98a3a], lat: [.36, 0xf4f1ea], cap: [0xe9e4d8, .0, .04] },
   balusters: { h: .55, t: .24, k: CREAM, cap: [0xeee6d3, .04, .08], bars: [.62, 0xf1ebdc, .19], rails: [[.78, .16]], rail: 0xefe7d5, pier: [2, .42, .84, CREAM], step: 2 },
   blue: { h: .9, t: .26, k: BLUE, bars: [1.35, 0xeef0f0, .12], pier: [1, .4, 1.5, BLUE], step: 3.2 },
   clay: { h: .95, t: .24, k: CLAY, mesh: 1.75, post: [0x8f9694, 1, .06], rails: [[.62, .04], [1.2, .04]], rail: 0xa9aeab, pier: [1, .4, 1.85, CLAY], step: 3.1 },

@@ -10,6 +10,7 @@ import { parked, parkingColors } from '../scene/streets.js';
 import { blockedAt, palm, shrub } from '../scene/vegetation.js';
 import { crown } from '../scene/shadetrees.js';
 import { luck, paint, pathOf, roadGap, site } from './campo.js';
+import { leaf, skin } from './muros.js';
 
 // Pieces shared by the districts of the south (saladillo, pescadores, conferencia,
 // sangarcia...): fences that run as one line, floors, lamps, palms and car parks.
@@ -48,14 +49,58 @@ function nodesOf(line, step, smooth) {
   });
   return out
 }
+// A gate splits the line where it stands: two nodes take the place of the rest.
+function cutGate(nodes, gate, ways) {
+  const [x, z, w] = gate; let best = 1e9, k = 0, s = 0; const arc = [0];
+  for (let i = 0; i + 1 < nodes.length; i++) {
+    const a = nodes[i], b = nodes[i + 1], u = b.x - a.x, v = b.z - a.z, q = u * u + v * v || 1, f = max(0, min(1, ((x - a.x) * u + (z - a.z) * v) / q)), d = hypot(x - a.x - u * f, z - a.z - v * f);
+    arc.push(arc[i] + Math.sqrt(q)); if (d < best) { best = d; k = i; s = arc[i] + f * Math.sqrt(q) }
+  }
+  if (best > 6) return;
+  const lo = max(.02, s - w / 2), hi = min(arc.at(-1) - .02, s + w / 2);
+  const point = d => { let i = 0; while (i + 2 < nodes.length && arc[i + 1] < d) i++; const a = nodes[i], b = nodes[i + 1], f = (d - arc[i]) / (arc[i + 1] - arc[i] || 1), m = n => a[n] + (b[n] - a[n]) * f; return { x: m('x'), z: m('z'), g: m('g'), h: m('h'), nx: m('nx'), nz: m('nz'), corner: true } };
+  const A = point(lo), B = point(hi), first = arc.findIndex(d => d > lo), rest = arc.findIndex(d => d > hi);
+  nodes.splice(first, rest - first, A, B); ways.set(A, gate)
+}
+// Posts, leaf and the obstacle of a closed gate.
+function gateway(p, q, [, , w, kind = 'sheet', color = 0x55605e, H], wall) {
+  const top = H ?? max(1.7, wall.h), a = atan2(q.z - p.z, q.x - p.x);
+  localObstacle([p.x, p.z, q.x, q.z], 'wall');
+  leaf([p.x, p.h, p.z], [q.x, q.h, q.z], top, kind, color);
+  site((p.x + q.x) / 2, (p.z + q.z) / 2, () => { for (const n of [p, q]) { box(n.x, min(n.g, n.h) - .6, n.z, .34, top + .7 + n.h - min(n.g, n.h), max(.3, wall.t + .06), wall.k, a); box(n.x, n.h + top + .1, n.z, .44, .1, max(.4, wall.t + .16), 0xe6dfd0, a) } })
+}
+// What the wall is made of, as a skin on both faces of a stretch.
+function dress(at, foot, p, q, u, L, { h, r, k, base, cap, tex, bars, mesh, post, stuff, lat, tiles, wire, ends }) {
+  const U = u + L, top = h + (lat ? lat[0] : 0) + (cap ? cap[2] : 0), o = r + .006, put = (n, s, y, Y, c, f = 1) => skin(n, at(p, s, y), at(q, s, y), at(q, s, Y), at(p, s, Y), u, U, y, Y, c, f);
+  if (h > .25 && !tex) {
+    for (const s of [-1, 1]) {
+      const b = base ? base[0] : -.5;
+      put(stuff, s * o, b, h, k);
+      if (base) put(base[2] || 'plaster', s * (o + .02), -.5, b, base[1], .96)
+    }
+    for (const e of ends) if (e) skin(stuff, at(e, -o, -.4), at(e, o, -.4), at(e, o, h), at(e, -o, h), 0, 2 * o, -.4, h, k, .94)
+  }
+  if (lat) for (const s of [-.06, .06]) put(lat[2] || 'lattice', s, h, h + lat[0], lat[1]);
+  if (tiles) {
+    const y = top; for (const s of [-1, 1]) skin('tile', at(p, s * (r + .13), y - .05), at(q, s * (r + .13), y - .05), at(q, 0, y + .17), at(p, 0, y + .17), u, U, 0, .3, tiles, s < 0 ? 1 : .92)
+  }
+  if (bars) put('bars', 0, top + .02, top + bars[0], bars[1]);
+  if (mesh) put(wire, 0, top, top + mesh, wire === 'cloth' ? 0x2f6b4a : post?.[0] ?? 0x9aa09f)
+}
 // style: { h, t, k: solid wall | base: [h, colour] painted plinth | cap: [colour, overhang, thickness] |
 //  tex: [sheet, metres] | bars: [height, colour, spacing] | mesh: height of wire | post: [colour, every n nodes] |
+//  skin: material of the wall (muros.js), 'plaster' unless told; lat: [height, colour, sheet] pierced course on top;
+//  tiles: colour of a coping of curved tiles; wire: 'wire' | 'chain' | 'cloth'; gates: [[x, z, width, kind, colour, height], ...]
 //  pier: [every n nodes, width, height over the wall, colour] | rails: [[height, thickness], ...], colour rail | hedge: [height, half width] }
 function fence(line, style) {
-  const { h = 0, t = .2, k = 0xe9e4d8, base, cap, tex, bars, mesh, post, pier, rails, rail = 0x8a9290, hedge, step = 3, smooth = 2, stop = true, gate = .25 } = style;
-  const nodes = nodesOf(line, step, smooth), r = t / 2, skip = [];
+  const { h = 0, t = .2, k = 0xe9e4d8, base, cap, tex, bars, mesh, post, pier, rails, rail = 0x8a9290, hedge, step = 3, smooth = 2, stop = true, gate = .25, skin: stuff = 'plaster', lat, tiles, wire = 'wire', gates = [] } = style;
+  const nodes = nodesOf(line, step, smooth), r = t / 2, skip = [], ways = new Map();
+  for (const g of gates) cutGate(nodes, g, ways);
   for (let i = 0; i + 1 < nodes.length; i++) skip.push([0, .33, .67, 1].some(q => roadGap(nodes[i].x + (nodes[i + 1].x - nodes[i].x) * q, nodes[i].z + (nodes[i + 1].z - nodes[i].z) * q) < gate));
+  let run0 = 0;
   for (let i = 0; i + 1 < nodes.length; i++) {
+    const from = run0; run0 += hypot(nodes[i + 1].x - nodes[i].x, nodes[i + 1].z - nodes[i].z);
+    if (ways.has(nodes[i])) { gateway(nodes[i], nodes[i + 1], ways.get(nodes[i]), { h: max(h + (lat?.[0] || 0), 1.2), t, k }); skip[i] = true; continue }
     if (skip[i]) continue;
     const p = nodes[i], q = nodes[i + 1], L = hypot(q.x - p.x, q.z - p.z);
     if (L < .05) continue;
@@ -64,7 +109,8 @@ function fence(line, style) {
     const mix = (f, o, y) => [p.x + (q.x - p.x) * f + p.nx * o, p.h + (q.h - p.h) * f + y, p.z + (q.z - p.z) * f + p.nz * o];
     const lit = s => .86 + .14 * (s * (p.nx * .6 + p.nz * .8));
     const run = (o, y, Y, c) => { for (const s of [-1, 1]) quad(at(p, s * o, y), at(q, s * o, y), at(q, s * o, Y), at(p, s * o, Y), c, lit(s)); quad(at(p, -o, Y), at(q, -o, Y), at(q, o, Y), at(p, o, Y), c, 1.08) };
-    const ends = [i === 0 || skip[i - 1] ? p : null, i + 2 === nodes.length || skip[i + 1] ? q : null];
+    const ends = [i === 0 || skip[i - 1] ? p : null, i + 2 === nodes.length || skip[i + 1] || ways.has(q) ? q : null];
+    dress(at, foot, p, q, from, L, { h, r, k, base, cap, tex, bars, mesh, post, stuff, lat, tiles, wire, ends });
     site((p.x + q.x) / 2, (p.z + q.z) / 2, detail => {
       if (h) {
         for (const s of [-1, 1]) {
@@ -75,19 +121,12 @@ function fence(line, style) {
         }
         quad(at(p, -r, h), at(q, -r, h), at(q, r, h), at(p, r, h), k, 1.08);
         for (const e of ends) if (e) quad(foot(e, -r), foot(e, r), at(e, r, h), at(e, -r, h), k, .92);
-        if (cap) run(r + cap[1], h - .02, h + cap[2], cap[0])
+        if (cap) run(r + cap[1], h + (lat ? lat[0] : 0) - .02, h + (lat ? lat[0] : 0) + cap[2], cap[0])
       }
-      const top = h + (cap ? cap[2] : 0);
+      const top = h + (lat ? lat[0] : 0) + (cap ? cap[2] : 0);
       if (pier) for (const [e, j] of [[p, i], [q, i + 1]]) if (e.corner || j % pier[0] === 0) { if (e === q && i + 2 < nodes.length && !skip[i + 1]) continue; const a = atan2(q.z - p.z, q.x - p.x); box(e.x, min(e.g, e.h) - .7, e.z, pier[1], .7 + e.h - min(e.g, e.h) + h + pier[2], pier[1], pier[3], a); if (detail) box(e.x, e.h + h + pier[2], e.z, pier[1] + .12, .09, pier[1] + .12, pier[3], a) }
-      if (bars) {
-        const [H, c, gap] = bars, n = detail && !low ? max(2, Math.round(L / gap)) : max(2, Math.round(L / .9)), w = detail && !low ? .012 : .02;
-        for (let j = 0; j < n; j++) { const f = (j + .5) / n, e = w / L; quad(mix(f - e, 0, top + .04), mix(f + e, 0, top + .04), mix(f + e, 0, top + H), mix(f - e, 0, top + H), c, .95) }
-        for (const y of [top + .12, top + H - .16]) quad(at(p, 0, y), at(q, 0, y), at(q, 0, y + .05), at(p, 0, y + .05), c)
-      }
-      if (mesh) {
-        if (detail) hub.front(at(p, 0, top), at(q, 0, top), at(q, 0, top + mesh), at(p, 0, top + mesh), 64, L * 1.1, mesh, .7);
-        quad(at(p, 0, top + mesh - .03), at(q, 0, top + mesh - .03), at(q, 0, top + mesh + .03), at(p, 0, top + mesh + .03), post?.[0] ?? 0x8b9290)
-      }
+      if (bars) for (const y of [top + .12, top + bars[0] - .16]) quad(at(p, 0, y), at(q, 0, y), at(q, 0, y + .05), at(p, 0, y + .05), bars[1]);
+      if (mesh) quad(at(p, 0, top + mesh - .03), at(q, 0, top + mesh - .03), at(q, 0, top + mesh + .03), at(p, 0, top + mesh + .03), post?.[0] ?? 0x8b9290);
       if (rails) for (const [y, w] of rails) run(w * .5, top + y - w, top + y, rail);
       if (post) for (const [e, j] of [[p, i], [q, i + 1]]) if ((e.corner || j % post[1] === 0) && !(e === q && i + 2 < nodes.length && !skip[i + 1])) { const H = max(mesh || 0, bars?.[0] || 0, rails ? rails[0][0] : 0); box(e.x, e.h + top - .3, e.z, post[2] || .07, H + .36, post[2] || .07, post[0], atan2(q.z - p.z, q.x - p.x)) }
       if (hedge) {

@@ -3,6 +3,8 @@ import { add, box } from '../scene/world.js';
 import { solidBox } from '../core/roam.js';
 import { along, bushAt, fence, floorOf, palmAt } from './surkit.js';
 import { luck } from './campo.js';
+import { elevation } from '../core/terrain.js';
+import { letters } from './naves.js';
 register({ get sangarcia() { return sangarcia } });
 
 // San García towards the sea: colegio Puertoblanco, the police compound of the
@@ -12,10 +14,15 @@ register({ get sangarcia() { return sangarcia } });
 const WHITE = 0xf3f1ea, GREEN = 0x2c6a4b, OLD = 0x8b8f8c;
 
 // White walls with a course of pierced blocks under the coping.
-const lattice = { h: 1.9, t: .24, k: WHITE, base: [.25, 0xc9c5ba], cap: [0xe4e2da, .02, .34], step: 3, smooth: 4 };
-fence([97.6, 2350, 99.1, 2339.1, 99.6, 2333.4, 107, 2302.7], lattice);
+const lattice = { h: 1.9, t: .24, k: WHITE, base: [.25, 0xc9c5ba], lat: [.34, 0xf4f3ee], cap: [0xe9e6de, .0, .04], step: 3, smooth: 4 };
+fence([97.6, 2350, 99.1, 2339.1, 99.6, 2333.4, 107, 2302.7], { ...lattice, gates: [[100, 2331.5, 4.2, 'half', 0x6f8391, 2.2]] });
 fence([92.6, 2396.4, 96.8, 2356], lattice);
-fence([187.4, 2405, 223.9, 2407.4, 253.3, 2409], { ...lattice, hedge: [2.6, .35] });
+fence([179.2, 2404.4, 187.4, 2405, 223.9, 2407.4, 253.3, 2409], { ...lattice, gates: [[183.4, 2404.7, 7.4, 'bars', 0xa9adab, 2.3]] });
+fence([188.2, 2404.3, 223.9, 2406.7, 253, 2408.3], { h: 0, hedge: [2.45, .4], stop: false });
+{ // Its name in tiles beside the gate.
+  const w = (x, h, t, L) => { const z = 2405 + (x - 187.4) * .0657; letters(t, x - .009, elevation(x, z) + h, z + .16, -.066, .998, L, .26, '#f1efe6', '#24493c') };
+  w(189.2, 1.42, 'COLEGIO', 1.4); w(189.7, 1.08, 'PUERTOBLANCO', 2.4)
+}
 fence([253.3, 2409, 254, 2392, 259.7, 2298.8, 260.8, 2276.4, 263.8, 2261.8], { h: 2, t: .22, k: WHITE, base: [.3, 0xbdb8aa], step: 3.2 });
 fence([263.8, 2261.8, 188.8, 2281.1, 190.3, 2287.9, 177.6, 2284.2, 110, 2302], { h: 2.1, t: .22, k: WHITE, base: [.3, 0xbdb8aa], step: 3.2, smooth: 4 });
 for (const [x, z] of [[190, 2393], [194, 2397], [201, 2395], [203, 2399], [209, 2394]]) palmAt(x, z, 7 + 3 * luck(x, z));

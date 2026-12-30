@@ -58,9 +58,9 @@ for (let i = 0; i < 70; i++) { const x = -472 + 118 * luck(i, 4.1), z = 958 + 11
 // ---------------------------------------------------- paseo de la Conferencia
 // To the south, grey blocks under rusty wire with creepers over them; to the
 // north, the low wall of limed stone round the gardens, with green wire.
-fence([-353, 865.6, -365, 867.4, -400, 869, -440, 870.6, -469, 872], { h: .95, t: .24, k: 0xa39c8e, mesh: 1.3, post: [0x8f8a7c, 1, .16], step: 3 });
+fence([-353, 865.6, -365, 867.4, -400, 869, -440, 870.6, -469, 872], { h: .95, t: .24, k: 0xd2cdc2, skin: 'block', wire: 'chain', mesh: 1.3, post: [0x8f8a7c, 1, .16], step: 3 });
 fence([-469, 872, -480, 871.2, -490, 869.4, -513, 862.8, -540, 850.4, -556, 841.6], { h: 1, t: .26, k: 0xbfae92, bars: [1.1, 0x5f5a50, .17], pier: [3, .34, 1.15, 0xc9b99c], step: 2.8 });
-fence([-560, 820.4, -538, 832.6, -508, 845.6, -487, 852, -469, 854.6, -430, 853, -392, 851.4, -365, 850.2], { h: 1.05, t: .4, k: 0xeceae3, mesh: 1.2, post: [0x2c6a4b, 1, .06], step: 3 });
+fence([-560, 820.4, -538, 832.6, -508, 845.6, -487, 852, -469, 854.6, -430, 853, -392, 851.4, -365, 850.2], { h: 1.05, t: .4, k: 0xffffff, skin: 'limed', gates: [[-476, 853.6, 1.3, 'sheet', 0x3f8f7c, 2.1]], mesh: 1.2, post: [0x2c6a4b, 1, .06], step: 3 });
 for (const [x, z] of along([-556, 820.6, -536, 831, -506, 843.4, -486, 849.6, -469, 852, -430, 850.4], 3.1, 1)) if (luck(x, z) < .8) bushAt(x, z - 1, 1.3 + .6 * luck(z, x), 2.2 + luck(x, z));
 // Ivy that has climbed the wire here and there.
 for (const [x, z] of along([-365, 868.2, -440, 871.4, -469, 872.8, -490, 870.2, -513, 863.6], 3.4, 1)) if (luck(x, z) < .5) bushAt(x, z + .6, 1.1 + .5 * luck(z, x), 2 + .6 * luck(x, z));
@@ -78,12 +78,12 @@ for (const [x, z] of along([-347.4, 486, -333.4, 516, -320, 545], 3.1, 2)) if (l
 
 // ------------------------------------- calle Aníbal and Alexander Henderson
 // Rubble and flaking render, wire on top: the oldest wall of the street.
-fence([-670.6, 607.4, -682, 624, -692.6, 640], { h: 3, t: .4, k: 0xb09470, base: [1, 0x8f7354], mesh: .8, post: [0x7d8280, 1, .06], step: 3, smooth: 4 });
+fence([-670.6, 607.4, -682, 624, -692.6, 640], { h: 3, t: .4, k: 0xe6d6bc, skin: 'rubble', mesh: .8, post: [0x7d8280, 1, .06], step: 3, smooth: 4 });
 // Bollards along the pavement of the car park.
 for (const [x, z] of along([-572, 451, -628.6, 540.6], 2.6, 1, 0)) bollard(x, z);
-fence([-637, 675, -641, 688, -646.4, 704.6], { h: .9, t: .3, k: 0xb5a58d, bars: [.9, 0x8f3f3a, .16], step: 2.6 });
+fence([-637, 675, -641, 688, -646.4, 704.6], { h: .9, t: .3, k: 0xf0e2cc, skin: 'rubble', bars: [.9, 0x8f3f3a, .16], step: 2.6 });
 // The rubble wall under the hotel, on the uphill side of the promenade.
-fence([-299.7, 684.2, -315.8, 715.7, -331.5, 766.6, -343.8, 812.2, -343.4, 824], { h: 2.5, t: .45, k: 0xb3a284, base: [.7, 0x98876a], cap: [0xa39376, .03, .12], step: 4, smooth: 4 });
+fence([-299.7, 684.2, -315.8, 715.7, -331.5, 766.6, -343.8, 812.2, -343.4, 824], { h: 2.5, t: .45, k: 0xe2d4b8, skin: 'rubble', cap: [0xa39376, .03, .12], step: 4, smooth: 4 });
 for (const [x, z] of along([-317.4, 716, -333.4, 767], 4.2, 2)) bushAt(x - 1.4, z, 1.3 + .7 * luck(x, z), 3.4 + luck(z, x));
 // Bougainvillea over the wall at the bend.
 for (const [x, z] of along([-343, 838.4, -352.6, 845.4, -364, 849.4], 2.2, 1)) bushAt(x, z, 1.5, 2.7 + .5 * luck(x, z));
@@ -102,15 +102,15 @@ for (const [x, z] of along([-588, 809.6, -600, 803.6, -657.4, 775], 6.4, 2)) tre
 
 // -------------------------------------------------- Pescadores, the football ground
 // Bare brick between concrete posts under tall wire, along the lane behind it.
-fence([-460.6, 1321, -441, 1310, -423.6, 1300.4], { h: 2, t: .16, k: 0xb06a4a, mesh: 2.4, post: [0x9a958a, 1, .14], step: 3.2, smooth: 4 });
+fence([-460.6, 1321, -441, 1310, -423.6, 1300.4], { h: 2, t: .16, k: 0xffffff, skin: 'brick', mesh: 2.4, post: [0x9a958a, 1, .14], step: 3.2, smooth: 4 });
 // The bank of rubble below calle Pescadores, white parapet on top.
-fence([-456.4, 1100.6, -434.8, 1127], { h: 1.7, t: .5, k: 0xb6a587, base: [.5, 0x9b8b6f], cap: [0xf0eee6, 0, .8], step: 3 });
-fence([-431.6, 1131, -416.6, 1149], { h: 1.7, t: .5, k: 0xb6a587, base: [.5, 0x9b8b6f], cap: [0xf0eee6, 0, .8], step: 3 });
+fence([-456.4, 1100.6, -434.8, 1127], { h: 1.7, t: .5, k: 0xf4e8d2, skin: 'rubble', cap: [0xf0eee6, 0, .8], step: 3 });
+fence([-431.6, 1131, -416.6, 1149], { h: 1.7, t: .5, k: 0xf4e8d2, skin: 'rubble', cap: [0xf0eee6, 0, .8], step: 3 });
 for (const [x, z, h] of [[-442.6, 1138, 9], [-452.4, 1149.4, 8], [-437, 1132, 7.4]]) if (!blockedAt(x, z, .4)) tree(x, z, 'pine', (h - 6) / 3.4);
 // Courts of calle Alfonso Fernández Torres: turquoise wall and wire.
-fence([-590.6, 1175, -576, 1194, -562, 1212.6], { h: 2, t: .24, k: 0x2fa3bd, mesh: 1.4, post: [0x9aa09f, 1, .07], step: 3, smooth: 4 });
+fence([-590.6, 1175, -576, 1194, -562, 1212.6], { h: 2, t: .24, k: 0x35aeca, wire: 'chain', mesh: 1.4, post: [0x9aa09f, 1, .07], step: 3, smooth: 4 });
 // The long wall of cream block round the field of calle Reyes Católicos.
-fence([-680.6, 975, -676, 1020, -671, 1050, -663.6, 1096, -655.4, 1146], { h: 1.75, t: .22, k: 0xd6ccb8, cap: [0xc4b9a4, .02, .06], step: 4, smooth: 3 });
+fence([-680.6, 975, -676, 1020, -671, 1050, -663.6, 1096, -655.4, 1146], { h: 1.75, t: .22, k: 0xf6e8d0, skin: 'block', cap: [0xc4b9a4, .02, .06], step: 4, smooth: 3 });
 // Parque del Chumbo: a triangle of grass with a few bitter oranges.
 floorOf([-750, 818, -738.4, 811, -727.6, 807.4, -734.6, 837.6], 'lawn', { order: 7.1, edge: '#b9b09c' });
 for (const [x, z] of [[-744.6, 817.4], [-737, 813.4], [-731.6, 812], [-733, 822.6], [-739.6, 823], [-736, 831.4]]) if (!blockedAt(x, z, .4)) tree(x, z, 'orange', luck(x, z));

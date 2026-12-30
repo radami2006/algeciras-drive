@@ -392,6 +392,8 @@ for (const b of houses) {
     c.strokeStyle = '#bdb2a0'; c.lineWidth = 2.2; c.beginPath(); c.moveTo((A[0] + B[0]) / 2, (A[1] + B[1]) / 2); c.lineTo(mu, mv); c.stroke(); c.strokeRect(size[0], size[1], size[2] - size[0], size[3] - size[1]);
     if (pool) { const v = side === 1 ? v0 + 2.5 : v1 - 2.5; c.fillStyle = '#c9c0ae'; c.fillRect(mu - 3.4, v - 1.9, 6.8, 3.8); c.fillStyle = '#3f93a8'; c.fillRect(mu - 2.7, v - 1.25, 5.4, 2.5) }
   });
+  // tapias.js gives these walls their materials and closes their gates.
+  { const at = k => P(...ring[(gate + k) % 4]), L = hypot(B[0] - A[0], B[1] - A[1]), w = a + gate * PI / 2, near = roadGap(...P((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)) < 9; (hub.yards ||= []).push({ a: at(0), b: at(1), rest: [[at(1), at(2)], [at(2), at(3)], [at(3), at(0)]], s: L / 2 - 1.5, S: L / 2 + 1.5, L, nx: -sin(w), nz: cos(w), own: q * 3 % 1, tone: wall, near }) }
   ring.forEach((C, k) => {
     const D = ring[(k + 1) % 4], d = hypot(D[0] - C[0], D[1] - C[1]), n = max(1, Math.round(d / 4.4)), runs = [];
     if (k === gate) { const m = 1.5 / d; runs.push([0, .5 - m], [.5 + m, 1]) } else for (let i = 0; i < n; i++) runs.push([i / n, (i + 1) / n]);
@@ -399,6 +401,7 @@ for (const b of houses) {
       const e = P(C[0] + (D[0] - C[0]) * s, C[1] + (D[1] - C[1]) * s), f = P(C[0] + (D[0] - C[0]) * t, C[1] + (D[1] - C[1]) * t), w = a + k * PI / 2, nx = -sin(w) * .1, nz = cos(w) * .1;
       localObstacle([e[0] + nx, e[1] + nz, f[0] + nx, f[1] + nz, f[0] - nx, f[1] - nz, e[0] - nx, e[1] - nz], 'wall', 1.1);
       site((e[0] + f[0]) / 2, (e[1] + f[1]) / 2, () => {
+        if (hub.yardsDrawn) return;
         const y = elevation(...e), Y = elevation(...f), band = (o, h0, h1, tone, l) => quad([e[0] + nx * o, y + h0, e[1] + nz * o], [f[0] + nx * o, Y + h0, f[1] + nz * o], [f[0] + nx * o, Y + h1, f[1] + nz * o], [e[0] + nx * o, y + h1, e[1] + nz * o], tone, l);
         for (const o of [-1, 1]) band(o, -.6, .95, wall, o > 0 ? 1 : .84);
         for (const [X, Z, g] of [[...e, y], [...f, Y]]) quad([X - nx, g - .5, Z - nz], [X + nx, g - .5, Z + nz], [X + nx, g + .95, Z + nz], [X - nx, g + .95, Z - nz], wall, .9);
