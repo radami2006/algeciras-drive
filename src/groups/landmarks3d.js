@@ -41,6 +41,7 @@ const turns = [
   () => import('../districts/gibraltarcasas.js'),
   () => import('../districts/gibraltar.js'),
   () => import('../districts/gibraltarobras.js'),
+  () => import('../districts/gibraltarpublicos.js'),
   () => import('../districts/lalinea.js'),
   () => import('../districts/campohitos.js'),
   () => import('../districts/industria.js'),

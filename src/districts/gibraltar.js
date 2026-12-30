@@ -213,9 +213,13 @@ group(12000, () => {
   let x = 8564.6, z = 2258.3, y = elevation(x, z) - .5;
   tube(x, y, z, 4.6, 4.4, 2.6, 0xefece2, 16); tube(x, y + 2.6, z, 3.4, 3.1, 4.6, 0xf4f2ea, 16);
   tube(x, y + 7.2, z, 3.1, 2.85, 4.6, 0xb8261f, 16); tube(x, y + 11.8, z, 2.85, 2.6, 4.8, 0xf4f2ea, 16);
-  tube(x, y + 16.6, z, 3.4, 3.5, .5, 0xdedbd0, 16);
-  for (let i = 0; i < 16; i++) { const p = (j, h) => [x + 3.4 * cos(j * PI / 8), y + h, z + 3.4 * sin(j * PI / 8)]; beam(p(i, 17.1), p(i, 18.1), .07, 0xf4f2ea); beam(p(i, 18.1), p(i + 1, 18.1), .07, 0xf4f2ea) }
-  tube(x, y + 17.1, z, 1.7, 1.7, 2.6, 0xfff0b8, 12, 0x39413f, 1); tube(x, y + 19.7, z, 2, .12, 1.5, 0x39413f, 12);
+  // Gallery, white upper drum with its own balcony, dark lantern, pale dome.
+  tube(x, y + 16.4, z, 2.7, 3.4, .7, 0xe6e2d6, 16);
+  for (let i = 0; i < 16; i++) { const p = (j, h) => [x + 3.3 * cos(j * PI / 8), y + h, z + 3.3 * sin(j * PI / 8)]; beam(p(i, 17.1), p(i, 18.1), .07, 0xf4f2ea); beam(p(i, 18.1), p(i + 1, 18.1), .07, 0xf4f2ea) }
+  tube(x, y + 17.1, z, 1.9, 1.75, 2.1, 0xf4f2ea, 16); tube(x, y + 19.2, z, 2.2, 2.2, .25, 0xf4f2ea, 16);
+  tube(x, y + 19.45, z, 1.35, 1.35, 1.5, 0x59666a, 12, 0xf4f2ea, .5);
+  for (let k = 0; k < 3; k++) tube(x, y + 20.95 + 1.2 * sin(k * PI / 6), z, 1.5 * cos(k * PI / 6), max(.1, 1.5 * cos((k + 1) * PI / 6)), 1.2 * (sin((k + 1) * PI / 6) - sin(k * PI / 6)), 0xf4f2ea, 12);
+  tube(x, y + 22.1, z, .1, .04, 1.6, 0x39413f, 5);
   for (let k = 0; k < 3; k++) for (const q of [.4, 2.5, 4.6]) { const r = 3.35 - k * .22, h = 4.2 + k * 4.2; block(x + r * cos(q), y + h, z + r * sin(q), .12, 1.1, .6, 0x2b3a40, q) }
   // Ibrahim-al-Ibrahim Mosque (1997): white walls with pointed openings,
   // stepped parapet, dome, and the minaret with its green spire.

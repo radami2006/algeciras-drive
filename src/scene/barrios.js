@@ -1675,7 +1675,7 @@ function house(h, p, detail, style) {
         }
         for (const [k0, k1, id] of groups) {
           flat(k0 * w, k1 * w, ground, top, id, k1 - k0, rows);
-          if (!detail || id !== alt || nave || civic || garrison || family === 'pesca' || family === 'medina' || family === 'obra') continue;
+          if (!detail || id !== alt || look?.plain || nave || civic || garrison || family === 'pesca' || family === 'medina' || family === 'obra') continue;
           for (let j = 0; j < rows; j++)
             balcony(pt, k0 * w + .12, k1 * w - .12, ground + j * step + .02, family === 'reciente' || family === 'tower' ? 1.35 : family === 'douar' ? .8 : family === 'adosado' || family === 'georgian' || family === 'regency' ? .75 : 1.05, family, light, st);
           // Washing, awnings and dishes on the balconies of Tangier.

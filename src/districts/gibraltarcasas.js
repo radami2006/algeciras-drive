@@ -31,7 +31,7 @@ function apply(plan, row) {
   const { kind, flags } = row, panels = PANELS[kind];
   plan.family = FAMILY[kind];
   const look = plan.look = { walls: kind === 'l' ? [0xffffff] : row.walls, trade: flags.includes('S') ? .99 : flags.includes('N') || kind === 'e' || kind === 't' ? 0 : .12 };
-  if (panels) { look.win = panels[0]; look.alt = flags.includes('b') ? panels[1] : panels[0]; if (kind === 'p' || kind === 'w') look.cornice = .22 }
+  if (panels) { look.win = panels[0]; look.alt = flags.includes('b') ? panels[1] : panels[0]; look.plain = !flags.includes('b'); if (kind === 'p' || kind === 'w') look.cornice = .22 }
   if (row.panel) look.panels = [row.panel];
   look.roof = flags.includes('T') ? 'tile' : 'flat';
   plan.gib = flags

@@ -13,7 +13,7 @@ import { placards } from '../scene/placards.js';
 // of Casemates and the rockfall gallery of Dudley Ward Way. Measures are
 // estimates; what no street shows, backs and roofs above all, is approximate.
 const signs = placards();
-const CREAM = 0xeaddc0, OCHRE = 0xd6ad68, WHITE = 0xf2efe7, STONE = 0xcdc2aa, GLASS = 0x24323a, IRON = 0x1d2325;
+const CREAM = 0xefe9dc, OCHRE = 0xe3d5b2, WHITE = 0xf2efe7, STONE = 0xcdc2aa, GLASS = 0x24323a, IRON = 0x1d2325;
 const groundOf = q => Math.min(...q.map(([x, z]) => elevation(x, z)));
 // The part of a ring on one side of a line of constant z.
 function sliceZ(q, z, above) {
@@ -64,7 +64,7 @@ group(3000, () => {
       if (e.d < 1.5 || skip?.(e)) continue;
       const n = max(1, Math.round(e.d / 2.7));
       for (let i = 0; i < n; i++) for (let h = from + .6, j = 0; h < top - 1.4; h += 3.05, j++) {
-        const k = [0x4c7488, 0x3a5f72, 0x587f90, 0x446a7c][(i * 7 + j * 3) % 4];
+        const k = [0x557b8c, 0x4f7586, 0x5b8292, 0x527889][(i * 7 + j * 3) % 4];
         pane(e, e.d * i / n + .07, e.d * (i + 1) / n - .07, h, min(top - 1.1, h + 2.9), k, .05, (i * 5 + j) % 9 === 0 ? .35 : 0)
       }
       pane(e, 0, e.d, from, from + .55, 0xb9b3a5, .09);
