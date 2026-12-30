@@ -85,7 +85,8 @@ function makePassage(entry) {
   // A bridge between two embankments, level with the road at both ends and
   // half a metre higher in between.
   track.level=level==='level';
-  if (level?.lift) {
+  if (level?.bore) boreThrough(nodes,first,last,track,level.floor);
+  else if (level?.lift) {
     // A deck settled by crossings.js, together with the ground at both ends.
     track.under=level.under;
     track.open=level.open;
@@ -133,6 +134,21 @@ for (const entry of transport.spans) makePassage(entry[0][0]===1620 ? centredVia
 for (const [id,track] of Object.entries(SAME_RAMP)) routes[id].structure=passages.get(track);
 // The second pass settles streets that turn along with the wall.
 globalThis.roadRepairs.moved=[...clearWalls(passages),...clearWalls(passages)];
+
+// A tunnel driven straight through a hill, from the street at one end to the
+// street at the other, or level at a given depth with a ramp at both ends.
+function boreThrough(nodes,first,last,track,floor) {
+  const h0=nodes[0].h,h1=nodes.at(-1).h,s0=track.start,s1=track.end,L=track.length,ease=t=>t*t*(3-2*t);
+  nodes.forEach((p,i)=>{
+    p.mix=1;
+    const out=max(s0-p.s,p.s-s1,0),reach=p.s<s0 ? s0 : L-s1;
+    p.y=floor===undefined ? h0+(h1-h0)*p.s/L : floor+((p.s<s0 ? h0 : h1)-floor)*ease(min(1,out/(reach*.94)));
+    if (i<first || i>last) p.y=min(p.y,p.h)
+  });
+  // Up to where the cutting begins the road is an ordinary street.
+  for (const [from,to,step] of [[0,first,1],[nodes.length-1,last,-1]])
+    for (let i=from;i!==to && nodes[i].h-nodes[i].y<.3;i+=step) { nodes[i].y=nodes[i].h; nodes[i].mix=0; nodes[i].grade=true }
+}
 
 // An open cutting climbs from the portal at one gradient and ends where it
 // meets the street. Beyond that the road runs on the ground, with no walls,
