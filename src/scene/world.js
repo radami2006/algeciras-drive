@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './stillness.js';
 import { hub, register } from '../core/hub.js';
 import { atlasGLSL, elevation, orthophoto } from '../core/terrain.js';
 import { $, PI, abs, areas, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';

@@ -81,9 +81,11 @@ function nave(p, H, { wall = SHELL, roof = ROOF, stripe = 0, skin = CLAD, trim =
 }
 // Take over a mapped footprint: no plain house there, near or far.
 const taken = new Set();
+let records = null;
 function claim(p, h) {
   taken.add(p); (hub.modelled ||= new Set()).add(p); models.set(p, () => {});
-  const b = buildings.find(e => e[1] === p); if (b) b[0] = h;
+  records ||= new Map(buildings.map(e => [e[1], e]));
+  const b = records.get(p) || buildings.find(e => e[1] === p); if (b) b[0] = h;
   let x = Infinity, z = Infinity, X = -Infinity, Z = -Infinity;
   for (let i = 0; i < p.length; i += 2) { x = min(x, p[i]); X = max(X, p[i]); z = min(z, p[i + 1]); Z = max(Z, p[i + 1]) }
   for (let i = floor((x - 3) / 20); i <= (X + 3) / 20; i++) for (let j = floor((z - 3) / 20); j <= (Z + 3) / 20; j++) for (const o of solids.get(i * 10000 + j) || []) if (o.p === p) o.rise = h

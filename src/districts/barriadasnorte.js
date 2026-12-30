@@ -232,11 +232,12 @@ const barriadasnorte = (() => {
     const seen = new Set(), found = [];
     for (const [x, z] of spots) {
       const k = x * 10000 + z; if (seen.has(k)) continue; seen.add(k);
-      if (!mine(x, z) || homeAt(x, z) || elevation(x, z) < 1) continue;
+      if (!inNorth(x, z) || made(x, z) || kept(x, z)) continue;
       let c = 18, tall = 99, a = 0, near = 99;
       for (const w of beside(walls, x, z)) { const d = off(x, z, w[0], w[1], w[2], w[3]); if (d < near) { near = d; a = atan2(w[3] - w[1], w[2] - w[0]) } if (w[4].tall) tall = min(tall, d) }
       c = min(c, near - 1.7);
-      if (c < 2.4 || tall > 16) continue;
+      // Most places fall here: ask the dear questions about the rest only.
+      if (c < 2.4 || tall > 16 || hub.keepClear?.(x, z) || homeAt(x, z) || elevation(x, z) < 1) continue;
       c = min(c, roadGap(x, z) - 2.7, wayGap(x, z) + 1);
       if (c < 2.4 || blockedAt(x, z, 1) || inGreen(x, z)) continue;
       found.push([c, x, z, a])

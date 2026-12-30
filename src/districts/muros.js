@@ -3,6 +3,7 @@ import { PI, abs, atan2, floor, hypot, max, min, sin } from '../core/network.js'
 import { gl, lite } from '../core/graphics.js';
 import { T, scene } from '../scene/world.js';
 import { lightMaterial } from '../scene/daylight.js';
+import { fix } from '../scene/faraway.js';
 register({ get muros() { return muros } });
 
 // Materials of the garden and plot walls of the south: weathered plaster,
@@ -162,7 +163,7 @@ function raise() {
     g.setAttribute('position', new T.Float32BufferAttribute(q.P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(q.C, 3)); g.setAttribute('face', new T.Float32BufferAttribute(q.F, 3)); g.setIndex(q.I);
     g.computeBoundingSphere();
     const c = g.boundingSphere.center, m = new T.Mesh(g, cloth), far = new T.LOD();
-    far.position.copy(c); m.position.set(-c.x, -c.y, -c.z); far.addLevel(m, 0); far.addLevel(new T.Object3D(), 330); scene.add(far); far.updateMatrixWorld(true); raised += q.I.length / 3
+    far.position.copy(c); m.position.set(-c.x, -c.y, -c.z); far.addLevel(m, 0); far.addLevel(new T.Object3D(), 330); scene.add(far); fix(far); raised += q.I.length / 3
   }
   chunks.clear()
 }

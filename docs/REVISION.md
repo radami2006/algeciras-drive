@@ -626,3 +626,13 @@ Sin fuentes nuevas: los datos y las formas de la ciudad son los mismos.
 Medido en un ordenador, en calidad alta y antes de juntar las zonas nuevas: la carga baja de unos 35 a 22,5 s; las llamadas de dibujo, entre un 5 y un 17 %; el peor fotograma del procesador al recorrer el centro, de 90 a 21 ms. El tiempo medio de fotograma al conducir apenas cambia.
 
 Aproximado: la máscara del suelo de la tarjeta difiere de la del procesador en 2/255 o menos en el 99,96 % de los píxeles, con un máximo de 13/255. Pendiente: la carga de los distritos más grandes y la espera de los sombreadores en el primer fotograma.
+
+### Rendimiento, segundo lote (30 de diciembre de 2026)
+
+Sin fuentes nuevas ni cambios en la ciudad: las imágenes de antes y después coinciden salvo en nubes y olas.
+
+- **Matrices (`stillness.js`, nuevo):** three.js recalculaba en cada fotograma la posición de unos 1.700 objetos; ahora solo la de los que se mueven.
+- **Muros y edificios fijos (`faraway.js`, nuevo):** unos 400 grupos con distancia máxima se miden una vez por fotograma y no en cada pasada. Lo que ocupa menos de un píxel no se dibuja.
+- **Carga:** índices por cuadrícula en La Línea, aparcamientos y barriadas del norte; los sombreadores se compilan antes, mientras se colocan los edificios.
+
+Medido en un ordenador en calidad alta: el procesador tarda unos 3 ms por fotograma en dibujo, bahía y sombras, frente a unos 6,5 ms antes de los dos lotes. Pendiente: la carga sigue repartida entre más de cien distritos, sin uno que destaque.

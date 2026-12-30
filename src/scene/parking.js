@@ -1,3 +1,4 @@
+import { lookAway, lookFar } from './faraway.js';
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, cos, key, max, nearest, sin } from '../core/network.js';
@@ -296,6 +297,7 @@ function nearbyCars(eye,frustum) {
 
 const viewFrustum = new T.Frustum(), viewProjection = new T.Matrix4();
 const prepare = scene.onBeforeRender = (renderer,scene,eye) => {
+  lookFar(camera,renderer.domElement.height);
   viewProjection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse);
   viewFrustum.setFromProjectionMatrix(viewProjection);
   for (const part of harbour.children) selectScenery(part.geometry,viewFrustum);
@@ -320,6 +322,7 @@ const prepare = scene.onBeforeRender = (renderer,scene,eye) => {
 
 // The passes behind the picture (shadows, reflections) choose what to draw in
 // the same way, but do not wake what the story hangs from the main one.
+scene.onAfterRender=lookAway;
 hub.drawAside=eye=>{
   const all=scene.onBeforeRender;
   scene.onBeforeRender=prepare;

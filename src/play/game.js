@@ -822,6 +822,16 @@ let atlasView = {
   },
   pins = [];
 
+// Setting a font costs more than the rest of the small chart: keep the letter.
+const north=document.createElement('canvas');
+north.width=north.height=32;
+{
+  const c=north.getContext('2d');
+  c.fillStyle='white';
+  c.font='bold 26px Arial';
+  c.textAlign='center';
+  c.fillText('N',16,25)
+}
 function gps(big = false) {
   let c = $(big ? 'big' : 'mini').getContext('2d'),
     size = big ? 900 : 420,
@@ -925,10 +935,7 @@ function gps(big = false) {
     c.beginPath();
     c.arc(0, 0, 23, 0, 7);
     c.fill();
-    c.fillStyle = 'white';
-    c.font = 'bold 26px Arial';
-    c.textAlign = 'center';
-    c.fillText('N', 0, 9);
+    c.drawImage(north, -16, -16);
     c.restore()
   } else {
     c.translate((px - atlasView.x) * scale, (pz - atlasView.z) * scale);

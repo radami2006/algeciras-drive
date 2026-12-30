@@ -84,9 +84,7 @@ function weights(x, z) {
   return a + b <= 1 ? [k, 1 - a - b, k + 1, a, k + gridWidth, b] : [k + 1, 1 - b, k + gridWidth, 1 - a, k + gridWidth + 1, a + b - 1]
 }
 function streets() {
-  const H = new Float64Array(south.length), moved = new Set(), hit = new Uint8Array(south.length);
-  for (let i = 0; i < H.length; i++) H[i] = south[i] / UNIT;
-  const pairs = [];
+  const moved = new Set(), pairs = [];
   for (const route of routes) {
     if (route.structure || !route.parts.length || route.length < 5 || route.parts[0].z < southZ + 40) continue;
     const n = max(1, floor(route.length / 3)), row = [], step = route.length / n;
@@ -114,7 +112,10 @@ function streets() {
     for (let i = 0; i < 6; i++) sum += W[n * 6 + i] ** 2;
     S[n] = max(sum, .35); M[n] = most
   });
-  const again = watch(K, H.length);
+  // Only the nodes under the streets count: number those and leave the rest.
+  const seat = new Int32Array(south.length), nodes = [];
+  for (let i = 0; i < K.length; i++) { const k = K[i]; if (!seat[k]) seat[k] = nodes.push(k); K[i] = seat[k] - 1 }
+  const H = Float64Array.from(nodes, k => south[k] / UNIT), hit = new Uint8Array(nodes.length), again = watch(K, nodes.length);
   for (let pass = 0; pass < 500; pass++) {
     let worst = 0;
     for (let n = 0, o = 0; n < N; n++, o += 6) {
@@ -128,9 +129,9 @@ function streets() {
     }
     if (worst < .06) break // a hand's breadth is enough: the last centimetres take ten times longer
   }
-  for (let n = 0; n < K.length; n++) if (hit[K[n]]) moved.add(K[n]);
+  for (let n = 0; n < K.length; n++) if (hit[K[n]]) moved.add(nodes[K[n]]);
   // Two rings of verge follow, so that no street runs in a trench.
-  let edge = new Map([...moved].map(k => [k, H[k] - south[k] / UNIT]));
+  let edge = new Map([...moved].map(k => [k, H[seat[k] - 1] - south[k] / UNIT]));
   const all = new Map(edge);
   for (let ring = 0; ring < 2; ring++) {
     const next = new Map();

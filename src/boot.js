@@ -25,7 +25,12 @@ async function load3D() {
   loadStage(52,'Levantando barrios…');
   await import('./groups/world3d.js');
   loadStage(68,'Colocando edificios…');
-  await (await import('./groups/landmarks3d.js')).build(k=>loadStage(Math.round(68+15*k),'Colocando edificios…'));
+  let early = false;
+  await (await import('./groups/landmarks3d.js')).build(k=>{
+    loadStage(Math.round(68+15*k),'Colocando edificios…');
+    // The driver compiles shaders aside: the sooner it gets them the better.
+    if (k>.5 && !early) { early = true; hub.warmShaders() }
+  });
   hub.ready3D = true
 }
 

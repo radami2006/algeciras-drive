@@ -357,7 +357,7 @@ function paintOutline(until) {
   if (painted>=houses.length || !hub.farTones) return false;
   const wall=g.attributes.wall, roof=g.attributes.roof;
   let i=painted;
-  for (; i<houses.length && performance.now()<until; i++) {
+  for (; i<houses.length && (i&7 || performance.now()<until); i++) {
     const tones=hub.farTones(...houses[i]);
     for (let v=i*8; v<i*8+8; v++) for (const [a,k] of [[wall,tones[0]],[roof,tones[1]]]) {
       a.array[4*v]=k>>16; a.array[4*v+1]=k>>8&255; a.array[4*v+2]=k&255; a.array[4*v+3]=255
@@ -456,9 +456,14 @@ function selectScenery(geometry,frustum,mesh=null) {
     if (sector.worth) {
       const dx=max(boxes[b]-x,0,x-boxes[b+3]), dy=max(boxes[b+1]-y,0,y-boxes[b+4]), dz=max(boxes[b+2]-z,0,z-boxes[b+5]);
       const least=Math.sqrt(dx*dx+dy*dy+dz*dz)/lens;
-      let from=0,to=sector.worth.length;
-      while (from<to) { const mid=from+to>>1; if (sector.worth[mid]>=least) from=mid+1; else to=mid }
-      count=from*3;
+      // Looked up again once it has changed by three per cent.
+      if (!(abs(least-sector.least)<=.03*sector.least)) {
+        let from=0,to=sector.worth.length;
+        while (from<to) { const mid=from+to>>1; if (sector.worth[mid]>=least) from=mid+1; else to=mid }
+        sector.least=least;
+        sector.shown=from*3
+      }
+      count=sector.shown;
       if (!count) continue
     }
     if (mesh) { stretch(mesh,sector.start,count); continue }

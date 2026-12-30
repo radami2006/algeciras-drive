@@ -24,7 +24,8 @@ function onStreet(p, streets) {
   const clear = clearOf(p);
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
   for (let i = 0; i < p.length; i += 2) { l = Math.min(l, p[i]); r = Math.max(r, p[i]); t = Math.min(t, p[i + 1]); b = Math.max(b, p[i + 1]) }
-  return streets.some(([x, z]) => {
+  // Points of the axes by squares of sixteen metres.
+  for (let i = Math.floor((l - clear) / 16); i <= (r + clear) / 16; i++) for (let j = Math.floor((t - clear) / 16); j <= (b + clear) / 16; j++) if (streets.get(i * 10000 + j)?.some(([x, z]) => {
     if (x < l - clear || x > r + clear || z < t - clear || z > b + clear) return false;
     let inside = false;
     for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
@@ -33,15 +34,20 @@ function onStreet(p, streets) {
       if (Math.hypot(x - p[j] - k * u, z - p[j + 1] - k * v) < clear) return true
     }
     return inside
-  })
+  })) return true;
+  return false
 }
 function axes(roads) {
-  const out = [];
+  const out = new Map();
   for (const [, , p] of roads) for (let i = 2; i < p.length; i += 2) {
     const [x, z, X, Z] = p.slice(i - 2, i + 2);
     if (Math.max(x, X) < BOX[0] || Math.min(x, X) > BOX[2] || Math.max(z, Z) < BOX[1] || Math.min(z, Z) > BOX[3]) continue;
     const n = Math.ceil(Math.hypot(X - x, Z - z) / 2);
-    for (let k = 0; k <= n; k++) out.push([x + (X - x) * k / n, z + (Z - z) * k / n])
+    for (let k = 0; k <= n; k++) {
+      const p = [x + (X - x) * k / n, z + (Z - z) * k / n], id = Math.floor(p[0] / 16) * 10000 + Math.floor(p[1] / 16);
+      if (!out.has(id)) out.set(id, []);
+      out.get(id).push(p)
+    }
   }
   return out
 }
