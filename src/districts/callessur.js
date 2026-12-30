@@ -2,7 +2,7 @@ import { register } from '../core/hub.js';
 import { blockedAt, oleander } from '../scene/vegetation.js';
 import { add } from '../scene/world.js';
 import { insideRing } from '../core/roam.js';
-import { along, bushAt, fence, treeAt } from './surkit.js';
+import { along, bushAt, fence, openFronts, treeAt } from './surkit.js';
 import { luck, roadGap, tree } from './campo.js';
 import { letters } from './naves.js';
 import { elevation } from '../core/terrain.js';
@@ -40,6 +40,7 @@ for (const [x, z] of [[-1262, 3377], [-1253, 3374.6], [-1244, 3373], [-1234.6, 3
 // The belt of laurels and oleanders between avenida Carlos Cano and calle Jarcia.
 for (const [x, z, r, h] of [[22, 1812, 4.6, 7], [29, 1820, 4.4, 6.6], [33, 1811, 3.4, 5.6], [32.6, 1832, 2.6, 4.4], [39.6, 1836, 3.4, 5.4], [45, 1852, 4, 6], [52.6, 1855, 3.6, 5.6], [66.4, 1861, 4.4, 7], [76, 1864, 4, 5.4], [80, 1871.6, 3.4, 5], [87, 1871, 3.6, 6], [60.4, 1877.6, 1.8, 3.6], [57.4, 1887, 2.2, 4.2]]) treeAt(x, z, r, h, r > 3.5 ? 0 : 1, .82);
 for (const [x, z] of along([60, 1886, 63.4, 1893, 67.2, 1903, 71, 1914, 76, 1922, 80, 1929], 1.9, .6)) if (roadGap(x, z) > .9 && !blockedAt(x, z, .5)) { const h = 2.3 + 1.1 * luck(x, z); add(x, z, detail => oleander(x, z, h, 0, detail)) }
+openFronts.push([-662, 1572, -600, 1622]);
 // White letters of the quarter on the square by calle Paco de Lucía, found by
 // crossing the bearings of two views; good to a few metres.
 { const x = -637, z = 1598, y = elevation(x, z), a = Math.PI / 4; if (roadGap(x, z) > .6) { letters('LA JULIANA', x, y + .05, z, -Math.SQRT1_2, -Math.SQRT1_2, 4.6, .8, '#f4f3ee'); solidBox(x, z, 4.4, .3, -a, 'wall') } }

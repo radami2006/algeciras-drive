@@ -1,8 +1,8 @@
 import { register } from '../core/hub.js';
-import { box } from '../scene/world.js';
+import { add, box } from '../scene/world.js';
 import { solidBox } from '../core/roam.js';
 import { along, bushAt, fence, floorOf, palmAt } from './surkit.js';
-import { luck, site } from './campo.js';
+import { luck } from './campo.js';
 register({ get sangarcia() { return sangarcia } });
 
 // San García towards the sea: colegio Puertoblanco, the police compound of the
@@ -31,11 +31,11 @@ for (let i = 0; i < 26; i++) { const x = -36 + 60 * luck(i, 3.3), z = 2932 + 34 
 fence([-14, 2243.4, 4, 2244.4, 22, 2239.6, 25, 2210], { h: 0, mesh: 1.5, post: [GREEN, 1, .06], step: 2.8 });
 for (const [x, z, a, w, c] of [[4, 2239, -.05, 9.6, 0xd9dfe2], [-7.6, 2238.6, .08, 7.6, 0xf0eee6]]) {
   solidBox(x, z, w, .4, a, 'wall');
-  site(x, z, (detail, level) => { const y = level(x, z), u = Math.cos(a), v = Math.sin(a); box(x, y + 2.5, z, w, 4.2, .16, c, a); for (const s of [-.36, 0, .36]) box(x + u * w * s, y - .3, z + v * w * s, .16, 3, .2, 0x7f8785, a) })
+  add(x, z, detail => { const y = 0, u = Math.cos(a), v = Math.sin(a); box(x, y + 2.5, z, w, 4.2, .16, c, a); for (const s of [-.36, 0, .36]) box(x + u * w * s, y - .3, z + v * w * s, .16, 3, .2, 0x7f8785, a) })
 }
 // The pump house on the empty plot of calle Clipper.
 solidBox(244.6, 2176, 3.6, 3.2, .3, 'wall');
-site(244.6, 2176, (detail, level) => { const y = level(244.6, 2176); box(244.6, y - .4, 2176, 3.4, 3.1, 3, WHITE, .3); box(244.6, y + 2.7, 2176, 3.9, .22, 3.5, 0xb0583a, .3); box(244.6, y + 2.9, 2176, 2.4, .3, 2.2, 0xb0583a, .3); box(243.2, y, 2177.4, .9, 2, .1, 0x3a62a0, .3) });
+add(244.6, 2176, detail => { const y = 0; box(244.6, y - .4, 2176, 3.4, 3.1, 3, WHITE, .3); box(244.6, y + 2.7, 2176, 3.9, .22, 3.5, 0xb0583a, .3); box(244.6, y + 2.9, 2176, 2.4, .3, 2.2, 0xb0583a, .3); box(243.2, y, 2177.4, .9, 2, .1, 0x3a62a0, .3) });
 floorOf([239, 2171, 251, 2168, 254, 2179, 242, 2182], 'concrete', { order: 7.05 });
 fence([239, 2171, 251, 2168, 254, 2179], { h: .25, mesh: 1.6, k: 0xb3ac9c, post: [GREEN, 1, .06], step: 2.6 });
 
@@ -44,7 +44,7 @@ fence([239, 2171, 251, 2168, 254, 2179], { h: .25, mesh: 1.6, k: 0xb3ac9c, post:
 {
   const x = 521.6, z = 2359.6, a = -1.2, u = Math.cos(a), v = Math.sin(a);
   for (const s of [-5.6, 5.6]) solidBox(x + u * s, z + v * s, .7, 1.4, a, 'wall');
-  site(x, z, (detail, level) => { const y = level(x, z); for (const s of [-5.6, 5.6]) box(x + u * s, y - .5, z + v * s, .6, 4.6, 1.3, WHITE, a); box(x, y + 4.1, z, 11.8, .7, 1.3, WHITE, a) })
+  add(x, z, detail => { const y = 0; for (const s of [-5.6, 5.6]) box(x + u * s, y - .5, z + v * s, .6, 4.6, 1.3, WHITE, a); box(x, y + 4.1, z, 11.8, .7, 1.3, WHITE, a) })
 }
 for (const [x, z] of along([470, 2352, 512, 2367], 2.4, 1)) if (luck(x, z) < .6) bushAt(x, z, .6, .8);
 

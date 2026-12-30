@@ -3,7 +3,7 @@ import { roads } from '../core/network.js';
 import { solidCircle } from '../core/roam.js';
 import { add, cylinder } from '../scene/world.js';
 import { blockedAt } from '../scene/vegetation.js';
-import { along, bushAt, fence, pairs, treeAt } from './surkit.js';
+import { along, bushAt, fence, openFronts, pairs, treeAt } from './surkit.js';
 import { luck, roadGap } from './campo.js';
 register({ get carreterafaro() { return carreterafaro } });
 
@@ -21,6 +21,8 @@ const stretch = (from, to, side) => {
   return along(line.slice(a, b + 1), 6, 0, side).map(([x, z]) => [x, z])
 };
 if (line.length) {
+  // No garden walls out here: only thicket and cliff.
+  openFronts.push([-760, 4380, -180, 4760], [-240, 4640, 1230, 5700]);
   const steel = { h: 0, rails: [[.72, .3]], rail: 0xb4b9b7, post: [0x9aa09e, 1, .1], step: 6 };
   for (const [a, b] of [[-560, -425], [-385, 560], [700, 1140]]) fence(stretch(a, b, -5.5), steel);
   const concrete = { t: .3, k: 0xa19d92, step: 4, smooth: 3 };
