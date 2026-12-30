@@ -1,7 +1,10 @@
 import { register } from '../core/hub.js';
 import { cos, sin } from '../core/network.js';
 import { along, bushAt, fence, floorOf, keep, palmAt, treeAt } from './surkit.js';
-import { luck } from './campo.js';
+import { solidCircle } from '../core/roam.js';
+import { add, cylinder } from '../scene/world.js';
+import { blockedAt } from '../scene/vegetation.js';
+import { luck, roadGap } from './campo.js';
 register({ get conferencia() { return conferencia } });
 
 // The loops of the N-350 beside the marina, calle Marina del Carmen, and the
@@ -11,6 +14,8 @@ register({ get conferencia() { return conferencia } });
 // Heights, bushes and the kind of each tree are approximate.
 const STEEL = 0x9aa09f;
 const RAIL = { h: 0, rails: [[.72, .3]], rail: 0xb3b8b6, post: [STEEL, 1, .1], step: 3.6 };
+
+function bollard(x, z) { if (blockedAt(x, z, .2) || roadGap(x, z) < .3) return; solidCircle(x, z, .09); add(x, z, () => cylinder(x, z, 0, .07, .95, 0x4a5257, 5)) }
 
 // ------------------------------------------------------------- the west loop
 // A lawn cut in four by low hedges, in a frame of grass, with a few palms.
@@ -62,6 +67,20 @@ for (const [x, z] of along([-365, 868.2, -440, 871.4, -469, 872.8, -490, 870.2, 
 // ------------------------------------------------------------ calle San Nicolás
 // The ochre garden wall of the school, rounded on top.
 fence([-498.6, 526.4, -492.4, 525.4, -484, 523.4, -470, 517.6], { h: 2.1, t: .3, k: 0xd79a2c, cap: [0xc98a22, .05, .12], smooth: 4 });
+// The brown railing of the empty plot across the street.
+fence([-389.4, 498, -405, 504.4, -421, 510.8], { h: .3, t: .24, k: 0xb8ab92, bars: [1.5, 0x6e4034, .16], post: [0x6e4034, 1, .06], step: 2.6 });
+
+// --------------------------------------------------- calle Emilio Burgos
+// The white wall under its creepers, from the corner down to the villa.
+fence([-368, 489.4, -357, 486, -346.6, 482.4, -332, 514.6, -318.4, 545], { h: 2.5, t: .3, k: 0xf1eee6, base: [.4, 0xcfc9bb], step: 3.4, smooth: 4 });
+for (const [x, z] of along([-347.4, 486, -333.4, 516, -320, 545], 3.1, 2)) if (luck(x, z) < .75) bushAt(x - 1, z + .5, 1.2 + .6 * luck(z, x), 3 + luck(x, z));
+
+// ------------------------------------- calle Aníbal and Alexander Henderson
+// Rubble and flaking render, wire on top: the oldest wall of the street.
+fence([-670.6, 607.4, -682, 624, -692.6, 640], { h: 3, t: .4, k: 0xb09470, base: [1, 0x8f7354], mesh: .8, post: [0x7d8280, 1, .06], step: 3, smooth: 4 });
+// Bollards along the pavement of the car park.
+for (const [x, z] of along([-572, 451, -628.6, 540.6], 2.6, 1, 0)) bollard(x, z);
+fence([-637, 675, -641, 688, -646.4, 704.6], { h: .9, t: .3, k: 0xb5a58d, bars: [.9, 0x8f3f3a, .16], step: 2.6 });
 
 const conferencia = { OVAL, FAN };
 export { conferencia };
