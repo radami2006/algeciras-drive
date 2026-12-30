@@ -314,6 +314,35 @@ function slide(x, z, tone, post) {
     if (k % 7 === 3) lantern(...m, turn + PI / 2, 2, 5.4);
     else if (k % 2) add(...m, detail => { shrub(m[0], .25, m[1], .5, 1.15, detail); if (k % 4 === 1) shrub(m[0], .9, m[1], .4, 1, detail) })
   }
+  // Tall date palms and royal palms of the beds, one by one over the orthophoto.
+  for (const [x, z] of [[-4649.7, -5856.9], [-4638, -5837.7], [-4625.6, -5841.8], [-4611.2, -5830.8], [-4603.6, -5825.3], [-4601.6, -5843.9], [-4600.2, -5830.1], [-4576.8, -5817.1], [-4574.7, -5822.6], [-4572, -5830.1], [-4565.8, -5817.1], [-4566.5, -5812.3], [-4555.5, -5828.8], [-4532.1, -5802.6], [-4524.6, -5799.2], [-4516.3, -5795.8], [-4514.9, -5801.3], [-4492.9, -5798.5]]) {
+    const [X, Z] = aside(x, z, .5);
+    if (!crossingNear(X, Z, 2.5)) date(X, Z, 8 + 5 * luck(x, z))
+  }
+}
+
+// --------------------------------------------------- pergola of calle Alcaria
+// A corner of brick posts and timber under a vine, on a chequered floor with a
+// low tiled wall and railings to the street. Plan fitted to the island that the
+// lanes of the game leave.
+{
+  const O = [[-4648.7, -6009.2], [-4651.2, -6001], [-4641.5, -6002.6]], I = [[-4646.6, -6008.6], [-4648, -6003.8], [-4642.4, -6005]];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], posts = L => [L[0], mix(L[0], L[1], .5), L[1], mix(L[1], L[2], .5), L[2]];
+  square([-4649, -6010, -4653, -6001, -4650, -5998, -4640.6, -6001, -4641.4, -6005.4, -4645.6, -6010], '#d3c3ac', '#a4584a', .5, .3);
+  const o = posts(O), i = posts(I), top = max(...o.map(p => elevation(...p))) + 2.7;
+  for (const p of [...o, ...i]) solidBox(...p, .46, .46, .3, 'wall');
+  for (let k = 0; k < 4; k++) wall([o[k], o[k + 1]], .5, 0xf0eee6, { cap: 0x4a68a8, thick: .3, rail: .7 });
+  site(-4647, -6004.6, detail => {
+    const beam = (a, b, y, w, h) => box((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, hypot(b[0] - a[0], b[1] - a[1]) + .5, h, w, 0x5d4634, atan2(b[1] - a[1], b[0] - a[0]));
+    for (const p of [...o, ...i]) { const y = elevation(...p) - .2; box(p[0], y, p[1], .44, top - y, .44, 0xa9705a, .3) }
+    for (let k = 0; k < 4; k++) {
+      beam(o[k], o[k + 1], top, .2, .26); beam(i[k], i[k + 1], top, .2, .26);
+      for (let t = 0; t < 1; t += .25) {
+        const a = mix(o[k], o[k + 1], t), b = mix(i[k], i[k + 1], t); beam(a, b, top + .24, .1, .16);
+        for (const v of detail ? [-.05, .3, .65, 1.02] : [.1, .8]) { const q = mix(a, b, v), l = luck(q[0], q[1]); shrub(q[0], top + .1 - .5 * l * (v < 0 || v > 1), q[1], .62 + .3 * l, .55 + .3 * l, detail) }
+      }
+    }
+  })
 }
 
 // ------------------------------------------------------------ recinto ferial
