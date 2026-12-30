@@ -1,5 +1,5 @@
 import { hub } from '../core/hub.js';
-import { PI, abs, atan2, cos, floor, hypot, max, min, sin } from '../core/network.js';
+import { PI, abs, atan2, cos, floor, hypot, index, key, max, min, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
@@ -130,9 +130,20 @@ function track(line, width, kind, { order = 7.2, edge, close = false } = {}) {
 }
 
 // --------------------------------------------------------- lamps and planting
+// Too near a lane: the drawn carriageway may be narrower than the one that is
+// driven, so the wider of the two counts.
+function onLane(x, z, r) {
+  if (roadGap(x, z) < r) return true;
+  const k = key(x, z, 48);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of index.get(k + i * 10000 + j) || []) {
+    const u = s.X - s.x, v = s.Z - s.z, t = max(0, min(1, ((x - s.x) * u + (z - s.z) * v) / (u * u + v * v || 1)));
+    if (hypot(x - s.x - u * t, z - s.z - v * t) < s.w / 2 + r) return true
+  }
+  return false
+}
 // kind: 'double' two arms over an avenue, 'arm' one curved arm, 'globe' of a park, 'tower' four floodlights.
 function light(x, z, kind = 'arm', a = 0, H) {
-  if (blockedAt(x, z, .15)) return;
+  if (blockedAt(x, z, .15) || onLane(x, z, .3)) return;
   solidCircle(x, z, .12);
   add(x, z, detail => {
     const n = detail && !low ? 8 : 4, grey = 0xa9aeac;
@@ -143,8 +154,8 @@ function light(x, z, kind = 'arm', a = 0, H) {
     localFrame(x, z, a, () => { for (const s of kind === 'double' ? [-1, 1] : [1]) { quad([0, h - .5, -.04], [0, h - .5, .04], [s * 1.5, h + .12, .04], [s * 1.5, h + .12, -.04], grey); quad([0, h - .5, 0], [0, h - .4, 0], [s * 1.5, h + .2, 0], [s * 1.5, h + .1, 0], grey, .9); box(s * 1.85, h + .06, 0, .8, .14, .28, 0x6f7674) } })
   })
 }
-function palmAt(x, z, h = 8) { if (blockedAt(x, z, .3) || roadGap(x, z) < .35) return; solidCircle(x, z, .26); add(x, z, () => palm(x, z, h)) }
-function treeAt(x, z, r, h, leaf = 0, tint = 1) { if (blockedAt(x, z, .25) || roadGap(x, z) < .3) return; solidCircle(x, z, min(.34, .14 + .045 * r)); add(x, z, detail => crown(x, z, r, h, { leaf, tint, detail })) }
+function palmAt(x, z, h = 8) { if (blockedAt(x, z, .3) || onLane(x, z, .4)) return; solidCircle(x, z, .26); add(x, z, () => palm(x, z, h)) }
+function treeAt(x, z, r, h, leaf = 0, tint = 1) { if (blockedAt(x, z, .25) || onLane(x, z, .4)) return; solidCircle(x, z, min(.34, .14 + .045 * r)); add(x, z, detail => crown(x, z, r, h, { leaf, tint, detail })) }
 function bushAt(x, z, r, h) { if (roadGap(x, z) < r * .5) return; add(x, z, detail => shrub(x, 0, z, r, h, detail)) }
 // Evenly spaced points of a line, with its bearing.
 function along(line, step, from = 0, side = 0) {
