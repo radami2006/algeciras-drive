@@ -1,12 +1,12 @@
 import { register } from '../core/hub.js';
 import { blockedAt, oleander } from '../scene/vegetation.js';
-import { fence, floorOf, islands, keep, kerb, light, treeAt } from './surkit.js';
-import { bench, fountain } from './campo.js';
+import { fence, floorOf, islands, keep, kerb, light, track, treeAt } from './surkit.js';
+import { bench, fountain, paint } from './campo.js';
 import { add } from '../scene/world.js';
 import { crown } from '../scene/shadetrees.js';
 register({ get jardinessur() { return jardinessur } });
 
-// Two small gardens of the south traced from the PNOA orthophoto (IGN, CC BY
+// Small gardens and yards of the south traced from the PNOA orthophoto (IGN, CC BY
 // 4.0). Plan and crowns are measured on it; heights are approximate.
 
 // ---------------------------- the garden where avenida Gesto por la Paz lands
@@ -33,5 +33,28 @@ light(-769.6, 581, 'globe'); light(-765, 599, 'globe');
   islands.push({ x: X, z: Z, r: 7, near: 9, color: 0xb9a07e, dome: .03, draw: detail => { for (const [i, [dx, dz, r, h]] of [[-1.5, -1.6, 1.3, 2.4], [1.6, -.4, 1.4, 2.8], [1.1, 1.6, 1.1, 1.8], [-1.6, 1.2, .8, 1.1]].entries()) { const x = X + dx, z = Z + dz; crown(x, z, r, h + .5, { leaf: i % 2, tint: .9, detail }) } } });
   fence(ring, { h: .62, t: .3, k: 0xb5674a, cap: [0xc27a5a, .05, .07], step: 1.2, smooth: 3, stop: true, gate: -1 })
 }
+
+// ------------------------------- the playground on calle José de Espronceda
+// Red court round the two grey ones that canchas.js already draws, inside a
+// cream wall with taller piers and green wire (Street View, by eye).
+const STREET = [-1023.5, 1288, -1034, 1296, -1047, 1307.6, -1053.6, 1315, -1057, 1328, -1057, 1344, -1053.6, 1353.6, -1046, 1361.6, -1035, 1368, -1015, 1372.6, -990, 1377, -957, 1380];
+const RED = [-987, 1305, -1023.5, 1288.6, -1033, 1297, -1045, 1308.4, -1051.4, 1316, -1054, 1329, -1054, 1343, -1050.4, 1352.6, -1044, 1359.6, -1034, 1365.4, -1014, 1369.6, -988, 1373];
+keep(RED);
+floorOf(RED, '#a8685a', { order: 5.5 });
+floorOf([-1030.6, 1319, -986.4, 1318, -986.4, 1357.6, -1030.6, 1359], '#a9a59e', { order: 5.6 });
+paint([-1048, 1334, -1034, 1348], 7.6, c => { c.strokeStyle = '#e2ddd2'; c.lineWidth = .1; c.strokeRect(-1045.6, 1335, 9.8, 12); c.beginPath(); c.moveTo(-1045.6, 1341); c.lineTo(-1035.8, 1341); c.stroke() });
+const CREAMY = { h: .85, t: .26, k: 0xe3d6b4, pier: [1, .36, 1.75, 0xe3d6b4], mesh: 1.6, post: [0x2f6a4c, 1, .05], step: 3.4, smooth: 3 };
+fence(STREET, CREAMY);
+fence([-1023.5, 1288, -984.5, 1304.4, -968, 1300.6, -942, 1291.6], { h: .4, t: .22, k: 0xb9b2a2, mesh: 1.8, post: [0x2f6a4c, 1, .06], step: 3 });
+for (const [x, z, r, h] of [[-1043, 1303.6, 3.6, 7.4], [-1036.6, 1300.4, 3.2, 6.6], [-1050, 1317.6, 2.8, 8], [-1033.6, 1324, 2.4, 4.6], [-1054.6, 1340, 1.6, 3.2], [-1003, 1314, 1.7, 3.4], [-982, 1325, 4, 7], [-977, 1336, 3.4, 6], [-984, 1346, 3, 5.6], [-983.4, 1353, 3, 5.6], [-990.4, 1360, 3.8, 7]]) treeAt(x, z, r, h, r > 3 ? 0 : 1, .84);
+
+// ------------------------------------- the corner of calle Paco de Lucía
+// Green cycle track round a bed of dry grass, and the white wall behind it.
+const LANE = [-832.4, 1694.6, -829, 1696.4, -824.4, 1700.4, -820, 1703, -815, 1704, -809, 1703.4, -803, 1701.4, -798, 1698.4, -792, 1694, -786, 1688.8, -780, 1684, -773, 1678.6];
+track(LANE, 2.1, '#5f7f5c', { order: 7.3 });
+paint([-834, 1676, -772, 1706], 7.4, c => { c.strokeStyle = '#dcdccf'; c.lineWidth = .1; c.setLineDash([1, 1.4]); c.beginPath(); for (let i = 0; i < LANE.length; i += 2) c.lineTo(LANE[i], LANE[i + 1]); c.stroke(); c.setLineDash([]) });
+floorOf([-826, 1685, -816, 1685, -807.4, 1692, -808, 1696, -811, 1700, -818, 1700.4, -826, 1696], 'lawn', { order: 7.1, edge: '#b3a78f', wide: .2 });
+fence([-807, 1693, -803, 1689.8, -794, 1690.6, -789, 1687.2, -783, 1682.8], { h: .9, t: .24, k: 0xf0eee8, step: 2.6 });
+
 const jardinessur = { beds: BEDS.length };
 export { jardinessur };
