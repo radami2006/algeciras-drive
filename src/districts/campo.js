@@ -434,11 +434,15 @@ for (const [kind, p, [x0, z0, x1, z1], size] of parks) {
   for (let i = 0, n = 0; i < want * 4 && n < want; i++) {
     const x = x0 + (x1 - x0) * luck(i, p[0]), z = z0 + (z1 - z0) * luck(p[1], i), k = luck(x, z), q = luck(z, x);
     if (!insideRing(x, z, p) || !open(x, z, 1.1) || wayGap(x, z) < 1 || !spaced(x, z, 6.2)) continue;
+    // plaza de Armas and the Alameda of San Roque: see sanroque.js.
+    if (x > 5000 && x < 5045 && z < -8785 || x > 4588 && x < 4718 && z < -8862 && z > -8927) continue;
     n++;
+    // East of the Palmones the trees stand where the orthophoto has them.
+    const surveyed = x > 600 && !(x < 1500 && z > -7200);
     if (kind === 'park' && k < .1) lamp(x, z);
     else if (kind === 'park' && k < .2) bench(x, z, luck(i, i) * 6.28);
     else if (k < .34) add(x, z, detail => { if (k < .27) oleander(x, z, 1.2 + q * .6, 0, detail); else for (let e = 0; e < 3; e++) shrub(x + cos(e * 2.1 + q * 6) * 1.1, .02, z + sin(e * 2.1 + q * 6) * 1.1, .7 + q * .3, .7 + .25 * e, detail) });
-    else tree(x, z, sort === 0 && k < .8 ? 'pine' : sort === 1 && k < .7 ? 'palm' : q < .3 ? 'orange' : 'plane', q)
+    else if (!surveyed) tree(x, z, sort === 0 && k < .8 ? 'pine' : sort === 1 && k < .7 ? 'palm' : q < .3 ? 'orange' : 'plane', q)
   }
 }
 

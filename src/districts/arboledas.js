@@ -7,6 +7,7 @@ import { blockedAt, freshTrees } from '../scene/vegetation.js';
 import { crown } from '../scene/shadetrees.js';
 import { luck, roadGap, site } from './campo.js';
 import { CROWNS } from './arboledascopas.js';
+import { BAY_CROWNS } from './copasbahia.js';
 register({ get groveCrowns() { return crowns } });
 
 // The trees of the whole town that no other module plants: parks, streets,
@@ -33,7 +34,7 @@ function plant(t, y, detail) {
   // Only beside a street does a tree have its well in the pavement.
   if (t.far ??= roadGap(t.x, t.z) > 5) freshTrees.length = wells
 }
-for (const row of CROWNS.split('\n')) {
+for (const row of [...CROWNS.split('\n'), ...BAY_CROWNS.split('\n')]) {
   const [i, j] = row.split(' ', 2).map(Number), code = row.slice(row.indexOf(' ', row.indexOf(' ') + 1) + 1), wood = [];
   for (let c = 0; c < code.length; c += 4) {
     let n = 0;
