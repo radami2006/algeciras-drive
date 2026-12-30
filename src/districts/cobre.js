@@ -1,10 +1,8 @@
 import { register } from '../core/hub.js';
 import { PI } from '../core/network.js';
-import { elevation } from '../core/terrain.js';
 import { insideRing } from '../core/roam.js';
 import { along, bounds, bushAt, fence, floorOf, light, palmAt, treeAt } from './surkit.js';
-import { quad } from '../scene/world.js';
-import { bench, luck, paint, site } from './campo.js';
+import { bench, luck, paint } from './campo.js';
 register({ get cobre() { return cobre } });
 
 // The south-west: the park and grounds of La Yesera, Los Pastores and El Cobre.
@@ -50,7 +48,7 @@ fence([-1509.4, 1242, -1504, 1268.6, -1464.4, 1274.4], { h: .3, t: .2, k: 0xb9b2
 fence([-1486.2, 1307.6, -1484.5, 1294.9, -1543.6, 1280, -1575.8, 1376, -1531.5, 1390.7, -1517.8, 1381.1, -1509.1, 1350.6], { h: 1.1, t: .26, k: 0xd8d2c2, base: [.3, 0x64896a], mesh: 2.6, post: [POST, 1, .08], step: 3 });
 for (const [x, z] of [[-1546, 1290], [-1563, 1343], [-1487, 1306], [-1504, 1350]]) light(x, z, 'tower', .3, 13);
 // The church hall of calle Naturópata Diego Prieto keeps a yard of bare earth.
-fence([-1601, 1208, -1580, 1200, -1561, 1219, -1596, 1267, -1613, 1254], { h: .9, t: .24, k: 0xe6dfcc, base: [.3, 0xa89a80], bars: [1.1, 0x4a4f4e, .16], post: [0x4a4f4e, 1, .06], step: 2.7 });
+fence([-1601, 1208, -1580, 1200, -1561, 1219, -1596, 1267, -1613, 1254], { h: .35, t: .22, k: 0xb9b2a2, mesh: 1.6, post: [POST, 1, .06], step: 2.7 });
 // The ravine park: lamps and benches along its two walks, palms by the street.
 for (const [x, z, a] of along([-1674.9, 1238.7, -1653.8, 1227, -1639.7, 1212.1, -1606.8, 1162.2, -1589.2, 1140.8, -1575.8, 1127.9, -1550.5, 1092.6, -1529.9, 1072.9], 23, 6, 2)) light(x, z, 'arm', a, 5.6);
 for (const [x, z, a] of along([-1639.7, 1212.1, -1606.8, 1162.2, -1589.2, 1140.8, -1575.8, 1127.9, -1550.5, 1092.6], 31, 12, -2.1)) bench(x, z, a);
@@ -81,21 +79,7 @@ fence([-2875, 1313, -2854.5, 1318.6, -2864, 1352, -2884.6, 1345.4, -2875, 1313],
 floorOf([-2871, 1296, -2857, 1294.6, -2854.6, 1307, -2867, 1310.6], '#4a4947', { order: 7.2, edge: '#c9bfa8' });
 for (const [x, z, r] of [[-2852, 1307, 5], [-2847, 1312, 4.4], [-2853.6, 1335, 4.6], [-2854, 1345, 4], [-2855, 1366, 4], [-2859, 1295, 3], [-2841, 1302, 4], [-2839, 1320, 3.6]]) treeAt(x, z, r, 4 + r, 0, .92);
 for (const [x, z] of [[-2872, 1312], [-2857, 1353], [-2856, 1294]]) light(x, z, 'arm', .5, 6);
-// The fire station of calle Andalucía: five deep concrete frames, a white
-// shutter in each and its number painted across it in ochre.
-{
-  const A = [-1947.6, 416.6], B = [-1913.9, 369.3], d = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / d, (B[1] - A[1]) / d], n = [-u[1], u[0]], SEG = { a: [-1, 2, 1, 2], b: [1, 0, 1, 2], c: [1, -2, 1, 0], d: [-1, -2, 1, -2], e: [-1, -2, -1, 0], f: [-1, 0, -1, 2], g: [-1, 0, 1, 0] };
-  const LIT = { 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd' };
-  site(-1931, 393, () => {
-    const y = elevation(-1928, 396), at = (s, o, h) => [A[0] + u[0] * s + n[0] * o, y + h, A[1] + u[1] * s + n[1] * o];
-    for (let k = 0; k < 5; k++) {
-      const s = 4 + k * 7.2, S = s + 5.2;
-      for (const [p, q, P, Q, c, l] of [[s, .1, S, .1, 0xf1f1ee, 1], [s - .4, 1.3, s, 1.3, 0xc4beb0, 1], [S, 1.3, S + .4, 1.3, 0xc4beb0, 1], [s, 0, s, 1.3, 0xc4beb0, .8], [S, 0, S, 1.3, 0xc4beb0, .9], [s - .4, 0, s - .4, 1.3, 0xc4beb0, .8], [S + .4, 0, S + .4, 1.3, 0xc4beb0, .9]]) quad(at(p, q, -.4), at(P, Q, -.4), at(P, Q, 5.6), at(p, q, 5.6), c, l);
-      quad(at(s, .5, 4.2), at(S, .5, 4.2), at(S, .5, 5.6), at(s, .5, 5.6), 0xdad5c9, .96); quad(at(s - .4, 0, 5.6), at(S + .4, 0, 5.6), at(S + .4, 1.3, 5.6), at(s - .4, 1.3, 5.6), 0xc4beb0, 1.05);
-      for (const g of LIT[5 - k]) { const [a, b, c, e] = SEG[g], m = (s + S) / 2, w = .24, p = (i, j, di, dj) => at(m + i * .8 + di, .13, 2.1 + j * .75 + dj); if (a === c) quad(p(a, b, -w, -w), p(a, b, w, -w), p(c, e, w, w), p(c, e, -w, w), 0xe0a22e, 1); else quad(p(a, b, -w, -w), p(c, e, w, -w), p(c, e, w, w), p(a, b, -w, w), 0xe0a22e, 1) }
-    }
-  })
-}
+// The yard of the fire station (publicos.js) behind its wire.
 fence([-1988.9, 394.8, -1929.9, 436.5, -1884.8, 373.2, -1943.7, 331.4, -1988.9, 394.8], { h: .5, t: .24, k: 0xcfc8b8, mesh: 1.8, post: [POST, 1, .07], step: 3 });
 
 const cobre = { PLOTS };

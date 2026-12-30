@@ -1,7 +1,7 @@
 import { register } from '../core/hub.js';
 import { PI } from '../core/network.js';
 import { quad } from '../scene/world.js';
-import { along, buried, bushAt, fence, floorOf, kerb, light, palmAt, track, treeAt } from './surkit.js';
+import { along, buried, bushAt, fence, floorOf, kerb, light, openFronts, palmAt, track, treeAt } from './surkit.js';
 import { bench, fountain, luck, roadGap, site } from './campo.js';
 register({ get recintos() { return recintos } });
 
@@ -25,6 +25,8 @@ const W = {
   old: { h: 3.6, t: .4, k: 0xd8cfbd, base: [1.1, 0xab9778], cap: [0x9b7a5c, .08, .12] }
 };
 const put = (line, kind, more) => fence(line, more ? { ...W[kind], ...more } : W[kind]);
+
+openFronts.push([-45, 2270, 20, 2400]);
 
 // ------------------------------------------------------------ El Saladillo
 // Instituto El Saladillo and, across the street, instituto García Lorca: apricot
@@ -149,6 +151,10 @@ put([39.4, 1479.6, 79.4, 1479.6], 'iron', { h: 0, bars: [1.05, 0x3f7f9a, .14] })
 
 // ----------------------------------------------------------------- Getares
 put([-985.5, 3099.5, -926.7, 3056.6], 'white', { h: 1.2, bars: [1, 0xe8e8e2, .15] });
+// The strip of lawn between the car park and calle Playa Algetares: green wire.
+const STRIP = [-469, 3292, -443, 3330, -412.5, 3374, -380, 3424];
+for (const [x, z] of along(STRIP, 3, 0)) openFronts.push([x - 5, z - 5, x + 5, z + 5]);
+for (const s of [-3.4, 3.4]) put(along(STRIP, 12, 0, s).flatMap(q => [q[0], q[1]]), 'green', { h: .2, mesh: 1.4 });
 // The long bed of oleanders and the blue island of the beach car park.
 floorOf([-326, 3432, -318, 3427, -309, 3430, -304, 3438, -306, 3449, -314, 3455, -327, 3452], '#6f9bb0', { order: 7.65 });
 for (const [x, z] of [[-320, 3435], [-313, 3434], [-318, 3441], [-310, 3441], [-320, 3448], [-313, 3448], [-316, 3437.6]]) palmAt(x, z, 5 + 2 * luck(x, z));

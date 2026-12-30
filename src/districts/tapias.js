@@ -50,7 +50,7 @@ for (const s of segments) {
       // Somebody's house stands behind, and not against the pavement.
       let deep = 0;
       for (let k = 1; k < 30 && !deep; k += 1.5) { const h = roofAt(x + nx * k, z + nz * k); if (h) deep = h < 11 ? k : -1 }
-      if (deep < 1.6 || roadGap(x, z) < 2.3 || crossingNear(x, z, 4) || wayNear(x, z, 3) || blockedAt(x, z, .5) || blockedAt(x + nx * .8, z + nz * .8, .3)) { close(); continue }
+      if (deep < 1.6 || hub.noPlots?.(x, z) || roadGap(x, z) < 2.3 || crossingNear(x, z, 4) || wayNear(x, z, 3) || blockedAt(x, z, .5) || blockedAt(x + nx * .8, z + nz * .8, .3)) { close(); continue }
       run.push({ x, z, y: elevation(x, z), nx, nz });
       // The next neighbour begins where this one ends.
       if (run.length > 5 + floor(3 * luck(s.x + t, s.z, 5))) { const last = run.at(-1); close(); run = [last] }

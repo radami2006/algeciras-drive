@@ -180,5 +180,8 @@ hub.lawnMedian = (x, z) => lawns.some(b => x > b[0] && x < b[2] && z > b[1] && z
 // Streets whose cables run underground (tapias.js).
 const buried = [];
 hub.noPoles = (x, z) => buried.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3]);
+// Open fronts, where tapias.js would put the garden wall of a house.
+const openFronts = [];
+hub.noPlots = (x, z) => openFronts.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3]);
 
-export { along, bays, bounds, buried, bushAt, fence, flat, floorOf, islands, keep, kerb, lawns, light, pairs, palmAt, solidBox, track, treeAt };
+export { along, bays, bounds, buried, bushAt, fence, flat, floorOf, islands, keep, kerb, lawns, light, openFronts, pairs, palmAt, solidBox, track, treeAt };
