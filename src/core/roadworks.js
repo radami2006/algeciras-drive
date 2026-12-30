@@ -85,7 +85,7 @@ function makePassage(entry) {
   // A bridge between two embankments, level with the road at both ends and
   // half a metre higher in between.
   track.level=level==='level';
-  if (level?.bore) boreThrough(nodes,first,last,track,level.floor);
+  if (track.bore=!!level?.bore) boreThrough(nodes,first,last,track,level.floor);
   else if (level?.lift) {
     // A deck settled by crossings.js, together with the ground at both ends.
     track.under=level.under;

@@ -308,9 +308,7 @@ group(2600, () => {
   { const f = frame(8428, -2552, 0); f.box(-1, 0, 0, 1.6, .7, 3.4, 0xe9b83a); for (let i = 0; i < 4; i++) f.box(-6 - i * 3, 5, .3, 2.2, .7, 1.4, [0x4a6f8f, 0x8f5a3a][i % 2]) }
   // Control tower over the military side (height estimated).
   { const at = spot(8290, -2150, 3.4, 40); if (at) { const f = frame(...at, .4); f.box(0, 0, -1, 5.4, 15, 5.4, 0xe9e4d6); f.box(0, 0, 14, 7.6, .5, 7.6, 0xd6d2c6); f.tube(0, 0, 14.5, 3.6, 4.2, 2.7, 0x2f4650, 8, 0xd6d2c6, .4); f.tube(0, 0, 17.2, 4.4, 4.2, .5, 0xe9e4d6, 8); f.tube(0, 0, 17.7, .08, .04, 5, 0xc9c9c4, 5); solidBox(...at, 5.4, 5.4, .4) } }
-  // Name of the terminal over its door, and the flags.
-  const air = signs.board('GIBRALTAR INTERNATIONAL AIRPORT', { back: '#f4f4f1', ink: '#1c3f66', edge: null, face: '700 27px Verdana, sans-serif' });
-  signs.hang(air, 8359, elevation(8353, -2672) + 10.4, -2672, 30, 2.6, PI / 2);
+  // Flags by the terminal.
   for (const [i, k] of ['gibraltar', 'union'].entries()) { const at = spot(8340, -2700 + i * 5, .5, 14); if (at) flag(...at, elevation(...at) - .2, 10, k) }
   // The barriers and lights of the runway crossing are in scene/airfield.js.
   const stop = signs.board('STOP WHEN LIGHTS SHOW', { back: '#b3151c', ink: '#ffffff', sub: 'AIRCRAFT CROSSING' });

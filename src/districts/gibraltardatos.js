@@ -1,6 +1,9 @@
 // Fronts of Gibraltar, one row per outline: x z kind walls height [options].
 // The letters are explained in gibraltarcasas.js; heights in metres, by eye.
 export const CASAS = `
+7201.2 -2048.1 e d89868 26
+7204.5 -1998.1 p d8d0c0 6
+7217.4 -1982.2 t 908c84 30
 7567.5 -1075.5 n c8c0b0 10
 7587.1 -999.8 e e8e2d0 15 T
 7634.2 -693.9 e f4f3ef 19
@@ -46,6 +49,7 @@ export const CASAS = `
 7769.4 -1533.2 p e8cc80 9
 7770.8 -1164.8 g d8bfa0 12 m
 7775 -591.1 p e8e6e0 8
+7776.8 -1822.6 t a8c8d8 42
 7777 -1204.9 p f4f4f2 9.5 q
 7784.6 -581.4 g e4e2dc 8 T
 7784.9 -1505.2 p c89880 10
@@ -56,6 +60,7 @@ export const CASAS = `
 7791.6 -1256.6 p f0d890 12.8
 7793.1 -1262.6 p e8cc90 13
 7794.3 -1550.5 e d8d4c8 16
+7795.2 -1811.6 t ece0c8 55
 7796.7 -1115.7 p f2efe9 12 Sm
 7802 -1057.3 p f0eee8 12
 7802.7 -1311 g f0b8a8 11 S
@@ -64,6 +69,7 @@ export const CASAS = `
 7808.3 -1148.1 p c8d0d4 9 S
 7808.8 -970.4 g f2efe6 13
 7809.2 -1502.6 p ecebe6 11 S
+7811.9 -1874.6 e f2f2ee 36
 7813 -1536.3 g f0c070 10 S
 7814.4 -696.5 p f4f2ee 6
 7825 -671.3 g d8b4a0 10
@@ -84,6 +90,7 @@ export const CASAS = `
 7843.5 -782.9 g f0eee8 9 S
 7847.7 -1545.4 g e8b898,f0d0c0 13 S
 7849 -1179.8 g c8b090 10
+7853.9 -1853.5 e d8d4c8 16
 7855 -663.8 p f2f2ee 12.8
 7857.3 -1583.7 g e8b080 12 S
 7858.4 -1541.2 p e0963c,98a0a8 13
@@ -95,6 +102,7 @@ export const CASAS = `
 7869.4 -1031.3 g f0e2bc 13
 7869.5 -682.4 r e8d8d0 8
 7870.7 -1079 p f2f0ea 13
+7871.1 -1864.8 e c8b490 17
 7877.1 -944.1 g d8b0a8 8 T
 7877.8 -598.6 e f0f4f8 19
 7878.2 -952.3 p c8b088 11
@@ -180,6 +188,31 @@ export const CASAS = `
 8107.3 -1343.6 g e8d490,c85048 14
 8124 -1356.7 e c8c0b4 21
 8125.9 -1437.8 e d8a890 18
+8196.6 -2626.7 p e8e0cc 10 T
+8199.4 -2501.4 p d8c8a8 6 TS
+8200.5 -2600 e d8c098 10
+8208.1 -2028.5 e b8c8b0 17
+8212.5 -2508.1 p d8c8a8 6 TS
+8217.7 -2608.1 p a06848 4 T
+8222.7 -2016.1 e d8c8a0 17
+8229 -1942.7 e e8e4dc 18
+8257 -1962.1 e d8b8a8 17
+8257.3 -1965.7 e d8c8a0 17
+8282.1 -1957.2 e d8c8c4 17
+8288.9 -1925.5 e 88b0c8 20
+8293.4 -1953.9 e d8b888 17
+8299.4 -1988 e d8b888 17
+8317 -1946.8 e b8c8a8 17
+8360.6 -1967.6 e a8c0a0 17
+8600.5 -1800.7 n a8acb0 10
+8626 -1840.9 p e0d4b8 7
+8669 -1823.3 n d8d0bc 6
+8713.3 -1964.1 p b84838,e8dcc8 13
+8724.7 -2016.6 n d8d0c0 9
+8726.7 -1962.3 p e8e0d0,b04838 12
+8738.6 -1988.7 n c8b8a0 8
+8741.6 -1978.8 n b0a898 9
+8741.8 -1951.9 n b05040 7
 `;
 // Height by first corner of the outline.
 export const ALTURAS = new Map(CASAS.trim().split('\n').map(line => { const [x, z, , , h] = line.split(' '); return [Math.round(x * 10) + ',' + Math.round(z * 10), +h] }));

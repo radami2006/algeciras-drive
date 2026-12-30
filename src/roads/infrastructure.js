@@ -159,7 +159,7 @@ function tunnelPortals(track) {
 
 drawTunnelSigns(tunnelPortals(passages.get(1)));
 
-function roadPortal(p,half,detail,sideOfMouth) {
+function roadPortal(p,half,detail,sideOfMouth,bore) {
   const point=(r,y,depth=0)=>{
     const q=roadPoint(p,r,y);
     q[0]-=sideOfMouth*p.v*depth;
@@ -168,7 +168,7 @@ function roadPortal(p,half,detail,sideOfMouth) {
   };
   const panel=(l,b,r,t,color)=>quad(point(l,b),point(r,b),point(r,t),point(l,t),color);
   const crown=max(6.6,max(p.h,p.left,p.right)-p.y+.42);
-  panel(-half-.6,5.38,half+.6,crown-.18,0xbcb9ae);
+  panel(-half-.6,5.38,half+.6,crown-.18,bore ? 0x8f8879 : 0xbcb9ae);
   panel(-half-.63,crown-.18,half+.63,crown+.04,0xe3dece);
   panel(-half-.6,5.2,half+.6,5.38,0x3c4748);
   for (const side of [-1,1]) {
@@ -185,8 +185,8 @@ function tunnelWalls(section,detail,j) {
   if (a.grade && b.grade) return;
   if (span) {
     roadBand(a,b,-w,5.2,w,5.2,0x555f63);
-    if (a.s===track.start) roadPortal(a,w,detail,-1);
-    if (b.s===track.end) roadPortal(b,w,detail,1)
+    if (a.s===track.start) roadPortal(a,w,detail,-1,track.bore);
+    if (b.s===track.end) roadPortal(b,w,detail,1,track.bore)
   }
   for (const side of [-1,1]) {
     const r=w*side;
