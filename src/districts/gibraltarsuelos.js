@@ -43,6 +43,13 @@ for (const p of [
   path.closePath();
   for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const k = (i + u) * 10000 + j + v; if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).unshift({ kind: 'f', path }) }
 }
+// Paved terrace before the lighthouse, between Levanter Way and the sea wall.
+{
+  const path = new Path2D(), p = [8498, 2240, 8506, 2210, 8522, 2199, 8538, 2197, 8562, 2197, 8576, 2206, 8570, 2225, 8560, 2228, 8546, 2221, 8546, 2212, 8540, 2207, 8534, 2212, 8539, 2220, 8523, 2230];
+  for (let n = 0; n < p.length; n += 2) path.lineTo(p[n], p[n + 1]);
+  path.closePath();
+  for (const k of [70 * 10000 + 18, 71 * 10000 + 18]) { if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push({ kind: 'e', path }) }
+}
 const base = hub.groundDetails;
 hub.groundDetails = (c, x, z, detail) => {
   for (const { kind, path, lines } of tiles.get(Math.round(x / 120) * 10000 + Math.round(z / 120)) || []) {
