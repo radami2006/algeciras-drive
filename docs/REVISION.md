@@ -402,13 +402,13 @@ Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pére
 Fuentes: OpenStreetMap (© sus colaboradores, ODbL) para calles, contornos, mezquitas, puertas y árboles; Overture Maps, edición de diciembre de 2026 (OpenStreetMap y Microsoft ML Buildings, ODbL), para las casas de las afueras; Google Street View, solo a ojo, con las esferas de la oficina regional de turismo y de visitantes; Wikimedia Commons, solo a ojo (autores y licencias en `tangerplazas.js`). En Tánger casi no hay Street View de coche: muchas calles no tienen ninguna foto.
 
 - **Casas (`tangerplots.js`, `tangerhouses.js`):** 13.941 casas reales en los barrios de fuera, que estaban vacíos. En la medina se quitan 368 parcelas inventadas que tapaban la ladera, la plaza de la kasba, la explanada y la Mendoubia, y se añaden 216 donde faltaban. Unas 970 parcelas al sur del bulevar son de relleno.
-- **Murallas (`tangermurallas.js`):** lienzos continuos con extremos compartidos y almenas, en lugar de cajas sueltas; Bab Fahs, blanca, en su sitio.
-- **Plazas (`tangerplazas.js`):** plaza de la Kasba con palacio, museo y mezquita; Borj en-Nâam; Zoco Grande con Sidi Bou Abid y su arcada; explanada bajo las murallas.
+- **Murallas (`tangermurallas.js`):** lienzos continuos con extremos compartidos y almenas, en lugar de cajas sueltas; Bab Fahs, blanca y alta, con arco de herradura apuntado, recuadro y remate de teja verde (`medina.js`).
+- **Plazas (`tangerplazas.js`):** plaza de la Kasba con palacio, museo y mezquita; Borj en-Nâam; Zoco Grande con Sidi Bou Abid, su arcada y su alminar de ladrillo rojizo; explanada bajo las murallas.
 - **Mezquitas (`tangermezquitas.js`, `tangergreen.js`):** las de barrio en su sitio, con alminar, y unos 2.600 árboles de avenida.
 - **Ciudad nueva (`tangerhitos.js`):** catedral, mezquita Mohammed V, Gran Mezquita, mezquita del Puerto, San Andrés, Correos, torres de la estación, bordillos rojos y blancos y aceras ajedrezadas del bulevar.
 - **Calles de barrio (`tangercalles.js`, `tangerstreets.js`):** 558 km de calles pequeñas que faltaban, pintadas en el suelo con su acera, y cemento entre las casas en lugar de campo. No llevan tráfico.
 - **Parques y bosques (`tangerbosques.js`, `tangercampo.js`):** parque de Villa Harris, bosques de Malabata, el gran parque al oeste de la plaza circular y los jardines de la plaza de las Naciones; 12 km de paseos y 36 plazas pequeñas.
-- **Corniche (`tangerville.js`):** losa clara con franja de césped y palmeras junto a la avenida, cajas de vidrio de las escaleras del aparcamiento y dunas.
+- **Corniche (`tangerville.js`):** losa clara con franja de césped y palmeras junto a la avenida, cajas de vidrio de las escaleras del aparcamiento y dunas. Bordillos de la avenida en gris, sin pintar.
 - **Plazas de Francia y de las Naciones (`tangerhitos.js`):** fuente en la rotonda; losas claras, césped, palmeras y macetones.
 - **Puerto y Malabata:** solares de tierra del puerto nuevo; hoteles y bloques de Malabata con su altura, leída por la sombra en la vista aérea.
 - **Color (`barrios.js`):** el enlucido de las tres familias de fachadas de Tánger es más blanco; las españolas no cambian.
