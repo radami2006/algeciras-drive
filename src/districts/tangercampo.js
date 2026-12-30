@@ -1,9 +1,11 @@
 import { elevation } from '../core/terrain.js';
 import { atan2, floor, max, routes, sin } from '../core/network.js';
-import { solidBox, solidCircle } from '../core/roam.js';
+import { insideRing, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
-import { add, box } from '../scene/world.js';
+import { add, box, cover } from '../scene/world.js';
 import { blockedAt, clearOfRoads, grove, oleander, palm, stonePine, wildOlive } from '../scene/vegetation.js';
+import { SQUARES, WALKS } from '../data/tangergreen.js';
+import { bare, pave } from './tangersuelo.js';
 import { cone, lettering, panel, site, slab } from './tangerkit.js';
 
 // The outskirts of Tangier: trees along the streets away from the centre, a
@@ -83,6 +85,31 @@ for (const r of routes) {
     else if (h < .3) add(x, z, d => oleander(x, z, 1.7, 0, d));
     else add(x, z, d => grove(x, z, false, 0, d));
     if (kind < 3 || h >= .3) solidCircle(x, z, .28)
+  }
+}
+
+// ---- walks of the parks, and small squares ----
+const lines = t => t.split(';').map(r => { const p = r.split(',').map(Number); for (let i = 2; i < p.length; i++) p[i] += p[i - 2]; return p });
+for (const p of lines(WALKS)) {
+  const path = new Path2D(), wide = 1.3;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < p.length; i += 2) {
+    const x = p[i], z = p[i + 1];
+    x0 = Math.min(x0, x); x1 = max(x1, x); z0 = Math.min(z0, z); z1 = max(z1, z);
+    path.moveTo(x + wide, z); path.arc(x, z, wide, 0, 7); path.closePath();
+    if (i + 2 >= p.length) continue;
+    const u = p[i + 2] - x, v = p[i + 3] - z, l = Math.hypot(u, v) / wide;
+    path.moveTo(x - v / l, z + u / l); path.lineTo(x + v / l, z - u / l); path.lineTo(x + u + v / l, z + v - u / l); path.lineTo(x + u - v / l, z + v + u / l); path.closePath()
+  }
+  cover(x0 - 2, z0 - 2, x1 + 2, z1 + 2, 'zones', { path, color: '#cdbfa2', edge: 0 })
+}
+{
+  // Squares that a module has already laid keep their own paving.
+  const laid = bare.filter(b => b[4]).map(b => b[4]);
+  for (const p of lines(SQUARES)) {
+    let x = 0, z = 0;
+    for (let i = 0; i < p.length; i += 2) { x += 2 * p[i] / p.length; z += 2 * p[i + 1] / p.length }
+    if (!laid.some(r => insideRing(x, z, r))) pave(p, '#cbbfa8')
   }
 }
 

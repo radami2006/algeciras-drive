@@ -10,9 +10,13 @@ import { yardFinish } from './puertovivo.js';
 import './tangersuelo.js';
 import './medina.js';
 import './puertotanger.js';
+import './tangerplazas.js';
+import './tangermezquitas.js';
+import './tangerhitos.js';
 import './tangerville.js';
 import './tangerarenas.js';
 import './tangercampo.js';
+import './tangerbosques.js';
 import { hang } from './tangerkit.js';
 
 // The landmarks of Tangier outside its walls: minarets, the church,
@@ -52,7 +56,7 @@ function minaret(x, z, w, h, wall, trim, tile) {
 }
 minaret(690, 16520, 7.5, 44, 0xefe3c8, 0xd8b98a, 0x3f8f7b);
 minaret(1548, 15984, 5, 27, 0xf6f4ea, 0xdfe6dc, 0x2f8a68);
-minaret(1801, 15598, 5, 26, 0xf7f5ee, 0xd9e2dd, 0x2f7f8f);
+minaret(1801, 15598, 5, 26, 0xf7f5ee, 0xcf9d57, 0xcf9d57);
 minaret(-1927, 18356, 6, 34, 0xf3ead6, 0xd2b68a, 0x3f8f7b);
 
 // ---- the English church ----
