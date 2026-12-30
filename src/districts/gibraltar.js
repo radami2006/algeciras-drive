@@ -222,10 +222,10 @@ group(12000, () => {
   tube(x, y + 22.1, z, .1, .04, 1.6, 0x39413f, 5);
   for (let k = 0; k < 3; k++) for (const q of [.4, 2.5, 4.6]) { const r = 3.35 - k * .22, h = 4.2 + k * 4.2; block(x + r * cos(q), y + h, z + r * sin(q), .12, 1.1, .6, 0x2b3a40, q) }
   // Ibrahim-al-Ibrahim Mosque (1997): white walls with pointed openings,
-  // stepped parapet, dome, and the minaret with its green spire.
+  // stepped parapet, dome, and the minaret with its slim white spire.
   const p = replace(8472.4, 1981, 9), q = ringOf(p), Y = elevation(8495, 1998), W = 0xf7f0de;
   prism(q, Y - 3, Y + 8.2, W, 0xd9d5c8);
-  prism(q, Y + 7.3, Y + 7.6, 0x8fb39a, null, .12); prism(q, Y + 8.1, Y + 8.5, 0xe0c998, null, .14);
+  prism(q, Y + 7.3, Y + 7.6, 0xe9e4d6, null, .12); prism(q, Y + 8.1, Y + 8.5, 0xe0c998, null, .14);
   for (const e of edgesOf(q)) {
     const n = floor(e.d / 3.1);
     for (let i = 0; i < n; i++) {
@@ -242,10 +242,10 @@ group(12000, () => {
   tube(dx, Y + 16.7, dz, .12, .04, 1.8, 0xd9b23c, 6);
   x = 8482; z = 2017.5; y = elevation(x, z) - 1;
   const m = frame(x, z, .13, y), shaft = (h, H, w) => { m.box(0, 0, h, w, H, w, W); for (let i = 0; i < 4; i++) { const g = i * PI / 2; for (let k = 0; k < H / 9 - .4; k++) { const u = cos(g) * w / 2, v = sin(g) * w / 2; m.box(u, v, h + 2.5 + k * 9, .08, 5.6, w * .5, 0xd8c69c, 0, g); m.box(u, v, h + 3 + k * 9, .16, 4.4, w * .24, 0x2c4a4c, 0, g) } } };
-  shaft(0, 45, 6.4); m.box(0, 0, 44, 6.5, 1.6, 6.5, 0x5d9478); m.box(0, 0, 45.6, 7.6, .7, 7.6, 0xe0c998);
+  shaft(0, 45, 6.4); m.box(0, 0, 44, 6.5, 1.6, 6.5, W); m.box(0, 0, 45.6, 7.6, .7, 7.6, 0xe0c998);
   for (let i = 0; i < 4; i++) for (let j = -2; j <= 2; j++) m.box(cos(i * PI / 2) * 3.6 - sin(i * PI / 2) * j * 1.4, sin(i * PI / 2) * 3.6 + cos(i * PI / 2) * j * 1.4, 46.3, .8, 1.3, .8, W);
   shaft(46.3, 13, 3.8); m.box(0, 0, 58.6, 4.4, .5, 4.4, 0xe0c998);
-  m.tube(0, 0, 59.1, 2.1, 1.9, 1.4, W, 12); m.tube(0, 0, 60.5, 2.2, .1, 7, 0x3f8a68, 12); for (const [t, r] of [[67.4, .45], [68.4, .32], [69.2, .22]]) m.tube(0, 0, t, r, r * .4, .7, 0xd9b23c, 8);
+  m.tube(0, 0, 59.1, 2.1, 1.9, 1.4, W, 12); m.tube(0, 0, 60.5, 2.2, .1, 7, 0xf4f2ea, 12); for (const [t, r] of [[67.4, .45], [68.4, .32], [69.2, .22]]) m.tube(0, 0, t, r, r * .4, .7, 0xd9b23c, 8);
   solidBox(x, z, 6.4, 6.4, .13)
 });
 
