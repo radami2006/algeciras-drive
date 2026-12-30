@@ -40,7 +40,9 @@ function stoneBridge({a,b,track,span},detail,j) {
   const w=track.half,mid=track.start+(track.end-track.start)*.43,soffit=p=>-.7-4.4*(1-Math.sqrt(max(0,1-((p.s-mid)/6.6)**2)));
   const joint=(k,l,r)=>{ const p={}; for (const n of ['x','z','u','v','y','mix']) p[n]=a[n]+(b[n]-a[n])*k; const q={...p,x:p.x+(b.x-a.x)*.05/(b.s-a.s),z:p.z+(b.z-a.z)*.05/(b.s-a.s)}; roadBand(p,q,l,.012,r,.012,0x6b6254,FLAT) };
   for (const side of [-1,1]) {
-    const r=w*side,i=r-side*.45,foot=p=>{ const q=roadPoint(p,r); q[1]=Math.abs(p.s-mid)<6.6 && span ? q[1]+soffit(p) : min(q[1]-.4,elevation(q[0],q[2])-.6); return q };
+    const r=w*side;
+    if (max(a.x,b.x)>4709 && a.z+a.v*r>-5730.5) continue; // where calle Cádiz turns off
+    const i=r-side*.45,foot=p=>{ const q=roadPoint(p,r); q[1]=Math.abs(p.s-mid)<6.6 && span ? q[1]+soffit(p) : min(q[1]-.4,elevation(q[0],q[2])-.6); return q };
     quad(foot(a),foot(b),roadPoint(b,r,.92),roadPoint(a,r,.92),j%2 ? 0xa8977c : 0xb0a086);
     roadBand(a,b,r,.92,i,.92,0xcabc9f,1.1);
     roadBand(a,b,i,.92,i,0,j%2 ? 0xb5a589 : 0xad9d82);

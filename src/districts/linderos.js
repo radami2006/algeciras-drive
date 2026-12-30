@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { abs, cos, hypot, max, min, sin } from '../core/network.js';
+import { abs, cos, hypot, max, min, nearest, sin } from '../core/network.js';
 import { localObstacle, solidBox } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { quad } from '../scene/world.js';
@@ -20,7 +20,9 @@ register({ get linderos() { return linderos } });
 const WHITE = 0xf6f3ea, IVORY = 0xefe4cb, OCHRE = 0xd9a94e, SALMON = 0xd99a78, BLOCK = 0xb3aa98, CAP = 0xe3dac6, BRICK = 0xb0634a, IRON = 0x25292b, POST = 0xb9b6ab;
 const counts = { walls: 0, metres: 0, pylons: 0 };
 
-const free = (x, z) => elevation(x, z) > .6 && roadGap(x, z) > .45 && wayGap(x, z) > -.7 && !blockedAt(x, z, 0);
+// Some streets are driven wider than they are painted: both count.
+const lane = (x, z) => { const r = nearest(x, z); return !!r && r.dist < r.s.w * .275 + 1 };
+const free = (x, z) => elevation(x, z) > .6 && roadGap(x, z) > .45 && !lane(x, z) && wayGap(x, z) > -.7 && !blockedAt(x, z, 0);
 // Stretches of a line that cross neither a carriageway, nor a path, nor a house.
 function stretches(p) {
   const out = []; let run = [];
@@ -29,7 +31,7 @@ function stretches(p) {
     const x = p[i - 2], z = p[i - 1], u = p[i] - x, v = p[i + 1] - z, d = hypot(u, v), n = max(1, Math.ceil(d / 1.5)); let last = null;
     for (let k = 0; k < n; k++) {
       const A = [x + u * k / n, z + v * k / n], B = [x + u * (k + 1) / n, z + v * (k + 1) / n];
-      if (!free((A[0] + B[0]) / 2, (A[1] + B[1]) / 2) || roadGap(...A) < .4 || roadGap(...B) < .4) { if (last) run.push(last); last = null; close(); continue }
+      if (!free((A[0] + B[0]) / 2, (A[1] + B[1]) / 2) || roadGap(...A) < .4 || roadGap(...B) < .4 || lane(...A) || lane(...B)) { if (last) run.push(last); last = null; close(); continue }
       if (!run.length) run.push(A);
       last = B;
       // One piece for every five metres: enough to follow the ground.
