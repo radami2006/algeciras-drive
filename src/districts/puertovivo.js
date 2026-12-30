@@ -10,6 +10,7 @@ import { localFrame } from '../scene/landmarks.js';
 import { urbanData } from '../data/urban.js';
 import { riprap } from '../scene/seawall.js';
 import { CRANE, FERRY, QUAY, cranes, ferry, girder, harbour, quayEnds, quayRuns, rocky, shipDecks, workboat } from '../scene/harbour.js';
+import { PARKS, ROWS } from './camiones.js';
 import { sunUniforms, lightGLSL } from '../scene/daylight.js';
 
 // The working port: quay walls, container yards, a climbing route up to a
@@ -498,82 +499,23 @@ fence(1086, 330, 1070, -170);
 fence(1110, 336, 1500, 326);
 publish(1200);
 
-// The outer half of Isla Verde has no roads on the map and is mostly clear
-// ground in the orthophoto. Painted storage bays, project cargo and the blocks
-// of the breakwater give it a use; their place and number are invented. The
-// jump ramps below keep their run and their landing: x 1290-1310 and z 850-870.
+// The outer half of Isla Verde is open ground on the orthophoto: sand, scrub to
+// the north and a concrete apron along the quay with a few blocks of boxes. The
+// jump ramps below stand on it: x 1290-1310 and z 850-870.
 {
-  const bays = [], amber = [], rail = 0x2b3338;
-  for (const [x, z, n, wide, deep] of [[1130, 600, 9, 9, 62], [1130, 690, 9, 9, 62], [1320, 600, 6, 20, 66], [1130, 800, 12, 9, 50], [1130, 868, 12, 9, 50], [1260, 800, 9, 16, 118]]) {
-    for (let i = 0; i <= n; i++) bays.push([x + i * wide, z, x + i * wide, z + deep]);
-    bays.push([x, z, x + n * wide, z]);
-    amber.push([x - 3, z - 6, x + n * wide + 3, z - 6], [x - 3, z + deep + 6, x + n * wide + 3, z + deep + 6])
+  const EARTH = '#a89d8a', SCRUB = '#857a69';
+  slab([[1092, 556], [1300, 548], [1484, 540], [1494, 1000], [1090, 1004]], EARTH);
+  slab([[1092, 346], [1480, 330], [1486, 536], [1300, 552], [1092, 560]], SCRUB);
+  const path = new Path2D(), xs = [], zs = [];
+  for (let i = 0; i < 150; i++) {
+    const x = 1100 + rnd() * 380, z = 350 + rnd() * 640, r = 3 + rnd() * 13;
+    path.moveTo(x + r, z); path.ellipse(x, z, r, r * (.25 + .4 * rnd()), 0, 0, 7); xs.push(x - r, x + r); zs.push(z - r, z + r)
   }
-  lines(bays, .2, '#d6d5d0');
-  lines(amber, .3, '#d6d5d0');
-  const at = (x, z) => free(3)(x, z) && elevation(x, z) > 1;
-  // Wind turbine parts: blades on two trestles, tower sections, nacelles.
-  const tube = (x, z, a, l, r, R, y, c, end) => {
-    const N = low ? 8 : 14, p = (v, q, t) => { const w = world(x, z, a, q * cos(t), v); return [w[0], y + q * sin(t), w[1]] };
-    for (let i = 0; i < N; i++) {
-      const t = i * 2 * PI / N, T = (i + 1) * 2 * PI / N;
-      quad(p(-l / 2, r, t), p(-l / 2, r, T), p(l / 2, R, T), p(l / 2, R, t), c, .84 + .22 * sin((t + T) / 2));
-      tri(p(-l / 2, r, t), p(-l / 2, r, T), p(-l / 2, 0, 0), end, .9);
-      tri(p(l / 2, R, T), p(l / 2, R, t), p(l / 2, 0, 0), end, .9)
-    }
-  };
-  const trestle = (x, z, w, h) => {
-    const y = elevation(x, z);
-    box(x, y, z, w, .35, 1.2, rail);
-    for (const s of [-1, 1]) box(x + s * w * .42, y, z, .3, h, .9, 0xd9a427)
-  };
-  for (let i = 0; i < 6; i++) {
-    const x = 1330 + i * 20, z = 633;
-    if (!at(x, z - 26) || !at(x, z + 26) || !at(x, z)) continue;
-    const y = elevation(x, z) + 2.3, W = 0xeeefea, S = [[-29, 1.1, 1.1], [-25, 1.1, 1.15], [-19, 1.9, .7], [-6, 1.35, .45], [12, .8, .25], [28, .2, .08]];
-    for (let k = 0; k < S.length - 1; k++) {
-      const [v, w, h] = S[k], [V, q, H] = S[k + 1], ring = (v, w, h) => [[-w, 0], [-w * .3, h], [w * .8, h * .5], [w, 0], [w * .3, -h * .8], [-w * .6, -h * .7]].map(([a, b]) => [x + a, y + b, z + v]);
-      const a = ring(v, w, h), b = ring(V, q, H);
-      for (let j = 0; j < 6; j++) quad(a[j], a[(j + 1) % 6], b[(j + 1) % 6], b[j], W, [1.02, 1.08, .95, .7, .66, .8][j])
-    }
-    tube(x, z - 29.1, 0, .3, 1.12, 1.12, y, 0x9aa3a6, 0x59646a);
-    for (const v of [-22, 9]) trestle(x, z + v, 3.4, 1.7);
-    solidTo(ring4(x, z, 0, -1.8, 1.8, -29.3, 28), elevation(x, z) + 3.2)
-  }
-  for (let i = 0; i < 8; i++) {
-    const x = 1268 + i * 16, z = 828, r = 2.1 - i % 4 * .12;
-    if (!at(x, z - 12) || !at(x, z + 12)) continue;
-    const y = elevation(x, z);
-    tube(x, z, 0, 24, r, r - .12, y + r + .45, 0xeeefea, 0x7f898c);
-    for (const v of [-8, 8]) { box(x, y, z + v, 4.4, .5, .8, rail); for (const s of [-1, 1]) box(x + s * 1.9, y, z + v, .4, 1.3, .8, rail) }
-    solidTo(ring4(x, z, 0, -2.1, 2.1, -12, 12), y + 2 * r + .4)
-  }
-  for (let i = 0; i < 4; i++) {
-    const x = 1269 + i * 16, z = 886, y = elevation(x, z);
-    if (!at(x, z)) continue;
-    box(x, y, z, 3.6, .5, 9, rail);
-    box(x, y + .5, z, 4, 3.9, 11, 0xeeefea);
-    box(x, y + .9, z, 4.06, .5, 11.06, 0x3a86a0);
-    box(x, y + 4.4, z + 3.4, 2.2, .6, 2.4, 0xcfd2cc);
-    tube(x, z - 6.4, 0, 2.2, 1.2, 1.7, y + 2.5, 0xeeefea, 0xb9bfbd);
-    solidTo(ring4(x, z, 0, -2.05, 2.05, -7.5, 5.6), y + 4.4)
-  }
-  // Concrete cubes for the breakwater, in rows a crane can reach.
-  for (let i = 0; i < 9; i++) for (let j = 0; j < (low ? 4 : 7); j++) {
-    const x = 1134.5 + i * 9, z = 606 + j * 8.4, tall = i % 3 === 2 || j > 5 ? 1 : 2, y = elevation(x, z);
-    if (!at(x, z)) continue;
-    for (let k = 0; k < tall; k++) box(x + (k ? .15 : 0), y + k * 2.7, z + (k ? -.1 : 0), 3.1, 2.68, 3.1, [0xb4b1a6, 0xa9a79c, 0xbdbab0][(i * 3 + j + k) % 3], (i * 7 + j * 3) % 5 * .012);
-    solidTo(ring4(x, z, 0, -1.55, 1.55, -1.55, 1.55), y + tall * 2.7)
-  }
-  // Steel plate and pipes on timber.
-  for (let i = 0; i < 9; i++) {
-    const x = 1134.5 + i * 9, z = 716, y = elevation(x, z);
-    if (!at(x, z) || i % 4 === 3) continue;
-    for (const v of [-7, 0, 7]) box(x, y, z + v, 5, .25, .3, 0x8c6f4b);
-    if (i % 2) for (let k = 0; k < 9; k++) tube(x + [-1.8, -.6, .6, 1.8, -1.2, 0, 1.2, -.6, .6][k], z, 0, 18, .58, .58, y + .83 + [0, 0, 0, 0, 1, 1, 1, 2, 2][k] * 1.02, [0x4a4f50, 0x5a4a3c][i % 4 >> 1], 0x1d2224);
-    else for (let k = 0; k < 5; k++) box(x + (k % 2) * .12, y + .25 + k * .3, z, 4.4, .24, 17.4 - k * .3, k % 2 ? 0x7a5140 : 0x6d4a3c);
-    solidTo(ring4(x, z, 0, -2.5, 2.5, -9, 9), y + (i % 2 ? 3.4 : 1.8))
-  }
+  zone(path, xs, zs, '#978b7859');
+  lines([[1320, 902, 1378, 905], [1320, 914, 1378, 917], [1320, 926, 1378, 929], [1320, 938, 1378, 941], [1320, 950, 1378, 953]], 4, '#cdc3b1');
+  for (const [x, z, rows, slots] of [[1507, 562, 5, 8], [1549, 562, 8, 8]]) stackBlock(x, z, 0, rows, slots, 3, .9, free(3));
+  // Between the customs area and the avenue the ground was never paved.
+  for (const q of [[[884, -262], [952, -262], [962, -230], [958, -30], [944, -14], [880, -14]], [[792, 110], [868, 24], [876, 280], [790, 282]], [[894, 292], [984, 292], [984, 640], [962, 652], [894, 640]], [[925, 962], [1000, 905], [1000, 1002], [925, 1000]]]) slab(q, '#a69c89')
 }
 for (const q of [[1118, 670], [1244, 780], [1440, 700], [1440, 950], [1244, 950]]) mast(...q);
 fence(1108, 585, 1112, 985);
@@ -833,8 +775,8 @@ publish(5000);
 // Semitrailers in rows on the empty concrete, square to the nearest road, in
 // painted bays. Every bay is tried against roads, buildings and what is
 // already standing there, so gaps stay where a row does not fit.
-function trailer(x, z, a) {
-  const y = elevation(x, z), p = (u, v) => world(x, z, a, u, v), turn = a, kind = rnd();
+function trailer(x, z, a, pale) {
+  const y = elevation(x, z), p = (u, v) => world(x, z, a, u, v), turn = a, kind = pale ? (rnd() < .92 ? .6 : .9) : rnd();
   const part = (u, v, h, w, tall, d, k) => {
     const c = p(u, v), i = w / 2, j = d / 2, q = [[-i, -j], [i, -j], [i, j], [-i, j]].map(([m, n]) => world(c[0], c[1], turn, m, n));
     const low = q.map(([X, Z]) => [X, y + h, Z]), high = q.map(([X, Z]) => [X, y + h + tall, Z]);
@@ -845,7 +787,7 @@ function trailer(x, z, a) {
   for (const v of [3.1, 4.4, 5.7]) for (const u of [-.95, .95]) part(u, v, 0, .42, 1, 1, 0x1b1d1f);
   for (const u of [-.8, .8]) part(u, -3.6, 0, .16, 1, .16, 0x74797a);
   if (kind < .5) container(x, z, a, 0, 0, y + 1.23, TALL, paint());
-  else if (kind < .85) { part(0, 0, 1.23, 2.5, 2.75, 13.2, paint()); part(0, 6.62, 1.4, 2.2, 2.4, .05, 0xc4c6c1) }
+  else if (kind < .85) { part(0, 0, 1.23, 2.5, 2.75, 13.2, pale && rnd() < .76 ? [0xf1f0ea, 0xe6e2d6, 0xdcd9d0][floor(rnd() * 3)] : paint()); part(0, 6.62, 1.4, 2.2, 2.4, .05, 0xc4c6c1) }
   solidTo(ring4(x, z, a, -1.25, 1.25, -6.6, 6.6), y + (kind < .5 ? 1.23 + TALL : kind < .85 ? 3.98 : 1.23))
 }
 function waiting(ring, step) {
@@ -893,7 +835,21 @@ function lorries(spots, share = .62) {
   publish(420)
 }
 waiting(GALERA, 46);
-waiting(ISLA, 58);
+// The lorry parks of Isla Verde, row by row.
+{
+  for (const p of PARKS) slab(p, '#6f6d6b');
+  const flat = ISLA.flat(), bays = [];
+  for (const [x, z, X, Z, lean, step, share] of ROWS) {
+    const n = floor(hypot(X - x, Z - z) / step), a = lean * PI / 180 - PI / 2;
+    for (let i = 0; i <= n; i++) {
+      const px = x + (X - x) * i / n, pz = z + (Z - z) * i / n;
+      if (![-6.6, -2.2, 2.2, 6.6].every(v => { const [m, q] = world(px, pz, a, 0, v), road = nearest(m, q); return insideRing(m, q, flat) && !insideBuilding(m, q, .6) && (!road || road.dist > road.s.w / 2 + 1.5) && openGround(m, q) })) continue;
+      if (step < 15) for (const u of [-1.8, 1.8]) bays.push([...world(px, pz, a, u, -7), ...world(px, pz, a, u, 7)]);
+      if (rnd() < share * (lite ? .7 : 1)) trailer(px, pz, a, true) // nearly all are white from the air
+    }
+  }
+  lines(bays, .16, '#c9c7c1')
+}
 publish(420);
 plain(900);
 

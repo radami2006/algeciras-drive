@@ -73,6 +73,8 @@ const TURN = -.285; // the mill lies this far off the compass
 // --------------------------------------------------- the coal station
 {
   yard(TERMICA, '#8a867b');
+  // Settling ponds that the map leaves out: two here and one in the refinery.
+  for (const [ring, ink] of [[[1707, -5793, 1734, -5801, 1753, -5744, 1726, -5740], '#4a6f7c'], [[1688, -5833, 1720, -5850, 1728, -5828, 1695, -5812], '#8a8f6e'], [[3562, -5738, 3580, -5746, 3638, -5748, 3642, -5712, 3636, -5686, 3562, -5682], '#565c60']]) { const m = dim(ring); yard(ring.map((q, i) => q + (q - (i % 2 ? m.z : m.x)) * .07), '#b4afa3', 2); yard(ring, ink, 2.1) }
   const store = buildings.find(([, p]) => { const d = dim(p); return hypot(d.x - 1556, d.z + 6322) < 12 && d.area > 20000 });
   plot(TERMICA, [[1556, -6322, 30, null], [1787, -5904, 30, { wall: 0xaab3b2, roof: 0x8b8f8c, bay: 21, vent: 2 }], [2031, -5281, 17, { wall: 0x9c978d, roof: 0x7f7a73, bay: 38, rise: 6, panes: false }], [1814, -5803, 29, { wall: 0x8e9594, roof: 0x9aa09d, bay: 14, panes: false }], [1669, -6002, 11, { bay: 12 }], [1769, -6048, 12], [1847, -6102, 10], [1829, -5875, 24, { wall: 0xaab3b2 }], [1799, -5844, 64, null]]);
   // The domed coal store: pale sheet hung from red trusses outside the roof.
