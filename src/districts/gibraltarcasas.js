@@ -16,7 +16,7 @@ register({ get gibraltarcasas() { return gibraltarcasas } });
 // Kinds: g green shutters, r blue shutters, w pale louvres, p bare sashes,
 // e estate, t tower, s dressed stone, n shed, v public building, l brick.
 // Options: T tiled, F flat, S shops below, N none, m glazed bays, b balconies,
-// q dark quoins, a arcade below, P colour of the balconies.
+// q dark quoins, a arcade below, V projecting grey roof, P colour of the balconies.
 const hex = s => parseInt(s, 16);
 const FAMILY = { g: 'georgian', r: 'regency', w: 'georgian', p: 'georgian', e: 'estate', t: 'tower', s: 'garrison', n: 'nave', v: 'civic', l: 'ladrillo' };
 const PANELS = { g: [ID.georgian + 2, ID.georgian + 3], r: [ID.regency + 2, ID.regency + 3], w: [ID.persiana, ID.persiana], p: [ID.guillotina, ID.guillotina] };
@@ -65,7 +65,7 @@ function extras(plan, h, detail) {
   if (!detail || low || !plan.gib) return;
   const { gib } = plan, storeys = plan.floors - 1, step = storeys > 0 && (h - .15 - 3.25) / storeys;
   for (const e of plan.edges) {
-    if (e.kind !== 'front' || e.d < 5) continue;
+    if (e.kind !== 'front' && !gib.includes('V') || e.d < (gib.includes('V') ? 1 : 5)) continue;
     if (gib.includes('m')) {
       const n = Math.max(1, floor(e.d / 9)), bayW = e.d / Math.max(1, Math.round(e.d / 3.1));
       for (let i = 0; i < n; i++) for (let j = 0; j < storeys; j++) {
@@ -73,6 +73,13 @@ function extras(plan, h, detail) {
         const t = (floor((e.d * (i + .5) / n) / bayW) + .5) * bayW;
         bay(e, t, 3.25 + j * step + .12, bayW * .92, step - .1, .85)
       }
+    }
+    // The blocks of Laguna Estate carry a thin grey roof that sails past the walls.
+    if (gib.includes('V')) {
+      const at = (t, r, q) => [e.x + e.u * t + e.nx * r, q, e.z + e.v * t + e.nz * r], o = .95, k = 0x74787c;
+      quad(at(-o, o, h + .5), at(e.d + o, o, h + .5), at(e.d + o, o, h + .72), at(-o, o, h + .72), k, .9);
+      quad(at(-o, o, h + .72), at(e.d + o, o, h + .72), at(e.d, -1.2, h + 1.05), at(0, -1.2, h + 1.05), 0x8f9396, 1.05);
+      quad(at(0, 0, h + .06), at(e.d, 0, h + .06), at(e.d + o, o, h + .5), at(-o, o, h + .5), 0xb9bab6, .62)
     }
     if (gib.includes('q')) for (const t of [.01, e.d - .71]) for (let y = 0; y < h - .6; y += 1) {
       const w = floor(y) % 2 ? .7 : .45, a = t < 1 ? t : e.d - w - .01, at = (s, q) => [e.x + e.u * s + e.nx * .04, q, e.z + e.v * s + e.nz * .04];

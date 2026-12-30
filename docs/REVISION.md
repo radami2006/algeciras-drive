@@ -396,3 +396,15 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+### Gibraltar: carreteras que faltaban, monumentos, muros y primeras fachadas (30 de diciembre de 2026)
+
+Fuentes: trazados, contornos, muros, escaleras, piscinas y arbolado de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego. La ortofoto PNOA no cubre Gibraltar.
+
+- **Carreteras (`viasgibraltar.js`, `data/gibraltarvias.js`):** casi 8 km que no estaban: la costa este (Sir Herbert Miles), Dudley Ward Way y Keightley Way con sus túneles y Kingsway bajo la pista. Ya se puede dar la vuelta al Peñón.
+- **Edificios singulares (`gibraltarobras.js`, `gibraltarpublicos.js`):** terminal acristalada con Kingsway por debajo, catedral de la Santísima Trinidad, King's Chapel, cuartel de Casemates con sus arcos, galería de Dudley Ward, ayuntamiento, el Convent con su cuerpo de guardia, Santa María la Coronada, el Sagrado Corazón y el bloque acristalado de Main Street. El faro de Punta Europa lleva su segundo cuerpo blanco y la linterna.
+- **Fachadas (`gibraltarcasas.js`, `gibraltardatos.js`):** tipo, colores y altura casa a casa, leídos en la foto. Las casas que no se ven toman el aspecto de una de las tres vecinas anotadas más próximas de su tamaño. Las fachadas sin balcones ya no salen con balcón corrido en todas las plantas. Los bloques de Laguna llevan su cubierta gris volada.
+- **Muros (`gibraltarmuros.js`, `data/gibraltarmuros.js`):** muros de contención, tapias, vallas, setos, escalinatas y piscinas sobre su trazado real, en cintas continuas con huecos en las puertas.
+- **Arbolado (`gibraltarverde.js`):** unos 1.540 árboles en su sitio.
+
+Aproximado: alturas y materiales de los muros, que el mapa no da; número de ventanas y sitio de cada mirador; especie y tamaño de los árboles; cubiertas y traseras de los monumentos; la torre del reloj de Santa María. Los comercios llevan nombre inventado.
