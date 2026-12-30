@@ -3,7 +3,8 @@ import { elevation } from '../core/terrain.js';
 import { PI, atan2, cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { solidBox, solidCircle } from '../core/roam.js';
 import { block, face, tube } from '../scene/monument.js';
-import { arch, bench, built, clearOf, edgesOf, flag, frame, group, lantern, pane, prism, replace, ringOf, spot, wall } from '../scene/fixtures.js';
+import { arch, bench, built, clearOf, edgesOf, flag, frame, lantern, pane, prism, replace, ringOf, spot, wall } from '../scene/fixtures.js';
+import { group } from './lineakit.js';
 import { placards } from '../scene/placards.js';
 
 // La Línea: the public buildings round avenida del Ejército, the Saccone

@@ -13,16 +13,24 @@ const zigzag = s => { const n = parseInt(s, 36); return n % 2 ? -(n + 1) / 2 : n
 // Some outlines of the cadastre are the strip of balconies over a street: those
 // that reach within a car's half width of the axis of a street would close it.
 const CLEAR = 1.2;
+// One that is thin all along is nothing but balconies: off the whole roadway.
+const THIN = 2.6, ROADWAY = 2.6;
+function clearOf(p) {
+  let area = 0, long = 0;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { area += p[j] * p[i + 1] - p[i] * p[j + 1]; long += Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]) / 2 }
+  return Math.abs(area) / 2 / long < THIN && long > 9 ? ROADWAY : CLEAR
+}
 function onStreet(p, streets) {
+  const clear = clearOf(p);
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
   for (let i = 0; i < p.length; i += 2) { l = Math.min(l, p[i]); r = Math.max(r, p[i]); t = Math.min(t, p[i + 1]); b = Math.max(b, p[i + 1]) }
   return streets.some(([x, z]) => {
-    if (x < l - CLEAR || x > r + CLEAR || z < t - CLEAR || z > b + CLEAR) return false;
+    if (x < l - clear || x > r + clear || z < t - clear || z > b + clear) return false;
     let inside = false;
     for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
       if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) inside = !inside;
       const u = p[i] - p[j], v = p[i + 1] - p[j + 1], k = Math.max(0, Math.min(1, ((x - p[j]) * u + (z - p[j + 1]) * v) / (u * u + v * v || 1)));
-      if (Math.hypot(x - p[j] - k * u, z - p[j + 1] - k * v) < CLEAR) return true
+      if (Math.hypot(x - p[j] - k * u, z - p[j + 1] - k * v) < clear) return true
     }
     return inside
   })

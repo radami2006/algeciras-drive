@@ -591,3 +591,25 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0); muros, vallas, setos y líneas eléctri
 
 Aproximado: altura y material de cada tapia (el mapa no los da), color de cada camión y qué plaza está libre, ventanas y puertas de las casas sin anotar, y el lugar exacto de cada palmera del paseo. Pendiente: retratar una a una las casas que quedan y el interior de las plantas industriales, que solo se conoce desde el aire.
 Aproximado: las fachadas sin retrato, qué tapia tiene cada parcela, los lados que no se ven desde la calle, la altura de las plantas del colegio (posterior al vuelo del LiDAR), el reparto de puertas y ventanas, la forma exacta de la ruina de la torre, el lugar de cada palmera y de cada farola, cuántos coches hay aparcados, el interior del bar de la playa, y qué nave tiene cada color. Unas 60 piscinas del mapa no se distinguen en la ortofoto y no están. Los nombres de los comercios son inventados.
+### La Línea de la Concepción (30 de diciembre de 2026)
+
+Fuentes: catastro INSPIRE; ortofoto PNOA y alturas PNOA-LiDAR (IGN, CC BY 4.0); OpenStreetMap (ODbL, diciembre de 2026); Google Street View (2014 a 2025) solo a ojo, desde el mismo punto y rumbo en el juego. Ninguna foto ni textura de terceros está en el repositorio.
+
+- **Edificio a edificio (`lalineadatos.js`, `lalinearows.js`):** plantas medidas con el LiDAR, color de cada cubierta, 537 edificios que faltaban y contornos que no lo eran fuera.
+- **Edificios públicos (`lineacivil.js`, `lineaedificios.js`, `lalinea.js`):** ayuntamiento, museos, conservatorio, mercado, estadio, hospital, colegios y plaza de toros. La iglesia lleva su zócalo y su cornisa ocres también en los costados.
+- **Fachadas (`retratosdatos.js`):** unas 2.600 casas anotadas una a una desde la calle: tipo, color del muro y del remate, zócalo, teja y locales.
+- **Calles tan anchas como dejan sus casas (`profile.js`):** la calzada de las calles estrechas se ajusta a la pareja de fachadas más próxima, con 3,4 m como mínimo. Las tiras de balcones que el catastro da como edificio ya no pisan la calzada y se quita una mediana que cruzaba una vía de servicio.
+- **Rotondas (`lineaglorietas.js`, nuevo):** 32 isletas con su bordillo pintado, su suelo, su plantación y su monumento (arcos de ladrillo con tinajas, mástil de Carlos III, panel de barro).
+- **Aparcamientos (`aparcalinea.js`, nuevo):** 133, con unas 3.000 plazas pintadas, incluido el del estadio.
+- **Plazas (`lineaplazas.js`, nuevo):** plaza de la Constitución con su losa y su césped, fuentes, estatuas, juegos infantiles y suelo del parque Princesa Sofía.
+- **Mobiliario (`lineamobiliario.js`, nuevo):** contenedores, bancos, papeleras, marquesinas, quioscos, duchas de playa y bolardos donde los sitúa OpenStreetMap. Medianas azules y blancas en Pedreras, Cartagena, Virgen de Loreto, paseo del Mediterráneo y avenida de España; azul entera en la ronda del Norte, junto al hospital.
+- **Paseo de Levante (`lineaplazas.js`):** la mitad sur estaba vacía; ahora lleva sus cuadros de losa roja, el murete blanco, bancos, farolas altas y árboles pelados por la sal.
+- **Mercadillo de la calle Focona (`lineaedificios.js`):** 21 puestos con persiana y techo bajo donde el juego ponía casas de dos plantas.
+- **Verde (`lineaosm.js`, `lineaverde.js`, `copaslinea.js`):** tapias, piscinas, pistas y 11.300 copas con el sitio y la altura del LiDAR.
+- **Misión `atunara`:** empezaba dentro de una casa; el punto se mueve 17 m, a la calle.
+
+Aproximado: el reparto de puertas y ventanas, los lados que no se ven desde la calle, las figuras de las estatuas, qué juegos hay en cada parque, la altura de las tapias y las plazas de los aparcamientos sin líneas visibles. Los nombres de los comercios son inventados. En las calles viejas de menos de 3,4 m la calzada roza alguna fachada (menos de 30 cm).
+
+Tamaño: los datos nuevos (copas, aparcamientos y fachadas) son los que más pesan; el HTML portátil sigue por debajo del límite de 104.857.600 bytes.
+
+Pendiente: el resto de casas de los barrios, que llevan altura y color de cubierta reales pero fachada genérica; el norte de Santa Margarita y La Alcaidesa, donde casi no hay fotos de calle; los búnkeres del parque y el puerto de La Atunara, sin segunda revisión; los toldos y rótulos de cada comercio.

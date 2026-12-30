@@ -19,7 +19,7 @@ export const SITIOS = {
   comisaria: {x: -1312, z: -3030, r: 8, place: 'Comisaría'},
   sanRoque: {x: 5040, z: -8900, r: 8, place: 'San Roque'},
   laLinea: {x: 8190, z: -4000, r: 8, place: 'La Línea'},
-  atunara: {x: 9190, z: -4700, r: 8, place: 'La Atunara'},
+  atunara: {x: 9206, z: -4695, r: 8, place: 'La Atunara'},
   gibraltar: {x: 7860, z: -1610, r: 8, place: 'Gibraltar'},
   tanger: {x: 1985, z: 15640, r: 8, place: 'Puerto de Tánger'},
   medina: {x: 1130, z: 15660, r: 7, place: 'Medina de Tánger'}

@@ -46,7 +46,12 @@ function strip(s, t) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of index.get(k + i * 10000 + j) || []) {
     if (mine.has(n.route)) continue;
     const q = max(0, min(n.d, (mid[0] - n.x) * n.dx + (mid[1] - n.z) * n.dz)), d = hypot(mid[0] - n.x - n.dx * q, mid[1] - n.z - n.dz * q);
-    if (d < roadWidth(n) / 2 + (n.route.ring ? 2 : 1.6)) return null
+    if (d < roadWidth(n) / 2 + (n.route.ring ? 2 : 1.6)) return null;
+    // A slip road that shares the asphalt of the avenue: its edge is no kerb.
+    if (abs(n.dx * s.dx + n.dz * s.dz) > .97) for (const o of [a, b]) {
+      const [X, Z] = at(o), c = (X - n.x) * n.dx + (Z - n.z) * n.dz;
+      if (c > 0 && c < n.d && abs((X - n.x) * n.dz - (Z - n.z) * n.dx) < roadWidth(n) / 2 - 1.2) return null
+    }
   }
   const zebra = crossings.some(c => abs(c.x - mid[0]) < 14 && abs(c.z - mid[1]) < 14 && abs((c.x - mid[0]) * s.dx + (c.z - mid[1]) * s.dz) < 3.6);
   const fast = (s.route.open || p.n.route.open) && (s.route.kind === 'm' || s.route.kind === 't' || !!s.route.highwayRef);
@@ -54,6 +59,8 @@ function strip(s, t) {
   return kind && { x: mid[0], z: mid[1], a: at(a - .02), b: at(b + .02), gap, kind }
 }
 
+// Kerbstones painted by turns blue and white, as La Línea has them; all blue by the hospital.
+const STRIPED = /^(Calle Pedreras|Calle Cartagena|Calle Virgen de Loreto|Paseo del Mediterráneo|Avenida de España|Ronda del Norte)$/, STONES = [0x2f62a8, 0xf0efea], BLUE = [0x35529c, 0x3a58a4];
 const runs = [];
 for (const r of routes) {
   if (!r.oneWay || r.ring || r.structure || !major(r) || own(r)) continue;
@@ -66,7 +73,7 @@ for (const r of routes) {
       const q = mine ? strip(s, s.d * k / n) : null;
       // A kerb that widens into a bed is one island; asphalt runs up to its nose.
       if (!q || run && (run.kind === 'paved') !== (q.kind === 'paved')) run = null;
-      if (q && !run) runs.push(run = { kind: q.kind, pts: prior ? [prior] : [] });
+      if (q && !run) runs.push(run = { kind: q.kind, pts: prior ? [prior] : [], striped: STRIPED.test(s.name) && s.x > 7000 && (s.name === 'Ronda del Norte' ? BLUE : STONES) });
       if (q) run.pts.push(q);
       prior = q
     }
@@ -96,6 +103,14 @@ for (const run of runs) {
       for (let k = 1; k < line.length; k++) {
         const p = line[k - 1], q = line[k], e = .24 / p.gap, f = .24 / q.gap;
         for (const [A, B, C, D] of [[p.a, q.a, lerp(p.a, p.b, e), lerp(q.a, q.b, f)], [q.b, p.b, lerp(q.b, q.a, f), lerp(p.b, p.a, e)]]) {
+          if (run.striped) {
+            // Taller stones, a metre and a half each.
+            for (let i = 0; i < 2; i++) {
+              const a = lerp(A, B, i / 2), b = lerp(A, B, i / 2 + .5), c = lerp(C, D, i / 2), d = lerp(C, D, i / 2 + .5), h = KERB + .2;
+              quad(at(a, -.3), at(b, -.3), at(b, h), at(a, h), run.striped[i], .92); quad(at(a, h), at(b, h), at(d, h), at(c, h), run.striped[i]); quad(at(d, 0), at(c, 0), at(c, h), at(d, h), run.striped[i], .85)
+            }
+            continue
+          }
           quad(at(A, -.3), at(B, -.3), at(B, KERB), at(A, KERB), 0x9b958a, .9);
           quad(at(A, KERB), at(B, KERB), at(D, KERB), at(C, KERB), 0xd3ccba)
         }

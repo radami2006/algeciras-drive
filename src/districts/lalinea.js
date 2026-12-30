@@ -4,12 +4,13 @@ import { PI, atan2, cos, floor, hypot, max, min, nearest, roads, sin } from '../
 import { solidBox, solidCircle } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
 import { cityOutline, makeOutline, partitionScenery } from '../scene/panorama.js';
-import { palm } from '../scene/vegetation.js';
+import { fanPalm, palm } from '../scene/vegetation.js';
 import { add } from '../scene/world.js';
 import { PARADES } from '../scene/precincts.js';
 import { armour } from '../scene/seawall.js';
 import { beam, block, face, tube } from '../scene/monument.js';
-import { arch, bench, built, clearOf, edgesOf, flag, frame, group, lantern, paint, pane, prism, quays, rampart, replace, ringOf, spot, wall } from '../scene/fixtures.js';
+import { arch, bench, built, clearOf, edgesOf, flag, frame, lantern, paint, pane, prism, quays, rampart, replace, ringOf, spot, wall } from '../scene/fixtures.js';
+import { group } from './lineakit.js';
 import { patera, pontoon, trawler } from '../scene/moorings.js';
 import { placards } from '../scene/placards.js';
 
@@ -59,6 +60,8 @@ group(6000, () => {
   const a = .263, F = frame(7965.7, -3570.4, a), W = 18.4, D = 32;
   const wallOf = (u, U, v, V, h, k = WHITE) => F.box((u + U) / 2, (v + V) / 2, -1, U - u, h + 1, V - v, k);
   wallOf(-W / 2, W / 2, -D, -.4, 7.6); wallOf(-4.9, 4.9, -D, -.4, 11.4);
+  // Ochre dado and cornice along the sides, as on the front.
+  wallOf(-W / 2 - .06, W / 2 + .06, -D - .06, -.5, 1.5, 0xc9964a); for (const s of [1, -1]) F.box(s * (W / 2 + .05), -D / 2, 7.1, .3, .5, D - 1, YELLOW);
   // Roofs: lean-to tiles over the aisles, a pitched one over the nave.
   const T = 0xb0603f;
   for (const s of [1, -1]) {
@@ -181,7 +184,9 @@ group(900, () => {
       seen.push([X, Z]); n++;
       const y = y0(X, Z), f = frame(X, Z, a, y);
       // Balustrade with openings to the beach.
-      if (n % 14 > 1) { f.box(0, 0, -.4, 3.1, .75, .34, WHITE); f.box(0, 0, .78, 3.1, .12, .4, 0xe7dcc2); for (let k = -1; k < 2; k++) f.box(k, 0, .34, .2, .45, .2, WHITE); solidBox(X, Z, 3, .4, a) }
+      // The Levante one is a solid low wall in pale green, stepping up in places.
+      if (!west) { if (n % 14 > 1) { const h = n % 14 < 5 ? .95 : .62; f.box(0, 0, -.4, 3.02, h + .4, .32, 0xd3ebe0); f.box(0, 0, h, 3.02, .09, .42, 0xe6f3ec); solidBox(X, Z, 3, .4, a) } }
+      else if (n % 14 > 1) { f.box(0, 0, -.4, 3.1, .75, .34, WHITE); f.box(0, 0, .78, 3.1, .12, .4, 0xe7dcc2); for (let k = -1; k < 2; k++) f.box(k, 0, .34, .2, .45, .2, WHITE); solidBox(X, Z, 3, .4, a) }
       const in3 = f.at(0, -side * 2.6);
       if (!clearOf(in3[0], in3[2], .6)) continue;
       if (n % 7 === 3) palms.push([in3[0], in3[2]]);
@@ -190,7 +195,7 @@ group(900, () => {
     }
   }
 });
-for (const [x, z] of palms) { add(x, z, () => palm(x, z, 6.4 + 2.4 * Math.abs(sin(x + z)))); solidCircle(x, z, .25, 'post') }
+for (const [x, z] of palms) { add(x, z, () => x > 9000 ? fanPalm(x, z, 5.4 + 2.2 * Math.abs(sin(x + z)), x, .85) : palm(x, z, 6.4 + 2.4 * Math.abs(sin(x + z)))); solidCircle(x, z, .25, 'post') }
 for (let i = 0; i < 4; i++) { const at = spot(7960 + 15 * cos(i * PI / 2 + .8), -3546 + 14 * sin(i * PI / 2 + .8), 1, 8); if (at) { add(...at, () => palm(...at, 8.2)); solidCircle(...at, .25, 'post') } }
 
 // ---- La Atunara: the beach ----
