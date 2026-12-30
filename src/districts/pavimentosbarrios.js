@@ -11,6 +11,11 @@ register({ get pavimentosbarrios() { return pavimentosbarrios } });
 // Street View (images of 2014 to 2025), for reference only; which side streets
 // have been relaid since then is not known.
 const SETTS = [5080, 5083, 5084, 5690, 5694, 5695];
+// The plots by the Guadarranque, in Huerta Benaraz and along the drove roads:
+// lanes with a dirt verge instead of a pavement.
+const farmland = (x, z) => x < -3640 && x > -6400 && (x < -4880 && z > -5650 && z < -4600 || z < -6735 && z > -7600 || x < -5560 && z < -4600 && z > -7600);
+const lanes = routes.filter(r => { const s = r.parts[r.parts.length >> 1]; return s && !r.structure && s.w < 8 && farmland((s.x + s.X) / 2, (s.z + s.Z) / 2) });
+for (const r of lanes) r.country = true;
 const pavimentosbarrios = (() => {
   const LOOK = {
     red: [1.76, 4, (i, j) => (i + j) % 2 ? '#d0c3b2' : '#a87a6e'],
@@ -18,7 +23,7 @@ const pavimentosbarrios = (() => {
   };
   // Islands and medians have their own ground.
   const loop = r => { const a = r.parts[0], b = r.parts.at(-1); return hypot(b.X - a.x, b.Z - a.z) < 14 };
-  const mine = routes.filter(r => !r.structure && !r.lane && !SLIM[r.from ?? r.id] && r.parts.length && !loop(r) && (() => { const s = r.parts[r.parts.length >> 1]; return townOfBarrios(s.x, s.z) })() && !'mt'.includes(r.kind || '-'))
+  const mine = routes.filter(r => !r.structure && !r.lane && !r.country && !SLIM[r.from ?? r.id] && r.parts.length && !loop(r) && (() => { const s = r.parts[r.parts.length >> 1]; return townOfBarrios(s.x, s.z) })() && !'mt'.includes(r.kind || '-'))
     .map(r => {
       const xs = r.parts.flatMap(s => [s.x, s.X]), zs = r.parts.flatMap(s => [s.z, s.Z]);
       return { r, look: SETTS.includes(r.from ?? r.id) ? 'stone' : 'red', box: [min(...xs) - 9, min(...zs) - 9, max(...xs) + 9, max(...zs) + 9] }
@@ -49,6 +54,6 @@ const pavimentosbarrios = (() => {
     }
     c.restore()
   };
-  return { count: mine.length }
+  return { count: mine.length, lanes: lanes.length }
 })();
-export { pavimentosbarrios };
+export { pavimentosbarrios, farmland, lanes };

@@ -10,8 +10,9 @@ import { crown } from '../scene/shadetrees.js';
 import { crossingNear, parked, parkedCars, parkingColors } from '../scene/streets.js';
 import { bench, luck, open, paint, pathOf, roadGap, site, tables, townOfBarrios, wayGap } from './campo.js';
 import { runs } from '../roads/medians.js';
+import { farmland, lanes } from './pavimentosbarrios.js';
 import { CROWNS } from './arbolesbarrios.js';
-import { HEDGES, LAWNS, POOLS, WALLS } from './losbarriosdatos.js';
+import { HEDGES, LAWNS, BASINS, POOLS, WALLS } from './losbarriosdatos.js';
 register({ get losbarrios() { return losbarrios } });
 
 // Los Barrios: ground, trees and furniture of the town. The squares, the parks
@@ -377,9 +378,19 @@ for (const run of runs) {
 }
 
 // ----------------------------------------------------- pools, lawns and walls
-const SHAPES = [[1, 1, 1, 1], [1, .8, 1, .8], [.7, 1, .7, 1]];
+const basins = numbers(BASINS), POOL_TILE = '#4fb0cf';
+for (const [X, Z, l, w, turn, round] of basins) {
+  // numbers() has already divided by ten.
+  const x = X, z = Z, a = turn / 10, L = l / 2, W = w / 2;
+  counts.pools++;
+  paint([x - 9, z - 9, x + 9, z + 9], 7, c => turned(c, x, z, a, () => {
+    const shape = e => { c.beginPath(); if (round) c.ellipse(0, 0, L + e, W + e, 0, 0, 2 * PI); else c.rect(-L - e, -W - e, 2 * (L + e), 2 * (W + e)) };
+    shape(.7); c.fillStyle = '#d9d2c3'; c.fill(); shape(0); c.fillStyle = POOL_TILE; c.fill(); c.strokeStyle = '#eef4f2'; c.lineWidth = .25; c.stroke()
+  }))
+}
 for (const p of numbers(POOLS)) {
   const [x, z] = p;
+  if (basins.some(b => hypot(b[0] - x, b[1] - z) < 7)) continue;
   if (p.length > 2) {
     const path = pathOf(p), b = boundsOf(p);
     paint([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1], 7, c => { c.lineJoin = 'round'; c.strokeStyle = '#d9d2c3'; c.lineWidth = 2; c.stroke(path); c.fillStyle = '#4fb0cf'; c.fill(path); c.strokeStyle = '#eef4f2'; c.lineWidth = .3; c.stroke(path) });
@@ -403,6 +414,26 @@ for (const p of numbers(LAWNS)) {
 const pairs = p => { const q = []; for (let i = 0; i < p.length; i += 2) q.push([p[i], p[i + 1]]); return q };
 for (const p of numbers(WALLS)) wall(pairs(p), 1.5 + .4 * luck(p[0], p[1]), luck(p[1], p[0]) < .75 ? 0xf0ece0 : 0xdcc6a0);
 for (const p of numbers(HEDGES)) hedge(pairs(p), .8, 1.1);
+// The plots out of town close to the lane with a wall of bare block, rendered
+// or white, and an iron gate, wherever a house stands behind. The line of the
+// lane and the houses are measured; the plots, about 24 m wide, are not.
+const PLOT = ['b8ab98', 'e9e4d8', 'cdbf9f', 'efe9dd', 'a89c8a'].map(s => parseInt(s, 16)), GATE = [0x39423f, 0x4a5f4c, 0x6d5140];
+const homes = buildings.filter(([, p]) => farmland(p[0], p[1])).map(([, p]) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1] } return [x * 2 / p.length, z * 2 / p.length] });
+for (const r of lanes) for (const side of [-1, 1]) {
+  let at = 0, run = [], gate = false;
+  const close = () => { if (run.length > 1) { const k = luck(run[0][0], run[0][1]); wall(run, gate ? 1.75 : 1.5 + .5 * k, gate ? GATE[floor(k * 3)] : PLOT[floor(k * 5)], gate ? { thick: .08, cap: 0x39423f } : {}) } run = [] };
+  for (const s of r.parts) {
+    const d = hypot(s.X - s.x, s.Z - s.z), u = (s.X - s.x) / d, v = (s.Z - s.z) / d, off = side * (s.w / 2 + 1.7);
+    for (let t = 0; t < d; t += 4, at++) {
+      const x = s.x + u * t - v * off, z = s.z + v * t + u * off, inside = [x - v * side * 16, z + u * side * 16];
+      const free = !blockedAt(x, z, .5) && roadGap(x, z) > 1.2 && wayGap(x, z) > .6 && homes.some(q => hypot(q[0] - inside[0], q[1] - inside[1]) < 21);
+      if (!free) { close(); continue }
+      run.push([x, z]);
+      if (at % 6 === 5 || gate) { close(); gate = at % 6 === 5; run.push([x, z]) }
+    }
+  }
+  close()
+}
 
 // --------------------------------------------------------------------- trees
 // Each crown measured on the orthophoto and the LiDAR. Same packing as
@@ -436,7 +467,7 @@ for (const row of CROWNS.split('\n')) {
 const HOUSES = new Map(), cell = (x, z) => floor(x / 45) * 10000 + floor(z / 45);
 for (const [, p] of buildings) if (townOfBarrios(p[0], p[1])) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = cell(p[0] + i * 45, p[1] + j * 45); HOUSES.set(k, (HOUSES.get(k) || 0) + 1) }
 const others = hub.keepClear;
-hub.keepClear = (x, z) => townOfBarrios(x, z) && ((HOUSES.get(cell(x, z)) || 0) > 5 || planted(x, z)) || !!others?.(x, z);
+hub.keepClear = (x, z) => townOfBarrios(x, z) && ((HOUSES.get(cell(x, z)) || 0) > (farmland(x, z) ? 2 : 5) || planted(x, z)) || !!others?.(x, z);
 
 const losbarrios = { counts, crowns };
 export { clipped, date, hedge, lantern, orange, pairs, shade, slab, slide, square, wall, losbarrios };
