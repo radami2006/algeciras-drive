@@ -396,3 +396,14 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+### San Roque: el casco antiguo y el arco de la bahía desde el aire (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA y PNOA-LiDAR (IGN, CC BY 4.0); plantas del catastro (INSPIRE); calles y usos de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Alturas (`src/core/alturasbahia.js`, nuevo):** 1.371 edificios entre Palmones y La Línea y en San Roque, con las plantas que mide el LiDAR.
+- **Tejados y árboles (`src/core/roofsbahia.js`, `src/districts/copasbahia.js`, nuevos):** color de cada cubierta y 1.721 copas con su sitio, alto y ancho. Se quitan los árboles al azar de los parques de esta zona.
+- **San Roque (`src/districts/sanroque.js`, nuevo):** casas encaladas con zócalo, rejas y teja; Santa María la Coronada con su torre y su terraza; la plaza de la Iglesia ajedrezada con sus setos recortados y su farola; plaza de Armas; plaza de toros de 18 lados; cuartel y ayuntamiento; la Alameda con palmeras, fuente, pilares y verja de línea continua.
+- **Calles (`src/districts/callessanroque.js`, nuevo):** adoquín, losa y ajedrezado de cada calle del casco; la calzada pintada es más estrecha, la anchura para conducir no cambia.
+
+Aproximado: el reparto de puertas y ventanas de las casas, el interior de la plaza de toros y los setos uno a uno. Pendiente: las casas del casco no son retratos una a una, sino del tipo y color de su calle; las barriadas del oeste solo tienen alturas, tejados y nueve bloques vistos.
