@@ -42,6 +42,12 @@ const RIBS = painted(c => { fill(c, 0, 0, 256, 256, '#f0eee7'); for (let x = 0; 
       for (let k = 1; k < pts.length; k++) tri(P(l / 2, o + e, S), P(pts[k - 1][0], o + e, pts[k - 1][1]), P(pts[k][0], o + e, pts[k][1]), 0x5d7f95);
       for (const a of [-3.5, -1.2, 1.2, 3.5]) quad(P(l / 2 + a - .22, o + 2 * e, 5), P(l / 2 + a + .22, o + 2 * e, 5), P(l / 2 + a + .22, o + 2 * e, S + 7 - Math.abs(a) * 1.1), P(l / 2 + a - .22, o + 2 * e, S + 7 - Math.abs(a) * 1.1), WHITE)
     }
+    // Slender bell tower: lattice of louvres under a brown spire.
+    const tx = 832.3, tz = 16480, prism = (r, h0, h1, k, uv) => { const q = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([i, j]) => [tx + i * u[0] + j * v[0], tz + i * u[1] + j * v[1]]); for (let i = 0; i < 4; i++) { const E = q[i], F = q[(i + 1) % 4], G = [[E[0], y + h0, E[1]], [F[0], y + h0, F[1]], [F[0], y + h1, F[1]], [E[0], y + h1, E[1]]]; if (uv) panel(uv, ...G, 7000, .1); else quad(...G, k, [.9, 1, .95, .82][i]) } quad(...q.map(e => [e[0], y + h1, e[1]]), WHITE, 1.05); return q };
+    const LOUVRE = painted(c => { fill(c, 0, 0, 256, 256, '#f0eee7'); for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) fill(c, 22 + i * 37, 10 + j * 27, 25, 19, '#4d5a62') });
+    prism(2.7, 0, 19, WHITE); prism(2.7, 19, 29, WHITE, LOUVRE); prism(2.95, 29, 29.6, WHITE);
+    { const q = prism(2.5, 29.6, 29.8, WHITE); for (let i = 0; i < 4; i++) { const E = q[i], F = q[(i + 1) % 4]; tri([E[0], y + 29.8, E[1]], [F[0], y + 29.8, F[1]], [tx, y + 41, tz], 0x7a5a44, [.85, 1.05, 1, .8][i]) } }
+    solidBox(tx, tz, 5.4, 5.4, Math.atan2(u[1], u[0]));
     const top = P(l / 2, .6, RIDGE); slab((a, h, o) => [top[0] + u[0] * a + v[0] * o, top[1] + h, top[2] + u[1] * a + v[1] * o], -.12, .12, 0, 3.4, -.12, .12, 0x8d8a80); slab((a, h, o) => [top[0] + u[0] * a + v[0] * o, top[1] + h, top[2] + u[1] * a + v[1] * o], -.9, .9, 2.1, 2.35, -.12, .12, 0x8d8a80)
   }
 }

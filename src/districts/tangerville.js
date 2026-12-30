@@ -62,6 +62,7 @@ const SHORE = [
 ];
 const walk = new Path2D(), band = new Path2D(), lawn = new Path2D();
 const strip = (path, p, a, b, l) => { const q = [p(0, a), p(l, a), p(l, b), p(0, b)]; q.forEach((e, i) => i ? path.lineTo(...e) : path.moveTo(...e)); path.closePath() };
+let boxes = 0;
 for (const line of SHORE) {
   let lamp = 6, tree = 3, seat = 9;
   for (let i = 2; i < line.length; i += 2) {
@@ -72,14 +73,20 @@ for (const line of SHORE) {
       while (w < 82) { const q = p(l / 2, w + 1); if (roadGap(...q) < 1.2 || under(...q)) break; w++ }
       if (w < 4) continue;
       const W = min(w, 11);
-      strip(walk, p, 0, W, l + .3);
-      for (const o of [.9, W - 1.2]) if (W > 6) strip(band, p, o, o + .6, l + .3);
-      if (k % 2 && W > 8) { const c = p(l / 2, W / 2); band.moveTo(c[0] + 1.7, c[1]); band.arc(...c, 1.7, 0, 7); band.closePath() }
-      if (w > 15) strip(lawn, p, 12.5, min(w - 1, 28), l + .3);
+      // Over the buried car park the walk is one pale deck, with a verge of grass
+      // and palms along the avenue only.
+      const deck = w > 15 && (line === SHORE[0] || ox > 4090);
+      if (deck) {
+        strip(walk, p, 0, w - 5.5, l + .3); strip(lawn, p, w - 5.2, w - .7, l + .3);
+        for (const o of [.9, (w - 5) / 2, w - 6.6]) strip(band, p, o, o + .45, l + .3);
+        if (!(k % 3)) strip(band, p, 1.4, w - 6.6, .28)
+      } else { strip(walk, p, 0, W, l + .3); for (const o of [.9, W - 1.2]) if (W > 6) strip(band, p, o, o + .6, l + .3) }
+      if (!deck && k % 2 && W > 8) { const c = p(l / 2, W / 2); band.moveTo(c[0] + 1.7, c[1]); band.arc(...c, 1.7, 0, 7); band.closePath() }
+      if (!deck && w > 15) strip(lawn, p, 12.5, min(w - 1, 28), l + .3);
       // Where the ground is wide, a second walk runs between two lawns.
-      if (w > 34) { strip(walk, p, 28, 36, l + .3); strip(band, p, 28.9, 29.5, l + .3) }
-      if (w > 42) strip(lawn, p, 36, min(w - 1, 62), l + .3);
-      if (w > 64) strip(walk, p, 62, w - .5, l + .3);
+      if (!deck && w > 34) { strip(walk, p, 28, 36, l + .3); strip(band, p, 28.9, 29.5, l + .3) }
+      if (!deck && w > 42) strip(lawn, p, 36, min(w - 1, 62), l + .3);
+      if (!deck && w > 64) strip(walk, p, 62, w - .5, l + .3);
       // Low white wall over the sand, with a way down every sixty metres.
       const m = p(l / 2, .2), y = elevation(...m);
       if (k % 12 !== 5) {
@@ -87,10 +94,21 @@ for (const line of SHORE) {
         solidBox(...m, l, .45, a, 'guardrail')
       }
       lamp -= l; tree -= l; seat -= l;
-      if (lamp <= 0) { lamp = 32; const q = p(l / 2, 2.6); hub.tangerLamp(...q, a + PI / 2) }
+      if (lamp <= 0) {
+        lamp = 32;
+        const q = p(l / 2, deck ? w - 1.6 : 2.6); hub.tangerLamp(...q, a + PI / 2, deck ? 0x23282b : undefined);
+        // Green glass box over the stairs of the car park, every hundred metres.
+        if (deck && ++boxes % 3 === 1) {
+          const c = p(l / 2, w * .55), g = elevation(...c);
+          site(...c, () => { box(c[0], g, c[1], 3.4, 4.6, 3.4, 0x9fc9bd, a); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(c[0] + 1.7 * (i * u - j * v), g, c[1] + 1.7 * (i * v + j * u), .16, 4.7, .16, 0x4c6b66, a); for (const h of [1.5, 3, 4.6]) box(c[0], g + h, c[1], 3.5, .1, 3.5, 0x4c6b66, a) });
+          solidBox(...c, 3.5, 3.5, a)
+        }
+      }
+      // Low dune planting in long beds at the foot of the walk.
+      if (line === SHORE[0] && k % 4 < 3) for (const o of [-6, -8.4, -10.6]) { const q = p(l * rnd(o, ox), o), g = elevation(...q); if (g > .8) site(...q, d => { for (let i = 0; i < (d ? 4 : 2); i++) blob(q[0] + 1.6 * i * u, g + .25, q[1] + 1.6 * i * v, 1.25, .55 + .3 * rnd(i, ox), .95, i % 2 ? 0x6f8a4c : 0x5d7d45, 6) }) }
       if (tree <= 0 && w > 9) {
         tree = 13;
-        for (const o of w > 18 ? [min(w - 3, 15), 25, 47, 58] : [W - 2.4]) { const q = p(l / 2, o), h = 9 + 3 * rnd(q[0], k); if (o > 20 && w < o + 3) continue; add(...q, () => palm(...q, h)); solidCircle(...q, .3) }
+        for (const o of deck ? [w - 3] : w > 18 ? [min(w - 3, 15), 25, 47, 58] : [W - 2.4]) { const q = p(l / 2, o), h = 9 + 3 * rnd(q[0], k); if (!deck && o > 20 && w < o + 3) continue; add(...q, () => palm(...q, h)); solidCircle(...q, .3) }
       }
       if (seat <= 0) {
         seat = 21;
