@@ -7,7 +7,7 @@ import { add, blob, box, cylinder, disc, polygon, quad, tri } from '../scene/wor
 import { localFrame } from '../scene/landmarks.js';
 import { blockedAt, freshTrees, oleander, palm, shrub } from '../scene/vegetation.js';
 import { crown } from '../scene/shadetrees.js';
-import { crossingNear, parked, parkingColors } from '../scene/streets.js';
+import { crossingNear, parked, parkedCars, parkingColors } from '../scene/streets.js';
 import { bench, luck, open, paint, pathOf, roadGap, site, tables, townOfBarrios, wayGap } from './campo.js';
 import { runs } from '../roads/medians.js';
 import { CROWNS } from './arbolesbarrios.js';
@@ -200,24 +200,38 @@ function wall(pts, h, tone, { cap = 0xd8cfbc, thick = .2, rail = 0, iron = 0x394
   }
   shade(-4705, -5897.6, 2.6, 6); date(-4697.4, -5883.6, 7.6); date(-4695.6, -5886, 6.4); shade(-4706, -5885, 1.8, 4)
 }
-// Hercules between two lions, in bronze, over a stepped fountain.
+// Hercules standing between two lions, back to back with the plaza, on an
+// octagon with the tiles of the towns of the Campo; a ring of pebbles outside.
 {
   const [x, z] = [-4728.6, -5874.6];
-  solidCircle(x, z, 6, 'wall');
+  solidCircle(x, z, 6.4, 'wall');
   (hub.fountainSounds ||= []).push({ x, z });
   add(x, z, detail => {
-    const n = detail ? 28 : 14, PALE = 0xe6dfcf, BRONZE = 0x7a5232;
-    cylinder(x, z, -.4, 6.2, .75, PALE, n); cylinder(x, z, .3, 5.9, .12, 0xcfc7b5, n); disc(x, .44, z, 5.5, 5.5, 0x6fa7ae, n);
-    cylinder(x, z, .3, 4.1, .8, PALE, 8); disc(x, 1.12, z, 3.6, 3.6, 0x6fa7ae, 8); cylinder(x, z, 1, 2.6, .7, 0xd9d0bd, 8);
-    // Two lions rearing at his sides; he holds them apart.
-    for (const s of [-1, 1]) localFrame(x + s * 1.35, z, s > 0 ? 0 : PI, () => {
-      blob(.35, 2.25, 0, .8, .75, .5, BRONZE, 6); blob(-.35, 2.65, 0, .62, .72, .6, 0x8a6038, 6); blob(-.62, 3.1, 0, .42, .42, .4, BRONZE, 6);
-      for (const q of [-.22, .22]) { box(.6, 1.7, q, .2, .75, .18, BRONZE); box(-.45, 1.7, q, .18, .95, .16, BRONZE) }
-      if (detail) box(1.1, 2.1, 0, .6, .08, .08, BRONZE)
-    });
-    for (const s of [-.2, .2]) box(x + s, 1.7, z, .26, 1.25, .3, 0x6c4a2e);
-    box(x, 2.9, z, .7, .35, .42, 0x6c4a2e); box(x, 3.2, z, .82, .75, .45, BRONZE); cylinder(x, z, 3.95, .1, .15, BRONZE, 6); blob(x, 4.25, z, .22, .27, .24, 0x6c4a2e, 7);
-    for (const s of [-1, 1]) box(x + s * .75, 3.55, z, .8, .2, .22, BRONZE)
+    const n = detail ? 32 : 16, PALE = 0xece6d8, OCHRE = 0x94643a, GREY = 0x6d7468;
+    const at = (i, m, r, y) => [x + r * cos((i + .5) * 2 * PI / m), y, z + r * sin((i + .5) * 2 * PI / m)];
+    const ring = (m, r, y, R, Y, k, f = 1) => { for (let i = 0; i < m; i++) quad(at(i, m, r, y), at(i + 1, m, r, y), at(i + 1, m, R, Y), at(i, m, R, Y), k, f * (.86 + .16 * sin(i * 2 * PI / m + .8))) };
+    ring(n, 6.6, -.4, 6.4, .12, 0xcfcac0); ring(n, 6.4, .12, 5.4, .3, 0xa9a498, 1.1);
+    ring(n, 5.4, .1, 5.4, 1, PALE); ring(n, 5.46, .9, 5.46, 1.04, 0x3f6b52); ring(n, 5.46, 1.04, 5, 1.04, 0xf5f1e6, 1.1); ring(n, 5, 1.04, 5, .3, PALE, .8);
+    disc(x, .62, z, 5, 5, 0xc9c3b4, n);
+    ring(8, 3.5, .3, 3.5, 1.9, PALE); ring(8, 3.62, 1.9, 3.62, 2.12, 0xf5f1e6); ring(8, 3.62, 2.12, .1, 2.14, 0xe2dccd, 1.08);
+    if (detail) for (let i = 0; i < 8; i++) {
+      const A = at(i, 8, 3.54, 0), B = at(i + 1, 8, 3.54, 0), g = (t, y) => [A[0] + (B[0] - A[0]) * t, y, A[2] + (B[2] - A[2]) * t];
+      quad(g(.08, 1.3), g(.92, 1.3), g(.92, 1.8), g(.08, 1.8), 0xf6f3ea); quad(g(.12, 1.34), g(.5, 1.34), g(.5, 1.5), g(.12, 1.5), 0x3f6b52); quad(g(.72, 1.34), g(.88, 1.34), g(.88, 1.72), g(.72, 1.72), i % 2 ? 0xd0a33a : 0xa83a34);
+      for (const t of [.25, .5, .75]) quad(g(t - .03, .62), g(t + .03, .62), g(t + .03, 1.2), g(t - .03, 1.2), 0x7d9a82)
+    }
+    localFrame(x, z, .25, () => {
+      // The lions walk forward (+z), a hand of the hero on each mane.
+      for (const s of [-1, 1]) {
+        const X = s * 1.15;
+        blob(X, 3.62, -.35, .42, .46, .95, OCHRE, 8); blob(X, 3.85, .62, .5, .62, .52, 0x7c5230, 8); blob(X, 4.02, 1.12, .28, .3, .34, OCHRE, 7);
+        for (const [u, v] of [[-.24, .75], [.24, .5], [-.24, -.95], [.24, -.7]]) { box(X + u, 2.14, v, .2, 1.3, .24, OCHRE); if (detail) box(X + u, 2.14, v + .12, .24, .16, .36, OCHRE) }
+        if (detail) { box(X, 3, -1.36, .07, .75, .07, OCHRE); blob(X, 2.95, -1.4, .11, .16, .11, 0x7c5230, 5) }
+        // Leg, thigh, arm.
+        box(s * .24, 2.14, -.15, .27, .95, .32, GREY); blob(s * .22, 3.4, -.15, .2, .5, .22, GREY, 7);
+        blob(s * .62, 4.95, .02, .34, .17, .17, GREY, 6); blob(s * .92, 4.65, .25, .14, .3, .22, GREY, 6)
+      }
+      blob(0, 3.9, -.15, .36, .32, .26, GREY, 8); blob(0, 4.6, -.12, .46, .6, .3, GREY, 8); cylinder(0, -.1, 5.1, .12, .2, GREY, 6); blob(0, 5.42, -.06, .2, .25, .22, GREY, 7)
+    })
   })
 }
 
@@ -252,6 +266,95 @@ function slide(x, z, tone, post) {
     box(-.7, 1.25, 0, 1.4, .1, 1.4, 0xf0c53a); for (const s of [-1, 1]) quad([-1.5, 2.5, s * .85], [.1, 2.5, s * .85], [.1, 3.1, 0], [-1.5, 3.1, 0], tone, s > 0 ? 1 : .85);
     quad([-.02, 1.32, -.3], [-.02, 1.32, .3], [2.2, .2, .3], [2.2, .2, -.3], 0xe9e6dd, 1.05); if (detail) for (const v of [-.33, .33]) quad([-.02, 1.32, v], [2.2, .2, v], [2.2, .44, v], [-.02, 1.6, v], tone)
   }))
+}
+
+// ------------------------------------------------------ avenida Jose Chamizo
+// Straight from Hercules to the bull: a bed of grass at each side of the two
+// carriageways, and beyond it a service lane with cars against the pavement.
+{
+  const T = [.9531, .3026], N = [.3026, -.9531], O = [-4671.8, -5855.3], turn = atan2(T[1], T[0]);
+  const at = (X, o) => { const t = (X - O[0] - N[0] * o) / T[0]; return [O[0] + T[0] * t + N[0] * o, O[1] + T[1] * t + N[1] * o] };
+  const strip = (x, X, o, w) => [...at(x, o - w / 2), ...at(X, o - w / 2), ...at(X, o + w / 2), ...at(x, o + w / 2)];
+  for (const [x, X, o] of [[-4666, -4562, 9.8], [-4555, -4500, 9.8], [-4700, -4665, -8.4], [-4649, -4588, -8.4], [-4563, -4470, -8.4]]) {
+    const ring = strip(x, X, o, 4.4), s = Math.sign(o);
+    slab(ring, '#55565a', 6.3, '#c9c3b6');
+    for (let u = x + 5; u < X - 4; u += 5.7) {
+      const [a, b] = at(u, o + s * 1.15);
+      if (luck(a, b) < .3 || blockedAt(a, b, 1) || crossingNear(a, b, 4) || roadGap(a, b) < 1.2) continue;
+      const n = parkedCars.length;
+      parked(a, b, turn + PI / 2 + (s > 0 ? PI : 0), parkingColors[floor(luck(b, a) * parkingColors.length)], true);
+      if (parkedCars.length > n) hub.standCar(parkedCars.at(-1))
+    }
+  }
+  for (const [x, X, o] of [[-4704, -4674, 6.7], [-4666, -4633, 6.7], [-4628, -4563, 6.7], [-4551, -4500, 6.7], [-4483, -4462, 6.7], [-4702, -4663, -5.6], [-4651, -4633, -5.6], [-4628, -4587, -5.6], [-4557, -4467, -5.6]]) {
+    slab(strip(x, X, o, 1.9), '#7a9150', 6.7, '#d3cdc0')
+  }
+  // The middle: a low brick planter with white gravel, clipped bushes, lamps.
+  for (let x = -4700, k = 0; x < -4456; x += 3.6, k++) {
+    const a = at(x, .2), b = at(x + 3.6, .2), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (crossingNear(...m, 4.4) || roadGap(...m) < .3) continue;
+    localObstacle([...a, ...b], 'kerb');
+    site(...m, detail => {
+      const y = elevation(...a), Y = elevation(...b), g = (P, e, s, h) => [P[0] + N[0] * s, e + h, P[1] + N[1] * s];
+      for (const s of [-.42, .42]) quad(g(a, y, s, -.2), g(b, Y, s, -.2), g(b, Y, s, .3), g(a, y, s, .3), 0x9c5a44, s > 0 ? 1 : .85);
+      quad(g(a, y, -.42, .3), g(b, Y, -.42, .3), g(b, Y, .42, .3), g(a, y, .42, .3), 0xcfc9bd);
+      for (const [P, e] of [[a, y], [b, Y]]) quad(g(P, e, -.42, -.2), g(P, e, .42, -.2), g(P, e, .42, .3), g(P, e, -.42, .3), 0x8c503c)
+    });
+    if (k % 7 === 3) lantern(...m, turn + PI / 2, 2, 5.4);
+    else if (k % 2) add(...m, detail => { shrub(m[0], .25, m[1], .5, 1.15, detail); if (k % 4 === 1) shrub(m[0], .9, m[1], .4, 1, detail) })
+  }
+}
+
+// ----------------------------------------------------------- round La Montera
+// Paving in a ring, the wide red and white steps to the avenue, lawns.
+{
+  const C = [-4375, -5434.5], arc = (r, a, b, k = 24) => Array.from({ length: k + 1 }, (_, i) => { const t = a + (b - a) * i / k; return [C[0] + r * cos(t), C[1] + r * sin(t)] }).flat();
+  square([...arc(53, PI * .42, PI * 1.62), ...arc(38, PI * 1.62, PI * .42)], '#b9b4aa', '#98938a', 2.6, 0);
+  square([-4447, -5450, -4432, -5449, -4428, -5434, -4430, -5414, -4437, -5415], '#b9b4aa', '#98938a', 2.6, .1, c => {
+    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#d8d2c6' : '#a8594d'; c.beginPath(); c.moveTo(-4446 + i * 1.3, -5449); c.lineTo(-4444.8 + i * 1.3, -5449); c.lineTo(-4435.2 + i * 1.3, -5415); c.lineTo(-4436.4 + i * 1.3, -5415); c.fill() }
+  });
+  slab([-4455, -5486, -4425, -5488, -4412, -5484, -4429, -5466, -4434, -5451, -4446, -5453], '#6f8f4c', 6.2, '#cbc5b8');
+  for (const [x, z, r] of [[-4398.6, -5475.6, 4.4], [-4389.4, -5480, 4.4], [-4381, -5480.6, 3.7], [-4372.6, -5480.4, 3], [-4364.8, -5479, 3.6], [-4356.4, -5476, 4.2], [-4394.4, -5391.6, 4.4], [-4384.4, -5389.4, 3.6], [-4376, -5389, 3], [-4353, -5394, 3.8]]) clipped(x, z, r, 7.4, 2.2);
+  for (const [x, z] of [[-4412, -5480], [-4394, -5487], [-4373, -5488], [-4422, -5414], [-4412, -5392], [-4390, -5383], [-4434, -5439], [-4433, -5427]]) if (open(x, z, .3, .3)) lantern(x, z, .3, 2, 5);
+  for (const [x, z, h] of [[-4428, -5474, 9], [-4424.6, -5470, 8], [-4430.4, -5467, 8.6], [-4425.6, -5399, 8.4], [-4421.4, -5394, 9], [-4417, -5397.6, 7.6]]) date(x, z, h)
+}
+
+// ------------------------------------------------------- polideportivo San Rafael
+// Padel courts, the two pools without water, and the garden of the avenue.
+{
+  const a = 1.241, turf = '#79885c';
+  for (const [x, z, t] of [[-4153.5, -6195.7, 0], [-4143.4, -6192.3, 0], [-4127.3, -6186.6, 0], [-4115.4, -6182.6, 0], [-4152.2, -6172.6, 1], [-4132.4, -6165.8, 1]]) {
+    const A = -a + (t ? PI / 2 : 0), u = [cos(A), sin(A)], v = [-u[1], u[0]], P = (p, q) => [x + u[0] * p + v[0] * q, z + u[1] * p + v[1] * q];
+    const ring = [P(-10, -5), P(10, -5), P(10, 5), P(-10, 5)];
+    paint(boundsOf(ring.flat()), 6.8, c => { const line = (...q) => { c.beginPath(); q.forEach(k => c.lineTo(...P(...k))); c.stroke() }; c.fillStyle = turf; c.fill(pathOf(ring.flat())); c.strokeStyle = '#eef0e8'; c.lineWidth = .12; line([-7, -5], [-7, 5]); line([7, -5], [7, 5]); line([-7, 0], [7, 0]); c.strokeStyle = '#3f4a3a'; line([0, -5], [0, 5]) });
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % 4], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = hypot(q[0] - p[0], q[1] - p[1]), end = i % 2;
+      if (blockedAt(...m, .1)) return;
+      localObstacle([...p, ...q], 'wall');
+      site(...m, detail => {
+        const g = (k, y) => { const X = p[0] + (q[0] - p[0]) * k, Z = p[1] + (q[1] - p[1]) * k; return [X, elevation(X, Z) + y, Z] }, bar = (y, h = .06) => quad(g(0, y), g(1, y), g(1, y + h), g(0, y + h), 0x2c4a63);
+        bar(2.95); bar(0, .12); if (end) bar(3.95);
+        for (let k = 0; k <= d; k += detail ? 2 : 10) { const e = g(k / d, 0); box(e[0], e[1] - .1, e[2], .08, end || k < 4.1 || k > d - 4.1 ? 4.1 : 3.1, .08, 0x2c4a63) }
+        if (detail && !end) for (let y = .7; y < 2.9; y += .55) bar(y, .03)
+      })
+    });
+    site(x, z, detail => { const p = P(0, -5), q = P(0, 5), y = elevation(x, z); if (detail) quad([p[0], y, p[1]], [q[0], y, q[1]], [q[0], y + .9, q[1]], [p[0], y + .9, p[1]], 0x4a5552) })
+  }
+  for (const [x, z, L, W] of [[-4276.2, -6338.2, 50, 19.6], [-4232, -6317, 25.6, 15.4]]) {
+    const u = [.28, -.96], P = (p, q) => [x + u[0] * p - u[1] * q, z + u[1] * p + u[0] * q], ring = (e = 0) => [P(-L / 2 - e, -W / 2 - e), P(L / 2 + e, -W / 2 - e), P(L / 2 + e, W / 2 + e), P(-L / 2 - e, W / 2 + e)].flat();
+    slab(ring(1.6), '#b3a88f', 6.6); slab(ring(), '#c5d0cf', 6.7, '#e6e6de');
+    paint(boundsOf(ring()), 6.9, c => {
+      c.save(); c.clip(pathOf(ring())); c.strokeStyle = '#8ea3a8'; c.lineWidth = .3; for (let q = -W / 2 + 2.4; q < W / 2; q += 2.5) { c.beginPath(); c.moveTo(...P(-L / 2, q)); c.lineTo(...P(L / 2, q)); c.stroke() }
+      for (let i = 0; i < 26; i++) { const p = P((luck(i, L) - .5) * L, (luck(L, i) - .5) * W); c.fillStyle = i % 2 ? '#dfe3de' : '#a49c88'; c.beginPath(); c.ellipse(...p, .5 + 2 * luck(i, 3), .4 + luck(3, i), i, 0, 2 * PI); c.fill() }
+      c.restore()
+    })
+  }
+  square([-4305, -6148, -4275.6, -6140.6, -4259, -6189, -4291, -6198], '#b4afa5', '#97928a', 3, .32, c => {
+    c.fillStyle = '#758b57'; c.strokeStyle = '#d9d4c8'; c.lineWidth = .4;
+    for (const [x, z] of [[-4293.5, -6162.6], [-4284.2, -6160], [-4274.4, -6156.4], [-4296.5, -6153.4], [-4287, -6150.8], [-4277.4, -6148]]) turned(c, x, z, .32, () => { c.beginPath(); c.roundRect(-3.2, -2.5, 6.4, 5, 1.1); c.fill(); c.stroke() });
+    c.strokeStyle = '#c9b48c'; for (const r of [3.4, 1.5]) { c.beginPath(); c.arc(-4281.4, -6153.4, r, 0, 2 * PI); c.stroke() }
+  });
+  wall([[-4306, -6147.4], [-4274, -6139.6], [-4196, -6118.4]], 1.9, 0xefece2)
 }
 
 // -------------------------------------------------- between the carriageways

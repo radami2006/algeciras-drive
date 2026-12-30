@@ -61,7 +61,7 @@ const LANE = { m: 3.5, t: 3.5, p: 3.3, s: 3.3, e: 3.25 };
 // The avenues of Los Barrios: one lane each way between planted beds, measured
 // on the PNOA orthophoto. [width between kerbs]
 const SLIM = {};
-for (const [w, ids] of [[4.1, [5262, 5263, 5348, 5370, 5379, 5380, 5427, 5433, 5435]], [4.3, [5317, 5318, 5406, 5407, 5447, 5448]]]) for (const id of ids) SLIM[id] = w;
+for (const [w, ids] of [[4.1, [5262, 5263]], [3.5, [5348, 5370, 5379, 5380, 5427, 5433, 5435]], [4.3, [5317, 5318, 5406, 5407, 5447, 5448]]]) for (const id of ids) SLIM[id] = w;
 function settleWidth(route) {
   if (SLIM[route.id]) { route.wide = SLIM[route.id]; route.inset = 0; route.fore = route.lanes = 1; route.back = 0; if (route.kind === 'r') route.kind = 'e'; return }
   const r = route, n = r.fore + r.back, lane = LANE[r.kind];

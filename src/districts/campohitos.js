@@ -72,9 +72,9 @@ function bell(x, y, z, r = .42) { cylinder(x, z, y, r, r * 1.5, 0x7a5a2e, 8); cy
 
 // ------------------------------------------------------------------ San Isidro
 {
-  const hit = find(-4765, -6105);
+  const hit = find(-4765, -6105), STONE = 0xc0a376, STONE2 = 0xa3875c;
   // Middle of the front, which looks on to the Plaza de la Iglesia.
-  const X = -4758.6, Z = -6129.4, a = atan2(-.4, -.915);
+  const X = -4757, Z = -6130.2, a = atan2(-.4, -.915);
   if (hit) models.set(hit[1], (h, p, detail) => {
     body(p, 6.8, LIME, 0xa85c3a, detail, [X, Z]);
     localFrame(X, Z, a, () => {
