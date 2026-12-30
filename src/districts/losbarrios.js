@@ -49,9 +49,17 @@ const slab = (ring, tone, order = 6.6, edge) => { const path = pathOf(ring); pai
 const turned = (c, x, z, a, draw) => { c.save(); c.translate(x, z); c.rotate(a); draw(); c.restore() };
 
 // --------------------------------------------------------------- street things
+// Whatever is mapped on the lane, wider in the game, stands at its nearest side.
+const aside = (x, z, gap = .5) => {
+  if (roadGap(x, z) >= gap) return [x, z];
+  for (let r = .4; r < 6; r += .4) for (let i = 0; i < 16; i++) { const X = x + r * cos(i * PI / 8), Z = z + r * sin(i * PI / 8); if (roadGap(X, Z) >= gap && !blockedAt(X, Z, .3)) return [X, Z] }
+  return [x, z]
+};
+const terrace = (x, z, a, tone) => { [x, z] = aside(x, z, 1.7); if (roadGap(x, z) >= 1.7) tables(x, z, a, tone) };
 const IRON = 0x1f2524;
 // The black lamps of the town: one lantern, or two on scrolled arms.
 function lantern(x, z, a, arms = 1, h = 4.4, globe = false) {
+  [x, z] = aside(x, z, .3);
   if (blockedAt(x, z, .15)) return;
   counts.lamps++;
   solidCircle(x, z, .14);
@@ -69,6 +77,7 @@ function lantern(x, z, a, arms = 1, h = 4.4, globe = false) {
 }
 // Crown of a laurel clipped as a drum over a bare trunk.
 function clipped(x, z, r, h = 4.4, foot = 1.7) {
+  [x, z] = aside(x, z, .8);
   solidCircle(x, z, .25);
   add(x, z, detail => {
     cylinder(x, z, -.2, .16, foot + .5, 0x7a6a55, 6);
@@ -77,8 +86,8 @@ function clipped(x, z, r, h = 4.4, foot = 1.7) {
     if (detail) for (let i = 0; i < 9; i++) { const a = i * .7, k = r * .86; shrub(x + k * cos(a), foot + (h - foot) * (.05 + .3 * (i % 3) / 2), z + k * sin(a), r * .34, (h - foot) * .55, !low) }
   })
 }
-const orange = (x, z, r = 1.5, h = 3.6) => { if (blockedAt(x, z, .3)) return; solidCircle(x, z, .16); add(x, z, detail => crown(x, z, r, h, { leaf: 1, tint: .92 + .2 * luck(x, z), clear: .4, detail })) };
-const shade = (x, z, r, h, leaf = 0) => { solidCircle(x, z, .2 + r * .06); add(x, z, detail => crown(x, z, r, h, { leaf, tint: .9 + .15 * luck(x, z), clear: .3, detail })) };
+const orange = (x, z, r = 1.5, h = 3.6) => { [x, z] = aside(x, z); if (blockedAt(x, z, .3)) return; solidCircle(x, z, .16); add(x, z, detail => crown(x, z, r, h, { leaf: 1, tint: .92 + .2 * luck(x, z), clear: .4, detail })) };
+const shade = (x, z, r, h, leaf = 0) => { [x, z] = aside(x, z, .8); solidCircle(x, z, .2 + r * .06); add(x, z, detail => crown(x, z, r, h, { leaf, tint: .9 + .15 * luck(x, z), clear: .3, detail })) };
 const date = (x, z, h) => { if (blockedAt(x, z, .3)) return; solidCircle(x, z, .28); add(x, z, () => palm(x, z, h)) };
 function hedge(pts, w, h) {
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -149,7 +158,7 @@ function wall(pts, h, tone, { cap = 0xd8cfbc, thick = .2, rail = 0, iron = 0x394
     box(0, -.2, 0, 9.4, 1, 4, 0xf0eee6); box(0, .8, 0, 9.3, 1.6, 3.9, 0x2b2f33); box(0, 2.4, 0, 9.7, .22, 4.3, 0xf2f0ea);
     if (detail) for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) box(i * 1.16, .8, s * 1.98, .09, 1.6, .06, 0xf2f0ea)
   }));
-  tables(-4754.4, -6161.4, a, 0xf3f0e6); tables(-4754.6, -6148.6, a, 0xf3f0e6)
+  terrace(-4754.4, -6161.4, a, 0xf3f0e6); terrace(-4754.6, -6148.6, a, 0xf3f0e6)
 }
 
 // --------------------------------------------- plaza of the bandstand, Hercules
@@ -193,7 +202,7 @@ function wall(pts, h, tone, { cap = 0xd8cfbc, thick = .2, rail = 0, iron = 0x394
   shade(-4752.4, -5878.4, 7, 13); shade(-4747.4, -5866.6, 7.6, 13.4);
   for (const [x, z] of [[-4774.6, -5852.4], [-4771, -5848.8], [-4766.4, -5848.4], [-4759.4, -5850], [-4753.6, -5849.6], [-4755, -5854.6], [-4774, -5858]]) orange(x, z, 1.9, 4);
   square([-4781, -5858, -4756, -5853, -4752, -5843, -4778, -5844], '#b5aa9a', '#8a5f52', 1.2, .3);
-  tables(-4762, -5853.6, .3, 0xf4f2ea); tables(-4761.6, -5848.4, .3, 0xf4f2ea);
+  terrace(-4762, -5853.6, .3, 0xf4f2ea); terrace(-4761.6, -5848.4, .3, 0xf4f2ea);
   // Gardens on the other corner of the avenue: four beds behind low hedges.
   for (const [u, v, r, k] of [[-4705.4, -5897, 4.4, 5], [-4695, -5894.4, 4.2, 5], [-4709.2, -5886.6, 4.2, 8], [-4697.4, -5883.4, 4.4, 5]]) {
     const ring = Array.from({ length: k }, (_, i) => { const a = (i + .5) * 2 * PI / k + .3; return [u + r * cos(a), v + r * sin(a)] });
@@ -315,14 +324,15 @@ const FAIR = [-4490, -5659, -4487, -5608, -4481, -5544, -4467, -5471, -4438, -53
 {
   // The walk along the avenue: cream and pink paving under palms and cypresses.
   square([-4525, -5351, -4546, -5344, -4650, -5586, -4632, -5601], '#cfc0ac', '#b39c8c', 1.6, 1.17);
-  slab(FAIR, '#aeaba2', 6.45, '#c9c4b8');
-  for (const ring of [[-4557, -5650, -4519, -5664, -4497, -5656, -4495, -5632, -4541, -5608], [-4540, -5604, -4501, -5618, -4497, -5560, -4488, -5503, -4498, -5506], [-4505, -5413, -4483, -5421, -4490, -5490, -4478, -5488, -4460, -5400, -4442, -5344, -4452, -5335, -4508, -5346, -4522, -5362, -4504, -5376, -4500, -5390]]) slab(ring, '#c0b098', 6.46);
+  // Tones the ground shader takes for smooth concrete and for beaten earth.
+  slab(FAIR, '#aeaeac', 6.45, '#c9c4b8');
+  for (const ring of [[-4557, -5650, -4519, -5664, -4497, -5656, -4495, -5632, -4541, -5608], [-4540, -5604, -4501, -5618, -4497, -5560, -4488, -5503, -4498, -5506], [-4505, -5413, -4483, -5421, -4490, -5490, -4478, -5488, -4460, -5400, -4442, -5344, -4452, -5335, -4508, -5346, -4522, -5362, -4504, -5376, -4500, -5390]]) slab(ring, '#c0a97c', 6.46);
   for (const ring of [[-4578, -5596, -4564, -5604, -4552, -5586, -4573, -5578], [-4571, -5576, -4551, -5584, -4541, -5562, -4561, -5554], [-4559, -5549, -4538, -5557, -4525, -5527, -4546, -5519], [-4543, -5517, -4523, -5523, -4516, -5506, -4530, -5499, -4536, -5503]]) slab(ring, '#cbc0b3', 6.47, '#a8a49a');
   slab([-4586, -5639, -4576, -5642, -4560, -5602, -4569, -5601], '#b8a498', 6.47, '#a08c82');
   paint(boundsOf(FAIR), 6.48, c => {
     c.save(); c.clip(pathOf(FAIR)); c.lineCap = 'butt';
     const line = (w, tone, ...q) => { c.lineWidth = w; c.strokeStyle = tone; c.beginPath(); for (let i = 0; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); c.stroke() };
-    line(8, '#9b9993', -4567, -5640, -4492, -5493, -4482, -5440); line(4.6, '#98948b', -4541, -5470, -4500, -5396); line(6, '#a19d94', -4546, -5402, -4476, -5430); line(3, '#a19d94', -4590, -5600, -4541, -5478);
+    line(8, '#9c9c9b', -4567, -5640, -4492, -5493, -4482, -5440); line(4.6, '#989897', -4541, -5470, -4500, -5396); line(6, '#a2a2a1', -4546, -5402, -4476, -5430); line(3, '#a2a2a1', -4590, -5600, -4541, -5478);
     // Joints of the concrete, five metres apart.
     c.globalAlpha = .55;
     for (let k = -30; k < 60; k++) line(.07, '#7f7c74', -4640 + k * 5 * .92, -5600 + k * 5 * -.39, -4530 + k * 5 * .92, -5345 + k * 5 * -.39);
@@ -348,8 +358,18 @@ const FAIR = [-4490, -5659, -4487, -5608, -4481, -5544, -4467, -5471, -4438, -53
   const laurel = (r, h) => (x, z) => shade(x, z, r * (.85 + .3 * luck(x, z)), h * (.88 + .24 * luck(z, x)));
   along(-4611, -5622, -4557, -5498, 9, laurel(4.6, 12.5)); along(-4552, -5487, -4546, -5474, 7, laurel(4.4, 12));
   along(-4487, -5642, -4458, -5434, 9, laurel(2.7, 6)); along(-4454, -5421, -4434, -5334, 9, laurel(2.7, 6));
-  for (const r of [[-4636, -5587, -4590, -5479], [-4595, -5477, -4640, -5585], [-4645, -5583, -4599, -5474], [-4597, -5469, -4550, -5357], [-4545, -5360, -4592, -5470], [-4587, -5471, -4540, -5362]])
-    along(...r, 7.5, (x, z, i) => { if (i % 6 === 3) lantern(x, z, 1.17, 2, 5.4); else if (i % 2) { solidCircle(x, z, .25); add(x, z, detail => cypress(x, z, elevation(x, z), 4.6 + luck(x, z), detail)) } else date(x, z, 10 + 3.5 * luck(x, z)) });
+  // The rows of both kerbs, set back as far as the lane of the game asks for.
+  for (const [side, ...r] of [[1, -4636, -5587, -4590, -5479], [1, -4587, -5471, -4540, -5362], [-1, -4645, -5583, -4599, -5474], [-1, -4597, -5469, -4550, -5357]]) {
+    const d = hypot(r[2] - r[0], r[3] - r[1]), nx = side * (r[3] - r[1]) / d, nz = -side * (r[2] - r[0]) / d, n = Math.round(d / 7.5);
+    for (let i = 0; i <= n; i++) {
+      let x = r[0] + (r[2] - r[0]) * i / n, z = r[1] + (r[3] - r[1]) * i / n, k = 0;
+      while (k++ < 9 && !open(x, z, .35, .5)) { x += nx * .4; z += nz * .4 }
+      if (k > 9 || crossingNear(x, z, 3)) continue;
+      if (i % 6 === 3) lantern(x, z, 1.17, 2, 5.4);
+      else if (i % 2) { solidCircle(x, z, .25); add(x, z, detail => cypress(x, z, elevation(x, z), 4.6 + luck(x, z), detail)) }
+      else date(x, z, 10 + 3.5 * luck(x, z))
+    }
+  }
   if (open(-4490, -5489, 3, 1)) { solidBox(-4490, -5489, 6, 7, .2, 'wall'); add(-4490, -5489, () => localFrame(-4490, -5489, .2, () => { box(0, -.2, 0, 6, 3, 7, 0xe9e5da); box(0, 2.8, 0, 6.6, .22, 7.6, 0xc9c3b6); for (const v of [-1.8, 1.8]) box(3.02, 0, v, .06, 2.1, .9, 0x4d6a5a) })) }
 }
 
