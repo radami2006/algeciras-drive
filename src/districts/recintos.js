@@ -53,7 +53,7 @@ for (const [x, z, r] of [[-769, 900.5, 3.4], [-770.6, 908.4, 3], [-762, 912.4, 3
 bench(-764, 904, 1.2); bench(-761.5, 907.6, -1.9);
 // The hill of the Pomponio Mela park: lamps along its walks, and its round.
 const HILL = [[-895.2, 1123.4, -879.1, 1133.5, -865.3, 1135, -837.5, 1146.4, -785.4, 1161.5, -720.7, 1156.4], [-777.1, 1160.8, -753.8, 1143.8, -737.7, 1126.7, -730, 1115.5], [-789.2, 1109.7, -779.5, 1108.7, -768.9, 1105.3, -748.1, 1101.2], [-791, 1140.2, -778.9, 1137, -768.7, 1126.9, -768.9, 1105.3], [-827.1, 1149.4, -820.3, 1134.4, -800.4, 1121.3]];
-for (const p of HILL) { track(p, 2.8, '#b5ab9b', { order: 7.2, edge: '#9b9080' }); for (const [x, z, a] of along(p, 24, 8, 2.2)) light(x, z, 'arm', a, 6); for (const [x, z, a] of along(p, 38, 20, -2.1)) bench(x, z, a) }
+for (const p of HILL) { track(p, 2.8, '#b5ab9b', { order: 7.2, edge: '#9b9080' }); for (const [x, z, a] of along(p, 24, 8, 2.2)) light(x, z, 'arm', a, 6); for (const [x, z, a] of along(p, 38, 20, -2.1)) if (roadGap(x, z) > 1.6) bench(x, z, a) }
 floorOf(Array.from({ length: 20 }, (_, i) => [-797.6 + 10 * Math.cos(i * PI / 10), 1112.2 + 10 * Math.sin(i * PI / 10)]).flat(), '#b5ab9b', { order: 7.25, edge: '#9b9080' });
 buried.push([-900, 1090, -640, 1240]);
 // Entre dos Aguas, with its orchard, and the wall of CEIP Gloria Fuertes.

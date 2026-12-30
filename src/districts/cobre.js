@@ -41,7 +41,7 @@ paint([-1446, 1255, -1422, 1281], 7.3, c => {
   c.beginPath(); for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * PI / 2); c.moveTo(0, 1.6); c.lineTo(0, 9.4); c.moveTo(4.6, 6.6); c.lineTo(4.6, 9.4); c.moveTo(-4.6, 6.6); c.lineTo(-4.6, 9.4); c.restore() } c.stroke();
   c.beginPath(); c.arc(0, 0, 1.8, 0, 2 * PI); c.stroke(); c.restore()
 });
-for (const [x, z, a] of [[-1446.6, 1262, PI / 2], [-1446, 1273, PI / 2], [-1434, 1254.6, 0], [-1424, 1268, -PI / 2]]) bench(x, z, a);
+for (const [x, z, a] of [[-1446.6, 1262, PI / 2], [-1446, 1273, PI / 2], [-1424, 1268, -PI / 2]]) bench(x, z, a);
 for (const [x, z] of [[-1448, 1255], [-1423, 1256], [-1447.6, 1279], [-1460, 1249]]) light(x, z, 'arm', .4, 5.6);
 // The wire of the court, and the high one of the football ground.
 fence([-1509.4, 1242, -1504, 1268.6, -1464.4, 1274.4], { h: .3, t: .2, k: 0xb9b2a2, mesh: 2.6, post: [GREEN, 1, .07], step: 3 });
