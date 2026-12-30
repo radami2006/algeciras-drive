@@ -30,9 +30,16 @@ function cuts(pts) {
   const out = [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const p of pts) { x0 = min(x0, p.x); x1 = max(x1, p.x); z0 = min(z0, p.z); z1 = max(z1, p.z) }
+  const parts = [];
+  for (let i = 0; i < pts.length - 1; i += 16) {
+    const q = { from: i, to: min(pts.length - 1, i + 16), x: Infinity, z: Infinity, X: -Infinity, Z: -Infinity };
+    for (let k = i; k < q.to; k++) { const p = pts[k]; q.x = min(q.x, p.x); q.X = max(q.X, p.x); q.z = min(q.z, p.z); q.Z = max(q.Z, p.z) }
+    parts.push(q)
+  }
   for (const s of segments) {
     if (s.route.structure || s.route.lane || max(s.x, s.X) < x0 || min(s.x, s.X) > x1 || max(s.z, s.Z) < z0 || min(s.z, s.Z) > z1) continue;
-    for (let i = 0; i < pts.length - 1; i++) {
+    const mx = (s.x + s.X) / 2, mz = (s.z + s.Z) / 2, r = s.d + .01;
+    for (const q of parts) if (mx > q.x - r && mx < q.X + r && mz > q.z - r && mz < q.Z + r) for (let i = q.from; i < q.to; i++) {
       const a = pts[i], b = pts[i + 1], u = b.x - a.x, v = b.z - a.z, X = s.X - s.x, Z = s.Z - s.z, k = u * Z - v * X;
       if (abs(a.x - (s.x + s.X) / 2) > s.d || abs(a.z - (s.z + s.Z) / 2) > s.d || abs(k) < .001 * s.d * STEP) continue;
       const t = ((s.x - a.x) * Z - (s.z - a.z) * X) / k, f = ((s.x - a.x) * v - (s.z - a.z) * u) / k;

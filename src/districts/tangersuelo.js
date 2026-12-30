@@ -9,6 +9,7 @@ import { riprap } from '../scene/seawall.js';
 import { block, face, raiseField, tube } from '../scene/monument.js';
 import { T, mesh, scene } from '../scene/world.js';
 import { yardFinish } from './puertovivo.js';
+import { watch } from '../roads/repairs.js';
 import { quarters } from './tangercalles.js';
 
 // The ground of Tangier, put right before anything is drawn on it: the quays
@@ -83,8 +84,7 @@ function weights(x, z) {
   return a + b <= 1 ? [k, 1 - a - b, k + 1, a, k + gridWidth, b] : [k + 1, 1 - b, k + gridWidth, 1 - a, k + gridWidth + 1, a + b - 1]
 }
 function streets() {
-  const H = Float64Array.from(south, y => y / UNIT), moved = new Set(), hit = new Uint8Array(south.length);
-  const pairs = [];
+  const moved = new Set(), pairs = [];
   for (const route of routes) {
     if (route.structure || !route.parts.length || route.length < 5 || route.parts[0].z < southZ + 40) continue;
     const n = max(1, floor(route.length / 3)), row = [], step = route.length / n;
@@ -112,20 +112,26 @@ function streets() {
     for (let i = 0; i < 6; i++) sum += W[n * 6 + i] ** 2;
     S[n] = max(sum, .35); M[n] = most
   });
+  // Only the nodes under the streets count: number those and leave the rest.
+  const seat = new Int32Array(south.length), nodes = [];
+  for (let i = 0; i < K.length; i++) { const k = K[i]; if (!seat[k]) seat[k] = nodes.push(k); K[i] = seat[k] - 1 }
+  const H = Float64Array.from(nodes, k => south[k] / UNIT), hit = new Uint8Array(nodes.length), again = watch(K, nodes.length);
   for (let pass = 0; pass < 500; pass++) {
     let worst = 0;
     for (let n = 0, o = 0; n < N; n++, o += 6) {
+      if (!again.due[n]) continue;
+      again.due[n] = 0;
       const d = H[K[o]] * W[o] + H[K[o + 1]] * W[o + 1] + H[K[o + 2]] * W[o + 2] - (H[K[o + 3]] * W[o + 3] + H[K[o + 4]] * W[o + 4] + H[K[o + 5]] * W[o + 5]), over = (d < 0 ? -d : d) - M[n];
       if (over < .01) continue;
       if (over > worst) worst = over;
       const f = (d > 0 ? over : -over) * .9 / S[n];
-      for (let i = 0; i < 6; i++) { H[K[o + i]] += (i < 3 ? -f : f) * W[o + i]; hit[K[o + i]] = 1 }
+      for (let i = 0; i < 6; i++) { H[K[o + i]] += (i < 3 ? -f : f) * W[o + i]; hit[K[o + i]] = 1; again.mark(K[o + i]) }
     }
     if (worst < .06) break // a hand's breadth is enough: the last centimetres take ten times longer
   }
-  for (let n = 0; n < K.length; n++) if (hit[K[n]]) moved.add(K[n]);
+  for (let n = 0; n < K.length; n++) if (hit[K[n]]) moved.add(nodes[K[n]]);
   // Two rings of verge follow, so that no street runs in a trench.
-  let edge = new Map([...moved].map(k => [k, H[k] - south[k] / UNIT]));
+  let edge = new Map([...moved].map(k => [k, H[seat[k] - 1] - south[k] / UNIT]));
   const all = new Map(edge);
   for (let ring = 0; ring < 2; ring++) {
     const next = new Map();
@@ -221,9 +227,11 @@ function townStreets() {
     for (const s of route.parts) { const other = hub.nearbyStreets(s); for (const side of [-1, 1]) hub.curb(s, other, side) }
   }
   // Corners were filed as country ones too: only their colours can change.
-  const DUST = { '#9a8765': '#c2b198', '#8b7a5b': '#cfc6b4' }, paint = hub.paintStreets, P = CanvasRenderingContext2D.prototype;
+  const DUST = { '#9a8765': '#c2b198', '#8b7a5b': '#cfc6b4' }, paint = hub.paintStreets;
   hub.paintStreets = (c, tile, x, z, detail) => {
     if (z < southZ || !tile.streets.some(s => town.has(s.route))) return paint(c, tile, x, z, detail);
+    // The canvas itself, or the notes that inkwell.js takes for it.
+    const P = Object.getPrototypeOf(c);
     for (const name of ['strokeStyle', 'fillStyle']) {
       const d = Object.getOwnPropertyDescriptor(P, name);
       Object.defineProperty(c, name, { configurable: true, get: () => d.get.call(c), set: v => d.set.call(c, DUST[v] || v) })

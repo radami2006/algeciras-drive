@@ -15,18 +15,20 @@ const near = buildings.filter(([, p]) => p[1] > 10200);
 
 // ---- walls ----
 const edges = new Map(), SIDE = 12;
-const trace = ([h, p, style]) => { for (let i = 0; i < p.length; i += 2) {
-  const j = (i + 2) % p.length, e = { x: p[i], z: p[i + 1], u: p[j] - p[i], v: p[j + 1] - p[i + 1], p, h, style }, d = hypot(e.u, e.v);
-  if (d < .3) continue;
+// The squares a side crosses.
+function squares(p, i, visit) {
+  const j = (i + 2) % p.length, u = p[j] - p[i], v = p[j + 1] - p[i + 1], d = hypot(u, v);
+  if (d < .3) return;
   const n = Math.ceil(d / SIDE * 2);
   let last;
   for (let k = 0; k <= n; k++) {
-    const id = key(e.x + e.u * k / n, e.z + e.v * k / n, SIDE);
-    if (id === last) continue;
-    last = id;
-    if (!edges.has(id)) edges.set(id, []);
-    edges.get(id).push(e)
+    const id = key(p[i] + u * k / n, p[i + 1] + v * k / n, SIDE);
+    if (id !== last) visit(last = id)
   }
+}
+const trace = ([h, p, style]) => { for (let i = 0; i < p.length; i += 2) {
+  const j = (i + 2) % p.length, e = { x: p[i], z: p[i + 1], u: p[j] - p[i], v: p[j + 1] - p[i + 1], p, h, style };
+  squares(p, i, id => { if (!edges.has(id)) edges.set(id, []); edges.get(id).push(e) })
 } };
 near.forEach(trace);
 // Footprints that a landmark or a square takes the place of. The houses that
@@ -50,8 +52,11 @@ function clear(test, keepSolid = false, sink = true) {
         const k = i * 10000 + j, list = solids.get(k);
         if (list) solids.set(k, list.filter(o => o.p !== p))
       }
-      for (const [k, list] of edges) if (list.some(e => e.p === p)) edges.set(k, list.filter(e => e.p !== p));
-      for (const tile of pavement.values()) { const k = tile.shadows.indexOf(p); if (k >= 0) tile.shadows.splice(k, 1) }
+      for (let i = 0; i < p.length; i += 2) squares(p, i, id => { const list = edges.get(id); if (list?.some(e => e.p === p)) edges.set(id, list.filter(e => e.p !== p)) });
+      for (let i = floor((x0 - 9) / 120); i <= floor((x1 + 9) / 120); i++) for (let j = floor((z0 - 9) / 120); j <= floor((z1 + 9) / 120); j++) {
+        const tile = pavement.get(i * 10000 + j), k = tile ? tile.shadows.indexOf(p) : -1;
+        if (k >= 0) tile.shadows.splice(k, 1)
+      }
     }
     if (sink) for (let i = 0; i < anchors.length; i += 4) if (Math.abs(anchors[i] - p[0]) < .06 && Math.abs(anchors[i + 1] - p[1]) < .06) tops[i / 4 * 3 + 1] = -60
   }

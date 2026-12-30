@@ -50,6 +50,7 @@ const hash = (a, b = 0, c = 0) => {
 const choose = (r, list) => list[min(list.length - 1, floor(r * list.length))];
 
 // --------------------------------------------------------------------- sheet
+let sheetCanvas = null;
 function barrioAtlas() {
   const unit = lite ? .5 : 1, canvas = document.createElement('canvas');
   canvas.width = 2048 * unit;
@@ -961,6 +962,7 @@ function barrioAtlas() {
     for (let k = 0; k < 90; k++) fade(r() * 512, r() * 400, 3 + r() * 8, 90, '#e9e2d02a', '#e9e2d000');
     c.restore()
   });
+  sheetCanvas = canvas;
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
   tex.flipY = false;
@@ -1439,15 +1441,20 @@ function dish([x, y, z], R) {
   const n = [x + f[0] * R, Y + f[1] * R, z + f[2] * R];
   tri(rim[6], [rim[6][0] + .05, rim[6][1], rim[6][2]], n, 0x55595a)
 }
-function flatRoof(p, plan, h, detail, st) {
-  const { box, own, family, floors, area } = plan;
-  const W = (u, v, y) => [box.cx + u * box.c - v * box.s, y, box.cz + u * box.s + v * box.c];
+// Sheet and tint of a flat roof.
+function flatTone(p, { own, family, floors }, st) {
   const deck = st.roof === 'deck', tone = own * 7 % 1;
   // Roof terraces of Tangier are limewashed or left in grey screed.
   const south = inTanger(p[1]), tone0 = roofTone(p),
     id = deck ? ID.deck : (tone0 === undefined ? own * 23 % 1 < (south ? .22 : floors > 3 ? .3 : .68) : reddish(tone0)) ? ID.azotea : ID.bitumen;
-  roofSheet(p, h, id, measured(p, id) ?? choose(tone, south && !deck ? (family === 'medina' ? [0xffffff, 0xf2efe6, 0xffffff, 0xe3ded2, 0xdfe6e8] : [0xf4f1e8, 0xd9d6cc, 0xe9e4d6, 0xc9c6bd]) : deck ? [0xe8eae5, 0xc2cdca, 0xdcd3bd] :
-    id === ID.azotea ? [0xcba58e, 0xd6b89e, 0xf4efe4, 0xbd9883] : [0xcfcdc5, 0xa9aba7, 0xe6e4dc, 0xb7c4bd]), deck ? 6 : 4.2, box);
+  return [id, measured(p, id) ?? choose(tone, south && !deck ? (family === 'medina' ? [0xffffff, 0xf2efe6, 0xffffff, 0xe3ded2, 0xdfe6e8] : [0xf4f1e8, 0xd9d6cc, 0xe9e4d6, 0xc9c6bd]) : deck ? [0xe8eae5, 0xc2cdca, 0xdcd3bd] :
+    id === ID.azotea ? [0xcba58e, 0xd6b89e, 0xf4efe4, 0xbd9883] : [0xcfcdc5, 0xa9aba7, 0xe6e4dc, 0xb7c4bd])]
+}
+function flatRoof(p, plan, h, detail, st) {
+  const { box, own, family, floors, area } = plan;
+  const W = (u, v, y) => [box.cx + u * box.c - v * box.s, y, box.cz + u * box.s + v * box.c];
+  const deck = st.roof === 'deck', south = inTanger(p[1]), [id, tint] = flatTone(p, plan, st);
+  roofSheet(p, h, id, tint, deck ? 6 : 4.2, box);
   if (deck) {
     if (detail && area > 300) for (let u = -box.len / 2 + 6; u < box.len / 2 - 4; u += 9) {
       const q = W(u, 0, h);
@@ -1593,6 +1600,18 @@ function balconyLife(pt, t, w, y, step, q, light) {
     quad(pt(t - W / 2, Y, .03), pt(t + W / 2, Y, .03), pt(t + W / 2, Y - .55, 1.1), pt(t - W / 2, Y - .55, 1.1), k, light * 1.05)
   } else if (q > .9) dish(pt(t + W * .4, y + .75, 1), .36)
 }
+// Tiled pitches on simple plans, roof terraces on the rest.
+function roofKind(p, plan, st) {
+  const { floors, family, own } = plan, nave = family === 'nave';
+  const box = plan.box, ratio = plan.area / (box.len * box.dep || 1);
+  const real = roofTone(p), tiled = floors < 5 && (real === undefined || reddish(real) || plan.look?.roof === 'tile') && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < (real === undefined ? .5 : .75)) &&
+    box.dep > 3.5 && box.dep < 17 && ratio > (plan.detached ? .78 : .94);
+  if (tiled) return 'pitched';
+  // Rows and plans with angles have their tiles too.
+  const estate = inEstate(box);
+  const clay = plan.look?.roof === 'tile' || real !== undefined && (reddish(real) && st.roof === 'tile' || estate && floors < 4 && (real >> 16) - (real & 255) > (plan.area > 300 ? 12 : 15)) || real === undefined && estate && floors < 4 && st.roof === 'tile';
+  return clay && floors < 5 && !nave && family !== 'civic' && box.dep > 3.5 && (estate ? box.dep < 34 || p.length > 40 : box.dep < 24 && ratio > .42) ? 'sloped' : 'flat'
+}
 function house(h, p, detail, style) {
   h = adjusted.get(p) ?? h;
   // plan.look: walls, trim and panels that a district gives to one house.
@@ -1699,14 +1718,11 @@ function house(h, p, detail, style) {
   }
   roofing(h, p, detail, plan, st, tint)
 }
-// Tiled pitches on simple plans, roof terraces on the rest.
 function roofing(h, p, detail, plan, st, tint) {
-  const { floors, family, own } = plan, nave = family === 'nave';
-  const box = plan.box, ratio = plan.area / (box.len * box.dep || 1);
-  const real = roofTone(p), tiled = floors < 5 && (real === undefined || reddish(real) || plan.look?.roof === 'tile') && (st.roof === 'tile' || st.roof === 'mixed' && own * 19 % 1 < (real === undefined ? .5 : .75)) &&
-    box.dep > 3.5 && box.dep < 17 && ratio > (plan.detached ? .78 : .94);
-  plan.tiled = !!tiled;
-  if (tiled) {
+  const { family, own } = plan, nave = family === 'nave';
+  const box = plan.box, ratio = plan.area / (box.len * box.dep || 1), roof = roofKind(p, plan, st);
+  plan.tiled = roof !== 'flat';
+  if (roof === 'pitched') {
     polygon(p, h - .02, 0xb9694c);
     const W = pitchedRoof(plan, h, tint), rise = min(2, box.dep * .2);
     if (detail && !low) {
@@ -1716,10 +1732,7 @@ function roofing(h, p, detail, plan, st, tint) {
     }
     return
   }
-  // Rows and plans with angles have their tiles too.
-  const estate = inEstate(box);
-  const clay = plan.look?.roof === 'tile' || real !== undefined && (reddish(real) && st.roof === 'tile' || estate && floors < 4 && (real >> 16) - (real & 255) > (plan.area > 300 ? 12 : 15)) || real === undefined && estate && floors < 4 && st.roof === 'tile';
-  if (clay && floors < 5 && !nave && family !== 'civic' && box.dep > 3.5 && (estate ? box.dep < 34 || p.length > 40 : box.dep < 24 && ratio > .42)) { plan.tiled = true; slopedRoof(plan, p, h, tint, ratio); return }
+  if (roof === 'sloped') { slopedRoof(plan, p, h, tint, ratio); return }
   flatRoof(p, plan, h, detail, st);
   if (nave) return;
   if (family === 'garrison') { parapet(plan, h); return }
@@ -1738,6 +1751,62 @@ function roofOnly(h, p, detail, style, wall, look) {
   plan.look = { ...plan.look, roof: look.roof };
   roofing(h, p, detail, plan, { ...STYLE[plan.family], ...look }, wall)
 }
+
+// --------------------------------------------------------------- from afar
+// Colours of the wall and the roof of a house as they are seen from so far
+// that panorama.js draws it as a plain volume. Read from the same plan and the
+// same sheet as the house itself, windows apart: that volume has its own.
+const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+let means = null;
+function sheetMeans() {
+  const n = 8, c = document.createElement('canvas');
+  c.width = 8 * n; c.height = ROWS * n;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(sheetCanvas, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  means = Array.from({ length: ROWS * 8 }, (_, id) => {
+    const list = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = ((floor(id / 8) * n + y) * c.width + id % 8 * n + x) * 4;
+      list.push([lin(d[i] / 255), lin(d[i + 1] / 255), lin(d[i + 2] / 255)])
+    }
+    const mean = l => [0, 1, 2].map(k => l.reduce((a, q) => a + q[k], 0) / l.length);
+    // The lighter half of a panel is its wall; the rest, glass and shadow.
+    const all = mean(list), light = list.sort((a, b) => b[1] - a[1]).slice(n, n * n / 2);
+    return { all, wall: mean(light) }
+  })
+}
+const STUCCO = [0xf6efe0, 0xe2c482, 0xeee2cc, 0xb9674a, 0xf4f0e9, 0xb9674a, 0xe7d2ac, 0xddd8cf]; // facades.js
+let turns = null; // house of the centre -> its turn within the cell, which gives its colour
+function centreColor(p) {
+  if (!turns) {
+    turns = new Map();
+    const count = new Map();
+    for (const [, q] of buildings) { const k = key(q[0], q[1]), i = count.get(k) || 0; count.set(k, i + 1); if (inCentre(q[0], q[1])) turns.set(q, i) }
+  }
+  const seed = key(p[0], p[1]) * 179 + (turns.get(p) || 0) * 2171;
+  return STUCCO[floor((Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296 * 8)]
+}
+function farTones(h, p, style) {
+  if (!means) sheetMeans();
+  const known = plans.has(p), plan = planOf(h, p, style), look = plan.look, st = look ? { ...STYLE[plan.family], ...look } : STYLE[plan.family], { family, own } = plan;
+  const mix = (tint, mean, gain) => {
+    const k = ink(tint), out = [k.r * mean[0], k.g * mean[1], k.b * mean[2]];
+    return out.reduce((s, v) => s * 256 + min(255, Math.round((v * gain) ** (1 / 2.2) * 255)), 0)
+  };
+  let wall, roof;
+  if (inCentre(p[0], p[1]) && !look) wall = mix(centreColor(p), [.8, .8, .8], .8);
+  else {
+    const base = ID[family], id = family === 'garrison' ? ID.rubble : family === 'nave' ? 37 : family === 'civic' ? base + 1 : family === 'panel' ? base : look?.win ?? base + 2;
+    wall = mix(choose(own * 31 % 1, st.walls), means[id].wall, .8)
+  }
+  if (roofKind(p, plan, st) !== 'flat') roof = mix(choose(own * 17 % 1, roofTints), means[ID.tile].all, 1.05);
+  else { const [id, tint] = flatTone(p, plan, st); roof = mix(tint, means[id].all, 1) }
+  if (!known) plans.delete(p);
+  return [wall, roof]
+}
+hub.farTones = farTones;
 
 // ------------------------------------------------------------------- gardens
 // Geometry in absolute heights, streamed with the cell of its middle point.

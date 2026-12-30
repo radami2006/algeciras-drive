@@ -2,9 +2,10 @@ import { hub, register } from '../core/hub.js';
 import { atlasGLSL, elevation, orthophoto, southHills } from '../core/terrain.js';
 import { buildings, hypot, key, max, min, sin } from '../core/network.js';
 import { low } from '../core/graphics.js';
-import { T, camera, grain, renderer, scene } from './world.js';
+import { T, camera, grain, nearMask, renderer, scene } from './world.js';
 import { atm, atmGLSL } from './skystate.js';
-register({ get skyRegion() { return skyRegion }, get panoramaLevels() { return panoramaLevels }, get unpackSkyline() { return unpackSkyline }, set unpackSkyline(v) { unpackSkyline = v }, get landscape() { return landscape }, set landscape(v) { landscape = v }, get hillMaterial() { return hillMaterial }, get horizon() { return horizon }, get setPanorama() { return setPanorama }, set setPanorama(v) { setPanorama = v }, get makeOutline() { return makeOutline }, set makeOutline(v) { makeOutline = v }, get cityOutline() { return cityOutline }, get partitionScenery() { return partitionScenery }, set partitionScenery(v) { partitionScenery = v }, get selectScenery() { return selectScenery }, set selectScenery(v) { selectScenery = v } });
+import { ranges, stretch } from './ranges.js';
+register({ get paintOutline() { return paintOutline }, get skyRegion() { return skyRegion }, get panoramaLevels() { return panoramaLevels }, get unpackSkyline() { return unpackSkyline }, set unpackSkyline(v) { unpackSkyline = v }, get landscape() { return landscape }, set landscape(v) { landscape = v }, get hillMaterial() { return hillMaterial }, get horizon() { return horizon }, get setPanorama() { return setPanorama }, set setPanorama(v) { setPanorama = v }, get makeOutline() { return makeOutline }, set makeOutline(v) { makeOutline = v }, get cityOutline() { return cityOutline }, get partitionScenery() { return partitionScenery }, set partitionScenery(v) { partitionScenery = v }, get selectScenery() { return selectScenery }, set selectScenery(v) { selectScenery = v } });
 
 // A single georeferenced triangular surface covers the visible horizon.
 // It has no roads or collision surface. Only the local IGN grid is drivable.
@@ -196,14 +197,27 @@ function thinMaquis(x,z) {
   maquis.geometry.instanceCount=Math.round(count*(d<1500 ? 1 : d<2800 ? .6 : .35))
 }
 
-// Keep the taller cadastral volumes visible as the detailed city streams.
-// Each block uses eight vertices. A single shader drops the volumes whose
-// source cells are already being drawn at street level.
+// The last level of detail: one volume of eight vertices per house. A single
+// shader drops the volumes whose cells are drawn with real geometry, cell by
+// cell, so that nothing is missing while the streets load. The largest house
+// of every 38 metres is seen from anywhere; the rest only from nearby.
+// Wall and roof colours are those of the full model (paintOutline).
+// Haze over the buildings beyond the streets. The fog of the streets thickens
+// too soon for a town seen from a hill: from 240 metres on it gives way to
+// that of the panorama, without a step between one level and the next.
+const hazeGLSL = `
+  float farHaze(float d,float density){
+    float base=1.-exp(-density*density*57600.);
+    return max(base,.03+.185*smoothstep(250.,1400.,d)+.71*(1.-exp(-d*.00021)));
+  }
+`;
+const farUniforms = {own:{value:true}, fogDensity:{value:.0016}, nearMask:{value:nearMask}};
+const EXTRA = 1700; // metres at which an ordinary extra volume disappears
 function makeOutline() {
-  const points=[],anchors=[],indices=[];
-  const clusters=new Map();
+  const points=[],anchors=[],indices=[],walls=[],roofs=[],sizes=[],houses=[];
+  const clusters=new Map(), extra=[];
   for (const [h,p,k] of buildings) {
-    if (h<6.4) continue;
+    if (h<2.6) continue;
     let cx=0,cz=0,dx=0,dz=1,longest=0;
     for (let i=0;i<p.length;i+=2) {
       const j=(i+2)%p.length, a=p[j]-p[i], b=p[j+1]-p[i+1];
@@ -223,13 +237,18 @@ function makeOutline() {
     const area=(right-left)*(south-north);
     if (area<36) continue;
     const score=(h-5)*Math.sqrt(area);
-    const id=key(cx,cz,38);
-    if ((clusters.get(id)?.score??0)>score) continue;
-    clusters.set(id,{cx,cz,dx,dz,left,right,north,south,h,p,k,score})
+    const id=key(cx,cz,38), box={cx,cz,dx,dz,left,right,north,south,h,p,k,score,size:Infinity};
+    const best=h<6.4 ? null : clusters.get(id);
+    if (h>=6.4 && !(best?.score>score)) {
+      clusters.set(id,box);
+      if (best) extra.push(best)
+    } else extra.push(box)
   }
-  const ordered=[...clusters.values()].sort((a,b)=>b.score-a.score);
+  // Metres of the smaller ones, on the scale of partitionScenery.
+  for (const box of extra) box.size=EXTRA/790*max(.6,min(2,Math.sqrt((box.right-box.left)*(box.south-box.north)*box.h)/28));
+  const ordered=[...[...clusters.values()].sort((a,b)=>b.score-a.score),...low ? [] : extra];
   let reduced=0;
-  for (const {cx,cz,dx,dz,left,right,north,south,h,p,k,score} of ordered) {
+  for (const {cx,cz,dx,dz,left,right,north,south,h,p,k,score,size} of ordered) {
     const off=points.length/3, base=elevation(p[0],p[1]);
     const tint=.5+.5*sin(p[0]*2.41+p[1]*9.7)+(k===3 ? 2 : 0); // two more for a works shed
     for (const y of [-6,h]) for (const [u,v] of [[left,north],[right,north],[right,south],[left,south]]) {
@@ -241,29 +260,41 @@ function makeOutline() {
       indices.push(a,b,b+4,a,b+4,a+4)
     }
     indices.push(off+4,off+5,off+6,off+4,off+6,off+7);
-    if (score>58) reduced=indices.length
+    sizes.push(size);
+    houses.push([h,p,k]);
+    if (score>58 && size===Infinity) reduced=indices.length
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(points,3));
   g.setAttribute('anchor',new T.Float32BufferAttribute(anchors,4));
+  // Alpha says whether the colour is known yet.
+  g.setAttribute('wall',new T.BufferAttribute(new Uint8Array(points.length/3*4),4,true));
+  g.setAttribute('roof',new T.BufferAttribute(new Uint8Array(points.length/3*4),4,true));
   g.setIndex(indices);
+  g.userData={sizes,houses,painted:0};
   const m=new T.ShaderMaterial({
     side:T.DoubleSide,
-    uniforms:{region:{value:skyRegion},...atm},
+    uniforms:{region:{value:skyRegion},...farUniforms,...atm},
     vertexShader:`
-      attribute vec4 anchor;
+      attribute vec4 anchor,wall,roof;
       uniform vec3 region;
+      uniform bool own;
+      uniform sampler2D nearMask;
+      varying vec4 wallTone,roofTone;
       varying vec3 w;
       varying vec2 info,foot;
       varying vec3 seen;
       void main(){
         vec2 d=abs(anchor.xy-region.xy);
         float side=region.z<600.?180.:region.z<750.?300.:420.;
-        if(max(d.x,d.y)<side){
+        ivec2 tile=ivec2(floor(anchor.xy/120.))&31;
+        bool drawn=own ? max(d.x,d.y)<1100. && texelFetch(nearMask,tile,0).r>.5 : max(d.x,d.y)<side;
+        if(drawn){
           gl_Position=vec4(3.,3.,3.,1.);
           return;
         }
         w=position;
+        wallTone=wall; roofTone=roof;
         info=anchor.zw;
         foot=position.xz-anchor.xy;
         vec3 rel=w-cameraPosition;
@@ -273,9 +304,12 @@ function makeOutline() {
       }`,
     fragmentShader:`
       varying vec3 w;
+      varying vec4 wallTone,roofTone;
       varying vec2 info,foot;
       varying vec3 seen;
+      uniform float fogDensity;
       ${atmGLSL}
+      ${hazeGLSL}
       void main(){
         // The streets nearby are lit by the same sums (daylight.js, facades.js):
         // a block must not change colour, nor its lights, as its detail loads.
@@ -286,14 +320,18 @@ function makeOutline() {
         vec3 wall=mix(vec3(.86,.814,.74),vec3(.71,.481,.357),smoothstep(.65,.97,t));
         float shed=step(1.2,t);
         wall=mix(wall,mix(vec3(.77,.76,.72),vec3(.6,.64,.65),fract(t*3.7))*(1.-.3*step(6.,w.y-info.y)*step(w.y-info.y,6.5)),shed);
+        // A mesh that shares this shader may have no colours of its own.
+        float known=step(.5,wallTone.a);
+        wall=mix(wall,wallTone.rgb/max(wallTone.a,.01),known);
         float along=dot(foot,vec2(-N.z,N.x))*.29;
         float window=(1.-shed)*step(.49,fract((w.y-info.y)/3.08))*step(abs(fract(along)-.5),.29)*step(abs(N.y),.5);
         wall*=1.-.5*window*(1.-smoothstep(425.,1190.,d));
-        wall=mix(wall,mix(vec3(.605,.523,.462),vec3(.66,.65,.62),shed),abs(N.y));
-        wall*=.8+.2*fract(t*7.3);
+        vec3 top=mix(vec3(.605,.523,.462),vec3(.66,.65,.62),shed);
+        wall=mix(wall,mix(top,roofTone.rgb/max(roofTone.a,.01),known),step(.5,abs(N.y)));
+        wall*=mix(.8+.2*fract(t*7.3),1.,known);
         vec3 linear=pow(wall,vec3(2.2))*(skyFill(N)+sunTint*pow(max(0.,dot(N,sunVec)),.74));
         vec3 air=hazeTint*vec3(.9,.93,.94);
-        float mist=.03+.185*smoothstep(250.,1400.,d)+.71*(1.-exp(-d*.00021));
+        float mist=farHaze(d,fogDensity);
         // Lit windows across the bay after dusk.
         vec2 cellId=floor(vec2(along,(w.y-info.y)/3.08))+floor(N.xz*7.+.5)*3.;
         float hh=fract(sin(dot(cellId,vec2(12.9898,78.233))+info.x*40.)*43758.5453);
@@ -312,6 +350,23 @@ function makeOutline() {
   result.userData.reduced=reduced;
   return result
 }
+// Gives the volumes the colours that barrios.js would build them with: a few
+// milliseconds per frame, once the streets around the player are drawn.
+function paintOutline(until) {
+  const g=cityOutline.geometry, {houses,painted}=g.userData;
+  if (painted>=houses.length || !hub.farTones) return false;
+  const wall=g.attributes.wall, roof=g.attributes.roof;
+  let i=painted;
+  for (; i<houses.length && (i&7 || performance.now()<until); i++) {
+    const tones=hub.farTones(...houses[i]);
+    for (let v=i*8; v<i*8+8; v++) for (const [a,k] of [[wall,tones[0]],[roof,tones[1]]]) {
+      a.array[4*v]=k>>16; a.array[4*v+1]=k>>8&255; a.array[4*v+2]=k&255; a.array[4*v+3]=255
+    }
+  }
+  g.userData.painted=i;
+  if (i===houses.length) wall.needsUpdate=roof.needsUpdate=true;
+  return true
+}
 const cityOutline=makeOutline();
 scene.add(cityOutline);
 
@@ -321,65 +376,97 @@ scene.add(cityOutline);
 // Inside a sector the largest triangles come first, so that from far away the
 // rails, ribs and rungs too thin to be seen can be left out (`fine`).
 function partitionScenery(mesh,geometry,size,split=0) {
-  const points=geometry.attributes.position.array, indices=geometry.index.array;
-  const ground=mesh===horizon || mesh===southRange, fine=!ground && mesh!==cityOutline;
-  const sectors=new Map(), vertex=new T.Vector3(), a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3();
-  const worth=i=>{
-    a.fromArray(points,3*indices[i]); b.fromArray(points,3*indices[i+1]); c.fromArray(points,3*indices[i+2]);
-    const long=Math.sqrt(max(a.distanceToSquared(b),b.distanceToSquared(c),c.distanceToSquared(a)));
-    const area=b.sub(a).cross(c.sub(a)).length();
-    // Pixels per metre at which it stops counting: 1.2 long or .12 wide.
-    return min(long/1.2,area/(long || 1)/.12)
-  };
-  for (let i=0;i<indices.length;i+=3) {
-    const first=3*indices[i];
-    const id=key(points[first],points[first+2],size)+(i<split ? -10000000 : 0);
+  const points=geometry.attributes.position.array, indices=geometry.index.array, n=indices.length/3;
+  const ground=mesh===horizon || mesh===southRange, fine=!ground, sizes=geometry.userData.sizes;
+  const sectors=new Map(), home=new Array(n), value=new Float64Array(fine ? n : 0);
+  for (let t=0,i=0;t<n;t++,i+=3) {
+    const a=3*indices[i], b=3*indices[i+1], c=3*indices[i+2];
+    const ax=points[a], ay=points[a+1], az=points[a+2], bx=points[b], by=points[b+1], bz=points[b+2], cx=points[c], cy=points[c+1], cz=points[c+2];
+    const id=key(ax,az,size)+(i<split ? -10000000 : 0);
     let sector=sectors.get(id);
-    if (!sector) {
-      sector={id,box:new T.Box3(),order:[]};
-      sectors.set(id,sector)
-    }
-    sector.order.push([fine ? worth(i) : 0,indices[i],indices[i+1],indices[i+2]]);
-    for (let j=i;j<i+3;j++) sector.box.expandByPoint(vertex.fromArray(points,3*indices[j]))
+    if (!sector) sectors.set(id,sector={id,count:0,box:[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]});
+    sector.count++;
+    home[t]=sector;
+    const q=sector.box;
+    q[0]=min(q[0],ax,bx,cx); q[1]=min(q[1],ay,by,cy); q[2]=min(q[2],az,bz,cz);
+    q[3]=max(q[3],ax,bx,cx); q[4]=max(q[4],ay,by,cy); q[5]=max(q[5],az,bz,cz);
+    if (!fine) continue;
+    if (sizes) { value[t]=sizes[indices[i]>>3]; continue }
+    const u=bx-ax, v=by-ay, w=bz-az, x=cx-ax, y=cy-ay, z=cz-az;
+    const long=Math.sqrt(max(u*u+v*v+w*w,(cx-bx)**2+(cy-by)**2+(cz-bz)**2,x*x+y*y+z*z));
+    const area=Math.sqrt((v*z-w*y)**2+(w*x-u*z)**2+(u*y-v*x)**2);
+    // Pixels per metre at which it stops counting: 1.2 long or .12 wide.
+    value[t]=min(long/1.2,area/(long || 1)/.12)
   }
+  const sorted=[...sectors.values()].sort((a,b)=>a.id-b.id), boxes=new Float64Array(6*sorted.length), old=indices.slice();
   let start=0;
-  const sorted=[...sectors.values()].sort((a,b)=>a.id-b.id);
-  for (const sector of sorted) {
-    const {box,order}=sector;
-    if (fine) {
-      order.sort((a,b)=>b[0]-a[0]);
-      sector.worth=Float32Array.from(order,t=>t[0])
-    }
+  sorted.forEach((sector,k)=>{
     sector.start=start;
-    sector.count=order.length*3;
-    for (const [,i,j,k] of order) { indices[start++]=i; indices[start++]=j; indices[start++]=k }
-    sector.order=null;
+    sector.order=new Uint32Array(sector.count);
+    sector.next=0;
+    start+=sector.count*=3;
     // Include both the near terrain skirt and the shader's apparent
     // curvature displacement out to the 78.5 km far plane.
-    box.min.y-=ground ? 940 : 50;
+    sector.box[1]-=ground ? 940 : 50;
+    boxes.set(sector.box,6*k);
+    sector.box=null;
     sector.range={start:sector.start,count:sector.count,materialIndex:0}
+  });
+  for (let t=0;t<n;t++) { const s=home[t]; s.order[s.next++]=t }
+  for (const sector of sorted) {
+    const {order}=sector;
+    if (fine) {
+      order.sort((a,b)=>value[b]-value[a]);
+      sector.worth=Float32Array.from(order,t=>value[t])
+    }
+    for (let i=0,o=sector.start;i<order.length;i++) { const t=3*order[i]; indices[o++]=old[t]; indices[o++]=old[t+1]; indices[o++]=old[t+2] }
+    sector.order=null
   }
   geometry.userData.sectors=sorted;
+  geometry.userData.boxes=boxes;
   mesh.frustumCulled=false;
-  if (!Array.isArray(mesh.material)) mesh.material=[mesh.material]
+  // The city and the horizon are drawn in one call; the rest, which the sun
+  // sees too, in one per group.
+  if (ground || mesh===cityOutline) { if (!mesh.isBatchedMesh || mesh._multiDrawStarts.length<sorted.length) ranges(mesh,sorted.length) }
+  else if (!Array.isArray(mesh.material)) mesh.material=[mesh.material]
 }
-function selectScenery(geometry,frustum) {
+const sides=new Float64Array(24);
+function selectScenery(geometry,frustum,mesh=null) {
   const groups=geometry.groups;
+  if (mesh) mesh._multiDrawCount=0;
   // What is seen of a metre at one metre, in pixels.
   const lens=renderer.domElement.height*.5*camera.projectionMatrix.elements[5];
+  const {sectors,boxes}=geometry.userData, {x,y,z}=camera.position, end=geometry.drawRange.count;
+  for (let i=0;i<6;i++) {
+    const {normal,constant}=frustum.planes[i];
+    sides[4*i]=normal.x; sides[4*i+1]=normal.y; sides[4*i+2]=normal.z; sides[4*i+3]=constant
+  }
   let last=null;
   groups.length=0;
-  for (const sector of geometry.userData.sectors) {
-    if (sector.start>=geometry.drawRange.count) break;
-    if (!frustum.intersectsBox(sector.box)) continue;
+  each: for (let n=0,b=0;n<sectors.length;n++,b+=6) {
+    const sector=sectors[n];
+    if (sector.start>=end) break;
+    // The corner farthest along each plane, all in flat arrays: there are
+    // thousands of sectors and several passes in a frame.
+    for (let i=0;i<24;i+=4) {
+      const u=sides[i], v=sides[i+1], w=sides[i+2];
+      if (u*boxes[u>0 ? b+3 : b]+v*boxes[v>0 ? b+4 : b+1]+w*boxes[w>0 ? b+5 : b+2]+sides[i+3]<0) continue each
+    }
     let count=sector.count;
     if (sector.worth) {
-      const least=sector.box.distanceToPoint(camera.position)/lens;
-      let from=0,to=sector.worth.length;
-      while (from<to) { const mid=from+to>>1; if (sector.worth[mid]>=least) from=mid+1; else to=mid }
-      count=from*3;
+      const dx=max(boxes[b]-x,0,x-boxes[b+3]), dy=max(boxes[b+1]-y,0,y-boxes[b+4]), dz=max(boxes[b+2]-z,0,z-boxes[b+5]);
+      const least=Math.sqrt(dx*dx+dy*dy+dz*dz)/lens;
+      // Looked up again once it has changed by three per cent.
+      if (!(abs(least-sector.least)<=.03*sector.least)) {
+        let from=0,to=sector.worth.length;
+        while (from<to) { const mid=from+to>>1; if (sector.worth[mid]>=least) from=mid+1; else to=mid }
+        sector.least=least;
+        sector.shown=from*3
+      }
+      count=sector.shown;
       if (!count) continue
     }
+    if (mesh) { stretch(mesh,sector.start,count); continue }
     // Six hundred triangles more cost less than another draw call.
     if (last && sector.start-last.start-last.count<1800) last.count=sector.start+count-last.start;
     else {
@@ -389,11 +476,10 @@ function selectScenery(geometry,frustum) {
     }
   }
   // The hills of Africa go with the horizon.
-  if (geometry===horizon.geometry && southRange) selectScenery(southRange.geometry,frustum)
+  if (geometry===horizon.geometry && southRange) selectScenery(southRange.geometry,frustum,southRange)
 }
 for (const geometry of panoramaLevels) partitionScenery(horizon,geometry,4200);
 partitionScenery(cityOutline,cityOutline.geometry,650,cityOutline.userData.reduced);
 if (southRange) for (const geometry of [southRange.userData.near,southRange.userData.far]) partitionScenery(southRange,geometry,4200);
-if (southRange) southRange.frustumCulled=true; // for the shadow map, which selects nothing
 
-export { skyRegion, panoramaLevels, unpackSkyline, landscape, hillMaterial, horizon, setPanorama, makeOutline, cityOutline, partitionScenery, selectScenery };
+export { southRange, hazeGLSL, paintOutline, farUniforms, skyRegion, panoramaLevels, unpackSkyline, landscape, hillMaterial, horizon, setPanorama, makeOutline, cityOutline, partitionScenery, selectScenery };

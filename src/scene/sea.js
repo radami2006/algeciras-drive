@@ -404,7 +404,7 @@ function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
   reflectionVP.multiplyMatrices(m.projectionMatrix,m.matrixWorldInverse);
   const target=renderer.getRenderTarget();
   renderer.setRenderTarget(bayTarget);
-  renderer.render(scene,m);
+  hub.drawAside(m);
   renderer.setRenderTarget(target)
 }
 

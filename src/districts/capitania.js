@@ -1,7 +1,7 @@
 import { PI, cos, hypot, sin } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { hub } from '../core/hub.js';
-import { localObstacle, solidBox, solidCircle, solids } from '../core/roam.js';
+import { localObstacle, solidBox, solidCircle, solids, solidLists } from '../core/roam.js';
 import { add, box, cylinder } from '../scene/world.js';
 import { localFrame } from '../scene/landmarks.js';
 import { palm, shrub, tuft } from '../scene/vegetation.js';
@@ -24,7 +24,7 @@ const AT = [-199.9, 738.4, .072], ground = elevation(-199.9, 745);
 const F = frame(...AT, ground);
 
 // ------------------------------------------------------------ old drawings
-const drop = p => { for (const list of solids.values()) for (let i = list.length; i--;) if (list[i].p === p) list.splice(i, 1) };
+const drop = p => { for (const list of solidLists(p)) for (let i = list.length; i--;) if (list[i].p === p) list.splice(i, 1) };
 const shaft = replace(-206.2, 750), offices = replace(-205.1, 745.2, 9.6), hall = replace(-190.4, 793.6, 3.4);
 // People and cars pass between the four columns.
 if (shaft) drop(shaft);

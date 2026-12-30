@@ -117,17 +117,17 @@ carparks.push(
   [[[-511, 2078, -479.6, 2074, -448.9, 2199, -481, 2206]], [[-509, 2082.5, 1.332, 48, -1], [-492.3, 2085.7, 1.332, 46, 1], [-492.3, 2085.7, 1.332, 46, -1], [-480.2, 2078.5, 1.332, 47, 1]], [], [], [], [], { bare: true, full: .9 }]
 );
 // La Línea. Streets that run inside a lot for most of their length are its lanes.
+const starts = routes.map((way, id) => [id, way, way.parts[0]]).filter(([, way, p]) => p && !way.structure && max(p.x, p.X) > 6000);
 for (const [rings, rows, dirt] of lotsLinea) {
   const lanes = [];
   let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
   for (let i = 0; i < rings[0].length; i += 2) { l = min(l, rings[0][i]); r = max(r, rings[0][i]); t = min(t, rings[0][i + 1]); b = max(b, rings[0][i + 1]) }
-  routes.forEach((way, id) => {
-    const p = way.parts[0];
-    if (!p || way.structure || max(p.x, p.X) < l || min(p.x, p.X) > r || max(p.z, p.Z) < t || min(p.z, p.Z) > b) return;
+  for (const [id, way, p] of starts) {
+    if (max(p.x, p.X) < l || min(p.x, p.X) > r || max(p.z, p.Z) < t || min(p.z, p.Z) > b) continue;
     let all = 0, hit = 0;
     for (const s of way.parts) for (let k = .5; k < s.d; k += 2) { all++; hit += inRings(rings, s.x + s.dx * k, s.z + s.dz * k) }
     if (hit > all * .7) lanes.push(id)
-  });
+  }
   carparks.push([rings, rows, [], [], lanes, [], { dirt: !!dirt, bare: true, full: .4 }])
 }
 // The driving-test ground of La Menacha is mapped as a car park: it keeps its

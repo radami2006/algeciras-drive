@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, atan2, buildings, floor, hypot, max, min } from '../core/network.js';
-import { insideRing, solids } from '../core/roam.js';
+import { insideRing, solids, solidLists } from '../core/roam.js';
 import { T, add, box, cylinder, quad, tri } from '../scene/world.js';
 import { front } from '../scene/facades.js';
 import { localFrame } from '../scene/landmarks.js';
@@ -62,7 +62,7 @@ const estacion = (() => {
   for (const q of [ISLAND_A, ISLAND_B, LANES_C, SHED_D]) {
     const b = buildings.find(e => e[1][0] === q[0] && e[1][1] === q[1]);
     if (!b) continue;
-    for (const list of solids.values()) {
+    for (const list of solidLists(b[1])) {
       for (let i = list.length - 1; i >= 0; i--) if (list[i].p === b[1]) list.splice(i, 1)
     }
   }

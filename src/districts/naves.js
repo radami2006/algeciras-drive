@@ -1,7 +1,7 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, buildings, cos, floor, hypot, max, min, sin } from '../core/network.js';
-import { floorObstacle, insideRing, localObstacle, solidBox, solidCircle, solids } from '../core/roam.js';
+import { floorObstacle, insideRing, localObstacle, solidBox, solidCircle, solids, solidLists } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, box, quad } from '../scene/world.js';
 import { cityOutline } from '../scene/panorama.js';
@@ -81,9 +81,11 @@ function nave(p, H, { wall = SHELL, roof = ROOF, stripe = 0, skin = CLAD, trim =
 }
 // Take over a mapped footprint: no plain house there, near or far.
 const taken = new Set();
+let records = null;
 function claim(p, h) {
   taken.add(p); (hub.modelled ||= new Set()).add(p); models.set(p, () => {});
-  const b = buildings.find(e => e[1] === p); if (b) b[0] = h;
+  records ||= new Map(buildings.map(e => [e[1], e]));
+  const b = records.get(p) || buildings.find(e => e[1] === p); if (b) b[0] = h;
   let x = Infinity, z = Infinity, X = -Infinity, Z = -Infinity;
   for (let i = 0; i < p.length; i += 2) { x = min(x, p[i]); X = max(X, p[i]); z = min(z, p[i + 1]); Z = max(Z, p[i + 1]) }
   for (let i = floor((x - 3) / 20); i <= (X + 3) / 20; i++) for (let j = floor((z - 3) / 20); j <= (Z + 3) / 20; j++) for (const o of solids.get(i * 10000 + j) || []) if (o.p === p) o.rise = h
@@ -92,7 +94,7 @@ function claim(p, h) {
 // as buildings, for instance.
 function clear(p) {
   claim(p, 3);
-  for (const list of solids.values()) for (let i = list.length - 1; i >= 0; i--) if (list[i].p === p) list.splice(i, 1)
+  for (const list of solidLists(p)) for (let i = list.length - 1; i >= 0; i--) if (list[i].p === p) list.splice(i, 1)
 }
 const roundish = (p, d) => { if (p.length < 16) return false; let r = 0, e = Infinity; for (let i = 0; i < p.length; i += 2) { const t = hypot(p[i] - d.x, p[i + 1] - d.z); r = max(r, t); e = min(e, t) } return e > r * .9 };
 // Every shed of a plot, with what is known of some of them: [x, z, height, look].
@@ -186,8 +188,8 @@ function letters(text, x, y, z, nx, nz, w, h, ink = '#f3f1ea', back = null) {
 // The far volumes of what was rebuilt go under the ground; then everything
 // placed since the last call becomes one mesh.
 function settle() {
-  const names = new Set([...taken].map(p => floor(p[0] * 10 + .5) + '_' + floor(p[1] * 10 + .5))), g = cityOutline.geometry, A = g.attributes.anchor.array, P = g.attributes.position.array;
-  for (let i = 0; i < A.length; i += 4) if (names.has(floor(A[i] * 10 + .5) + '_' + floor(A[i + 1] * 10 + .5))) P[i / 4 * 3 + 1] = -90;
+  const id = (x, z) => floor(x * 10 + .5) * 1e7 + floor(z * 10 + .5), names = new Set([...taken].map(p => id(p[0], p[1]))), g = cityOutline.geometry, A = g.attributes.anchor.array, P = g.attributes.position.array;
+  for (let i = 0; i < A.length; i += 4) if (names.has(id(A[i], A[i + 1]))) P[i / 4 * 3 + 1] = -90;
   g.attributes.position.needsUpdate = true;
   taken.clear(); solid.raiseField()
 }

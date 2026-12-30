@@ -160,6 +160,8 @@ function scanCell(cell) {
   return heads
 }
 
+hub.readLamps = cell => headCache.set(cell, scanCell(cell));
+
 // Every lamp head in view gets a halo; all of them share one draw call.
 const HALOS = 1400;
 let halo = null;

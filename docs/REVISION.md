@@ -625,3 +625,26 @@ La medida anterior usaba el ancho de calle del mapa y no el de la calzada dibuja
 - **Otros:** tapia de la plaza Agua Clara, un banco junto a la rotonda de El Saladillo y fuente de la place de France, medio metro más adentro.
 
 Se dejan: la puerta del aparcamiento de Puerta Europa, donde acaba el carril, y las jambas del arco de Bab Fahs, que estrechan la calle a 4,5 m. El ancho de las calles estrechas sale de las fachadas del catastro y es aproximado.
+
+### Niveles de detalle y rendimiento (30 de diciembre de 2026)
+
+Sin fuentes nuevas: los datos y las formas de la ciudad son los mismos.
+
+- **Niveles de detalle (`world.js`, `barrios.js`, `vegetation.js`):** cada celda de 120 m pasa por cuatro niveles: completa, dos intermedios desde 120 y 240 m, y solo edificios con sus muros, tejados y colores. El volumen simple queda para lo más lejano.
+- **Dibujo (`ranges.js`, `shellpool.js`, nuevos):** los edificios lejanos comparten búferes y cada material se dibuja en una llamada. El recorte por la vista se hace por tramos, sin rehacer índices.
+- **Suelo (`landcard.js`, `inkwell.js`, nuevos):** la tarjeta gráfica clasifica el suelo de la ortofoto y la pintura de cada celda se reparte entre fotogramas. Si la tarjeta no puede, lo hace el procesador como antes; los dos métodos deben cambiarse a la vez.
+- **Carga:** cruces, medianas, vías, reparaciones y varios distritos buscan por cuadrícula en lugar de recorrer todo el mapa.
+
+Medido en un ordenador, en calidad alta y antes de juntar las zonas nuevas: la carga baja de unos 35 a 22,5 s; las llamadas de dibujo, entre un 5 y un 17 %; el peor fotograma del procesador al recorrer el centro, de 90 a 21 ms. El tiempo medio de fotograma al conducir apenas cambia.
+
+Aproximado: la máscara del suelo de la tarjeta difiere de la del procesador en 2/255 o menos en el 99,96 % de los píxeles, con un máximo de 13/255. Pendiente: la carga de los distritos más grandes y la espera de los sombreadores en el primer fotograma.
+
+### Rendimiento, segundo lote (30 de diciembre de 2026)
+
+Sin fuentes nuevas ni cambios en la ciudad: las imágenes de antes y después coinciden salvo en nubes y olas.
+
+- **Matrices (`stillness.js`, nuevo):** three.js recalculaba en cada fotograma la posición de unos 1.700 objetos; ahora solo la de los que se mueven.
+- **Muros y edificios fijos (`faraway.js`, nuevo):** unos 400 grupos con distancia máxima se miden una vez por fotograma y no en cada pasada. Lo que ocupa menos de un píxel no se dibuja.
+- **Carga:** índices por cuadrícula en La Línea, aparcamientos y barriadas del norte; los sombreadores se compilan antes, mientras se colocan los edificios.
+
+Medido en un ordenador en calidad alta: el procesador tarda unos 3 ms por fotograma en dibujo, bahía y sombras, frente a unos 6,5 ms antes de los dos lotes. Pendiente: la carga sigue repartida entre más de cien distritos, sin uno que destaque.

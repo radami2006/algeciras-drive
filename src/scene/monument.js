@@ -3,6 +3,7 @@ import { PI, cos, hypot, nearest, sin } from '../core/network.js';
 import { T, scene } from './world.js';
 import { atm, atmGLSL } from './skystate.js';
 import { low } from '../core/graphics.js';
+import { ranges, stretch } from './ranges.js';
 
 // Simple solids for landmarks that are seen from far away. Each district
 // adds its own and calls raise() once: one mesh, drawn at any distance.
@@ -15,9 +16,11 @@ const rgb = new T.Color();
 // -1 corrugated sheet with its joints and its dirt.
 function face(points, c, glow = 0) {
   rgb.set(c);
-  for (let i = 2; i < points.length; i++) for (const p of [points[0], points[i - 1], points[i]]) {
-    position.push(...p);
-    colour.push(rgb.r, rgb.g, rgb.b, glow)
+  const { r, g, b } = rgb, p = points[0];
+  for (let i = 2; i < points.length; i++) {
+    const q = points[i - 1], s = points[i];
+    position.push(p[0], p[1], p[2], q[0], q[1], q[2], s[0], s[1], s[2]);
+    colour.push(r, g, b, glow, r, g, b, glow, r, g, b, glow)
   }
 }
 function spark(x, y, z, c) {
@@ -146,6 +149,8 @@ const stone = new T.ShaderMaterial({
     }`
 });
 
+const stones = [stone];
+
 // The lamps of what has been drawn, as points of light.
 function kindle() {
   if (!sparks.length) return;
@@ -162,8 +167,8 @@ function kindle() {
 }
 function solid(points, tones) {
   const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
-  geometry.setAttribute('tone', new T.Float32BufferAttribute(tones, 4));
+  geometry.setAttribute('position', new T.BufferAttribute(points instanceof Float32Array ? points : new Float32Array(points), 3));
+  geometry.setAttribute('tone', new T.BufferAttribute(tones instanceof Float32Array ? tones : new Float32Array(tones), 4));
   geometry.computeBoundingSphere();
   const m = new T.Mesh(geometry, stone);
   m.layers.enable(1);
@@ -178,35 +183,71 @@ function raise() {
 }
 // The same for a wide field of small parts, such as a refinery: what is less
 // than a couple of pixels across from far away is only drawn near, by squares.
+const fields = [], box = new T.Box3(), at = new T.Vector3();
 function raiseField(tile = 420) {
-  const large = [[], []], cells = new Map(), k = low ? .6 : 1;
-  for (let i = 0; i < position.length; i += 9) {
-    const a = position[i], b = position[i + 1], c = position[i + 2], t = i / 9 * 12;
+  // First where each triangle goes, then one copy into buffers of the size.
+  const n = position.length / 9, home = new Array(n), cells = new Map(), k = low ? .6 : 1, large = { count: 0 };
+  for (let t = 0, i = 0; t < n; t++, i += 9) {
+    const a = position[i], b = position[i + 1], c = position[i + 2];
     const u = position[i + 3] - a, v = position[i + 4] - b, w = position[i + 5] - c, p = position[i + 6] - a, q = position[i + 7] - b, r = position[i + 8] - c;
     const X = v * r - w * q, Y = w * p - u * r, Z = u * q - v * p, size = Math.sqrt(Math.sqrt(X * X + Y * Y + Z * Z) / 2);
     let out = large;
     if (size < 3.5) {
-      const key = (size < 1.2 ? 'a' : 'b') + Math.floor(a / tile) + '_' + Math.floor(c / tile);
+      const key = ((Math.floor(a / tile) + 500) * 1000 + Math.floor(c / tile) + 500) * 2 + (size < 1.2 ? 0 : 1);
       out = cells.get(key);
-      if (!out) cells.set(key, out = [[], []])
+      if (!out) cells.set(key, out = { count: 0, fine: size < 1.2 })
     }
-    for (let n = 0; n < 9; n++) out[0].push(position[i + n]);
-    for (let n = 0; n < 12; n++) out[1].push(colour[t + n])
+    out.count++;
+    home[t] = out
   }
-  for (const [key, [points, tones]] of cells) {
-    const m = solid(points, tones), { center, radius } = m.geometry.boundingSphere, lod = new T.LOD();
-    lod.position.copy(center);
-    m.position.copy(center).negate();
-    lod.addLevel(m, 0);
-    lod.addLevel(new T.Object3D(), (key[0] === 'a' ? 460 : 1900) * k + radius);
-    lod.layers.enable(1);
-    scene.add(lod)
+  const small = n - large.count, spots = new Float32Array(small * 9), paints = new Float32Array(small * 12), bulk = new Float32Array(large.count * 9), tones = new Float32Array(large.count * 12);
+  let from = 0;
+  for (const c of cells.values()) { c.start = c.next = from; from += c.count }
+  large.next = 0;
+  for (let t = 0; t < n; t++) {
+    const out = home[t], big = out === large, P = big ? bulk : spots, C = big ? tones : paints, o = out.next++;
+    for (let i = 0; i < 9; i++) P[o * 9 + i] = position[t * 9 + i];
+    for (let i = 0; i < 12; i++) C[o * 12 + i] = colour[t * 12 + i]
   }
-  const all = solid(...large);
+  const pieces = [];
+  for (const c of cells.values()) {
+    const points = spots.subarray(c.start * 9, (c.start + c.count) * 9);
+    box.setFromArray(points).getCenter(at);
+    let r = 0;
+    for (let i = 0; i < points.length; i += 3) r = Math.max(r, (points[i] - at.x) ** 2 + (points[i + 1] - at.y) ** 2 + (points[i + 2] - at.z) ** 2);
+    r = Math.sqrt(r);
+    pieces.push({ start: c.start * 3, count: c.count * 3, ball: new T.Sphere(at.clone(), r), reach: (c.fine ? 460 : 1900) * k + r })
+  }
+  if (pieces.length) {
+    const m = solid(spots, paints);
+    m.frustumCulled = false;
+    m.userData.pieces = pieces;
+    ranges(m, pieces.length);
+    fields.push(m);
+    scene.add(m)
+  }
+  const all = solid(bulk, tones);
   scene.add(all);
   kindle();
   position = []; colour = [];
   return all
 }
 
-export { beacons, face, block, tube, beam, free, paintRunway, raise, raiseField };
+// The pieces within reach and in sight. The sun draws them with a material of
+// its own, one call for each.
+function selectFields(eye, frustum, sun) {
+  at.setFromMatrixPosition(eye.matrixWorld);
+  for (const m of fields) {
+    const { groups } = m.geometry;
+    m._multiDrawCount = groups.length = 0;
+    m.isBatchedMesh = !sun;
+    m.material = sun ? stones : stone;
+    for (const p of m.userData.pieces) if (at.distanceTo(p.ball.center) < p.reach * eye.zoom && frustum.intersectsSphere(p.ball)) {
+      if (sun) groups.push({ start: p.start, count: p.count, materialIndex: 0 });
+      else stretch(m, p.start, p.count)
+    }
+    m.visible = sun ? groups.length > 0 : m._multiDrawCount > 0
+  }
+}
+
+export { selectFields, beacons, face, block, tube, beam, free, paintRunway, raise, raiseField };

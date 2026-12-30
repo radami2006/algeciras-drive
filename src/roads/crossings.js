@@ -1,5 +1,5 @@
 import { abs, floor, hypot, index, junctions, key, max, min, routes, sin } from '../core/network.js';
-import { STRAIT, elevation, gridWidth, south, southZ } from '../core/terrain.js';
+import { STRAIT, elevation, gridWidth, south, southZ, metres } from '../core/terrain.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
 import { BRIDGES, FOOTBRIDGES, UNDERPASSES } from './bridgelist.js';
@@ -421,7 +421,7 @@ function gradeCrossings(ground, put, hot) {
 // Tangier's grid is separate. Nothing else has settled it at this point.
 function gradeSouth() {
   if (!south) return;
-  const H = Float64Array.from(south, y => y * .05), node = (i, j) => i + j * gridWidth;
+  const H = metres(south), node = (i, j) => i + j * gridWidth;
   const ground = (x, z) => {
     const u = (x + 10560) / 6, v = (z - southZ) / 6, i = floor(u), j = floor(v), a = u - i, b = v - j, k = node(i, j);
     return a + b <= 1 ? H[k] * (1 - a - b) + H[k + 1] * a + H[k + gridWidth] * b :

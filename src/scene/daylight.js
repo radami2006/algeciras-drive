@@ -2,7 +2,7 @@ import { hub, register } from '../core/hub.js';
 import { cos, hypot, min, sin } from '../core/network.js';
 import { lite, low } from '../core/graphics.js';
 import { T, hills, material, renderer, scene, sky } from './world.js';
-import { cityOutline, horizon } from './panorama.js';
+import { cityOutline, hazeGLSL, horizon, southRange } from './panorama.js';
 import { foliage } from './vegetation.js';
 import { facadeMaterial } from './facades.js';
 import { ocean } from './harbour.js';
@@ -104,11 +104,11 @@ function updateLight(x, z, h) {
   sunlight.lookAt(x, h, z);
   sunlight.updateMatrixWorld();
   lightMatrix.multiplyMatrices(sunlight.projectionMatrix, sunlight.matrixWorldInverse);
-  const omit = [hub.car, hub.driver, sky, horizon, ocean, cityOutline, hills].filter(item=>item?.visible);
+  const omit = [hub.car, hub.driver, sky, horizon, southRange, ocean, cityOutline, hills].filter(item=>item?.visible);
   for (const item of omit) item.visible = false;
   scene.overrideMaterial = depthOnly;
   renderer.setRenderTarget(shadowTarget);
-  renderer.render(scene, sunlight);
+  hub.drawAside(sunlight);
   renderer.setRenderTarget(null);
   scene.overrideMaterial = null;
   for (const item of omit) item.visible = true
@@ -245,18 +245,29 @@ const sheetLights = `
 
 // Everything painted on a sheet of its own, for the uploads in world.js.
 const sheets = new Set();
-function lightMaterial(mat, kind) {
+function lightMaterial(mat, kind, as = mat) {
   if (mat.map && kind !== 'ground') sheets.add(mat.map);
   const modify = mat.onBeforeCompile;
   const id = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => id + '-sun-' + kind;
+  mat.customProgramCacheKey = () => id + '-sun-' + kind + (as === mat ? '' : '-shell');
   mat.onBeforeCompile = function(shader, renderer) {
     modify.call(this, shader, renderer);
     Object.assign(shader.uniforms, sunUniforms);
-    shader.vertexShader = 'varying vec3 vStreetPos,vFine;\n' + shader.vertexShader.replace(
+    // Shells are drawn by stretches, but have no matrices of their own.
+    shader.vertexShader = (as === mat ? '' : '#undef USE_BATCHING\n') + 'varying vec3 vStreetPos,vFine;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\n vStreetPos=(modelMatrix*vec4(position,1.)).xyz;\n vFine=vStreetPos-cameraPosition;');
-    shader.fragmentShader = lightGLSL + shader.fragmentShader.replace('#include <opaque_fragment>', `
+    shader.fragmentShader = lightGLSL + hazeGLSL + shader.fragmentShader.replace('#include <fog_fragment>', `
+      #ifdef USE_FOG
+        vec3 bare=gl_FragColor.rgb;
+      #endif
+      #include <fog_fragment>
+      #ifdef USE_FOG
+        // Past the streets, the haze of the panorama (panorama.js).
+        if(vFogDepth>240.)gl_FragColor.rgb=mix(bare,mix(fogColor,hazeTint*vec3(.9,.93,.94),
+          smoothstep(240.,420.,vFogDepth)),farHaze(length(vFine),fogDensity));
+      #endif
+    `).replace('#include <opaque_fragment>', `
       vec3 normalW=normalize(cross(dFdx(vFine),dFdy(vFine)));
       float shade=shelter(vStreetPos,normalW);
       vec3 fineN=${kind==='ground'?'relief(normalW,vFine,diffuseColor.rgb,.028)':kind==='architecture'?'relief(normalW,vFine,diffuseColor.rgb,.05)':'normalW'};
@@ -271,7 +282,7 @@ function lightMaterial(mat, kind) {
       `:''}
       outgoingLight*=ambient+direct*(1.-shade);
       outgoingLight+=diffuseColor.rgb*(lampLight(vStreetPos)*3.+headLight(vStreetPos)*1.5);
-      ${kind==='architecture' && mat!==facadeMaterial?`
+      ${kind==='architecture' && as!==facadeMaterial?`
         // Panes on the painted sheets are dark and slightly blue: they mirror
         // the sky, more so at a grazing angle, and flash back the sun.
         vec3 tint0=diffuseColor.rgb;
@@ -285,7 +296,7 @@ function lightMaterial(mat, kind) {
           outgoingLight+=sunTint*pow(max(0.,dot(R0,sunVector)),260.)*pane0*1.6*(1.-shade)*(1.-nightK);
         }
       `:''}
-      ${kind==='architecture'?(mat===facadeMaterial?facadeLights:sheetLights):''}
+      ${kind==='architecture'?(as===facadeMaterial?facadeLights:sheetLights):''}
       ${kind==='ground'?`
         vec3 delta=vStreetPos-carOrigin;
         vec2 local=vec2(dot(delta.xz,carHeading.yx),dot(delta.xz,vec2(-carHeading.x,carHeading.y)))/carBulk;
@@ -335,6 +346,14 @@ function lightMaterial(mat, kind) {
   };
   return mat
 }
+// The shells take copies, or three.js would look for the program again each
+// time that it goes from one way of drawing to the other.
+hub.shellMaterials = new Map([[material, 'objects'], [facadeMaterial, 'architecture']].map(([m, kind]) => {
+  const copy = m.clone();
+  copy.onBeforeCompile = m.onBeforeCompile;
+  copy.customProgramCacheKey = m.customProgramCacheKey;
+  return [m, lightMaterial(copy, kind, m)]
+}));
 lightMaterial(material, 'objects');
 lightMaterial(facadeMaterial, 'architecture');
 lightMaterial(foliage, 'foliage');

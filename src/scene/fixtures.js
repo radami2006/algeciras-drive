@@ -1,9 +1,10 @@
 import { hub } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, bayCoast, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
-import { floorObstacle, insideBuilding, insideRing, localObstacle, solids } from '../core/roam.js';
+import { floorObstacle, insideBuilding, insideRing, localObstacle, solids, solidLists } from '../core/roam.js';
 import { T, add, pavement, scene } from './world.js';
 import { block, face, raise, tube } from './monument.js';
+import { fix } from './faraway.js';
 import { ID, sheet } from './barrios.js';
 
 // Pieces shared by La Línea and Gibraltar: frames, groups that vanish in the
@@ -34,6 +35,7 @@ function group(reach, draw) {
   lod.addLevel(new T.Object3D(), reach + m.geometry.boundingSphere.radius);
   lod.layers.enable(1);
   scene.add(lod);
+  fix(lod);
   return lod
 }
 const built = (x, z, r = 0) => insideBuilding(x, z, elevation(x, z) + .5) || r > 0 && [0, 1, 2, 3, 4, 5].some(i => insideBuilding(x + r * cos(i * PI / 3), z + r * sin(i * PI / 3), elevation(x, z) + .5));
@@ -59,7 +61,7 @@ function replace(x, z, height) {
   gone.add(b[1]);
   // The far outline leaves it out: the district draws it at any distance.
   b[0] = 3;
-  if (height !== undefined) for (const list of solids.values()) for (const o of list) if (o.p === b[1]) { o.rise = height; o.roof = undefined }
+  if (height !== undefined) for (const list of solidLists(b[1])) for (const o of list) if (o.p === b[1]) { o.rise = height; o.roof = undefined }
   return b[1]
 }
 const ringOf = p => { const q = []; for (let i = 0; i < p.length; i += 2) q.push([p[i], p[i + 1]]); return q };

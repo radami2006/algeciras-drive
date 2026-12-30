@@ -316,7 +316,7 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
         spawn(X,Z,a); render();
         const hill=elevation(x,z),grade=slope(x,z,a),pitch=car.rotation.x;
         const coast=elevation(-660,-1050),plaza=elevation(-623,-140);
-        const patch=chunks.get(chunkKey(key(x,z),true)).children[0];
+        const patch=chunks.get(chunkKey(key(x,z),0)).children[0];
         const ray=new THREE.Raycaster(new THREE.Vector3(x,1000,z),new THREE.Vector3(0,-1,0));
         const surface=ray.intersectObject(patch)[0].point.y;
         speed=10;drive(.01);const uphill=speed;

@@ -76,6 +76,19 @@ function localObstacle(p, type = 'wall', rise) {
   return obstacle
 }
 
+// The lists of solids that can hold an obstacle of footprint p, instead of
+// searching the whole bay for it.
+function solidLists(p) {
+  let x = Infinity, z = Infinity, X = -Infinity, Z = -Infinity;
+  for (let i = 0; i < p.length; i += 2) { x = min(x, p[i]); X = max(X, p[i]); z = min(z, p[i + 1]); Z = max(Z, p[i + 1]) }
+  const out = [];
+  for (let i = floor((x - 3) / obstacleCell); i <= floor((X + 3) / obstacleCell); i++) for (let j = floor((z - 3) / obstacleCell); j <= floor((Z + 3) / obstacleCell); j++) {
+    const list = solids.get(i * 10000 + j);
+    if (list) out.push(list)
+  }
+  return out
+}
+
 function solidBox(x, z, w, d, a = 0, type) {
   const p = [];
   for (const [u, v] of [
@@ -344,4 +357,4 @@ function freeSpot(X, Z, a, walking = false, track = null) {
   return null
 }
 
-export { insideWorld, solids, borderBands, obstacleCell, insideRing, insideTown, localObstacle, solidBox, solidCircle, noObstacles, cameraClearance, resolveMove, freeSpot, standHeight, overWater, insideBuilding, insideSolid, shieldTop, stopsShot, roofOf, walkTop, rampObstacle, floorObstacle, floorAt };
+export { solidLists, insideWorld, solids, borderBands, obstacleCell, insideRing, insideTown, localObstacle, solidBox, solidCircle, noObstacles, cameraClearance, resolveMove, freeSpot, standHeight, overWater, insideBuilding, insideSolid, shieldTop, stopsShot, roofOf, walkTop, rampObstacle, floorObstacle, floorAt };

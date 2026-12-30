@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './stillness.js';
 import { hub, register } from '../core/hub.js';
 import { atlasGLSL, elevation, orthophoto } from '../core/terrain.js';
 import { $, PI, abs, areas, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
@@ -6,8 +7,9 @@ import { gl, lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
 import { groundAsphalt, puddles } from '../roads/asphalt.js';
 import { atm, atmGLSL, skyU } from './skystate.js';
+import { Inkwell, pour } from './inkwell.js';
 import { landAt, landBase, landGLSL, landMask, paintTracks } from './landcover.js';
-register({ get T() { return T }, get renderer() { return renderer }, get scene() { return scene }, get camera() { return camera }, get material() { return material }, get seed() { return seed }, set seed(v) { seed = v }, get rand() { return rand }, set rand(v) { rand = v }, get pick() { return pick }, set pick(v) { pick = v }, get rgb() { return rgb }, get col() { return col }, set col(v) { col = v }, get pos() { return pos }, set pos(v) { pos = v }, get colors() { return colors }, set colors(v) { colors = v }, get meshIndices() { return meshIndices }, set meshIndices(v) { meshIndices = v }, get tri() { return tri }, set tri(v) { tri = v }, get quad() { return quad }, set quad(v) { quad = v }, get mesh() { return mesh }, set mesh(v) { mesh = v }, get box() { return box }, set box(v) { box = v }, get strip() { return strip }, set strip(v) { strip = v }, get disc() { return disc }, set disc(v) { disc = v }, get polygon() { return polygon }, set polygon(v) { polygon = v }, get blob() { return blob }, set blob(v) { blob = v }, get cells() { return cells }, get add() { return add }, set add(v) { add = v }, get pavement() { return pavement }, get cover() { return cover }, set cover(v) { cover = v }, get shadeWalls() { return shadeWalls }, set shadeWalls(v) { shadeWalls = v }, get grainBytes() { return grainBytes }, get grain() { return grain }, get roadShader() { return roadShader }, set roadShader(v) { roadShader = v }, get distantGround() { return distantGround }, set distantGround(v) { distantGround = v }, get surfaceTexture() { return surfaceTexture }, set surfaceTexture(v) { surfaceTexture = v }, get patchGrid() { return patchGrid }, get patchGeometry() { return patchGeometry }, set patchGeometry(v) { patchGeometry = v }, get ground() { return ground }, set ground(v) { ground = v }, get hills() { return hills }, set hills(v) { hills = v }, get hillGrid() { return hillGrid }, set hillGrid(v) { hillGrid = v }, get refreshHills() { return refreshHills }, set refreshHills(v) { refreshHills = v }, get chunks() { return chunks }, get lastChunk() { return lastChunk }, set lastChunk(v) { lastChunk = v }, get queue() { return queue }, set queue(v) { queue = v }, get chunkBytes() { return chunkBytes }, set chunkBytes(v) { chunkBytes = v }, get activeCells() { return activeCells }, get chunkKey() { return chunkKey }, set chunkKey(v) { chunkKey = v }, get staticBounds() { return staticBounds }, set staticBounds(v) { staticBounds = v }, get buildCell() { return buildCell }, set buildCell(v) { buildCell = v }, get evictCells() { return evictCells }, set evictCells(v) { evictCells = v }, get clearQueue() { return clearQueue }, set clearQueue(v) { clearQueue = v }, get refresh() { return refresh }, set refresh(v) { refresh = v }, get sky() { return sky }, get cylinder() { return cylinder }, set cylinder(v) { cylinder = v } });
+register({ get T() { return T }, get renderer() { return renderer }, get scene() { return scene }, get camera() { return camera }, get material() { return material }, get seed() { return seed }, set seed(v) { seed = v }, get rand() { return rand }, set rand(v) { rand = v }, get pick() { return pick }, set pick(v) { pick = v }, get rgb() { return rgb }, get col() { return col }, set col(v) { col = v }, get pos() { return pos }, set pos(v) { pos = v }, get colors() { return colors }, set colors(v) { colors = v }, get meshIndices() { return meshIndices }, set meshIndices(v) { meshIndices = v }, get tri() { return tri }, set tri(v) { tri = v }, get quad() { return quad }, set quad(v) { quad = v }, get mesh() { return mesh }, set mesh(v) { mesh = v }, get box() { return box }, set box(v) { box = v }, get strip() { return strip }, set strip(v) { strip = v }, get disc() { return disc }, set disc(v) { disc = v }, get polygon() { return polygon }, set polygon(v) { polygon = v }, get blob() { return blob }, set blob(v) { blob = v }, get cells() { return cells }, get add() { return add }, set add(v) { add = v }, get pavement() { return pavement }, get cover() { return cover }, set cover(v) { cover = v }, get shadeWalls() { return shadeWalls }, set shadeWalls(v) { shadeWalls = v }, get grainBytes() { return grainBytes }, get grain() { return grain }, get roadShader() { return roadShader }, set roadShader(v) { roadShader = v }, get distantGround() { return distantGround }, set distantGround(v) { distantGround = v }, get surfaceTexture() { return surfaceTexture }, set surfaceTexture(v) { surfaceTexture = v }, get patchGrid() { return patchGrid }, get patchGeometry() { return patchGeometry }, set patchGeometry(v) { patchGeometry = v }, get ground() { return ground }, set ground(v) { ground = v }, get hills() { return hills }, set hills(v) { hills = v }, get hillGrid() { return hillGrid }, set hillGrid(v) { hillGrid = v }, get refreshHills() { return refreshHills }, set refreshHills(v) { refreshHills = v }, get chunks() { return chunks }, get lastChunk() { return lastChunk }, set lastChunk(v) { lastChunk = v }, get queue() { return queue }, set queue(v) { queue = v }, get chunkBytes() { return chunkBytes }, set chunkBytes(v) { chunkBytes = v }, get activeCells() { return activeCells }, get shells() { return shells }, get shellBytes() { return shellBytes }, get pendingShells() { return pendingShells }, get nearMask() { return nearMask }, get tier() { return tier }, set tier(v) { tier = v }, get chunkKey() { return chunkKey }, set chunkKey(v) { chunkKey = v }, get staticBounds() { return staticBounds }, set staticBounds(v) { staticBounds = v }, get buildCell() { return buildCell }, set buildCell(v) { buildCell = v }, get evictCells() { return evictCells }, set evictCells(v) { evictCells = v }, get clearQueue() { return clearQueue }, set clearQueue(v) { clearQueue = v }, get refresh() { return refresh }, set refresh(v) { refresh = v }, get sky() { return sky }, get cylinder() { return cylinder }, set cylinder(v) { cylinder = v } });
 
 const T = THREE;
 const renderer = new T.WebGLRenderer({
@@ -320,19 +322,18 @@ function finish(steps) {
 // Paints one tile, layer by layer, and hands the frame back between layers.
 // The canvas stays in main memory: plantLand reads it back, and reading a
 // canvas that lives on the graphics card waits for everything queued there.
-function* paintSurface(x, z, detail) {
+function* paintSurface(x, z, detail, plain = 192) {
   let tile = pavement.get(key(x, z));
   const cuts=hub.rampCuts.get(key(x,z));
   const promenade = x >= -600 && x <= -300 && z >= -840 && z < -120;
-  const size = tile?.streets.length || promenade ? (lite ? 320 : detail ? (low ? 512 : 960) : 192) :
-    tile?.walks.length || tile?.lanes ? (detail ? (lite ? 256 : 512) : 192) : 96;
+  const size = tile?.streets.length || promenade ? (lite ? 320 : detail ? (low ? 512 : 960) : plain) :
+    tile?.walks.length || tile?.lanes ? (detail ? (lite ? 256 : 512) : plain) : 96;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size + 4;
-  const c = canvas.getContext('2d', {
+  const surface = canvas.getContext('2d', {
     alpha: !!cuts, willReadFrequently: true
   });
-  // Drawing is only noted down until somebody reads: do the work in its own step.
-  const rasterize = () => { if (size > 200) c.getImageData(0, 0, 1, 1) };
+  const c = new Inkwell(), dry = step => pour(c, surface, step);
   c.fillStyle = landBase;
   c.fillRect(0, 0, size + 4, size + 4);
   const scale = size / 120;
@@ -344,16 +345,16 @@ function* paintSurface(x, z, detail) {
       // Sand reaches a little past the mapped outline, down to the water.
       if (edge) { c.strokeStyle = color; c.lineWidth = edge; c.lineJoin = 'round'; c.stroke(path) }
     }
-    rasterize(); yield 'zones';
+    yield* dry('zones');
     hub.paintPaths(c, tile, z);
     paintTracks(c, x, z);
-    rasterize(); yield 'paths';
+    yield* dry('paths');
     hub.groundDetails(c, x, z, detail);
-    rasterize(); yield 'details';
+    yield* dry('details');
     hub.paintRinconcillo(c, x, z, detail);
     hub.paintStreets(c, tile, x, z, detail);
     yield 'streets';
-    rasterize(); yield 'asphalt';
+    yield* dry('asphalt');
     if (typeof hub.finishRinconcillo === 'function') hub.finishRinconcillo(c,x,z,detail);
   }
   if (!tile) {
@@ -362,7 +363,7 @@ function* paintSurface(x, z, detail) {
   }
   if (detail && tile?.shadows.length) for (const pass of WALL_SHADE) {
     shadeWalls(c,tile,pass);
-    rasterize(); yield 'shade'
+    yield* dry('shade')
   }
   hub.paintTreeWells(c,detail);
   if (tile?.parking.length) hub.paintParkedShadows(c, tile.parking);
@@ -373,7 +374,7 @@ function* paintSurface(x, z, detail) {
     c.fill(cuts);
     c.stroke(cuts)
   }
-  rasterize();
+  yield* dry('last');
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
   tex.flipY = false;
@@ -502,8 +503,123 @@ function refreshHills(x,z,r) {
 const chunks = new Map();
 let lastChunk = null, queue = [], chunkBytes = 0;
 const activeCells = new Map();
-function chunkKey(id, detail) {
-  return id * 6 + (lite ? 4 : low ? 2 : 0) + Number(detail)
+
+// ------------------------------------------------------------ levels of detail
+// Every tier but the last is the full model of its cell: what changes is how
+// small a piece may be before it is left out, measured by what would be seen of
+// it at the nearest point where the tier is used. So a block keeps its
+// balconies, shops, colours and roof while its rails and mouldings go.
+//   0  the streets around the player, whole
+//   1  from 120 m (High and Low; Lite has only the next one)
+//   2  from 240 m
+//   3  shells: buildings alone, without ground or plants, from 360 m
+// Beyond the shells, panorama.js draws one volume per house.
+const SHELL = 3;
+let tier = 0; // of the cell under construction
+const reach = () => lite ? 1 : low ? 2 : 3;
+const shellReach = () => lite ? 3 : low ? 5 : 7;
+function tierAt(ring) {
+  if (ring <= (lite ? 0 : 1)) return 0;
+  return ring > reach() ? SHELL : lite ? 2 : ring - 1
+}
+function chunkKey(id, level) {
+  return id * 12 + (lite ? 8 : low ? 4 : 0) + level
+}
+
+// Leaves out the triangles that are too short or too thin to be seen. Both
+// halves of a panel weigh the same, so they go or stay together.
+function thin(m) {
+  const g = m.geometry, index = g.index?.array, P = g.attributes.position?.array;
+  if (!index || !P || m.isInstancedMesh) return true;
+  // Metres that one pixel covers at the near edge of the tier.
+  const pixel = (lite ? [0, 120, 120, 240] : low ? [0, 120, 240, 360] : [0, 120, 240, 420])[tier] / (lite ? 290 : low ? 440 : 790);
+  const long = (2.5 * pixel) ** 2, wide = .7 * pixel;
+  const list = Array.isArray(m.material) ? m.material : null;
+  const groups = list ? g.groups : [{start: 0, count: index.length, materialIndex: 0}];
+  const map = new Int32Array(P.length / 3).fill(-1), next = new Uint32Array(index.length), out = [], materials = [];
+  let n = 0, vertices = 0;
+  for (const {start, count, materialIndex} of groups) {
+    const material = list ? list[materialIndex] : m.material, from = n;
+    const leaves = material === hub.foliage;
+    if (tier === SHELL && (leaves || material === hub.rails)) continue;
+    for (let i = start; i < start + count; i += 3) {
+      const a = index[i], b = index[i + 1], c = index[i + 2];
+      if (!leaves) {
+        const ux = P[3*b] - P[3*a], uy = P[3*b+1] - P[3*a+1], uz = P[3*b+2] - P[3*a+2];
+        const vx = P[3*c] - P[3*a], vy = P[3*c+1] - P[3*a+1], vz = P[3*c+2] - P[3*a+2];
+        const wx = vx - ux, wy = vy - uy, wz = vz - uz;
+        const d = max(ux*ux + uy*uy + uz*uz, vx*vx + vy*vy + vz*vz, wx*wx + wy*wy + wz*wz);
+        if (d < long) continue;
+        const x = uy*vz - uz*vy, y = uz*vx - ux*vz, z = ux*vy - uy*vx;
+        if (x*x + y*y + z*z < wide*wide*d) continue
+      }
+      for (const v of [a, b, c]) {
+        if (map[v] < 0) map[v] = vertices++;
+        next[n++] = map[v]
+      }
+    }
+    if (n > from) { out.push([from, n - from]); materials.push(material) }
+  }
+  if (!n) return false;
+  if (n < index.length || vertices < map.length) {
+    for (const [name, a] of Object.entries(g.attributes)) {
+      const size = a.itemSize, old = a.array, array = new old.constructor(vertices * size);
+      for (let v = 0; v < map.length; v++) if (map[v] >= 0) for (let k = 0; k < size; k++) array[map[v]*size + k] = old[v*size + k];
+      g.setAttribute(name, new T.BufferAttribute(array, size, a.normalized))
+    }
+    g.setIndex(new T.BufferAttribute(vertices < 65536 ? new Uint16Array(next.subarray(0, n)) : next.slice(0, n), 1))
+  }
+  if (list) {
+    g.clearGroups();
+    if (materials.length === 1) m.material = materials[0];
+    else { m.material = materials; out.forEach(([start, count], i) => g.addGroup(start, count, i)) }
+  }
+  return true
+}
+
+// The shells, and the cells that are drawn with real geometry as a mask of
+// 32 x 32, which tells the volumes of panorama.js to stand back. A cell keeps
+// its shell while the player is on top of it, for when they leave.
+const shells = new Map(); // id -> cell, or null where nothing is built
+let shellQueue = [], shellBytes = 0, shellQuality = '';
+const gone = [];          // shells left behind, freed one per frame
+const maskBytes = new Uint8Array(32 * 32), nearMask = new T.DataTexture(maskBytes, 32, 32, T.RedFormat);
+nearMask.unpackAlignment = 1;
+const pendingShells = () => shellQueue.length > 0 || current?.tier === SHELL;
+const maskAt = id => { const i = Math.round(id / 10000), j = id - i * 10000; return (j & 31) * 32 + (i & 31) };
+function settleShell(id) {
+  const shell = shells.get(id), drawn = activeCells.has(id);
+  if (shell) shell.visible = !drawn;
+  maskBytes[maskAt(id)] = drawn || shells.has(id) ? 255 : 0;
+  nearMask.needsUpdate = true
+}
+function dropShells() {
+  for (const shell of [...shells.values(), ...gone]) if (shell) dropCell(shell);
+  shells.clear();
+  gone.length = shellQueue.length = shellBytes = 0;
+  maskBytes.fill(0);
+  nearMask.needsUpdate = true
+}
+// Which shells are wanted around cell k, nearest first.
+function ringShells(k, x, z) {
+  const r = reach(), R = shellReach(), wanted = new Set(), quality = chunkKey(0, 0);
+  if (quality !== shellQuality) { dropShells(); shellQuality = quality }
+  shellQueue = [];
+  maskBytes.fill(0);
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+    const id = k + i*10000 + j;
+    wanted.add(id);
+    if (shells.has(id) || activeCells.has(id)) { settleShell(id); continue }
+    if (max(abs(i), abs(j)) <= r || current?.id === id && current.tier === SHELL) continue;
+    if (!cells.has(id)) { shells.set(id, null); settleShell(id); continue }
+    shellQueue.push({id, tier: SHELL, cacheKey: chunkKey(id, SHELL), distance: hypot(i, j)})
+  }
+  shellQueue.sort((a, b) => a.distance - b.distance);
+  for (const [id, shell] of shells) if (!wanted.has(id)) {
+    shells.delete(id);
+    if (shell) { shell.visible = false; gone.push(shell) }
+  }
+  nearMask.needsUpdate = true
 }
 
 function staticBounds(m) {
@@ -597,6 +713,17 @@ function rehearse() {
   o.children=children;
   renderer.setRenderTarget(before)
 }
+// All of them at once while the rest of the game loads: the driver has several
+// threads, and waiting for each program in turn is most of the first frame.
+function warmShaders() {
+  const before=renderer.getRenderTarget();
+  for (const target of low ? [show] : [show,plain]) {
+    renderer.setRenderTarget(target);
+    renderer.compile(scene,camera)
+  }
+  renderer.setRenderTarget(before)
+}
+hub.warmShaders=warmShaders;
 const ready = k => {
   for (const program of renderer.properties.get(k).programs?.values() || []) if (!program.isReady()) return false;
   return true
@@ -609,41 +736,61 @@ function upload(m, target) {
 }
 
 function* construct(job) {
-  const {id,gx,gz,detail}=job;
+  const {id,gx,gz}=job, detail=job.tier===0, shell=job.tier===SHELL;
   const work=cells.get(id);
   if (work) for (let i=0; i<work.length; i++) {
     seed=id*179+i*2171;
-    work[i](detail);
+    work[i](!shell);
     yield 'piece'
   }
-  const texture=yield* paintSurface(gx,gz,detail);
-  yield 'paint';
+  if (shell) hub.freshTrees.length=0;
   const cell=job.cell=new T.Object3D();
   cell.matrixAutoUpdate=cell.matrixWorldAutoUpdate=false;
-  cell.add(ground(gx,gz,detail,job.patch?.geometry,texture));
-  yield 'ground';
-  // Wild plants grow only where the finished tile shows unmapped land.
-  if (hub.plantSteps) yield* hub.plantSteps(gx,gz,detail,texture.image);
-  yield 'plants';
+  let texture=null, bytes=0;
+  if (!shell) {
+    texture=yield* paintSurface(gx,gz,detail,job.tier===1 && !low ? 384 : 192);
+    yield 'paint';
+    cell.add(ground(gx,gz,detail,job.patch?.geometry,texture));
+    bytes=texture.image.width*texture.image.height*8; // canvas and GPU texture
+    yield 'ground';
+    // Wild plants grow only where the finished tile shows unmapped land.
+    if (hub.plantSteps) yield* hub.plantSteps(gx,gz,detail,texture.image);
+    yield 'plants'
+  }
   if (pos.length) cell.add(mesh());
   yield 'mesh';
   hub.flushFronts(cell);
   yield 'fronts';
-  hub.buildStructures(cell,id,detail);
-  yield 'structures';
-  const image=texture.image, waiting=[];
-  let bytes=image.width*image.height*8; // canvas and GPU texture
+  if (job.tier) {
+    // The street lamps are read before their heads become too small to keep.
+    if (!shell) { hub.readLamps?.(cell); yield 'lamps' }
+    for (const m of cell.children.slice(shell ? 0 : 1)) {
+      if (!thin(m)) { cell.remove(m); m.geometry.dispose() }
+      yield 'thin'
+    }
+  }
+  if (!shell) { hub.buildStructures(cell,id,detail); yield 'structures' }
+  const waiting=[];
   for (const m of cell.children) {
     staticBounds(m);
     for (const a of Object.values(m.geometry.attributes)) bytes+=a.array.byteLength*2;
     if (m.geometry.index) bytes+=m.geometry.index.array.byteLength*2;
-    waiting.push(...order(m));
+    if (!shell) waiting.push(...order(m));
     yield 'bounds'
+  }
+  // The shells share their buffers: nothing else to prepare.
+  if (shell) {
+    const pieces=cell.userData.pieces=[];
+    for (const m of [...cell.children]) {
+      const piece=hub.shelve(m);
+      if (piece) { pieces.push(piece); cell.remove(m) }
+      else waiting.push(...order(m));
+      yield 'shelve'
+    }
   }
   cell.userData.bytes=bytes;
   while (!job.now && !waiting.every(ready)) yield 'wait';
-  renderer.initTexture(texture);
-  yield 'texture';
+  if (texture) { renderer.initTexture(texture); yield 'texture' }
   for (const target of low ? [show] : [show, plain]) for (const m of cell.children) {
     upload(m,target);
     yield 'upload'
@@ -653,6 +800,7 @@ function* construct(job) {
 function dropCell(cell) {
   scene.remove(cell);
   for (const m of cell.children) m.geometry.dispose();
+  if (cell.userData.pieces) { cell.userData.pieces.forEach(hub.unshelve); return }
   const material=cell.children[0].material;
   material.map.dispose();
   material.dispose()
@@ -664,20 +812,33 @@ function advance(until) {
   const job=current, log=hub.streamLog;
   if (until===Infinity) job.now=true;
   takeUp();
+  tier=job.tier;
   let step, t=log && performance.now();
   do {
     step=job.steps.next();
     if (log) { const n=performance.now(); log(step.value || 'end', n-t, job); t=n }
     if (step.done) break;
-    if (step.value==='wait' && !job.now) { setAside(); return false }
+    if (step.value==='wait' && !job.now) { tier=0; setAside(); return false }
   } while (performance.now()<until);
+  tier=0;
   if (!step.done) { setAside(); return true }
   aside=current=null;
   place(job);
   return true
 }
 
+function placeShell({id,cell,stale}) {
+  cell.userData.shell=true;
+  // The player may have gone far away meanwhile.
+  const i=Math.round((id-lastChunk)/10000), j=id-lastChunk-i*10000;
+  if (stale || lastChunk===null || max(abs(i),abs(j))>shellReach()) return dropCell(cell);
+  shellBytes+=cell.userData.bytes;
+  shells.set(id,cell);
+  scene.add(cell);
+  settleShell(id)
+}
 function place(job) {
+  if (job.tier===SHELL) return placeShell(job);
   const {id,cacheKey,cell,patch}=job, at=queue.indexOf(job);
   if (at>=0) queue.splice(at,1);
   if (patch) {
@@ -685,14 +846,15 @@ function place(job) {
     if (patch.geometry!==cell.children[0].geometry) patch.geometry.dispose()
   }
   // The quality changed under way.
-  if (job.stale || cacheKey!==chunkKey(id,job.detail)) return dropCell(cell);
+  if (job.stale || cacheKey!==chunkKey(id,job.tier)) return dropCell(cell);
   chunkBytes+=cell.userData.bytes;
   chunks.set(cacheKey,cell);
   if (at<0) cell.visible=false; // built ahead: it waits for the player
   else {
     const old=activeCells.get(id);
     if (old) old.visible=false;
-    activeCells.set(id,cell)
+    activeCells.set(id,cell);
+    settleShell(id)
   }
   scene.add(cell);
   // An initial shadow or reflection taken before the near ring finished
@@ -710,6 +872,9 @@ function buildCell(job) {
 }
 
 function evictCells(all=false) {
+  if (all) dropShells();
+  const shell=gone.pop();
+  if (shell) { shellBytes-=shell.userData.bytes; dropCell(shell) }
   const limit=all ? 0 : lite ? 16 : low ? 40 : 72;
   const budget=(lite ? 28 : low ? 96 : 224)*1024*1024;
   if (chunks.size<=limit && chunkBytes<=budget) return;
@@ -724,7 +889,7 @@ function evictCells(all=false) {
 }
 
 function clearQueue() {
-  spare.length=0;
+  spare.length=shellQueue.length=0;
   if (current) { current.stale=true; advance(Infinity) }
   for (const {patch} of queue) if (patch) {
     scene.remove(patch);
@@ -735,8 +900,16 @@ function clearQueue() {
 
 function jobFor(k, i, j, x, z) {
   const id=k+i*10000+j, gx=(floor(x/120)+i)*120, gz=(floor(z/120)+j)*120;
-  const detail=max(abs(i),abs(j))<=(lite ? 0 : 1);
-  return {id,gx,gz,detail,cacheKey:chunkKey(id,detail)}
+  const level=tierAt(max(abs(i),abs(j)));
+  return {id,gx,gz,tier:level,cacheKey:chunkKey(id,level)}
+}
+
+// Another version of a cell, the finest there is.
+function anyChunk(id) {
+  for (let level=0; level<SHELL; level++) {
+    const cell=chunks.get(chunkKey(id,level));
+    if (cell) return cell
+  }
 }
 
 function enter(k,x,z,jumped) {
@@ -746,11 +919,11 @@ function enter(k,x,z,jumped) {
   foreseen='';
   for (const cell of previous.values()) cell.visible=false;
   activeCells.clear();
-  const r=lite ? 1 : low ? 2 : 3;
+  const r=reach();
   refreshHills(x,z,r);
   for (let i=-r; i<=r; i++) for (let j=-r; j<=r; j++) {
-    const job=jobFor(k,i,j,x,z), {id,gx,gz,detail,cacheKey}=job, exact=chunks.get(cacheKey);
-    const old=exact || previous.get(id) || chunks.get(chunkKey(id,!detail));
+    const job=jobFor(k,i,j,x,z), {id,gx,gz,cacheKey}=job, exact=chunks.get(cacheKey);
+    const old=exact || previous.get(id) || anyChunk(id);
     if (old) {
       old.visible=true;
       activeCells.set(id,old)
@@ -778,6 +951,7 @@ function enter(k,x,z,jumped) {
     if (job!==current) job.patch.geometry.dispose()
   }
   queue.sort((a,b)=>rank(a)-rank(b));
+  ringShells(k,x,z);
   // Signs are separate transparent decals. Never draw them farther
   // away than the neighbourhood containing their supporting building.
   for (const {label,cell} of hub.waterfrontSigns) {
@@ -793,7 +967,7 @@ function enter(k,x,z,jumped) {
 }
 // Near first, and before that whatever has nothing in its place. Simpler
 // versions of cells left behind can wait.
-const rank=job=>job.distance+(job.old ? job.detail ? 1e5 : 1e6 : 0);
+const rank=job=>job.distance+(job.old ? job.tier ? 1e6 : 1e5 : 0);
 
 // The cells that will be wanted when the player crosses the next border.
 function lookAhead(k,x,z) {
@@ -802,11 +976,11 @@ function lookAhead(k,x,z) {
   // Close to a border only: the player may still turn.
   if (min(X/abs(goX),Z/abs(goZ))>3.2) return;
   const east=X/abs(goX)<Z/abs(goZ), di=east ? Math.sign(goX) : 0, dj=east ? 0 : Math.sign(goZ);
-  const next=k+di*10000+dj, tag=next+':'+chunkKey(0,true);
+  const next=k+di*10000+dj, tag=next+':'+chunkKey(0,0);
   if (tag===foreseen) return;
   foreseen=tag;
   spare.length=0;
-  const r=lite ? 1 : low ? 2 : 3;
+  const r=reach();
   for (let i=-r; i<=r; i++) for (let j=-r; j<=r; j++) {
     const job=jobFor(next,i,j,x+di*120,z+dj*120), exact=chunks.get(job.cacheKey);
     if (exact) {
@@ -817,8 +991,8 @@ function lookAhead(k,x,z) {
     }
     if (current?.cacheKey===job.cacheKey) continue;
     // What loses detail is behind, and has something to show already.
-    if (!job.detail && chunks.has(chunkKey(job.id,true))) continue;
-    spare.push(Object.assign(job,{distance:1e9,order:(job.detail ? 0 : 10)-(i*goX+j*goZ)*.01}))
+    if (job.tier && anyChunk(job.id)) continue;
+    spare.push(Object.assign(job,{distance:1e9,order:job.tier*10-(i*goX+j*goZ)*.01}))
   }
   spare.sort((a,b)=>a.order-b.order)
 }
@@ -848,14 +1022,14 @@ function refresh(x,z) {
   while (performance.now()<until) {
     if (!current) {
       if (!queue.length) lookAhead(k,x,z);
-      current=queue[0] || spare.shift();
+      current=queue[0] || spare.shift() || shellQueue.shift();
       if (!current) break;
-      if (chunks.has(current.cacheKey)) { current=null; continue }
+      if (current.tier===SHELL ? shells.has(current.id) : chunks.has(current.cacheKey)) { current=null; continue }
       current.steps=construct(current)
     }
     if (!advance(until)) break
   }
-  if (!queue.length && !current && hub.ready3D) rehearse();
+  if (!queue.length && !current && hub.ready3D && !hub.paintOutline(performance.now()+min(1.2,budget))) rehearse();
   evictCells()
 }
 
@@ -1015,4 +1189,4 @@ for (let i = 0; i < 38; i++) {
   add(X, Z, () => { if (elevation(X, Z) > 1.6 && !hub.keepClear?.(X, Z)) hub.palm(X, Z, 6.4 + 2.6 * luck) })
 }
 
-export { T, renderer, scene, camera, material, seed, rand, pick, rgb, col, pos, colors, meshIndices, tri, quad, mesh, box, strip, disc, polygon, blob, cells, add, pavement, cover, shadeWalls, grainBytes, grain, roadShader, distantGround, surfaceTexture, patchGrid, patchGeometry, ground, hills, hillGrid, refreshHills, chunks, lastChunk, queue, chunkBytes, activeCells, chunkKey, staticBounds, buildCell, evictCells, clearQueue, refresh, sky, cylinder };
+export { T, renderer, scene, camera, material, seed, rand, pick, rgb, col, pos, colors, meshIndices, tri, quad, mesh, box, strip, disc, polygon, blob, cells, add, pavement, cover, shadeWalls, grainBytes, grain, roadShader, distantGround, surfaceTexture, patchGrid, patchGeometry, ground, hills, hillGrid, refreshHills, chunks, lastChunk, queue, chunkBytes, activeCells, shells, nearMask, tier, chunkKey, staticBounds, buildCell, evictCells, clearQueue, refresh, sky, cylinder };

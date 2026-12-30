@@ -822,6 +822,16 @@ let atlasView = {
   },
   pins = [];
 
+// Setting a font costs more than the rest of the small chart: keep the letter.
+const north=document.createElement('canvas');
+north.width=north.height=32;
+{
+  const c=north.getContext('2d');
+  c.fillStyle='white';
+  c.font='bold 26px Arial';
+  c.textAlign='center';
+  c.fillText('N',16,25)
+}
 function gps(big = false) {
   let c = $(big ? 'big' : 'mini').getContext('2d'),
     size = big ? 900 : 420,
@@ -925,10 +935,7 @@ function gps(big = false) {
     c.beginPath();
     c.arc(0, 0, 23, 0, 7);
     c.fill();
-    c.fillStyle = 'white';
-    c.font = 'bold 26px Arial';
-    c.textAlign = 'center';
-    c.fillText('N', 0, 9);
+    c.drawImage(north, -16, -16);
     c.restore()
   } else {
     c.translate((px - atlasView.x) * scale, (pz - atlasView.z) * scale);
@@ -1252,7 +1259,7 @@ function frame(now) {
       hudTime=now
     }
     if (force || ambient || active || traffic || hub.walker || airborne || shoulderShift!==shoulderTarget() || settling() || burning || slipNow>.05 || effectsLive() || oldX!==x || oldZ!==z || oldAngle!==camAngle ||
-      oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || ((hub.queue.length || hub.lastChunk==null || hub.face<6))) render();
+      oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || ((hub.queue.length || hub.pendingShells() || hub.lastChunk==null || hub.face<6))) render();
     boardHint()
   }
   enterZone(now);
@@ -1267,7 +1274,7 @@ function frame(now) {
     }
     else if ($('percent').textContent!=='96%') loadStage(96,'Dibujando el frente marítimo…')
   }
-  if (moving || ambient || dirty || pedsBusy || ((hub.queue.length || (!flight && hub.face<6)))) wake();
+  if (moving || ambient || dirty || pedsBusy || ((hub.queue.length || hub.pendingShells() || (!flight && hub.face<6)))) wake();
   else last=0
 }
 

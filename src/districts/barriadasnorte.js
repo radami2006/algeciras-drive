@@ -76,8 +76,12 @@ const barriadasnorte = (() => {
   for (const [, p] of urbanData.paths) for (let i = 2; i < p.length; i += 2)
     if (inNorth(p[i], p[i + 1])) file(legs, min(p[i], p[i - 2]), min(p[i + 1], p[i - 1]), max(p[i], p[i - 2]), max(p[i + 1], p[i - 1]), [p[i - 2], p[i - 1], p[i], p[i + 1]]);
   const wayGap = (x, z) => { let best = 20; for (const l of beside(legs, x, z)) best = min(best, off(x, z, ...l)); return best };
-  const greens = areas.filter(([k, p]) => /^(park|pitch|garden|beach|scrub)$/.test(k) && inNorth(p[0], p[1])).map(([, p]) => p);
-  const inGreen = (x, z) => greens.some(p => insideRing(x, z, p));
+  const greens = areas.filter(([k, p]) => /^(park|pitch|garden|beach|scrub)$/.test(k) && inNorth(p[0], p[1])).map(([, p]) => {
+    const g = { p, x: Infinity, z: Infinity, X: -Infinity, Z: -Infinity };
+    for (let i = 0; i < p.length; i += 2) { g.x = min(g.x, p[i]); g.X = max(g.X, p[i]); g.z = min(g.z, p[i + 1]); g.Z = max(g.Z, p[i + 1]) }
+    return g
+  });
+  const inGreen = (x, z) => greens.some(g => x >= g.x && x <= g.X && z >= g.z && z <= g.Z && insideRing(x, z, g.p));
 
   // ------------------------------------------------------------------ paving
   // Each quarter was paved by one contract: tile, border and joints differ.
@@ -228,11 +232,12 @@ const barriadasnorte = (() => {
     const seen = new Set(), found = [];
     for (const [x, z] of spots) {
       const k = x * 10000 + z; if (seen.has(k)) continue; seen.add(k);
-      if (!mine(x, z) || homeAt(x, z) || elevation(x, z) < 1) continue;
+      if (!inNorth(x, z) || made(x, z) || kept(x, z)) continue;
       let c = 18, tall = 99, a = 0, near = 99;
       for (const w of beside(walls, x, z)) { const d = off(x, z, w[0], w[1], w[2], w[3]); if (d < near) { near = d; a = atan2(w[3] - w[1], w[2] - w[0]) } if (w[4].tall) tall = min(tall, d) }
       c = min(c, near - 1.7);
-      if (c < 2.4 || tall > 16) continue;
+      // Most places fall here: ask the dear questions about the rest only.
+      if (c < 2.4 || tall > 16 || hub.keepClear?.(x, z) || homeAt(x, z) || elevation(x, z) < 1) continue;
       c = min(c, roadGap(x, z) - 2.7, wayGap(x, z) + 1);
       if (c < 2.4 || blockedAt(x, z, 1) || inGreen(x, z)) continue;
       found.push([c, x, z, a])

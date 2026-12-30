@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { hub, register } from '../core/hub.js';
-import { STRAIT, atlasGLSL, atlasRows, elevation, gridDepth, gridWidth, orthophoto, southDepth, southZ } from '../core/terrain.js';
+import { STRAIT, atlasGLSL, atlasRows, elevation, elevations, gridDepth, gridWidth, orthophoto, south, southDepth, southZ } from '../core/terrain.js';
 import { areas, buildings, floor, max, min, routes } from '../core/network.js';
 import { insideRing } from '../core/roam.js';
 import { lite } from '../core/graphics.js';
 import { urbanData } from '../data/urban.js';
+import { classifyOnCard } from './landcard.js';
 register({ get landAt() { return landAt }, get landMask() { return landMask }, get landBase() { return landBase }, get landGLSL() { return landGLSL } });
 
 // What covers the ground wherever the map assigns no use. Every six-metre
@@ -33,14 +34,18 @@ function sheet(draw) {
   canvas.height = H;
   const c = canvas.getContext('2d', { willReadFrequently: true });
   draw(c);
-  return c.getImageData(0, 0, W, H).data
+  return canvas
 }
+const bytesOf = canvas => canvas.getContext('2d').getImageData(0, 0, W, H).data;
 
 // Running means at a fixed cost per node; two passes round the kernel. The
 // vertical pass keeps one sum per column and walks the rows in memory order.
-function blur(source, r, passes = 1) {
+// The result may take the place of the source: new sheets of this size cost
+// more than the sums.
+let between;
+function blur(source, r, passes = 1, c = source) {
   let a = source;
-  const k = 1 / (2 * r + 1), b = new Float32Array(W * H), sums = new Float32Array(W);
+  const k = 1 / (2 * r + 1), b = between ||= new Float32Array(W * H), sums = new Float32Array(W);
   for (let pass = 0; pass < passes; pass++) {
     for (let j = 0; j < H; j++) {
       const row = j * W, last = row + W - 1, first = a[row], final = a[last];
@@ -51,7 +56,6 @@ function blur(source, r, passes = 1) {
         b[i] = s * k
       }
     }
-    const c = new Float32Array(W * H);
     sums.fill(0);
     for (let j = -r - 1; j < r; j++) {
       const row = max(0, j) * W;
@@ -70,8 +74,7 @@ function blur(source, r, passes = 1) {
 }
 
 function classify() {
-  const photo = sheet(c => c.drawImage(orthophoto.image, 0, 0, W, H));
-  const uses = sheet(c => {
+  const drawn = sheet(c => {
     c.fillStyle = '#000';
     c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'lighter';
@@ -101,6 +104,12 @@ function classify() {
       c.stroke()
     }
   });
+  // Radii of the houses close by, of the town, the streets and the sheds.
+  const radii = [max(1, 3 / step | 0), 14 / step | 0, 4 / step, max(1, 4 / step | 0)];
+  const image = orthophoto.image, aerial = image.width === W && image.height === H ? image : sheet(c => c.drawImage(image, 0, 0, W, H));
+  const quick = classifyOnCard(drawn, aerial, W, H, step, radii);
+  if (quick) return quick;
+  const uses = bytesOf(drawn), photo = bytesOf(sheet(c => c.drawImage(image, 0, 0, W, H)));
   const n = W * H, mask = new Uint8Array(n * 4);
   const houses = new Float32Array(n), roads = new Float32Array(n), works = new Float32Array(n), light = new Float32Array(n), warm = new Float32Array(n);
   for (let i = 0, k = 0; i < n; i++, k += 4) {
@@ -110,13 +119,18 @@ function classify() {
     light[i] = .3 * photo[k] + .59 * photo[k + 1] + .11 * photo[k + 2];
     warm[i] = photo[k] - photo[k + 2]
   }
-  const near = blur(houses, max(1, 3 / step | 0), 2), town = blur(houses, 14 / step | 0),
-    streets = blur(roads, 4 / step), sheds = blur(works, max(1, 4 / step | 0), 2), L = blur(light, 1), T = blur(warm, 1);
+  const near = blur(houses, radii[0], 2, new Float32Array(n)), town = blur(houses, radii[1]),
+    streets = blur(roads, radii[2]), sheds = blur(works, radii[3], 2), L = blur(light, 1), T = blur(warm, 1);
+  between = null;
+  // Pixels fall on nodes of the terrain: read them without interpolating.
   for (let j = 0, i = 0; j < H; j++)
     for (let u = 0; u < W; u++, i++) {
-      const [X, Z] = placeOf(u, j), h = elevation(X, Z);
-      if (h < 0) { i = j * W + u; continue }
-      const fall = Math.sqrt((elevation(X + 6, Z) - elevation(X - 6, Z)) ** 2 + (elevation(X, Z + 6) - elevation(X, Z - 6)) ** 2) / 12;
+      const below = j >= southRow, grid = below ? south : elevations, p = u * step * (below ? 2 : 1), q = below ? (j - southRow) * step * 2 : j * step;
+      const inner = grid && p > 0 && q > 0 && p < gridWidth - 2 && q < (below ? southDepth : gridDepth) - 2, at = p + q * gridWidth;
+      const [X, Z] = placeOf(u, j), h = inner ? grid[at] * .05 : elevation(X, Z);
+      if (h < 0) continue;
+      const fall = Math.sqrt(inner ? (grid[at + 1] * .05 - grid[at - 1] * .05) ** 2 + (grid[at + gridWidth] * .05 - grid[at - gridWidth] * .05) ** 2 :
+        (elevation(X + 6, Z) - elevation(X - 6, Z)) ** 2 + (elevation(X, Z + 6) - elevation(X, Z - 6)) ** 2) / 12;
       // Quays and terminals stand on reclaimed ground below seven metres.
       // Yards between warehouses are concrete too.
       const port = max(ramp(.1, .26, sheds[i]), X > -430 && Z > -1750 && Z < 1050 && h < 7 && L[i] > 74 ? ramp(.34, .1, near[i] * .5) : 0);
