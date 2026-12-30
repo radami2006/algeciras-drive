@@ -29,8 +29,9 @@ for (const b of buildings) {
 }
 for (const list of solids.values()) for (const o of list) if (o.type === 'building' && portraits.has(o.p) && adjusted.has(o.p) && o.rise !== adjusted.get(o.p)) { o.rise = adjusted.get(o.p); o.roof = undefined }
 
-// The town without a palette of its own: the centre, La Bajadilla, El Cobre.
-const loose = (x, z) => x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
+// The town without a palette of its own: the centre, La Bajadilla, El Cobre;
+// and Los Barrios.
+const loose = (x, z) => x > -5480 && x < -3640 && z > -6720 && z < -4870 || x > -3500 && x < -250 && z > -950 && z < 1000 && (inCentre(x, z) || !colores.quarterOf(x, z) && !onSlope(x, z));
 function follow(h, p, style) {
   const plan = planOf(h, p, style);
   if (plan.look !== undefined || plan.followed || ['nave', 'civic', 'panel'].includes(plan.family)) return;

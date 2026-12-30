@@ -297,7 +297,7 @@ function slide(x, z, tone, post) {
     site(...m, detail => {
       const y = elevation(...a), Y = elevation(...b), g = (P, e, s, h) => [P[0] + N[0] * s, e + h, P[1] + N[1] * s];
       for (const s of [-.42, .42]) quad(g(a, y, s, -.2), g(b, Y, s, -.2), g(b, Y, s, .3), g(a, y, s, .3), 0x9c5a44, s > 0 ? 1 : .85);
-      quad(g(a, y, -.42, .3), g(b, Y, -.42, .3), g(b, Y, .42, .3), g(a, y, .42, .3), 0xcfc9bd);
+      quad(g(a, y, -.42, .3), g(b, Y, -.42, .3), g(b, Y, .42, .3), g(a, y, .42, .3), 0xb5afa2);
       for (const [P, e] of [[a, y], [b, Y]]) quad(g(P, e, -.42, -.2), g(P, e, .42, -.2), g(P, e, .42, .3), g(P, e, -.42, .3), 0x8c503c)
     });
     if (k % 7 === 3) lantern(...m, turn + PI / 2, 2, 5.4);
