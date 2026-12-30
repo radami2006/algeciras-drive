@@ -396,3 +396,16 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+### Palmones: parque comercial, Guadacorte y el pueblo (30 de diciembre de 2026)
+
+Fuentes: catastro INSPIRE; ortofoto PNOA y alturas PNOA-LiDAR (IGN, CC BY 4.0); OpenStreetMap (ODbL); Google Street View solo a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Escala de los mapas:** las capas del IGN y OpenStreetMap se leían con una constante de coordenadas algo desviada. Con la buena (`lon = -5.44 + x/90000`, `lat = 36.13 - z/111000`) se midieron otra vez tejados, alturas y árboles, y la gasolinera y su explanada se movieron tres metros. Ningún otro edificio se movió.
+- **Bahía Plaza (`bahiaplaza.js`, `laminas.js`, nuevos):** centro comercial con su cine, tienda de electrónica, tienda de deportes, locales y gasolinera.
+- **Guadacorte (`guadacorte.js`, nuevo):** hipermercado, almacenes de bricolaje, galería comercial, oficinas de cristal y unas 200 naves con sus portones; tres edificios que faltaban en el catastro.
+- **Arbolado (`arboledaspalmones.js`, nuevo):** copas situadas con el LiDAR y la ortofoto.
+- **El pueblo (`palmones.js`, nuevo):** iglesia con su espadaña, torre de Entrerríos en ruinas (salía entera y con almenas), colegio de la calle Almadraba, residencia de mayores, naves azules de la entrada, tapias de la acería y del campo de fútbol en una sola línea y filas de palmeras. Cincuenta tramos de calle pasan de asfalto a adoquín (`cobbles.js`); en los cruces entre calles de adoquín las esquinas ya no quedan de asfalto (`junctions.js`).
+- **Fachadas (`retratosdatos.js`):** casas del pueblo y de Los Cortijillos anotadas una a una.
+
+Aproximado: los lados que no se ven desde la calle, la altura de las plantas del colegio (posterior al vuelo del LiDAR), el reparto de puertas y ventanas, la forma exacta de la ruina de la torre, el lugar de cada palmera y qué nave tiene cada color. Los nombres de los comercios son inventados.
