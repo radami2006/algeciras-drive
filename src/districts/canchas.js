@@ -7,6 +7,7 @@ import { localFrame } from '../scene/landmarks.js';
 import { blockedAt } from '../scene/vegetation.js';
 import { luck, paint, pathOf, roadGap, site, wayGap } from './campo.js';
 import { COURTS } from './canchasdatos.js';
+import { COURTS as LINEA } from './lineaosm.js';
 
 // Sports pitches, school courts, pools and playgrounds of Algeciras, each on its
 // real outline. Place, size, sport and colours come from the map and from the
@@ -16,7 +17,7 @@ import { COURTS } from './canchasdatos.js';
 // not copy the ones of each place.
 const SIZE = { eleven: 4.4, seven: 3, tennis: .6, padel: 0, court: 1, basket: 1 };
 const TURF = ['#3b6540', '#447049'], SAND = ['#c9b893', '#c3b18a'];
-const items = COURTS.map(([x, z, a, L, W, level, kind, play, edge, ring], n) => ({ x, z, a, L, W, level, kind, play, edge, ring, n, u: [cos(a), sin(a)], R: hypot(L, W) / 2 }));
+const items = [...COURTS, ...LINEA].map(([x, z, a, L, W, level, kind, play, edge, ring], n) => ({ x, z, a, L, W, level, kind, play, edge, ring, n, u: [cos(a), sin(a)], R: hypot(L, W) / 2 }));
 const at = (p, u, v) => [p.x + u * p.u[0] - v * p.u[1], p.z + u * p.u[1] + v * p.u[0]];
 const into = (p, x, z) => [(x - p.x) * p.u[0] + (z - p.z) * p.u[1], (z - p.z) * p.u[0] - (x - p.x) * p.u[1]];
 const within = (p, x, z, pad) => { const [u, v] = into(p, x, z); return abs(u) < p.L / 2 + pad && abs(v) < p.W / 2 + pad };
