@@ -1,4 +1,5 @@
 import { hub, register } from '../core/hub.js';
+import { cypress } from './paseo.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, buildings, cos, floor, hypot, max, min, sin } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
@@ -312,11 +313,13 @@ function slide(x, z, tone, post) {
 // over the orthophoto; which cars stand there is approximate.
 const FAIR = [-4490, -5659, -4487, -5608, -4481, -5544, -4467, -5471, -4438, -5341, -4450, -5331, -4509, -5343, -4530, -5358, -4635, -5598, -4630, -5614, -4519, -5665];
 {
-  slab(FAIR, '#aeaba2', 6.2, '#c9c4b8');
-  for (const ring of [[-4557, -5650, -4519, -5664, -4497, -5656, -4495, -5632, -4541, -5608], [-4540, -5604, -4501, -5618, -4497, -5560, -4488, -5503, -4498, -5506], [-4505, -5413, -4483, -5421, -4490, -5490, -4478, -5488, -4460, -5400, -4442, -5344, -4452, -5335, -4508, -5346, -4522, -5362, -4504, -5376, -4500, -5390]]) slab(ring, '#c0b098', 6.25);
-  for (const ring of [[-4578, -5596, -4564, -5604, -4552, -5586, -4573, -5578], [-4571, -5576, -4551, -5584, -4541, -5562, -4561, -5554], [-4559, -5549, -4538, -5557, -4525, -5527, -4546, -5519], [-4543, -5517, -4523, -5523, -4516, -5506, -4530, -5499, -4536, -5503]]) slab(ring, '#cbc0b3', 6.3, '#a8a49a');
-  slab([-4586, -5639, -4576, -5642, -4560, -5602, -4569, -5601], '#b8a498', 6.3, '#a08c82');
-  paint(boundsOf(FAIR), 6.35, c => {
+  // The walk along the avenue: cream and pink paving under palms and cypresses.
+  square([-4525, -5351, -4546, -5344, -4650, -5586, -4632, -5601], '#cfc0ac', '#b39c8c', 1.6, 1.17);
+  slab(FAIR, '#aeaba2', 6.45, '#c9c4b8');
+  for (const ring of [[-4557, -5650, -4519, -5664, -4497, -5656, -4495, -5632, -4541, -5608], [-4540, -5604, -4501, -5618, -4497, -5560, -4488, -5503, -4498, -5506], [-4505, -5413, -4483, -5421, -4490, -5490, -4478, -5488, -4460, -5400, -4442, -5344, -4452, -5335, -4508, -5346, -4522, -5362, -4504, -5376, -4500, -5390]]) slab(ring, '#c0b098', 6.46);
+  for (const ring of [[-4578, -5596, -4564, -5604, -4552, -5586, -4573, -5578], [-4571, -5576, -4551, -5584, -4541, -5562, -4561, -5554], [-4559, -5549, -4538, -5557, -4525, -5527, -4546, -5519], [-4543, -5517, -4523, -5523, -4516, -5506, -4530, -5499, -4536, -5503]]) slab(ring, '#cbc0b3', 6.47, '#a8a49a');
+  slab([-4586, -5639, -4576, -5642, -4560, -5602, -4569, -5601], '#b8a498', 6.47, '#a08c82');
+  paint(boundsOf(FAIR), 6.48, c => {
     c.save(); c.clip(pathOf(FAIR)); c.lineCap = 'butt';
     const line = (w, tone, ...q) => { c.lineWidth = w; c.strokeStyle = tone; c.beginPath(); for (let i = 0; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); c.stroke() };
     line(8, '#9b9993', -4567, -5640, -4492, -5493, -4482, -5440); line(4.6, '#98948b', -4541, -5470, -4500, -5396); line(6, '#a19d94', -4546, -5402, -4476, -5430); line(3, '#a19d94', -4590, -5600, -4541, -5478);
@@ -338,6 +341,15 @@ const FAIR = [-4490, -5659, -4487, -5608, -4481, -5544, -4467, -5471, -4438, -53
   };
   row(-4499.4, -5598, -4494, -5534, 3.3, 0, .8); row(-4557, -5648, -4545, -5618, 3.1, .35, .75); row(-4553, -5651, -4531, -5655, 3, 1.25, .7);
   row(-4531, -5626, -4500, -5638, 4.4, 1.25, .6); row(-4596, -5621, -4585, -5588, 4.6, 1.2, .5); row(-4497, -5399, -4485, -5402, 3, 1.4, .8);
+  // Rows of trees as mapped in OpenStreetMap, heights from the LiDAR: old laurels
+  // down the middle and by the east avenue; on the west one tall fan palms and
+  // clipped cypresses in turn, with double lanterns.
+  const along = (x, z, X, Z, step, fn) => { const n = Math.round(hypot(X - x, Z - z) / step); for (let i = 0; i <= n; i++) { const a = x + (X - x) * i / n, b = z + (Z - z) * i / n; if (open(a, b, .35, .4)) fn(a, b, i) } };
+  const laurel = (r, h) => (x, z) => shade(x, z, r * (.85 + .3 * luck(x, z)), h * (.88 + .24 * luck(z, x)));
+  along(-4611, -5622, -4557, -5498, 9, laurel(4.6, 12.5)); along(-4552, -5487, -4546, -5474, 7, laurel(4.4, 12));
+  along(-4487, -5642, -4458, -5434, 9, laurel(2.7, 6)); along(-4454, -5421, -4434, -5334, 9, laurel(2.7, 6));
+  for (const r of [[-4636, -5587, -4590, -5479], [-4595, -5477, -4640, -5585], [-4645, -5583, -4599, -5474], [-4597, -5469, -4550, -5357], [-4545, -5360, -4592, -5470], [-4587, -5471, -4540, -5362]])
+    along(...r, 7.5, (x, z, i) => { if (i % 6 === 3) lantern(x, z, 1.17, 2, 5.4); else if (i % 2) { solidCircle(x, z, .25); add(x, z, detail => cypress(x, z, elevation(x, z), 4.6 + luck(x, z), detail)) } else date(x, z, 10 + 3.5 * luck(x, z)) });
   if (open(-4490, -5489, 3, 1)) { solidBox(-4490, -5489, 6, 7, .2, 'wall'); add(-4490, -5489, () => localFrame(-4490, -5489, .2, () => { box(0, -.2, 0, 6, 3, 7, 0xe9e5da); box(0, 2.8, 0, 6.6, .22, 7.6, 0xc9c3b6); for (const v of [-1.8, 1.8]) box(3.02, 0, v, .06, 2.1, .9, 0x4d6a5a) })) }
 }
 

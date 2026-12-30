@@ -971,6 +971,7 @@ export const TALL = `-46324 -65996 67
 -44850 -65435 97`;
 // Outlines with no building on them: pitches, pools, car parks, trees.
 export const EMPTY = `-48586 -68000
+-44883 -54023
 -49190 -67821
 -48815 -55640
 -50578 -56553
