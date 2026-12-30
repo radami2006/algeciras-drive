@@ -1,0 +1,163 @@
+import { elevation } from '../core/terrain.js';
+import { PI, cos, floor, hypot, max, min, routes, sin } from '../core/network.js';
+import { hub } from '../core/hub.js';
+import { insideBuilding, solidBox, solidCircle } from '../core/roam.js';
+import { crown } from '../scene/shadetrees.js';
+import { add, cover, quad, tri } from '../scene/world.js';
+import { roadGap } from './tangersuelo.js';
+import { board, clear, frame, glazing, hall, lattice, lettering, painted, panel, site, slab, wallAt } from './tangerkit.js';
+
+// Single buildings of the new town of Tangier: the cathedral, the great
+// mosques, Saint Andrew's, the main post office and the towers of the old
+// station; and the red and white kerbs, chequered pavements and clipped laurels
+// of the boulevard. Outlines: OpenStreetMap (© its contributors, ODbL). Fronts
+// compared by eye with the spherical photographs of the regional tourist board
+// and of visitors in Google Maps; heights and unseen sides are approximate.
+const rnd = (a, b = 0) => { const s = sin(a * 17.731 + b * 43.117) * 43758.5453; return s - floor(s) };
+const fill = (c, x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h) };
+const at = (x, z, r = 1) => clear((a, b, p) => hypot(p[0] - x, p[1] - z) < r)[0]?.[1];
+const ground = p => max(...p.map((v, i) => i % 2 ? -99 : elevation(v, p[i + 1])));
+const WHITE = 0xf4f3ee, TILE = 0x2c7a5a;
+
+// ---- the cathedral ----
+// Tall white nave with close ribs; a great pointed recess fills the front.
+const RIBS = painted(c => { fill(c, 0, 0, 256, 256, '#f0eee7'); for (let x = 0; x < 256; x += 32) { fill(c, x, 0, 5, 256, '#ffffff'); fill(c, x + 5, 0, 4, 256, '#c9c6bc') } for (const x of [82, 210]) for (const y of [70, 128]) { fill(c, x, y, 9, 44, '#3f5a72'); fill(c, x + 3, y, 2, 44, '#c9b36a') } fill(c, 0, 240, 256, 16, '#cfcabd') });
+{
+  const p = at(821.9, 16427.7);
+  if (p) {
+    const y = ground(p) - .5, A = [799, 16438.1], B = [821.9, 16427.7], C = [841.9, 16466.6], H = 16, RIDGE = 24;
+    // The nave from its three square corners; the porch and vestry stay low.
+    const l = hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], v = [-u[1], u[0]], L = (C[0] - B[0]) * v[0] + (C[1] - B[1]) * v[1];
+    const P = (a, o, h) => [A[0] + u[0] * a + v[0] * o, y + h, A[1] + u[1] * a + v[1] * o], from = 2.5, to = l - 2.5;
+    hall(p, y, 6.2, { uv: RIBS, bay: 8, storey: 6, over: .2, crown: .5, pier: 0, wall: WHITE, roof: 0xd8d5ca, glow: .05, reach: 3000 });
+    for (const a of [from, to]) for (let k = 0; k < 5; k++) panel(RIBS, P(a, L * k / 5, 5), P(a, L * (k + 1) / 5, 5), P(a, L * (k + 1) / 5, H), P(a, L * k / 5, H), 7000, .1);
+    for (const [a, b, k] of [[from - .5, l / 2, .95], [l / 2, to + .5, 1.1]]) { const h0 = a < l / 2 - 1 ? H : RIDGE, h1 = a < l / 2 - 1 ? RIDGE : H; quad(P(a, -.3, h0), P(b, -.3, h1), P(b, L + .3, h1), P(a, L + .3, h0), 0xb9b4a8, k) }
+    for (const o of [0, L]) {
+      quad(P(from, o, 5), P(to, o, 5), P(to, o, H), P(from, o, H), WHITE); tri(P(from, o, H), P(to, o, H), P(l / 2, o, RIDGE), WHITE);
+      const e = o ? .06 : -.06, W = 5.2, S = 12.5, pts = [];
+      for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([l / 2 - W * (1 - t ** 1.7), S + 8 * t ** .8]) }
+      for (let k = 8; k--;) pts.push([l - pts[k][0], pts[k][1]]);
+      // A pale blue glass behind white tracery.
+      quad(P(l / 2 - W, o + e, 5), P(l / 2 + W, o + e, 5), P(l / 2 + W, o + e, S), P(l / 2 - W, o + e, S), 0x5d7f95);
+      for (let k = 1; k < pts.length; k++) tri(P(l / 2, o + e, S), P(pts[k - 1][0], o + e, pts[k - 1][1]), P(pts[k][0], o + e, pts[k][1]), 0x5d7f95);
+      for (const a of [-3.5, -1.2, 1.2, 3.5]) quad(P(l / 2 + a - .22, o + 2 * e, 5), P(l / 2 + a + .22, o + 2 * e, 5), P(l / 2 + a + .22, o + 2 * e, S + 7 - Math.abs(a) * 1.1), P(l / 2 + a - .22, o + 2 * e, S + 7 - Math.abs(a) * 1.1), WHITE)
+    }
+    const top = P(l / 2, .6, RIDGE); slab((a, h, o) => [top[0] + u[0] * a + v[0] * o, top[1] + h, top[2] + u[1] * a + v[1] * o], -.12, .12, 0, 3.4, -.12, .12, 0x8d8a80); slab((a, h, o) => [top[0] + u[0] * a + v[0] * o, top[1] + h, top[2] + u[1] * a + v[1] * o], -.9, .9, 2.1, 2.35, -.12, .12, 0x8d8a80)
+  }
+}
+
+// ---- the great mosques ----
+const BAYS = painted(c => {
+  fill(c, 0, 0, 256, 256, '#efe4cb'); fill(c, 0, 0, 256, 26, '#d9c49a'); for (let x = 6; x < 256; x += 25) { c.fillStyle = '#3b8a68'; c.save(); c.translate(x + 8, 13); c.rotate(PI / 4); c.fillRect(-6, -6, 12, 12); c.restore() }
+  c.beginPath(); c.moveTo(62, 256); c.lineTo(62, 128); c.arc(128, 116, 72, PI - .3, .3); c.lineTo(194, 256); c.closePath(); c.fillStyle = '#d3bb8d'; c.fill();
+  c.beginPath(); c.moveTo(74, 256); c.lineTo(74, 128); c.arc(128, 118, 59, PI - .32, .32); c.lineTo(182, 256); c.closePath(); c.fillStyle = '#4a3a2b'; c.fill();
+  for (let x = 80; x < 180; x += 13) fill(c, x, 66, 2, 190, '#7c6140'); fill(c, 74, 170, 108, 5, '#7c6140')
+});
+// Prayer hall under parallel roofs of green tile, as in the old mosques.
+function naves(p, y, h, k = 8.5, inset = 1) {
+  const n = p.length / 2; let u = [1, 0], best = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = p[2 * j] - p[2 * i], b = p[2 * j + 1] - p[2 * i + 1], d = hypot(a, b); if (d > best) { best = d; u = [a / d, b / d] } }
+  const v = [-u[1], u[0]]; let lo = 1e9, hi = -1e9;
+  for (let i = 0; i < n; i++) { const o = p[2 * i] * v[0] + p[2 * i + 1] * v[1]; lo = min(lo, o); hi = max(hi, o) }
+  const m = max(1, Math.round((hi - lo - 2 * inset) / k)), w = (hi - lo - 2 * inset) / m;
+  // Stretch of the line at o along u that lies inside the outline.
+  const run = o => { const t = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = p[2 * i] * v[0] + p[2 * i + 1] * v[1] - o, b = p[2 * j] * v[0] + p[2 * j + 1] * v[1] - o; if (a * b < 0) { const f = a / (a - b); t.push((p[2 * i] + (p[2 * j] - p[2 * i]) * f) * u[0] + (p[2 * i + 1] + (p[2 * j + 1] - p[2 * i + 1]) * f) * u[1]) } } t.sort((a, b) => a - b); return t };
+  for (let q = 0; q < m; q++) {
+    const a = lo + inset + q * w, b = a + w, A = run(a + .1), B = run(b - .1), M = run((a + b) / 2);
+    for (let s = 0; s + 1 < M.length; s += 2) {
+      const s0 = max(M[s], A[s] ?? -1e9, B[s] ?? -1e9) + inset, s1 = min(M[s + 1], A[s + 1] ?? 1e9, B[s + 1] ?? 1e9) - inset, P = (t, o, H) => [u[0] * t + v[0] * o, y + H, u[1] * t + v[1] * o], g = h + .7, r = g + w * .3;
+      if (s1 - s0 < 4) continue;
+      quad(P(s0, a, g), P(s1, a, g), P(s1, (a + b) / 2, r), P(s0, (a + b) / 2, r), TILE, 1.05); quad(P(s0, b, g), P(s1, b, g), P(s1, (a + b) / 2, r), P(s0, (a + b) / 2, r), TILE, .85);
+      for (const e of [s0, s1]) tri(P(e, a, g), P(e, b, g), P(e, (a + b) / 2, r), WHITE, .92)
+    }
+  }
+}
+for (const [x, z, h, bay, wall] of [[682.2, 16562.4, 11, 7, 0xefe4cb], [1796.3, 15622.7, 7.5, 5.5, WHITE], [1573.3, 16038.6, 7, 5.5, WHITE]]) {
+  const p = at(x, z);
+  if (!p) continue;
+  const y = ground(p) - .3;
+  hall(p, y, h, { uv: BAYS, bay, storey: h, over: .3, crown: 1, pier: 0, wall, roof: 0xcfc6b2, glow: .12, reach: 4000 });
+  naves(p, y, h, h > 9 ? 11 : 7.5)
+}
+
+// ---- Saint Andrew's ----
+// Low stone nave under a tiled roof, among the cypresses of its graveyard.
+{
+  const p = at(1116.6, 16255.3);
+  if (p) {
+    const y = ground(p) - .4, h = 6.2, [ax, az, bx, bz, cx, cz, dx, dz] = p, mid = (a, b, c, d, H) => [(a + c) / 2, y + H, (b + d) / 2];
+    hall(p, y, h, { uv: painted(c => { fill(c, 0, 0, 256, 256, '#d9cdb2'); for (let i = 0; i < 60; i++) fill(c, 256 * rnd(i, 1), 256 * rnd(i, 2), 26, 9, i % 2 ? '#cabc9c' : '#e4dac3'); c.beginPath(); c.moveTo(98, 200); c.lineTo(98, 100); c.quadraticCurveTo(102, 66, 128, 48); c.quadraticCurveTo(154, 66, 158, 100); c.lineTo(158, 200); c.closePath(); c.fillStyle = '#f0e8d4'; c.fill(); c.beginPath(); c.moveTo(106, 194); c.lineTo(106, 102); c.quadraticCurveTo(110, 74, 128, 60); c.quadraticCurveTo(146, 74, 150, 102); c.lineTo(150, 194); c.closePath(); c.fillStyle = '#33424a'; c.fill(); fill(c, 126, 62, 4, 132, '#f0e8d4') }), bay: 4.4, over: .3, crown: .5, pier: .5, wall: 0xd9cdb2, roof: 0x9c8b70, glow: .1, reach: 1500 });
+    const E = mid(ax, az, bx, bz, h + 5.6), W = mid(cx, cz, dx, dz, h + 5.6), c = (x, z) => [x, y + h + .7, z];
+    if (hypot(ax - bx, az - bz) < hypot(bx - cx, bz - cz)) { quad(c(bx, bz), c(cx, cz), W, E, 0xa4583c, 1.05); quad(c(dx, dz), c(ax, az), E, W, 0xa4583c, .85); tri(c(ax, az), c(bx, bz), E, 0xd9cdb2); tri(c(cx, cz), c(dx, dz), W, 0xd9cdb2, .9) }
+    else { const N = mid(bx, bz, cx, cz, h + 5.6), S = mid(dx, dz, ax, az, h + 5.6); quad(c(ax, az), c(bx, bz), N, S, 0xa4583c, 1.05); quad(c(cx, cz), c(dx, dz), S, N, 0xa4583c, .85); tri(c(bx, bz), c(cx, cz), N, 0xd9cdb2); tri(c(dx, dz), c(ax, az), S, 0xd9cdb2, .9) }
+  }
+}
+
+// ---- the main post office ----
+{
+  const p = at(1801.9, 16816);
+  if (p) hall(p, ground(p) - .6, 13.5, { uv: glazing('#6f8792', '#33454f', '#f3f1ea'), bay: 5.6, storey: 4.2, over: .4, crown: 1.8, pier: 1.3, base: 1, wall: 0xf3f1ea, roof: 0xd4d1c8, glow: .3, reach: 2500 })
+}
+{
+  // The hotel on the bend of the boulevard, with a red band over its door.
+  const w = wallAt(1655, 16692, -.25, -1, 30);
+  if (w) board(lettering('HOTEL ALHAMBRA', '★ ★ ★', '#a8352f', '#fff6e6', '#fff6e6', '800', 'Verdana, sans-serif'), w, elevation(w.x + w.nx, w.z + w.nz), min(8, w.left + w.right), 3.6, 0, .25, 700, .5, 1.9)
+}
+
+// ---- the towers of the old station ----
+// Two square white towers with a lattice belvedere under a wide flat hat.
+{
+  const LACE = lattice('#f6f3ea', '#54707c'), S = 4.6;
+  for (const [x, z] of [[3664.5, 17570.5], [3690, 17567]]) {
+    const y = elevation(x, z) - .5, a = -.53, u = cos(a), v = sin(a);
+    const box4 = (s, h0, h1, k, uv) => { const q = [[-s, -s], [s, -s], [s, s], [-s, s]].map(([i, j]) => [x + i * u - j * v, z + i * v + j * u]); for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], l = [.9, 1, .95, .82][i]; quad([A[0], y + h0, A[1]], [B[0], y + h0, B[1]], [B[0], y + h1, B[1]], [A[0], y + h1, A[1]], k, l); if (uv) { const g = e => [x + (e[0] - x) * 1.02, z + (e[1] - z) * 1.02], C = g(A), D = g(B); panel(uv, [D[0], y + h0, D[1]], [C[0], y + h0, C[1]], [C[0], y + h1, C[1]], [D[0], y + h1, D[1]], 5000, .5) } } quad(...q.map(e => [e[0], y + h1, e[1]]), k, 1.1); quad(...q.map(e => [e[0], y + h0, e[1]]), k, .6) };
+    box4(S / 2, -2, 17.5, 0xf6f3ea); box4(S / 2 + .3, 17.5, 18, 0xe6dfcd); box4(S / 2 - .25, 18, 21.6, 0xf6f3ea, LACE); box4(S / 2 + 1.5, 21.6, 22.2, 0xf6f3ea);
+    solidBox(x, z, S, S, a)
+  }
+}
+
+// ---- kerbs, pavements and laurels of the centre ----
+// Every kerb of the town is painted red and white, a metre and a half each.
+{
+  const inTown = (x, z) => x > 560 && x < 4200 && z > 16130 && z < 17760;
+  const cells = new Map(), PAVED = /Pasteur|Mohamm?ed V$|Libert|Mexique|Belgique|Hollande|Fès/i, treeAt = [];
+  for (const r of routes) {
+    if (r.structure || r.w < 6 || !r.parts.length || !inTown(r.parts[0].x, r.parts[0].z)) continue;
+    const paved = PAVED.test(r.parts[0].name || r.name || '');
+    let tree = 9;
+    for (const s of r.parts) {
+      const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, half = hub.roadWidth(s) / 2;
+      for (const side of [-1, 1]) for (let t = 0; t < s.d; t += 9) {
+        const e = min(s.d, t + 9), P = (l, o) => [s.x + u * l - v * side * (half + o), s.z + v * l + u * side * (half + o)], n = max(1, Math.round((e - t) / 1.5)), open = [];
+        for (let k = 0; k < n; k++) { const m = P(t + (k + .5) * (e - t) / n, .2); open.push(roadGap(...m) > .08) }
+        if (!open.some(Boolean)) continue;
+        const m = P((t + e) / 2, .2);
+        site(...m, detail => {
+          if (!detail) return;
+          for (let k = 0; k < n; k++) {
+            if (!open[k]) continue;
+            const a = t + k * (e - t) / n, b = t + (k + 1) * (e - t) / n, A = P(a, .02), B = P(b, .02), C = P(b, .27), D = P(a, .27), h = (q, o) => [q[0], elevation(...q) + o, q[1]], c = (floor((s.start + a) / 1.5) & 1) ? 0xb5382f : 0xf0ede4;
+            quad(h(A, 0), h(B, 0), h(B, .17), h(A, .17), c, .85); quad(h(A, .17), h(B, .17), h(C, .175), h(D, .175), c, 1.05)
+          }
+        });
+        if (!paved) continue;
+        // Dark squares with pale joints as wide as a hand.
+        for (let l = t; l < e - .5; l += 1.1) for (let q = 0; q < 3; q++) {
+          const a = P(l + .55, .9 + q * 1.1);
+          if (roadGap(...a) < .4 || insideBuilding(a[0], a[1], elevation(...a) + 1)) break;
+          const id = floor(a[0] / 120) + ',' + floor(a[1] / 120);
+          if (!cells.has(id)) cells.set(id, [new Path2D(), new Path2D(), a]);
+          const path = cells.get(id)[(floor((s.start + l) / 1.1) + q) % 2]; [P(l + .06, .4 + q * 1.1), P(l + 1.04, .4 + q * 1.1), P(l + 1.04, 1.38 + q * 1.1), P(l + .06, 1.38 + q * 1.1)].forEach((z, i) => i ? path.lineTo(...z) : path.moveTo(...z)); path.closePath()
+        }
+        if (/Mohamm?ed V$/i.test(s.name || r.name || '') && r.parts[0].z > 16700 && r.parts[0].z < 17200 && (tree -= e - t) < 0) { tree = 9; const q = P((t + e) / 2, 1.5); if (roadGap(...q) > 1.2 && !insideBuilding(q[0], q[1], elevation(...q) + 2) && !treeAt.some(o => hypot(o[0] - q[0], o[1] - q[1]) < 7)) treeAt.push(q) }
+      }
+    }
+  }
+  for (const [light, dark, [x, z]] of cells.values()) {
+    const X = floor(x / 120) * 120, Z = floor(z / 120) * 120;
+    cover(X, Z, X + 120, Z + 120, 'zones', { path: light, color: '#d8d2c4', edge: 0 });
+    cover(X, Z, X + 120, Z + 120, 'zones', { path: dark, color: '#5b5852', edge: 0 })
+  }
+  // Indian laurels clipped flat over the pavement.
+  for (const [x, z] of treeAt) { add(x, z, detail => crown(x, z, 2.5, 4.6, { leaf: 1, tint: .85, clear: .5, detail })); solidCircle(x, z, .25) }
+}

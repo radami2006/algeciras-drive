@@ -11,6 +11,8 @@ import './tangersuelo.js';
 import './medina.js';
 import './puertotanger.js';
 import './tangerplazas.js';
+import './tangermezquitas.js';
+import './tangerhitos.js';
 import './tangerville.js';
 import './tangerarenas.js';
 import './tangercampo.js';
