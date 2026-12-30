@@ -114,54 +114,11 @@ group(600, () => {
     }
   }
   const hang = (row, x, z, w, h, up, d = w) => { const s = wall(x, z, d); if (s) signs.hang(row, s.x, y0(s.x, s.z) + up, s.z, w, h, s.a) };
-  for (const [name, x, z] of [['CALLE REAL', 7996, -3551], ['CALLE REAL', 8128, -3518], ['CALLE REAL', 8240, -3474], ['PLAZA DE LA IGLESIA', 7940, -3548], ['CALLE DOCTOR VILLAR', 8050, -3500]]) hang(plate(name), x, z, 1.5, .34, 2.9);
-  hang(signs.board('MERCADO DE LA CONCEPCIÓN', { back: '#f7f4e8', ink: '#1f5d43' }), 8069, -3655, 6, .7, 4)
+  for (const [name, x, z] of [['CALLE REAL', 7996, -3551], ['CALLE REAL', 8128, -3518], ['CALLE REAL', 8240, -3474], ['PLAZA DE LA IGLESIA', 7940, -3548], ['CALLE DOCTOR VILLAR', 8050, -3500]]) hang(plate(name), x, z, 1.5, .34, 2.9)
 });
 
 // The town hall and its neighbours of avenida del Ejército are in lineacivil.js.
-// ---- bullring (1883) ----
-group(6000, () => {
-  replace(8328.9, -4241.7, 9.4);
-  const cx = 8355, cz = -4208.6, Y = y0(cx, cz), n = 40, R = 41.6;
-  const at = (r, i, h) => [cx + r * cos(i * 2 * PI / n), Y + h, cz + r * sin(i * 2 * PI / n)];
-  for (let i = 0; i < n; i++) {
-    const band = (r, h, S, H, k) => face([at(r, i, h), at(r, i + 1, h), at(S, i + 1, H), at(S, i, H)], k);
-    band(R, -1.5, R, 9.4, WHITE); band(R + .12, -1.5, R + .12, .9, 0xb5482f); band(R + .2, 4.5, R + .2, 4.95, YELLOW); band(R + .25, 8.8, R + .25, 9.4, YELLOW);
-    band(R, 9.4, R - .8, 9.4, YELLOW); band(R - .8, 9.4, R - 6.4, 7.6, 0xb0603f); band(R - 6.4, 7.6, R - 6.4, 7.2, 0x5b3a24);
-    // Stands, passage, barrier and sand.
-    for (let k = 0; k < 9; k++) { const r = R - 1 - k * 1.7; band(r, 6 - k * .56, r - 1.7, 6 - k * .56, k % 2 ? 0xcfc4ae : 0xbfb294); band(r - 1.7, 6 - k * .56, r - 1.7, 5.44 - k * .56, 0xa99c80) }
-    band(25.3, 1.52, 25.3, .1, WHITE); band(25.3, .12, 22, .12, 0xd0a866); band(22, 0, 22, 1.35, 0xa3261f); band(22, .12, 0, .16, 0xdcb673);
-    if (i % 2 === 0) { const c = at(R - 6.4, i, 0); block(c[0], Y + 4, c[2], .22, 3.4, .22, 0xf1efe6) }
-    const A = at(R, i, 0), B = at(R, i + 1, 0), d = hypot(B[0] - A[0], B[2] - A[2]), e = { x: A[0], z: A[2], u: (B[0] - A[0]) / d, v: (B[2] - A[2]) / d }; e.nx = e.v; e.nz = -e.u;
-    const gate = i % 10 === 5;
-    arch(e, d / 2, gate ? 4.4 : 2.7, Y, Y + (gate ? 4.4 : 3.9), YELLOW, .14); arch(e, d / 2, gate ? 3.6 : 2.1, Y, Y + (gate ? 4 : 3.55), gate ? 0x8f2430 : 0x3a2f28, .2);
-    arch(e, d / 2, 2.3, Y + 5.5, Y + 8.3, YELLOW, .14); arch(e, d / 2, 1.7, Y + 5.7, Y + 8, 0x3a2f28, .2)
-  }
-  for (const i of [0, 10, 20, 30]) { const p = at(R - .4, i, 0); flag(p[0], p[2], Y + 9.2, 3.6, i % 20 ? 'andalucia' : 'spain') }
-  signs.hang(signs.board('PLAZA DE TOROS', { back: '#f7f4e8', ink: '#8f2430', edge: null }), 8355, Y + 4.95, -4208.6 + R + .5, 7, .6, 0)
-});
-
-// ---- stadium ----
-group(5000, () => {
-  replace(8892.4, -3216.1, 10);
-  const cx = 8955.5, cz = -3164, Y = y0(cx, cz), a = .035, n = 44;
-  // Super-ellipse rings: 63 x 77 m half axes outside, the pitch inside.
-  const at = (A, B, i, h) => { const q = i * 2 * PI / n, c = cos(q), s = sin(q), u = A * Math.sign(c) * Math.abs(c) ** .42, v = B * Math.sign(s) * Math.abs(s) ** .42; return [cx + u * cos(a) - v * sin(a), Y + h, cz + u * sin(a) + v * cos(a)] };
-  for (let i = 0; i < n; i++) {
-    const band = (A, B, h, C, D, H, k) => face([at(A, B, i, h), at(A, B, i + 1, h), at(C, D, i + 1, H), at(C, D, i, H)], k);
-    band(62, 76, -1.5, 62, 76, 10, i % 4 < 2 ? 0xe9e4d5 : 0xdcd5c2); band(62.1, 76.1, 8.6, 62.1, 76.1, 9.7, 0x1f3f7a);
-    for (let k = 0; k < 7; k++) { const r = 62 - k * 2.6; band(r, r + 14, 10 - k * 1.25, r - 2.6, r + 11.4, 10 - k * 1.25, k % 3 ? 0xd9d6cb : 0xf4f3ee); band(r - 2.6, r + 11.4, 10 - k * 1.25, r - 2.6, r + 11.4, 8.75 - k * 1.25, i % 6 < 3 ? 0x2f5f9a : 0xb9b5a8) }
-    band(43.8, 57.8, 1.25, 43.8, 57.8, .1, 0xf4f3ee)
-  }
-  const F = frame(cx, cz, a, Y + .15), sheet = (u, U, v, V, k, h = 0) => F.face([[u, v, h], [U, v, h], [U, V, h], [u, V, h]], k);
-  sheet(-43, 43, -57, 57, 0x8a5a48);
-  for (let i = 0; i < 10; i++) sheet(-33, 33, -50 + i * 10, -40 + i * 10, i % 2 ? 0x5f8f45 : 0x558240, .05);
-  const line = (u, U, v, V) => sheet(u, U, v, V, 0xf4f3ee, .09);
-  line(-32, 32, -49, -48.8); line(-32, 32, 48.8, 49); line(-32, -31.8, -49, 49); line(31.8, 32, -49, 49); line(-32, 32, -.1, .1);
-  for (const s of [1, -1]) { line(-20, 20, s * 32.6 - .1, s * 32.6 + .1); for (const u of [-20, 20]) line(u - .1, u + .1, min(s * 32.6, s * 49), max(s * 32.6, s * 49)); for (const u of [-3.66, 3.66]) F.box(u, s * 49, 0, .12, 2.44, .12, 0xffffff); F.box(0, s * 49, 2.4, 7.4, .12, .12, 0xffffff) }
-  for (const [u, v] of [[-52, -64], [52, -64], [-52, 64], [52, 64]]) { F.tube(u, v, 0, .5, .25, 30, 0xb9bfbe, 6); F.box(u * .985, v * .985, 28.5, 5, 3, .5, 0xe9ece8, 1, atan2(-u, v)) }
-});
-
+// The bullring, the stadium, the market and the churches of the barrios are in lineaedificios.js.
 // ---- bunkers of the isthmus and Fort Santa Bárbara ----
 // Low concrete works with firing slits; heights estimated.
 group(1200, () => {
@@ -299,24 +256,11 @@ group(1300, () => {
   }
 });
 
-// ---- La Atunara: church and harbour ----
-group(3000, () => {
-  // Iglesia del Carmen: a plain hall with a bell gable to the street.
-  const q = ringOf(replace(9349.6, -5153.3, 6.4)), Y = y0(9326, -5150);
-  prism(q, Y - 1.5, Y + 6.2, WHITE, 0xb0603f); prism(q, Y - 1.5, Y + .9, 0x5f93b8, null, .07); prism(q, Y + 5.8, Y + 6.3, 0x5f93b8, null, .2);
-  for (const e of edgesOf(q)) for (let t = 3.4; t < e.d - 2; t += 5) { arch(e, t, 1.3, Y + 2.2, Y + 4.8, 0x5f93b8, .05); arch(e, t, .9, Y + 2.4, Y + 4.6, 0x2b3a42, .1) }
-  const e = edgesOf(q).reduce((b, k) => k.d > 8 && k.nx < b.nx ? k : b, { nx: 2 });
-  if (e.d) {
-    const t = e.d / 2, f = frame(e.x + e.u * t, e.z + e.v * t, atan2(e.v, e.u), Y), s = e.nx * -sin(f.a) + e.nz * cos(f.a) > 0 ? 1 : -1, w = e.d;
-    f.face([[-w / 2, s * .1, 0], [w / 2, s * .1, 0], [w / 2, s * .1, 6.4], [2.2, s * .1, 8.6], [-2.2, s * .1, 8.6], [-w / 2, s * .1, 6.4]], WHITE);
-    f.box(0, 0, 8, 4.2, 3.4, .8, WHITE); f.face([[-2.4, s * .42, 11.4], [2.4, s * .42, 11.4], [0, s * .42, 12.9]], 0x5f93b8); f.box(0, 0, 11.2, 4.7, .25, 1.1, 0x5f93b8);
-    arch(e, t, 2.8, Y, Y + 4.2, 0x5f93b8, .14); arch(e, t, 2.1, Y, Y + 3.8, 0x5b3a24, .2);
-    for (const o of [-1, 1]) { arch(e, t + o, 1.1, Y + 8.6, Y + 10.8, 0x8fb3cf, .5); f.tube(o, s * .3, 9.3, .4, .16, .7, 0x8a6a34, 7) }
-    f.box(0, 0, 12.8, .1, 1.3, .1, IRON); f.box(0, 0, 13.5, .7, .1, .1, IRON);
-    // Our Lady of Carmen on a column, looking at the boats.
-    const at = spot(9243, -5152, 1.2, 16);
-    if (at) { const g = frame(...at, 0); g.tube(0, 0, -.2, 1.1, 1, .7, 0xcfc4ae, 8); g.tube(0, 0, .5, .4, .34, 2, WHITE, 8); g.tube(0, 0, 2.5, .42, .22, 1.2, 0x7a5a3a, 8); g.tube(0, 0, 3.4, .3, .18, .4, 0xf1efe6, 6); g.tube(0, 0, 3.8, .14, .12, .26, 0xe7c9a8, 6); g.tube(0, 0, 4.1, .2, .24, .1, 0xe0b23a, 8); solidCircle(...at, 1.1, 'post') }
-  }
+// ---- La Atunara: harbour ----
+group(900, () => {
+  // Our Lady of Carmen on a column, looking at the boats.
+  const at = spot(9243, -5152, 1.2, 16);
+  if (at) { const g = frame(...at, 0); g.tube(0, 0, -.2, 1.1, 1, .7, 0xcfc4ae, 8); g.tube(0, 0, .5, .4, .34, 2, WHITE, 8); g.tube(0, 0, 2.5, .42, .22, 1.2, 0x7a5a3a, 8); g.tube(0, 0, 3.4, .3, .18, .4, 0xf1efe6, 6); g.tube(0, 0, 3.8, .14, .12, .26, 0xe7c9a8, 6); g.tube(0, 0, 4.1, .2, .24, .1, 0xe0b23a, 8); solidCircle(...at, 1.1, 'post') }
 });
 quays([[9360, -5800, 9570, -5430]], { stone: 0xb3aa98, paving: 0xc9c2b2 });
 quays([[7080, -3500, 7830, -2850]]);
