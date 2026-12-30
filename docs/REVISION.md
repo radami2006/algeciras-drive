@@ -560,3 +560,20 @@ Fuentes: catastro INSPIRE; ortofoto PNOA y alturas PNOA-LiDAR (IGN, CC BY 4.0); 
 - **Fachadas (`retratosdatos.js`):** casas del pueblo y de Los Cortijillos anotadas una a una.
 
 Aproximado: los lados que no se ven desde la calle, la altura de las plantas del colegio (posterior al vuelo del LiDAR), el reparto de puertas y ventanas, la forma exacta de la ruina de la torre, el lugar de cada palmera y qué nave tiene cada color. Los nombres de los comercios son inventados.
+### La Línea de la Concepción (30 de diciembre de 2026)
+
+Fuentes: catastro INSPIRE; ortofoto PNOA y alturas PNOA-LiDAR (IGN, CC BY 4.0); OpenStreetMap (ODbL, diciembre de 2026); Google Street View (2014 a 2025) solo a ojo, desde el mismo punto y rumbo en el juego. Ninguna foto ni textura de terceros está en el repositorio.
+
+- **Edificio a edificio (`lalineadatos.js`, `lalinearows.js`):** plantas medidas con el LiDAR, color de cada cubierta, 537 edificios que faltaban y contornos que no lo eran fuera.
+- **Edificios públicos (`lineacivil.js`, `lineaedificios.js`, `lalinea.js`):** ayuntamiento, museos, conservatorio, mercado, estadio, hospital, colegios y plaza de toros. La iglesia lleva su zócalo y su cornisa ocres también en los costados.
+- **Fachadas (`retratosdatos.js`):** FACHADAS casas anotadas una a una desde la calle: tipo, color del muro y del remate, zócalo, teja y locales.
+- **Calles tan anchas como dejan sus casas (`profile.js`):** la calzada de las calles estrechas se ajusta a la pareja de fachadas más próxima, con 3,4 m como mínimo. Las tiras de balcones que el catastro da como edificio ya no pisan la calzada y se quita una mediana que cruzaba una vía de servicio.
+- **Rotondas (`lineaglorietas.js`, nuevo):** 32 isletas con su bordillo pintado, su suelo, su plantación y su monumento (arcos de ladrillo con tinajas, mástil de Carlos III, panel de barro).
+- **Aparcamientos (`aparcalinea.js`, nuevo):** 133, con unas 3.000 plazas pintadas, incluido el del estadio.
+- **Plazas (`lineaplazas.js`, nuevo):** plaza de la Constitución con su losa y su césped, fuentes, estatuas, juegos infantiles y suelo del parque Princesa Sofía.
+- **Mobiliario (`lineamobiliario.js`, nuevo):** contenedores, bancos, papeleras, marquesinas, quioscos, duchas de playa y bolardos donde los sitúa OpenStreetMap. Medianas azules y blancas en Pedreras, Cartagena, paseo del Mediterráneo y avenida de España.
+- **Verde (`lineaosm.js`, `lineaverde.js`, `copaslinea.js`):** tapias, piscinas, pistas y 11.300 copas con el sitio y la altura del LiDAR.
+- **Misión `atunara`:** empezaba dentro de una casa; el punto se mueve 17 m, a la calle.
+
+Aproximado: el reparto de puertas y ventanas, los lados que no se ven desde la calle, las figuras de las estatuas, qué juegos hay en cada parque, la altura de las tapias y las plazas de los aparcamientos sin líneas visibles. Los nombres de los comercios son inventados. En las calles viejas de menos de 3,4 m la calzada roza alguna fachada (menos de 30 cm).
+PENDIENTE
