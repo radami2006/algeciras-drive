@@ -567,7 +567,7 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0); muros, vallas, setos y líneas eléctri
 - **Tapias, vallas, setos y líneas eléctricas (`linderos.js`, `linderosdatos.js`, nuevos):** cada lindero entre San Roque, Puente Mayorga y Campamento va por su línea del mapa, en tramos continuos, y se corta donde pisaría un carril, una puerta o una casa. Líneas de 400, 220 y 66 kV con sus torres en su sitio.
 - **Campamento y Puente Mayorga (`campamento.js`, nuevo):** explanadas del astillero, recinto ferial, parque de arena, pista de patinaje y paseo de las Palmeras con adoquín, barandilla, farolas y palmeras a los dos lados.
 - **Puente Romano (`stoneBridge` en `infrastructure.js`):** arcos y pretiles de piedra y lomo de la calzada. El pretil del este se corta donde sale la calle Cádiz.
-- **Fachadas (`retratosdatos.js`):** 395 más en Campamento, Puente Mayorga, Guadarranque, la Estación y el oeste de San Roque. Una casa sin anotar toma los rasgos de sus vecinas anotadas.
+- **Fachadas (`retratosdatos.js`):** 397 más en Campamento, Puente Mayorga, Guadarranque, la Estación y el oeste de San Roque. Una casa sin anotar toma los rasgos de sus vecinas anotadas.
 - **Isla Verde (`camiones.js`, nuevo; `puertovivo.js`, `carpark.js`):** aparcamientos de camiones con su contorno y sus filas. Se quitan las palas de aerogenerador, los cubos y la plataforma del extremo exterior, que eran inventados: allí hay suelo desnudo, matorral y dos bloques de contenedores.
 - **Industria (`fabricas.js`):** tres balsas de decantación que faltaban. Refinería, Acerinox y central térmica se compararon con la ortofoto y no necesitaron más cambios.
 

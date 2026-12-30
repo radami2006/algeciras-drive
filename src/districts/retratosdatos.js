@@ -7088,9 +7088,11 @@ export const PORTRAITS = `
 4902.9 -5938.5 b f6f5f2 e0dcd4
 4904.2 -5638.3 a f3f2ee c8b8a0
 4908.6 -5655.3 a f3cfae f8f0e8 t
+4910.4 -5744.6 a f6f6f4 a89c90 f2
 4917.6 -5663.1 p e9e2d8 c8b8a0
 4925.6 -5781.2 a efe6d6 c87850
 4926.1 -5798.5 b e8c084 f0dcb8 x
+4932.8 -5775 a f6f6f4 a89c90 f2
 4933.7 -5790.9 p ece5dc 8a8488
 5083 -5573.7 a f3f4f4 a8605a t
 5087 -5513.4 b f6f6f6 dcdcdc
