@@ -60,7 +60,7 @@ function strip(s, t) {
 }
 
 // Kerbstones painted by turns blue and white, as La Línea has them.
-const STRIPED = /^Calle Pedreras$/, STONES = [0x2f62a8, 0xf0efea];
+const STRIPED = /^(Calle Pedreras|Paseo del Mediterráneo|Avenida de España)$/, STONES = [0x2f62a8, 0xf0efea];
 const runs = [];
 for (const r of routes) {
   if (!r.oneWay || r.ring || r.structure || !major(r) || own(r)) continue;

@@ -52,6 +52,8 @@ for (const t of PARK_PALMS.split(' ')) {
 // ---- walls, fences and hedges ----
 // One strip per line: its ends are shared and its top follows the mean ground,
 // so that it never climbs in steps.
+// The islands of the roundabouts have their own kerbs (lineaplazas.js, lineaglorietas.js).
+const ISLES = [[8999, -3327, 16], [8200, -5207, 9], [7132, -3860, 27], [7460, -3597, 26], [8203, -3304, 14], [7789, -3170, 13], [8745, -2830, 17], [9270, -4813, 16], [6909, -4555, 15], [9035, -4913, 17], [8340, -3305, 9], [8371, -5224, 11], [7088, -4921, 11], [6910, -4706, 10], [7853, -5130, 10], [7646, -4996, 10]];
 const WALL = [0xf4f1e8, 0xf4f1e8, 0xf4f1e8, 0xefe2c6, 0xe8c98c, 0xd9a07c, 0xc9c4b8, 0xb9b4a8];
 for (const row of WALLS.split('\n')) {
   const [a, b, steps] = row.slice(1).split(' '), kind = row[0], p = [[a / 2, b / 2]];
@@ -62,7 +64,7 @@ for (const row of WALLS.split('\n')) {
   for (let k = 1; k < p.length; k++) { const d = hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]), n = max(1, Math.round(d / 6)); for (let s = k > 1 ? 1 : 0; s <= n; s++) run.push([p[k - 1][0] + (p[k][0] - p[k - 1][0]) * s / n, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * s / n]) }
   // Drawn in lineaplazas.js, or low planters in rose render, as on the square of the Constitution.
   const [cx, cz] = [0, 1].map(i => run.reduce((t, q) => t + q[i], 0) / run.length);
-  if (hypot(cx - 8999, cz + 3327) < 16 || hypot(cx - 8200, cz + 5207) < 9 || cx > 7684 && cx < 7736 && cz > -3380 && cz < -3322) continue;
+  if (ISLES.some(([x, z, r]) => hypot(cx - x, cz - z) < r * .5 || hypot(cx - x, cz - z) < r + 2 && run.every(q => hypot(q[0] - x, q[1] - z) < r + 2)) || cx > 7684 && cx < 7736 && cz > -3380 && cz < -3322) continue;
   const planter = cx > 8210 && cx < 8300 && cz > -3482 && cz < -3318;
   const own = run.map(q => elevation(...q)), y = own.map((_, k) => { let t = 0, m = 0; for (let s = max(0, k - 2); s <= min(own.length - 1, k + 2); s++) { t += own[s]; m++ } return t / m });
   const q = luck(...p[0]), tone = planter ? 0xb8655a : kind === 'f' ? 0x59636a : WALL[floor(q * WALL.length)], H = planter ? .55 : kind === 'h' ? 1.5 : kind === 'f' ? 1.9 : kind === 'r' ? 1 : 1.5 + luck(p[0][1], p[0][0]) * .8, tiled = !planter && kind === 'w' && q * 13 % 1 < .22, block = !planter && kind === 'w' && tone === 0xb9b4a8;

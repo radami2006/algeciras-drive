@@ -49,6 +49,7 @@ const turns = [
   () => import('../districts/lineaedificios.js'),
   () => import('../districts/lineaverde.js'),
   () => import('../districts/lineaplazas.js'),
+  () => import('../districts/lineaglorietas.js'),
   () => import('../districts/lineamobiliario.js'),
   () => import('../districts/campohitos.js'),
   () => import('../districts/sanroque.js'),
