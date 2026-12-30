@@ -80,7 +80,7 @@ hub.groundDetails = (c, x, z, detail) => {
       c.lineWidth = 12.4; c.stroke(wide);
       c.lineWidth = 7; c.stroke(small);
       c.restore();
-      hub.paintPaths(c, tile)
+      hub.paintPaths(c, tile, z)
     }
   }
   before(c, x, z, detail)

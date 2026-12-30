@@ -345,7 +345,7 @@ function* paintSurface(x, z, detail) {
       if (edge) { c.strokeStyle = color; c.lineWidth = edge; c.lineJoin = 'round'; c.stroke(path) }
     }
     rasterize(); yield 'zones';
-    hub.paintPaths(c, tile);
+    hub.paintPaths(c, tile, z);
     paintTracks(c, x, z);
     rasterize(); yield 'paths';
     hub.groundDetails(c, x, z, detail);

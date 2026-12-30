@@ -1,4 +1,4 @@
-import { register } from '../core/hub.js';
+import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { atan2, floor, hypot, max, min, segments } from '../core/network.js';
 import { insideRing, localObstacle, solidCircle, solids } from '../core/roam.js';
@@ -159,7 +159,7 @@ function gateway(at, kind, tone, seed) {
 const OLD = [[-1500, 850, -900, 2150], [-900, 900, -350, 2150]];
 const wired = (x, z) => onSlope(x, z) && x > -3700 || OLD.some(q => x > q[0] && z > q[1] && x < q[2] && z < q[3]);
 for (const s of segments) {
-  if (s.d < 30 || s.w > 9.5 || !s.name || s.route.structure || s.route.highwayRef || s.route.ring || !wired(s.x, s.z) || !wired(s.X, s.Z) || luck(s.name.length, s.name.charCodeAt(1), 4) > .62) continue;
+  if (s.d < 30 || s.w > 9.5 || !s.name || s.route.structure || s.route.highwayRef || s.route.ring || hub.noPoles?.((s.x + s.X) / 2, (s.z + s.Z) / 2) || !wired(s.x, s.z) || !wired(s.X, s.Z) || luck(s.name.length, s.name.charCodeAt(1), 4) > .62) continue;
   const u = (s.X - s.x) / s.d, v = (s.Z - s.z) / s.d, side = luck(s.name.charCodeAt(0), s.name.length, 6) < .5 ? 1 : -1, o = roadWidth(s) / 2 + .5;
   const wood = luck(s.x, s.z, 8) < .7, line = [];
   for (let t = 5; t < s.d - 4; t += 27) for (const e of [0, 2, -2, 4, 6]) {

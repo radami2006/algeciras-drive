@@ -90,7 +90,7 @@ for (const run of runs) {
     // Tapered noses at both ends.
     const line = part.map((p, k) => { const t = first && k === 0 || last && k === part.length - 1 ? .3 : 0, w = q => [p[q][0] + (p.x - p[q][0]) * t, p[q][1] + (p.z - p[q][1]) * t]; return { a: w('a'), b: w('b'), x: p.x, z: p.z, gap: p.gap } });
     localObstacle([...line.flatMap(p => p.a), ...line.toReversed().flatMap(p => p.b)], 'kerb');
-    const planted = line.map(p => p.gap > 1.7 && !furnished(p.x, p.z));
+    const planted = line.map(p => p.gap > 1.7 && !furnished(p.x, p.z) && !hub.lawnMedian?.(p.x, p.z));
     add(m.x, m.z, detail => {
       const base = elevation(m.x, m.z), at = ([x, z], y) => [x, elevation(x, z) - base + y, z], lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       for (let k = 1; k < line.length; k++) {

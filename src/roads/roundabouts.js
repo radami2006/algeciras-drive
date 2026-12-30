@@ -103,14 +103,15 @@ import { streetPoint } from '../districts/paseo.js';
     const N = max(16, min(40, Math.ceil(ri * 3.2)));
     const h = (x, z, o) => elevation(x, z) - L + o;
     const seed = hash(cx, cz), gravel = seed > .62 && ri > 5;
-    const topColor = gravel ? 0xb7a57e : seed > .3 ? 0x6e8e45 : 0x7a994d;
+    const own = hub.islandOf?.(cx, cz);
+    const topColor = own?.color ?? (gravel ? 0xb7a57e : seed > .3 ? 0x6e8e45 : 0x7a994d);
     const rim = [], inner = [], apron = ri - .45;
     for (let i = 0; i < N; i++) {
       const a = i * PI * 2 / N, c = cos(a), s = sin(a);
       rim.push([cx + ri * c, cz + ri * s]);
       inner.push([cx + apron * c, cz + apron * s])
     }
-    const centre = [cx, h(cx, cz, KERB + (gravel ? .04 : .3)), cz];
+    const centre = [cx, h(cx, cz, KERB + (own ? own.dome ?? .04 : gravel ? .04 : .3)), cz];
     for (let i = 0; i < N; i++) {
       const k = (i + 1) % N, [x0, z0] = rim[i], [x1, z1] = rim[k], [u0, v0] = inner[i], [u1, v1] = inner[k];
       const t0 = h(x0, z0, KERB), t1 = h(x1, z1, KERB);
@@ -119,6 +120,8 @@ import { streetPoint } from '../districts/paseo.js';
       quad([x0, t0, z0], [x1, t1, z1], [u1, h(u1, v1, KERB), v1], [u0, h(u0, v0, KERB), v0], 0xe0dccd, 1.1);
       tri([u0, h(u0, v0, KERB), v0], [u1, h(u1, v1, KERB), v1], centre, topColor)
     }
+    // A district that knows the real island dresses it (surkit.js).
+    if (own) { own.draw?.(detail, (x, z) => h(x, z, KERB), apron); return }
     if (ri < 3) {
       if (detail) shrub(cx, h(cx, cz, KERB), cz, ri * .55, 1.1, detail);
       return
