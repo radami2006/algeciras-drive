@@ -10,6 +10,7 @@ import { yardFinish } from './puertovivo.js';
 import './tangersuelo.js';
 import './medina.js';
 import './puertotanger.js';
+import './tangerplazas.js';
 import './tangerville.js';
 import './tangerarenas.js';
 import './tangercampo.js';
