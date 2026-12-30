@@ -406,5 +406,13 @@ Fuentes: OpenStreetMap (© sus colaboradores, ODbL) para calles, contornos, mezq
 - **Plazas (`tangerplazas.js`):** plaza de la Kasba con palacio, museo y mezquita; Borj en-Nâam; Zoco Grande con Sidi Bou Abid y su arcada; explanada bajo las murallas.
 - **Mezquitas (`tangermezquitas.js`, `tangergreen.js`):** las de barrio en su sitio, con alminar, y unos 2.600 árboles de avenida.
 - **Ciudad nueva (`tangerhitos.js`):** catedral, mezquita Mohammed V, Gran Mezquita, mezquita del Puerto, San Andrés, Correos, torres de la estación, bordillos rojos y blancos y aceras ajedrezadas del bulevar.
+- **Calles de barrio (`tangercalles.js`, `tangerstreets.js`):** 558 km de calles pequeñas que faltaban, pintadas en el suelo con su acera, y cemento entre las casas en lugar de campo. No llevan tráfico.
+- **Parques y bosques (`tangerbosques.js`, `tangercampo.js`):** parque de Villa Harris, bosques de Malabata, el gran parque al oeste de la plaza circular y los jardines de la plaza de las Naciones; 12 km de paseos y 36 plazas pequeñas.
+- **Corniche (`tangerville.js`):** losa clara con franja de césped y palmeras junto a la avenida, cajas de vidrio de las escaleras del aparcamiento y dunas.
+- **Plazas de Francia y de las Naciones (`tangerhitos.js`):** fuente en la rotonda; losas claras, césped, palmeras y macetones.
+- **Puerto y Malabata:** solares de tierra del puerto nuevo; hoteles y bloques de Malabata con su altura, leída por la sombra en la vista aérea.
+- **Color (`barrios.js`):** el enlucido de las tres familias de fachadas de Tánger es más blanco; las españolas no cambian.
 
-Aproximado por falta de fotos: alturas y ventanas de casi todas las casas; el dibujo de las parcelas de la medina; altura, color y esquina del alminar de cada mezquita de barrio; la especie de cada árbol; los lados no visibles de la catedral, las grandes mezquitas y San Andrés; Malabata, el aeropuerto y los barrios de fuera, que siguen el plano pero no tienen fachadas retratadas. Los rótulos de comercios y hoteles son inventados.
+La vista aérea es Esri World Imagery, mirada solo a ojo.
+
+Aproximado por falta de fotos: alturas y ventanas de casi todas las casas; el dibujo de las parcelas de la medina; altura, color y esquina del alminar de cada mezquita de barrio; la especie y el lugar de cada árbol de los parques; el ancho de las calles de barrio; las alturas de Malabata; los lados no visibles de la catedral, las grandes mezquitas y San Andrés; Malabata, el aeropuerto y los barrios de fuera, que siguen el plano pero no tienen fachadas retratadas. Los rótulos de comercios y hoteles son inventados.
