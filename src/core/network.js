@@ -3,6 +3,7 @@ import { CITY } from '../data/city.js';
 import { BAY } from '../data/bay.js';
 import { TANGER } from '../data/tanger.js';
 import { added, mended } from './tangerplots.js';
+import { VIAS } from '../data/gibraltarvias.js';
 import { GONE, MORE } from './buildingsmore.js';
 import { HEIGHTS, VOID } from './alturas.js';
 import { ADDED, EMPTY, TALL } from './alturasbarrios.js';
@@ -23,7 +24,7 @@ const $ = id => document.getElementById(id),
   } = Math;
 const [roads, buildings, areas, sea] = CITY;
 // The rest of the bay follows Algeciras, whose indices stay as they were.
-for (const [own, more] of [[roads, BAY[0]], [buildings, BAY[1]], [areas, BAY[2]], [roads, TANGER[0]], [buildings, mended(TANGER[1])], [areas, TANGER[2]], [buildings, MORE], [buildings, ADDED], [buildings, added(mended(TANGER[1]), TANGER[0])]]) for (const item of more) own.push(item);
+for (const [own, more] of [[roads, BAY[0]], [buildings, BAY[1]], [areas, BAY[2]], [roads, TANGER[0]], [buildings, mended(TANGER[1])], [areas, TANGER[2]], [buildings, MORE], [buildings, ADDED], [buildings, added(mended(TANGER[1]), TANGER[0])], [roads, VIAS]]) for (const item of more) own.push(item);
 for (const [x, z] of GONE) { const i = buildings.findIndex(([, p]) => p[0] === x && p[1] === z); if (i >= 0) buildings.splice(i, 1) }
 // Two tables by first corner: outlines with nothing on them, and true heights.
 {

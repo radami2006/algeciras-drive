@@ -484,3 +484,29 @@ Fuentes: OpenStreetMap (© sus colaboradores, ODbL) para calles, contornos, mezq
 La vista aérea es Esri World Imagery, mirada solo a ojo.
 
 Aproximado por falta de fotos: alturas y ventanas de casi todas las casas; el dibujo de las parcelas de la medina; altura, color y esquina del alminar de cada mezquita de barrio; la especie y el lugar de cada árbol de los parques; el ancho de las calles de barrio; las alturas de Malabata; los lados no visibles de la catedral, las grandes mezquitas y San Andrés; Malabata, el aeropuerto y los barrios de fuera, que siguen el plano pero no tienen fachadas retratadas. Los rótulos de comercios y hoteles son inventados.
+### Gibraltar: carreteras que faltaban, monumentos, muros y primeras fachadas (30 de diciembre de 2026)
+
+Fuentes: trazados, contornos, muros, escaleras, piscinas y arbolado de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego. La ortofoto PNOA no cubre Gibraltar.
+
+- **Carreteras (`viasgibraltar.js`, `data/gibraltarvias.js`):** casi 8 km que no estaban: la costa este (Sir Herbert Miles), Dudley Ward Way y Keightley Way con sus túneles y Kingsway bajo la pista. Ya se puede dar la vuelta al Peñón.
+- **Edificios singulares (`gibraltarobras.js`, `gibraltarpublicos.js`):** terminal acristalada con Kingsway por debajo, catedral de la Santísima Trinidad, King's Chapel, cuartel de Casemates con sus arcos, galería de Dudley Ward, ayuntamiento, el Convent con su cuerpo de guardia, Santa María la Coronada, el Sagrado Corazón y el bloque acristalado de Main Street. El faro de Punta Europa lleva su segundo cuerpo blanco y la linterna.
+- **Fachadas (`gibraltarcasas.js`, `gibraltardatos.js`):** tipo, colores y altura casa a casa, leídos en la foto. Las casas que no se ven toman el aspecto de una de las tres vecinas anotadas más próximas de su tamaño. Las fachadas sin balcones ya no salen con balcón corrido en todas las plantas. Los bloques de Laguna llevan su cubierta gris volada.
+- **Muros (`gibraltarmuros.js`, `data/gibraltarmuros.js`):** muros de contención, tapias, vallas, setos, escalinatas y piscinas sobre su trazado real, en cintas continuas con huecos en las puertas.
+- **Arbolado (`gibraltarverde.js`):** unos 1.540 árboles en su sitio.
+
+Aproximado: alturas y materiales de los muros, que el mapa no da; número de ventanas y sitio de cada mirador; especie y tamaño de los árboles; cubiertas y traseras de los monumentos; la torre del reloj de Santa María. Los comercios llevan nombre inventado.
+
+### Gibraltar: segunda pasada, 867 fachadas, bloques, suelos y gasolineras (30 de diciembre de 2026)
+
+Fuentes: las mismas (OpenStreetMap, ODbL; Google Street View a ojo). Los colores y las alturas se leen en la foto con una escala de metros encima.
+
+- **Fachadas (`gibraltardatos.js`):** 867 de unos 2.120 edificios anotados uno a uno, con sus alturas: casco viejo, torres del relleno oeste, Rosia, Punta Europa, el pueblo de Catalan Bay, Devil's Tower Road y Halifax Road.
+- **Sandy Bay (`gibraltarobras.js`):** las casas blancas de tablas con medio tejado rojo junto a la carretera y sus pisos de balcones hacia la playa, donde había un bloque.
+- **Gasolineras y marquesina de la terminal (`gibraltarobras.js`):** cuatro contornos que salían como bloques de pisos son ahora cubiertas sobre postes, con surtidores, y se puede pasar por debajo.
+- **Suelos (`gibraltarsuelos.js`, `data/gibraltarsuelos.js`):** 234 aparcamientos al aire libre con sus rayas, 33 plazas y 22 parques infantiles que se veían como hierba.
+- **Mezquita de Punta Europa:** toda blanca, con el minarete rematado en aguja.
+- **Calles y muros:** las calles nuevas se apartan de las casas y las estrechas llevan su ancho; los muros se corren fuera de la calzada en lugar de desaparecer. Las bocas de los túneles siguen la ladera.
+
+Aproximado: los aproximadamente 1.250 edificios sin anotar toman el aspecto de sus vecinos; número y reparto de las plazas de aparcamiento, que se trazan a lo largo de los lados; sitio de postes y surtidores; número de casas y plantas de Sandy Bay; traseras y patios.
+
+Queda: el resto de casas pequeñas, sobre todo las que no se ven desde ninguna calle; los bajos comerciales con arcos de Waterport Terraces; la estación inferior del teleférico, el astillero y el Parlamento, que siguen simplificados; mobiliario y barandillas de los paseos.

@@ -159,7 +159,7 @@ function tunnelPortals(track) {
 
 drawTunnelSigns(tunnelPortals(passages.get(1)));
 
-function roadPortal(p,half,detail,sideOfMouth) {
+function roadPortal(p,half,detail,sideOfMouth,bore) {
   const point=(r,y,depth=0)=>{
     const q=roadPoint(p,r,y);
     q[0]-=sideOfMouth*p.v*depth;
@@ -168,8 +168,16 @@ function roadPortal(p,half,detail,sideOfMouth) {
   };
   const panel=(l,b,r,t,color)=>quad(point(l,b),point(r,b),point(r,t),point(l,t),color);
   const crown=max(6.6,max(p.h,p.left,p.right)-p.y+.42);
-  panel(-half-.6,5.38,half+.6,crown-.18,0xbcb9ae);
-  panel(-half-.63,crown-.18,half+.63,crown+.04,0xe3dece);
+  if (bore) {
+    // In the rock the face ends where the hillside does, not on a level line,
+    // with a concrete lintel over the road.
+    const w=half+.6,top=[p.left,p.h,p.right].map(h=>max(6.6,h-p.y+.42)),slope=(l,r,b,B,t,Tr,color)=>quad(point(l,b),point(r,B),point(r,Tr),point(l,t),color);
+    for (const [l,r,h,H] of [[-w,0,top[0],top[1]],[0,w,top[1],top[2]]]) { slope(l,r,5.38,5.38,h-.18,H-.18,0x8f8879); slope(l,r,h-.18,H-.18,h+.04,H+.04,0xa39c8c) }
+    panel(-w-.03,5.38,w+.03,6.1,0xc9c3b4)
+  } else {
+    panel(-half-.6,5.38,half+.6,crown-.18,0xbcb9ae);
+    panel(-half-.63,crown-.18,half+.63,crown+.04,0xe3dece)
+  }
   panel(-half-.6,5.2,half+.6,5.38,0x3c4748);
   for (const side of [-1,1]) {
     panel(side*half,0,side*(half+.6),5.2,0xa7a59e);
@@ -185,8 +193,8 @@ function tunnelWalls(section,detail,j) {
   if (a.grade && b.grade) return;
   if (span) {
     roadBand(a,b,-w,5.2,w,5.2,0x555f63);
-    if (a.s===track.start) roadPortal(a,w,detail,-1);
-    if (b.s===track.end) roadPortal(b,w,detail,1)
+    if (a.s===track.start) roadPortal(a,w,detail,-1,track.bore);
+    if (b.s===track.end) roadPortal(b,w,detail,1,track.bore)
   }
   for (const side of [-1,1]) {
     const r=w*side;

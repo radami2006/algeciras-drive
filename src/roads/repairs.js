@@ -3,6 +3,7 @@ import { STRAIT, elevation, elevations, gridDepth, gridWidth } from '../core/ter
 import { insideBuilding } from '../core/roam.js';
 import { transport } from '../data/transport.js';
 import { urbanData } from '../data/urban.js';
+import './viasgibraltar.js';
 import { gradeCrossings, gradeSouth, layCrossings } from './crossings.js';
 import { addDeck, shapeGround } from './accesosur.js';
 
