@@ -1252,7 +1252,7 @@ function frame(now) {
       hudTime=now
     }
     if (force || ambient || active || traffic || hub.walker || airborne || shoulderShift!==shoulderTarget() || settling() || burning || slipNow>.05 || effectsLive() || oldX!==x || oldZ!==z || oldAngle!==camAngle ||
-      oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || ((hub.queue.length || hub.lastChunk==null || hub.face<6))) render();
+      oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || ((hub.queue.length || hub.pendingShells() || hub.lastChunk==null || hub.face<6))) render();
     boardHint()
   }
   enterZone(now);
@@ -1267,7 +1267,7 @@ function frame(now) {
     }
     else if ($('percent').textContent!=='96%') loadStage(96,'Dibujando el frente marítimo…')
   }
-  if (moving || ambient || dirty || pedsBusy || ((hub.queue.length || (!flight && hub.face<6)))) wake();
+  if (moving || ambient || dirty || pedsBusy || ((hub.queue.length || hub.pendingShells() || (!flight && hub.face<6)))) wake();
   else last=0
 }
 

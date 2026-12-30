@@ -396,3 +396,16 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+### Niveles de detalle y rendimiento (30 de diciembre de 2026)
+
+Sin fuentes nuevas: los datos y las formas de la ciudad son los mismos.
+
+- **Niveles de detalle (`world.js`, `barrios.js`, `vegetation.js`):** cada celda de 120 m pasa por cuatro niveles: completa, dos intermedios desde 120 y 240 m, y solo edificios con sus muros, tejados y colores. El volumen simple queda para lo más lejano.
+- **Dibujo (`ranges.js`, `shellpool.js`, nuevos):** los edificios lejanos comparten búferes y cada material se dibuja en una llamada. El recorte por la vista se hace por tramos, sin rehacer índices.
+- **Suelo (`landcard.js`, `inkwell.js`, nuevos):** la tarjeta gráfica clasifica el suelo de la ortofoto y la pintura de cada celda se reparte entre fotogramas. Si la tarjeta no puede, lo hace el procesador como antes; los dos métodos deben cambiarse a la vez.
+- **Carga:** cruces, medianas, vías, reparaciones y varios distritos buscan por cuadrícula en lugar de recorrer todo el mapa.
+
+Medido en un ordenador, en calidad alta y antes de juntar las zonas nuevas: la carga baja de unos 35 a 22,5 s; las llamadas de dibujo, entre un 5 y un 17 %; el peor fotograma del procesador al recorrer el centro, de 90 a 21 ms. El tiempo medio de fotograma al conducir apenas cambia.
+
+Aproximado: la máscara del suelo de la tarjeta difiere de la del procesador en 2/255 o menos en el 99,96 % de los píxeles, con un máximo de 13/255. Pendiente: la carga de los distritos más grandes y la espera de los sombreadores en el primer fotograma.

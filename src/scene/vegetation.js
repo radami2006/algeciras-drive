@@ -4,7 +4,7 @@ import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, s
 import { insideRing, insideTown, localObstacle, obstacleCell, solidBox, solidCircle, solids } from '../core/roam.js';
 import { lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
-import { T, box, cylinder, pavement, quad, rand, scene, tri } from './world.js';
+import { T, box, cylinder, pavement, quad, rand, scene, tri, tier } from './world.js';
 import { hillMaterial, horizon } from './panorama.js';
 import { landAt, matchHills } from './landcover.js';
 register({ get scannedLeaves() { return scannedLeaves }, set scannedLeaves(v) { scannedLeaves = v }, get branchTile() { return branchTile }, set branchTile(v) { branchTile = v }, get fanLeaf() { return fanLeaf }, set fanLeaf(v) { fanLeaf = v }, get plantAtlas() { return plantAtlas }, set plantAtlas(v) { plantAtlas = v }, get plantFaces() { return plantFaces }, get foliage() { return foliage }, get leafQuad() { return leafQuad }, set leafQuad(v) { leafQuad = v }, get freshTrees() { return freshTrees }, get paintTreeWells() { return paintTreeWells }, set paintTreeWells(v) { paintTreeWells = v }, get stem() { return stem }, set stem(v) { stem = v }, get spray() { return spray }, set spray(v) { spray = v }, get tuft() { return tuft }, set tuft(v) { tuft = v }, get shrub() { return shrub }, set shrub(v) { shrub = v }, get grove() { return grove }, set grove(v) { grove = v }, get fanPalm() { return fanPalm }, set fanPalm(v) { fanPalm = v }, get palm() { return palm }, set palm(v) { palm = v }, get oleander() { return oleander }, set oleander(v) { oleander = v }, get plantSteps() { return plantSteps }, get plantLand() { return plantLand }, set plantLand(v) { plantLand = v } });
@@ -280,6 +280,7 @@ foliage.onBeforeCompile = shader => {
 
 // Negative U marks the alpha-tested geometry in the shared shadow pass.
 function leafQuad(a, b, c, d, id, tint = 1, lo = 0, hi = 1, left = 0, right = 1) {
+  if (tier === 3) return; // shells have no plants
   const u = id % 4 + .007, v = floor(id / 4) + .007;
   hub.frontQuad(a,b,c,d,plantFaces,-(u+.986*left)/4,-(u+.986*right)/4,
     (v+.986*(1-lo))/4,(v+.986*(1-hi))/4,tint*.74,tint*1.04)
@@ -351,7 +352,7 @@ function tuft(x, y, z, h) {
 
 function shrub(x, y, z, r, h, detail = true) {
   const phase = x * 3 + z;
-  for (let j = 0; j < (detail && !low ? 5 : 3); j++) {
+  for (let j = 0; j < (detail && !low && !tier ? 5 : 3); j++) {
     const a = j * 2.4 + phase;
     spray(x + r * .26 * cos(a), y - h * .12, z + r * .26 * sin(a), r, h * 1.28, a, j % 2, .83 + .17 * cos(
       a), h * .24)
@@ -362,7 +363,7 @@ function grove(x, z, small = false, y = 0, detail = true) {
   const phase = rand() * 6.28,
     scale = small ? .705 + .096*sin(phase*4.31) : .859 + rand() * .41;
   const height = scale * (small ? 3.9 : 4.1 + rand() * .74);
-  const dense = detail && !low;
+  const dense = detail && !low && !tier;
   const selector = small ? 7 : floor(rand()*4);
   const type = selector === 3 ? 9 : selector;
   const airy = type === 9;
@@ -398,7 +399,7 @@ function grove(x, z, small = false, y = 0, detail = true) {
       if (i%2===0) spray(X+.57*size*ca,H+.135*h,Z+.57*size*sa,w*.67,-h*.64,a-.68,type,light*.74,.72*size)
     }
   }
-  if(detail) for(let k=0;k<3;k++){
+  if(detail && !tier) for(let k=0;k<3;k++){
     const a=k*2.09+phase;
     tuft(x+cos(a)*.23,y-.04,z+sin(a)*.23,.161+.052*sin(a))
   }
@@ -481,7 +482,7 @@ function drift(x, z) {
 // Umbrella crown on a long bare trunk, flat below.
 function stonePine(x, z, h, y, detail) {
   const p = hash2(x, z) * 6.28, lean = .05 * h, X = x + lean * cos(p), Z = z + lean * sin(p);
-  const dense = detail && !low, r = h * .4, fork = y + h * .66, n = dense ? 11 : 6;
+  const dense = detail && !low && !tier, r = h * .4, fork = y + h * .66, n = dense ? 11 : 6;
   stem(x, y - .4, z, X, fork, Z, .034 * h, .022 * h, 5, dense ? 7 : 4);
   for (let i = 0; i < n; i++) {
     const a = p + i * 2.39996, q = i ? r * (.42 + .5 * ((i * .618) % 1)) : 0;
@@ -499,7 +500,7 @@ function stonePine(x, z, h, y, detail) {
 
 // Low, many-stemmed olive with a grey crown.
 function wildOlive(x, z, h, y, detail) {
-  const p = hash2(x, z) * 6.28, n = detail && !low ? 7 : 4;
+  const p = hash2(x, z) * 6.28, n = detail && !low && !tier ? 7 : 4;
   for (let i = 0; i < n; i++) {
     const a = p + i * 2.39996, q = i ? h * .3 : 0, X = x + cos(a) * q, Z = z + sin(a) * q;
     const top = y + h * (i ? .72 + .16 * sin(i * 5 + p) : 1), w = h * .36;
@@ -511,7 +512,7 @@ function wildOlive(x, z, h, y, detail) {
 
 // Thick trunk, stripped to red below the first fork, and a broad dome.
 function corkOak(x, z, h, y, detail) {
-  const p = hash2(x, z) * 6.28, dense = detail && !low, n = dense ? 9 : 5;
+  const p = hash2(x, z) * 6.28, dense = detail && !low && !tier, n = dense ? 9 : 5;
   const X = x + .3 * cos(p), Z = z + .3 * sin(p), fork = y + h * .36, first = hub.frontTint.length;
   stem(x, y - .4, z, X, fork, Z, .062 * h, .05 * h, 5, dense ? 8 : 5);
   for (let j = first; j < hub.frontTint.length; j += 3) {
@@ -529,7 +530,7 @@ function corkOak(x, z, h, y, detail) {
 }
 
 function oleander(x, z, h, y = 0, detail = true) {
-  const p = hash2(x, z) * 6.28, n = detail && !low ? 5 : 3;
+  const p = hash2(x, z) * 6.28, n = detail && !low && !tier ? 5 : 3;
   for (let i = 0; i < n; i++) {
     const a = p + i * 2.4, X = x + .3 * h * cos(a), Z = z + .3 * h * sin(a);
     spray(X, y - .1, Z, h * .72, h * (1.5 + .25 * sin(i * 3 + p)), a, 14, 1 + .12 * cos(a), h * .3)
@@ -538,7 +539,7 @@ function oleander(x, z, h, y = 0, detail = true) {
 
 function cane(x, z, h, y, detail) {
   const p = hash2(x, z) * 6.28;
-  for (let i = 0; i < (detail && !low ? 4 : 2); i++) {
+  for (let i = 0; i < (detail && !low && !tier ? 4 : 2); i++) {
     const a = p + i * 2.2;
     spray(x + .7 * cos(a), y - .15, z + .7 * sin(a), h * .5, h * (.86 + .14 * cos(i * 4 + p)), a, 13, .94 + .1 * cos(a), h * .12)
   }
@@ -546,7 +547,7 @@ function cane(x, z, h, y, detail) {
 
 function palmetto(x, y, z, s, detail = true) {
   const p = hash2(x, z) * 6.28;
-  for (let i = 0; i < (detail && !low ? 8 : 4); i++) {
+  for (let i = 0; i < (detail && !low && !tier ? 8 : 4); i++) {
     const a = p + i * 2.4, r = s * (.5 + .4 * hash2(i, x));
     spray(x + cos(a) * r * .4, y - .4 * s, z + sin(a) * r * .4, s * .62, s * (1.15 + .35 * hash2(z, i)), a, 8, .8, s * .5)
   }
@@ -875,7 +876,7 @@ function enclosure(o, kind, gate = 0) {
 // One panel. 0 wire, 1 canes, 2 odd doors and bed bases, 3 rendered wall,
 // 4 ribbed hoarding, 5 prickly pears.
 function fencePanel(a, b, kind, n, detail) {
-  const g = elevation(...a), G = elevation(...b), luck = hash2(n, kind + 3), fine = detail && !low;
+  const g = elevation(...a), G = elevation(...b), luck = hash2(n, kind + 3), fine = detail && !low && !tier;
   const at = (t, h) => [a[0] + (b[0] - a[0]) * t, g + (G - g) * t + h, a[1] + (b[1] - a[1]) * t];
   const board = (t, T, h, H, tone, light = 1) => quad(at(t, h), at(T, h), at(T, H), at(t, H), tone, light);
   if (kind === 0) {
@@ -921,7 +922,7 @@ function hut(o, s, t, w, d, h, tone) {
 }
 function drum(o, s, t, tone) {
   const [x, z] = o.P(s, t);
-  cylinder(x, z, o.g(s, t) - .1, .31, 1, tone, o.detail && !low ? 10 : 6)
+  cylinder(x, z, o.g(s, t) - .1, .31, 1, tone, o.detail && !low && !tier ? 10 : 6)
 }
 
 function allotment(o) {
@@ -941,7 +942,7 @@ function allotment(o) {
       const [x, z] = P(s, t), y = g(s, t);
       if (crop === 1) { // beans on crossed canes
         spray(x, y, z, .55, 1.55, o.a, 13, .9);
-        if (detail && !low) for (const q of [-.3, .3]) quad([x + q * cos(o.a) - .02, y, z + q * sin(o.a)], [x + q * cos(o.a) + .02, y, z + q * sin(o.a)], [x + .02, y + 1.8, z], [x - .02, y + 1.8, z], 0xb39c62)
+        if (detail && !low && !tier) for (const q of [-.3, .3]) quad([x + q * cos(o.a) - .02, y, z + q * sin(o.a)], [x + q * cos(o.a) + .02, y, z + q * sin(o.a)], [x + .02, y + 1.8, z], [x - .02, y + 1.8, z], 0xb39c62)
       } else shrub(x, y - .05, z, crop === 0 ? .32 : .42, crop === 2 ? .6 : .36, false)
     }
   }
@@ -993,7 +994,7 @@ function shell(o) {
     const [x, z] = P(s * (w - .25), t * (d - .25));
     box(x, y, z, .32, h, .32, 0xa29e93, o.a);
     box(x, y + h + .28, z, .3, .35, .3, 0xa29e93, o.a);
-    if (detail && !low) for (const [e, f] of [[-.1, -.1], [.1, -.1], [.1, .1], [-.1, .1]]) box(x + e, y + h + .6, z + f, .02, .75, .02, 0x7d4a30)
+    if (detail && !low && !tier) for (const [e, f] of [[-.1, -.1], [.1, -.1], [.1, .1], [-.1, .1]]) box(x + e, y + h + .6, z + f, .02, .75, .02, 0x7d4a30)
   }
   // Two walls were begun in hollow brick.
   const wall = (s, t, S, T, H) => { const a = P(s, t), b = P(S, T); for (const q of [0, .12]) quad([a[0] + q, y, a[1] + q], [b[0] + q, y, b[1] + q], [b[0] + q, y + H * .8, b[1] + q], [a[0] + q, y + H, a[1] + q], 0xb8704c, q ? .8 : 1) };
@@ -1135,7 +1136,7 @@ function* boundaries(gx, gz, detail, free, fresh) {
         if (fresh) laid.push([...a, ...b])
       } else {
         box(a[0], g - .3, a[1], .1, 1.55, .1, 0x9c9686, k);
-        if (detail && !low) for (const h of [.4, .78, 1.14])
+        if (detail && !low && !tier) for (const h of [.4, .78, 1.14])
           quad([a[0], g + h - .012, a[1]], [b[0], G + h - .012, b[1]], [b[0], G + h + .012, b[1]], [a[0], g + h + .012, a[1]], 0x77756c)
       }
     }
@@ -1147,7 +1148,7 @@ function* boundaries(gx, gz, detail, free, fresh) {
 const laid = [];
 
 function stoneWall(a, b, g, G, nx, nz, n, detail, ruin) {
-  const fine = detail && !low, cols = fine ? 4 : 1, rows = fine ? 2 : 1;
+  const fine = detail && !low && !tier, cols = fine ? 4 : 1, rows = fine ? 2 : 1;
   const crest = t => .74 + .2 * hash2(n * 4 + t * 4, 5) - (ruin < .24 ? .34 : 0), tones = [0x9d947f, 0x8c8471, 0xa89f8a, 0x7e7767];
   const p = (t, y, s, w) => [a[0] + (b[0] - a[0]) * t + nx * s * w, g + (G - g) * t + y, a[1] + (b[1] - a[1]) * t + nz * s * w];
   for (let k = 0; k < cols; k++) {

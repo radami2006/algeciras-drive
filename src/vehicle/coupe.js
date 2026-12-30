@@ -164,7 +164,7 @@ function reflectSurroundings() {
   districtProbe.value=null;
   districtReflect.value=false;
   renderer.setRenderTarget(reflectionTarget,face);
-  renderer.render(scene,probe.children[face++]);
+  hub.drawAside(probe.children[face++]);
   renderer.setRenderTarget(null);
   if (face===6) probeReady=true;
   districtProbe.value=probeReady ? reflectionTarget.texture : null;

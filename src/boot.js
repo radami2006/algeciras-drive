@@ -60,6 +60,7 @@ async function boot() {
   }
   await import('./groups/roadworks.js');
   await load3D();
+  hub.warmShaders();
   loadStage(84,'Arrancando el coche…');
   await import('./groups/play.js')
 }

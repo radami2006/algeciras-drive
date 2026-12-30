@@ -1,9 +1,13 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, cos, key, max, nearest, sin } from '../core/network.js';
-import { T, activeCells, camera, col, scene } from './world.js';
+import { T, activeCells, camera, col, renderer, scene, shells } from './world.js';
 import { low } from '../core/graphics.js';
-import { cityOutline, horizon, selectScenery } from './panorama.js';
+import { cityOutline, farUniforms, horizon, selectScenery } from './panorama.js';
+import { selectFields } from './monument.js';
+import { openShelves, selectShells, shelve, unshelve } from './shellpool.js';
+Object.assign(hub,{shelve,unshelve});
+openShelves();
 import { parked, parkedCars } from './streets.js';
 import { harbour, mirrorCamera } from './harbour.js';
 import { rinconcillo } from '../districts/rinconcillo.js';
@@ -291,18 +295,36 @@ function nearbyCars(eye,frustum) {
 }
 
 const viewFrustum = new T.Frustum(), viewProjection = new T.Matrix4();
-scene.onBeforeRender = (renderer,scene,eye) => {
+const prepare = scene.onBeforeRender = (renderer,scene,eye) => {
   viewProjection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse);
   viewFrustum.setFromProjectionMatrix(viewProjection);
   for (const part of harbour.children) selectScenery(part.geometry,viewFrustum);
+  selectFields(eye,viewFrustum,eye===sunlight);
+  // Only the picture itself shows the shells; the bay and the paint of the
+  // car reflect the plain volumes in their place.
+  const own=eye===camera;
+  farUniforms.own.value=own;
+  farUniforms.fogDensity.value=scene.fog.density;
+  selectShells(shells,viewFrustum,own);
+  for (const shell of shells.values()) if (shell?.visible)
+    for (const m of shell.children) m.visible=own && viewFrustum.intersectsBox(m.geometry.boundingBox);
   if (eye!==sunlight) {
-    selectScenery(horizon.geometry,viewFrustum);
-    selectScenery(cityOutline.geometry,viewFrustum)
+    selectScenery(horizon.geometry,viewFrustum,horizon);
+    selectScenery(cityOutline.geometry,viewFrustum,cityOutline)
   }
   if (eye===mirrorCamera) return;
   for (const cell of activeCells.values())
     for (const m of cell.children) m.visible=viewFrustum.intersectsBox(m.geometry.boundingBox);
   nearbyCars(eye,viewFrustum)
+};
+
+// The passes behind the picture (shadows, reflections) choose what to draw in
+// the same way, but do not wake what the story hangs from the main one.
+hub.drawAside=eye=>{
+  const all=scene.onBeforeRender;
+  scene.onBeforeRender=prepare;
+  renderer.render(scene,eye);
+  scene.onBeforeRender=all
 };
 
 export { fleetGroups, localCars, collectCars, nearbyCars, viewFrustum, viewProjection };

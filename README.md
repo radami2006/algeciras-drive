@@ -30,6 +30,8 @@ Press P or Esc to pause. Choose a graphics mode in the pause menu. The browser r
 - **Low** uses a 960-pixel cap, a shorter scenery radius, smaller shadows and sky reflections.
 - **Lite** uses a 640-pixel cap, nine nearby tiles, simpler materials and contact shadows.
 
+The city streams in 120 m cells with four levels of detail: complete, lighter from about 120 m and again from 240 m, and beyond that the buildings alone with their real walls, roofs and colours. Only the farthest houses are plain volumes. The graphics card classifies the ground from the aerial photo when it can, with the same method on the processor as a fallback, and distant buildings share a few buffers so that each material is drawn in one call.
+
 The loading screen uses a muted local video of in-game camera orbits around the Punta Carnero lighthouse, Plaza Alta and Mercado Torroja. It plays before the city is built and stops as soon as the foreground is ready. Reduced motion uses a still image.
 
 The renderer sleeps when the scene settles, when menus are open and when the page is hidden. To measure moving frame times locally with Python, Playwright and Chrome, run `npm run build`, then `python tools/benchmark.py`. Use `--short` for three shorter routes, `--quality high` for a single preset or `--standalone` for the portable build. Run `python tools/smoke.py` for the control, terrain, audio and graphics checks.
