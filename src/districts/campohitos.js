@@ -438,4 +438,4 @@ for (const z of [-5507, -5480]) {
 const under = hub.groundDetails;
 hub.groundDetails = (c, x, z, detail) => { under(c, x, z, detail); paintLayers(c, x, z, detail, true) };
 
-export { chapel, models, panel, raiseSheet, sheet };
+export { arch, bell, body, cap, chapel, finial, find, hall, models, panel, prism, raiseSheet, sheet };

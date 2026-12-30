@@ -1,9 +1,7 @@
 // Los Barrios: heights and existence of its buildings, checked in December 2026
 // against the normalised surface model of the PNOA-LiDAR (MDSn of buildings,
 // 2.5 m, Instituto Geográfico Nacional, CC BY 4.0) and, one by one, over the
-// PNOA orthophoto where nothing stood. The whole town is drawn 5.4 m west and
-// 4.3 m north of where the orthophoto has it (3 m and 4.4 m east of x = -4410),
-// as in OpenStreetMap; streets and houses share that shift, so it is kept.
+// PNOA orthophoto where nothing stood.
 // Rows: first corner of the outline in decimetres, height in decimetres.
 export const TALL = `-46324 -65996 67
 -46485 -65983 67

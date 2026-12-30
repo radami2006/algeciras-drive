@@ -8,7 +8,7 @@ import { roadWidth } from '../scene/markings.js';
 import { crossings } from '../scene/streets.js';
 import { projectRoad } from '../core/roadworks.js';
 import { along } from './junctions.js';
-import { FITTED, major, partnerOf, seafront } from './profile.js';
+import { FITTED, SLIM, major, partnerOf, seafront } from './profile.js';
 
 // What lies between the two carriageways of an avenue, from the room there is:
 // under a metre, asphalt and a double line; up to 1.7 m, a raised kerb of
@@ -25,7 +25,7 @@ const file = (x, z, r, item) => {
   }
 };
 // Avenues with a median of their own (paseo, carloscano, arriete, fuerzasarmadas).
-const own = r => FITTED.test(r.name) || seafront(r) || r.w !== r.base;
+const own = r => !SLIM[r.id] && FITTED.test(r.name) || seafront(r) || r.w !== r.base;
 const furnished = (x, z) => {
   for (const o of solids.get(key(x, z, obstacleCell)) || []) if (!o.disabled && o.type !== 'limit' && o.type !== 'kerb' && x > o.left + 2.6 && x < o.right - 2.6 && z > o.top + 2.6 && z < o.bottom - 2.6) return true;
   return false

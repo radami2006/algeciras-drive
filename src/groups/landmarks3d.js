@@ -81,6 +81,7 @@ const turns = [
   () => import('../districts/callescentro.js'),
   () => import('../districts/arboledas.js'),
   () => import('../roads/medians.js'),
+  () => import('../districts/losbarrios.js'),
   () => import('../roads/guardrails.js'),
   () => import('../roads/signs.js'),
   () => import('../roads/roadsigns.js'),
