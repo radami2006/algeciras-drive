@@ -7,6 +7,7 @@ import { blockedAt, freshTrees } from '../scene/vegetation.js';
 import { crown } from '../scene/shadetrees.js';
 import { luck, roadGap, site } from './campo.js';
 import { CROWNS } from './arboledascopas.js';
+import { PALMONES } from './arboledaspalmones.js';
 register({ get groveCrowns() { return crowns } });
 
 // The trees of the whole town that no other module plants: parks, streets,
@@ -23,7 +24,7 @@ const digit = new Map([...A].map((c, i) => [c, i]));
 const crowns = [];
 // A place of the story (acto4-2.js) that has to stay clear.
 const CLEAR = [[-662.8, -1582.4]];
-const stands = t => !CLEAR.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 3) && elevation(t.x, t.z) > .6 && !hub.keepClear?.(t.x, t.z) && roadGap(t.x, t.z) > .5 && !blockedAt(t.x, t.z, .35);
+const stands = t => !CLEAR.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 3) && elevation(t.x, t.z) > .6 && (t.sure || !hub.keepClear?.(t.x, t.z)) && roadGap(t.x, t.z) > .5 && !blockedAt(t.x, t.z, .35);
 function plant(t, y, detail) {
   // Decided when the cell is first built: by then every district has loaded.
   if (t.ok === undefined && (t.ok = stands(t))) solidCircle(t.x, t.z, min(.36, .14 + .045 * t.r));
@@ -33,13 +34,14 @@ function plant(t, y, detail) {
   // Only beside a street does a tree have its well in the pavement.
   if (t.far ??= roadGap(t.x, t.z) > 5) freshTrees.length = wells
 }
-for (const row of CROWNS.split('\n')) {
+// The crowns of Palmones stand where they are even in ground kept clear of scrub.
+for (const [rows, sure] of [[CROWNS, false], [PALMONES, true]]) for (const row of rows.split('\n')) {
   const [i, j] = row.split(' ', 2).map(Number), code = row.slice(row.indexOf(' ', row.indexOf(' ') + 1) + 1), wood = [];
   for (let c = 0; c < code.length; c += 4) {
     let n = 0;
     for (let q = 3; q >= 0; q--) n = n * 88 + digit.get(code[c + q]);
     const kind = n % 10, s = floor(n / 10) % 8, at = floor(n / 80);
-    const t = { x: i * 120 + floor(at / 240) / 2, z: j * 120 + at % 240 / 2, r: 1.6 + s * .54, kind: kind % 5, alone: kind > 4 };
+    const t = { x: i * 120 + floor(at / 240) / 2, z: j * 120 + at % 240 / 2, r: 1.6 + s * .54, kind: kind % 5, alone: kind > 4, sure };
     crowns.push(t);
     // Measured from the ground, a street tree gets its square of soil.
     if (t.alone) add(t.x, t.z, detail => plant(t, 0, detail)); else wood.push(t)

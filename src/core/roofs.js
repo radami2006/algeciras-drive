@@ -1,4 +1,5 @@
 import { CITY } from '../data/city.js';
+import { ROOFTOPS } from './palmonesdatos.js';
 
 // Colour of the roof of every mapped building of Algeciras, measured as the
 // median of the sunlit part of its footprint on the PNOA orthophoto (IGN,
@@ -13,6 +14,7 @@ const tones = new Map(), of = c => TONES[parseInt(c, 36)];
 // This runs before network.js drops or adds any row.
 CITY[1].forEach(([, p], i) => { if (i < ROWS.length && ROWS[i] !== '.') tones.set(p[0] + ' ' + p[1], of(ROWS[i])) });
 for (const e of EXTRA.split(',')) { const [x, z, c] = e.split(' '); tones.set(+x + ' ' + +z, of(c)) }
+for (const r of ROOFTOPS.split('\n')) { const [x, z, c] = r.split(' '); if (c !== '.') tones.set(x / 10 + ' ' + z / 10, of(c)) }
 const roofTone = p => tones.get(p[0] + ' ' + p[1]);
 // Clay and flower-pot red against whites, greys and fibre cement.
 const reddish = k => (k >> 16) - (k & 255) > 34;
