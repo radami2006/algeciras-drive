@@ -396,3 +396,15 @@ Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de pue
 ### Barandilla del paseo frente al centro comercial (30 de diciembre de 2026)
 
 Fuente: Google Street View a ojo. La balaustrada blanca de la avenida Juan Pérez Arriete (`arriete.js`) se montaba con cajas de 5,8 m, cada una a la altura de su propio suelo, y salía escalonada. Ahora zócalo, balaustres y pasamanos son una sola línea: los tramos comparten sus extremos y la altura es la media del suelo en 36 m. Aproximado: el número de balaustres por tramo.
+
+### Tánger: plano real, murallas, plazas, mezquitas y centro (30 de diciembre de 2026)
+
+Fuentes: OpenStreetMap (© sus colaboradores, ODbL) para calles, contornos, mezquitas, puertas y árboles; Overture Maps, edición de diciembre de 2026 (OpenStreetMap y Microsoft ML Buildings, ODbL), para las casas de las afueras; Google Street View, solo a ojo, con las esferas de la oficina regional de turismo y de visitantes; Wikimedia Commons, solo a ojo (autores y licencias en `tangerplazas.js`). En Tánger casi no hay Street View de coche: muchas calles no tienen ninguna foto.
+
+- **Casas (`tangerplots.js`, `tangerhouses.js`):** 13.941 casas reales en los barrios de fuera, que estaban vacíos. En la medina se quitan 368 parcelas inventadas que tapaban la ladera, la plaza de la kasba, la explanada y la Mendoubia, y se añaden 216 donde faltaban. Unas 970 parcelas al sur del bulevar son de relleno.
+- **Murallas (`tangermurallas.js`):** lienzos continuos con extremos compartidos y almenas, en lugar de cajas sueltas; Bab Fahs, blanca, en su sitio.
+- **Plazas (`tangerplazas.js`):** plaza de la Kasba con palacio, museo y mezquita; Borj en-Nâam; Zoco Grande con Sidi Bou Abid y su arcada; explanada bajo las murallas.
+- **Mezquitas (`tangermezquitas.js`, `tangergreen.js`):** las de barrio en su sitio, con alminar, y unos 2.600 árboles de avenida.
+- **Ciudad nueva (`tangerhitos.js`):** catedral, mezquita Mohammed V, Gran Mezquita, mezquita del Puerto, San Andrés, Correos, torres de la estación, bordillos rojos y blancos y aceras ajedrezadas del bulevar.
+
+Aproximado por falta de fotos: alturas y ventanas de casi todas las casas; el dibujo de las parcelas de la medina; altura, color y esquina del alminar de cada mezquita de barrio; la especie de cada árbol; los lados no visibles de la catedral, las grandes mezquitas y San Andrés; Malabata, el aeropuerto y los barrios de fuera, que siguen el plano pero no tienen fachadas retratadas. Los rótulos de comercios y hoteles son inventados.
