@@ -380,3 +380,15 @@ Fuentes: Google Street View a ojo (unas 220 vistas); ortofoto PNOA (IGN, CC BY 4
 - **Bloques de la avenida de España junto al polideportivo:** blancos y crema, como son; salían anaranjados.
 
 Aproximado: el color a ojo, qué plazas están vacías y los furgones del aparcamiento, que son turismos. Pendiente: las casas que solo siguen a sus vecinas no son retratos; las calles peatonales del centro llevan asfalto y no su enlosado; los solares tapiados del centro siguen dibujándose como casas bajas.
+
+### Parque María Cristina, plazas y calles del centro (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0); caminos, plazas y mobiliario de OpenStreetMap (ODbL); Google Street View a ojo, desde el mismo punto y rumbo en el juego.
+
+- **Parque María Cristina (`cristina.js`):** paseos, plazoletas y parterres trazados de nuevo; bordillos, setos y flores; plátanos y pinos altos, glorieta, fuentes, busto, restos de los baños árabes, zona infantil, casetas y los cuatro tipos de cerramiento. Se quita el quiosco de música, que no existe.
+- **Edificio Plaza Mayor (`plazamayor.js`, nuevo):** muros crema con balcones de ladrillo, bajos con celosías y locales, ático retranqueado, patio interior ajardinado y la avenida Capitán Ontañón peatonal, como figura en OpenStreetMap. Las fotos de Street View con coches en ella son anteriores.
+- **Plaza Marqués de Verboom (`verboom.js`):** muro de la calle Tobalina con lajas y paneles oscuros, barandilla, escultura de acero corten, farolas, maceteros y rampa. Los bloques toman los colores de cada frente: el sur es de piedra clara con bandas asalmonadas hacia la calle Fuerte Santiago.
+- **Calles del centro (`callescentro.js`, nuevo):** 43 tramos de calle con su acera real, en cuadros grises y blancos o en losa roja; calle Prim y Regino Martínez embaldosadas de pared a pared; bolardos, naranjos y maceteros del color de cada calle. Veintidós tramos pasan de asfalto a adoquín (`cobbles.js`). La calzada se pinta con unos 4 o 5 m; la anchura para conducir no cambia.
+- **Fachadas (`retratosdatos.js`):** 258 casas más del centro, vistas una a una.
+
+Aproximado: el lugar exacto de cada bolardo, naranjo y maceta; el reparto de puertas y ventanas de las casas; los frentes del patio de Plaza Mayor; la plantación del parque; los nombres de los locales, que son inventados. Pendiente: las casas del centro que no se ven desde la calle o no salen en las fotos siguen los colores de sus vecinas; los solares tapiados se dibujan como casas bajas.

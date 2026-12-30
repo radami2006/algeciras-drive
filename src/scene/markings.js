@@ -435,7 +435,7 @@ function paintStreets(c, tile, x, z, detail) {
         continue
       }
       const shoulder = (path.country || path.earth) && extra>.17;
-      c.strokeStyle = shoulder ? (extra>1?'#9a8765':'#8b7a5b') : extra ? color : surface(path);
+      c.strokeStyle = shoulder ? (extra>1?'#9a8765':'#8b7a5b') : extra ? color : hub.pavedAs?.(c,path) || surface(path);
       const wide = shoulder ? extra*.52 : extra;
       c.lineWidth = roadWidth(path)+wide;
       c.stroke(path.path);
@@ -456,6 +456,8 @@ function paintStreets(c, tile, x, z, detail) {
       c.fill()
     }
     paintCorners(c,id,extra,color,extra>1?'#9a8765':'#8b7a5b');
+    // Streets with a pavement of their own: districts/callescentro.js.
+    if (extra > 1) hub.paintPavements?.(c,x,z);
   }
   paintLots(c,x,z,1);
   hub.paintMedians?.(c,id,detail);
@@ -476,6 +478,7 @@ function paintStreets(c, tile, x, z, detail) {
   }
   if (detail) for (const s of tile.streets) if (!s.route.structure && !s.route.lane && !s.route.earth) roadWear(c,s,line);
   if (detail && !lite) for (const s of tile.streets) if (!s.route.structure && !s.route.lane && !s.route.earth) asphaltWear(c,s);
+  if (hub.pavementInside) for (const s of tile.streets) hub.pavementInside(c,s,line);
   c.strokeStyle = laneInk;
   for (const m of tile.markings) {
     if (m.dash) {
