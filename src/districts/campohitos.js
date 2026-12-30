@@ -198,7 +198,6 @@ function watchtower(x, z, h, w) {
     })
   })
 }
-watchtower(780, -5035, 12, 6.4);
 watchtower(2762, -5779, 11, 5.6);
 
 // -------------------------------------------------------- market of Los Barrios

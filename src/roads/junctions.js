@@ -153,7 +153,7 @@ function solveJunctions(roadWidth) {
       const X = j.a + cx, Z = j.b + cz, A = [X + a.dx * T, Z + a.dz * T], B = [X + b.dx * T, Z + b.dz * T];
       const rural = p => p.s.route.country || p.s.route.earth, country = rural(a) && rural(b), earth = a.s.route.earth && b.s.route.earth, plain = a.s.route.lane && b.s.route.lane;
       const far = r / sin(theta / 2);
-      file(corners, X, Z, { x: j.a, z: j.b, X, Z, A, B, r, ox: X + bx / bl * far, oz: Z + bz / bl * far, country, earth, plain });
+      file(corners, X, Z, { x: j.a, z: j.b, X, Z, A, B, r, ox: X + bx / bl * far, oz: Z + bz / bl * far, country, earth, plain, a: a.s.route, b: b.s.route });
       const kerbed = p => (p.s.w >= 9 || p.s.route.ring) && p.s.route.urban && !p.s.route.country;
       if (kerbed(a) || kerbed(b)) {
         const o = r / sin(theta / 2), ox = X + bx / bl * o, oz = Z + bz / bl * o, pts = [], R = r - .11;
@@ -370,7 +370,7 @@ function traceCorner(c, q) {
 function paintCorners(c, id, extra, color, shoulder) {
   for (const q of corners.get(id) || []) {
     if (extra && (q.plain || (q.yard ??= hub.inYard(q.x, q.z)))) continue;
-    c.fillStyle = c.strokeStyle = q.country && extra > .17 ? shoulder : q.earth && !extra ? '#b59e7b' : !extra && hub.cornerAs?.(c, q) || color;
+    c.fillStyle = c.strokeStyle = q.country && extra > .17 ? shoulder : q.earth && !extra ? '#b59e7b' : !extra && (hub.cornerAs?.(c, q) || q.a.setts && q.b.setts && '#a79f91') || color;
     traceCorner(c, q);
     c.fill();
     if (extra) { c.lineWidth = q.country ? extra * .52 : extra; c.stroke() }

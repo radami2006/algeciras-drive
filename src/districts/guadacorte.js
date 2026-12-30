@@ -250,6 +250,8 @@ let count = 0;
 const ZONES = [[-480, -5760, 62, -5270, OLD], [60, -6300, 570, -5520, OLD], [470, -6230, 1090, -5900, CAST], [530, -6010, 700, -5800, OLD]];
 for (const [h, p, style] of [...buildings]) {
   const [x, z] = middle(p), zone = ZONES.find(q => x > q[0] && z > q[1] && x < q[2] && z < q[3]); if (!zone || taken.has(p) || models.has(p)) continue;
+  // The blue sheds at the entrance of Palmones are in palmones.js.
+  if (p[0] === -58.6 && p[1] === -5252.3) continue;
   const d = dim(p); if (style !== 3 && d.area < 260 || d.area < 60 || p.length > 60) continue;
   shed(p, max(5.4, min(12, h)), street(x > 530 && x < 690 && z > -6000 ? OLD : zone[4]), d.area < 420 ? { bay: 0 } : {}); count++
 }

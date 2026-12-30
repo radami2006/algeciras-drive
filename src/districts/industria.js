@@ -129,6 +129,8 @@ for (const p of SITES) for (let i = 0, j = p.length - 2; i < p.length; j = i, i 
   const d = hypot(p[i] - p[j], p[i + 1] - p[j + 1]), n = max(1, Math.round(d / 5));
   for (let k = 0; k < n; k++) {
     const f = t => [p[j] + (p[i] - p[j]) * t, p[j + 1] + (p[i + 1] - p[j + 1]) * t], A = f(k / n), B = f((k + 1) / n), m = f((k + .5) / n);
+    // Block walls beside the village of Palmones: palmones.js.
+    if (m[0] > 160 && m[0] < 910 && m[1] > -5330 && m[1] < -5000) continue;
     if ([A, B, m].some(q => roadGap(...q) < 1.6 || elevation(...q) < .7 || blockedAt(...q, .4))) continue;
     wire.push([...A, ...B]);
     site(...m, detail => {
