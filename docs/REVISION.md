@@ -411,3 +411,17 @@ Fuentes: ortofoto PNOA (IGN, CC BY 4.0) para el suelo, los muros y las filas de 
 - **Fachadas (`retratosdatos.js`):** unas 550 casas más del sur. Las de la urbanización Algetares comparten la gama de ocres que se ve en doce fotos: no están miradas una a una.
 
 Aproximado: alturas de muros y árboles, número de barrotes, qué plazas están ocupadas, el dibujo de la escultura y el reparto de los huertos.
+
+### Algeciras sur y suroeste, lote 3: Villa Vieja, la Conferencia, Pescadores, San García y Getares (30 de diciembre de 2026)
+
+Fuentes: ortofoto PNOA (IGN, CC BY 4.0) y OpenStreetMap (ODbL) para los trazados; Google Street View solo a ojo, para materiales, colores y mobiliario.
+
+- **Nudo del acceso sur (`conferencia.js`, nuevo):** el óvalo de césped con sus setos, el abanico de tierra con arriates de adelfa, la rosaleda entre los ramales, el triángulo de césped y la franja de tierra de la calle Marina del Carmen con su quitamiedos. Se quita una losa de hormigón que no existe, en la ladera entre la vía y los ramales.
+- **Paseo de la Conferencia:** muro bajo encalado con verja verde al norte, murete con barrotes al sur, tapia de mampostería bajo el hotel, buganvilla de la curva y la hilera de laureles frente a los bloques.
+- **Villa Vieja:** tapia blanca de la calle Emilio Burgos, tapia ocre del colegio en San Nicolás, muro viejo de mampuesto y bolardos de la calle Aníbal.
+- **Pescadores:** muro de bloque del descampado de Reyes Católicos, tapia turquesa de las pistas, tapia de ladrillo del campo de fútbol, muro de contención de Victoria Eugenia y Parque del Chumbo.
+- **San García (`sangarcia.js`, `callessur.js`, nuevos):** colegio Puertoblanco, recinto policial de la CA-223, pórtico del final de la calle Delfín, caseta y vallas de los solares, y los naranjos de las calles Trucha y Pez Espada.
+- **Getares:** acebuches de la ladera sobre el río, pinos de la calle Cielo y estación de bombeo del paseo.
+- **Fachadas (`retratosdatos.js`):** unas 420 casas más, vistas en las fotos de cada calle.
+
+Aproximado: alturas de muros, número de barrotes, posición exacta de árboles, arbustos y bolardos. Las vallas publicitarias van en blanco.
