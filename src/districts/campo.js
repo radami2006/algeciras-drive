@@ -137,8 +137,11 @@ for (const [kind, p] of areas) {
     paint([b[0] - 5, b[1] - 5, b[2] + 5, b[3] + 5], 1, c => { c.strokeStyle = PAVE; c.lineJoin = 'round'; c.lineWidth = 9; c.stroke(path) })
   }
 }
+// The plots by the Guadarranque, in Huerta Benaraz and along the drove roads:
+// lanes with a dirt verge instead of a pavement.
+const farmland = (x, z) => x < -3640 && x > -6400 && (x < -4880 && z > -5650 && z < -4600 || z < -6735 && z > -7600 || x < -5560 && z < -4600 && z > -7600);
 // In the middle of a town the pavement runs from the kerb to the front doors.
-for (const s of segments) if (!s.route.structure && !(s.route.highwayRef && !s.route.urban) && s.w < 17 && bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2)) {
+for (const s of segments) if (!s.route.structure && !(s.route.highwayRef && !s.route.urban) && s.w < 17 && bayTown((s.x + s.X) / 2, (s.z + s.Z) / 2) && !farmland((s.x + s.X) / 2, (s.z + s.Z) / 2)) {
   const w = roadWidth(s) + 9;
   paint([min(s.x, s.X) - 9, min(s.z, s.Z) - 9, max(s.x, s.X) + 9, max(s.z, s.Z) + 9], 1, c => { c.strokeStyle = PAVE; c.lineCap = 'round'; c.lineWidth = w; c.beginPath(); c.moveTo(s.x, s.z); c.lineTo(s.X, s.Z); c.stroke() })
 }
@@ -455,4 +458,4 @@ function paintLayers(c, x, z, detail, top) {
 const under = hub.groundDetails;
 hub.groundDetails = (c, x, z, detail) => { paintLayers(c, x, z, detail, false); under(c, x, z, detail) };
 
-export { paintLayers, inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas, parks, townOfBarrios };
+export { paintLayers, inBay, luck, site, roadGap, wayGap, open, paint, pathOf, lamp, bench, tree, fountain, tables, spaced, plazas, parks, farmland, townOfBarrios };

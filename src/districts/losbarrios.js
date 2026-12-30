@@ -8,9 +8,9 @@ import { localFrame } from '../scene/landmarks.js';
 import { blockedAt, freshTrees, oleander, palm, shrub } from '../scene/vegetation.js';
 import { crown } from '../scene/shadetrees.js';
 import { crossingNear, parked, parkedCars, parkingColors } from '../scene/streets.js';
-import { bench, luck, open, paint, pathOf, roadGap, site, tables, townOfBarrios, wayGap } from './campo.js';
+import { bench, farmland, luck, open, paint, pathOf, roadGap, site, tables, townOfBarrios, wayGap } from './campo.js';
 import { runs } from '../roads/medians.js';
-import { farmland, lanes } from './pavimentosbarrios.js';
+import { lanes } from './pavimentosbarrios.js';
 import { CROWNS } from './arbolesbarrios.js';
 import { HEDGES, LAWNS, BASINS, POOLS, WALLS } from './losbarriosdatos.js';
 register({ get losbarrios() { return losbarrios } });
@@ -417,7 +417,7 @@ for (const p of numbers(HEDGES)) hedge(pairs(p), .8, 1.1);
 // The plots out of town close to the lane with a wall of bare block, rendered
 // or white, and an iron gate, wherever a house stands behind. The line of the
 // lane and the houses are measured; the plots, about 24 m wide, are not.
-const PLOT = ['b8ab98', 'e9e4d8', 'cdbf9f', 'efe9dd', 'a89c8a'].map(s => parseInt(s, 16)), GATE = [0x39423f, 0x4a5f4c, 0x6d5140];
+const PLOT = ['e8c791', 'e9e4d8', 'dcc08c', 'efe9dd', 'a89c8a'].map(s => parseInt(s, 16)), GATE = [0x39423f, 0x4a5f4c, 0x6d5140];
 const homes = buildings.filter(([, p]) => farmland(p[0], p[1])).map(([, p]) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1] } return [x * 2 / p.length, z * 2 / p.length] });
 for (const r of lanes) for (const side of [-1, 1]) {
   let at = 0, run = [], gate = false;

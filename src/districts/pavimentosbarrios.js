@@ -2,7 +2,7 @@ import { hub, register } from '../core/hub.js';
 import { PI, atan2, hypot, max, min, routes } from '../core/network.js';
 import { roadWidth } from '../scene/markings.js';
 import { SLIM } from '../roads/profile.js';
-import { townOfBarrios } from './campo.js';
+import { farmland, townOfBarrios } from './campo.js';
 register({ get pavimentosbarrios() { return pavimentosbarrios } });
 
 // Pavements of Los Barrios: nearly every street of the town has the same
@@ -11,9 +11,6 @@ register({ get pavimentosbarrios() { return pavimentosbarrios } });
 // Street View (images of 2014 to 2025), for reference only; which side streets
 // have been relaid since then is not known.
 const SETTS = [5080, 5083, 5084, 5690, 5694, 5695];
-// The plots by the Guadarranque, in Huerta Benaraz and along the drove roads:
-// lanes with a dirt verge instead of a pavement.
-const farmland = (x, z) => x < -3640 && x > -6400 && (x < -4880 && z > -5650 && z < -4600 || z < -6735 && z > -7600 || x < -5560 && z < -4600 && z > -7600);
 const lanes = routes.filter(r => { const s = r.parts[r.parts.length >> 1]; return s && !r.structure && s.w < 8 && farmland((s.x + s.X) / 2, (s.z + s.Z) / 2) });
 for (const r of lanes) r.country = true;
 const pavimentosbarrios = (() => {
@@ -56,4 +53,4 @@ const pavimentosbarrios = (() => {
   };
   return { count: mine.length, lanes: lanes.length }
 })();
-export { pavimentosbarrios, farmland, lanes };
+export { pavimentosbarrios, lanes };
