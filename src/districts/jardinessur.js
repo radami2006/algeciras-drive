@@ -1,7 +1,8 @@
 import { register } from '../core/hub.js';
-import { blockedAt } from '../scene/vegetation.js';
-import { bushAt, fence, floorOf, islands, keep, kerb, light, treeAt } from './surkit.js';
+import { blockedAt, oleander } from '../scene/vegetation.js';
+import { fence, floorOf, islands, keep, kerb, light, treeAt } from './surkit.js';
 import { bench, fountain } from './campo.js';
+import { add } from '../scene/world.js';
 import { crown } from '../scene/shadetrees.js';
 register({ get jardinessur() { return jardinessur } });
 
@@ -22,7 +23,7 @@ for (const bed of BEDS) { floorOf(bed, 'lawn', { order: 7.1 }); kerb([...bed, be
 { const ring = Array.from({ length: 24 }, (_, i) => [CIRCLE[0] + 4 * Math.cos(i * Math.PI / 12), CIRCLE[1] + 4 * Math.sin(i * Math.PI / 12)]); floorOf(ring, 'cream', { order: 7.2, edge: '#b3a78f' }) }
 fountain(...CIRCLE, 1.3);
 for (const [x, z, r, h] of [[-777.4, 571.4, 5.2, 8], [-766, 576.6, 5.4, 8.4], [-773, 594.6, 6, 8.6]]) treeAt(x, z, r, h, 0, .74);
-for (const [x, z] of [[-770.4, 601.8], [-762.6, 601.8], [-759.6, 600.6], [-755.8, 602.4]]) bushAt(x, z, 1.5, 2.3);
+for (const [x, z] of [[-770.4, 601.8], [-762.6, 601.8], [-759.6, 600.6], [-755.8, 602.4]]) for (const [dx, dz] of [[-.7, 0], [.7, .3], [0, -.7]]) add(x, z, detail => oleander(x + dx, z + dz, 2.6, 0, detail));
 for (const a of [.6, 2.5, 5.4]) { const x = CIRCLE[0] + 5.3 * Math.cos(a), z = CIRCLE[1] + 5.3 * Math.sin(a); if (!blockedAt(x, z, .6)) bench(x, z, a + Math.PI / 2) }
 light(-769.6, 581, 'globe'); light(-765, 599, 'globe');
 
