@@ -13,7 +13,9 @@ const tones = new Map(), of = c => TONES[parseInt(c, 36)];
 // This runs before network.js drops or adds any row.
 CITY[1].forEach(([, p], i) => { if (i < ROWS.length && ROWS[i] !== '.') tones.set(p[0] + ' ' + p[1], of(ROWS[i])) });
 for (const e of EXTRA.split(',')) { const [x, z, c] = e.split(' '); tones.set(+x + ' ' + +z, of(c)) }
+// Other modules add the tones of their own towns.
+const setTone = (p, letter) => letter !== '.' && tones.set(p[0] + ' ' + p[1], of(letter));
 const roofTone = p => tones.get(p[0] + ' ' + p[1]);
 // Clay and flower-pot red against whites, greys and fibre cement.
 const reddish = k => (k >> 16) - (k & 255) > 34;
-export { roofTone, reddish };
+export { roofTone, setTone, reddish };
