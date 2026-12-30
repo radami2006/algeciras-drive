@@ -265,60 +265,6 @@ const centrovivo = (() => {
     for (const s of [-2.3, 2.3]) solidBox(...at(s, .9), .6, .55, a)
   }
 
-  // ------------------------------------------------- bandstand in the park --
-  // On the round plaza at the north-east of the park (cristina.js, PB).
-  {
-    const x = -797.4, z = -551.2, R = 3.3, a0 = .12, step = PI / 4;
-    let y = -Infinity;
-    for (let i = 0; i < 8; i++) y = max(y, G(x + R * cos(i * step), z + R * sin(i * step)));
-    y += .75;
-    const at = (r, h, i) => [x + r * cos(a0 + i * step), y + h, z + r * sin(a0 + i * step)];
-    site(x, z, detail => {
-      const iron = 0x25564f, cream = 0xf1ead8, brass = 0xc79a3c;
-      for (let i = 0; i < 8; i++) {
-        const f = .85 + .2 * cos(i * step - .8);
-        quad(at(R, -1.6, i), at(R, -1.6, i + 1), at(R, -.1, i + 1), at(R, -.1, i), i % 2 ? 0xb7533c : 0xc4694c, f);
-        quad(at(R + .12, -.1, i), at(R + .12, -.1, i + 1), at(R + .12, .02, i + 1), at(R + .12, .02, i), cream, f);
-        tri([x, y + .02, z], at(R + .12, .02, i), at(R + .12, .02, i + 1), 0xd8c3a0, i % 2 ? 1.05 : .97);
-        const p = at(R - .15, 0, i);
-        cylinder(p[0], p[2], y, .07, 2.9, iron, 6);
-        cylinder(p[0], p[2], y + 2.6, .14, .14, brass, 6);
-        // Two-tier roof with a scalloped valance.
-        quad(at(R + .45, 2.85, i), at(R + .45, 2.85, i + 1), at(1.1, 3.85, i + 1), at(1.1, 3.85, i), i % 2 ? 0x2c6470 : 0xe6dfcd, 1);
-        quad(at(1.1, 3.85, i), at(1.1, 3.85, i + 1), at(1.1, 4.15, i + 1), at(1.1, 4.15, i), cream, f);
-        tri(at(1.3, 4.15, i), at(1.3, 4.15, i + 1), [x, y + 5, z], i % 2 ? 0x2c6470 : 0xe6dfcd, 1);
-        const n = detail ? 5 : 1, U = at(R + .45, 2.85, i), V = at(R + .45, 2.85, i + 1);
-        const L = (t, h) => [U[0] + (V[0] - U[0]) * t, U[1] + h, U[2] + (V[2] - U[2]) * t];
-        for (let k = 0; k < n; k++) {
-          const t0 = k / n, t1 = (k + 1) / n;
-          quad(L(t0, 0), L(t1, 0), L(t1, -.16), L(t0, -.16), cream, f);
-          tri(L(t0, -.16), L(t1, -.16), L((t0 + t1) / 2, -.36), k % 2 ? 0x2c6470 : cream, f)
-        }
-        if (i === 1) continue;
-        const A = at(R - .12, 0, i), B = at(R - .12, 0, i + 1), l = hypot(B[0] - A[0], B[2] - A[2]), t = atan2(B[2] - A[2], B[0] - A[0]);
-        for (const h of [.12, .88]) box((A[0] + B[0]) / 2, y + h, (A[2] + B[2]) / 2, l, .06, .06, iron, t);
-        if (detail) for (let k = 1; k < 9; k++) box(A[0] + (B[0] - A[0]) * k / 9, y + .12, A[2] + (B[2] - A[2]) * k / 9, .03, .78, .03, iron, t)
-      }
-      cylinder(x, z, y + 4.9, .05, .8, brass, 6);
-      blob(x, y + 5.8, z, .14, .18, .14, brass, 6);
-      // Steps on the open side.
-      const t = a0 + 1.5 * step, l = R * cos(step / 2);
-      for (let k = 0; k < 5; k++) box(x + cos(t) * (l + .16 + k * .3), y - 1.6, z + sin(t) * (l + .16 + k * .3), 2, 1.6 - (k + 1) * .14, .31, 0xd3c6ad, t + PI / 2)
-    });
-    const ring = [];
-    for (let i = 0; i < 8; i++) {
-      const p = at(R, 0, i);
-      ring.push(p[0], p[2]);
-      if (i === 1) continue;
-      const b = at(R - .12, 0, i), c = at(R - .12, 0, i + 1);
-      solidBox((b[0] + c[0]) / 2, (b[2] + c[2]) / 2, hypot(c[0] - b[0], c[2] - b[2]) - .1, .1, atan2(c[2] - b[2], c[0] - b[0]))
-    }
-    floorObstacle(ring, y + .02);
-    const t = a0 + 1.5 * step, l = R * cos(step / 2), P = (s, r) => [x + cos(t) * r - sin(t) * s, z + sin(t) * r + cos(t) * s];
-    const p = P(0, l + 1.65), q = P(0, l + .05);
-    rampObstacle([...P(-1, l - .2), ...P(1, l - .2), ...P(1, l + 1.7), ...P(-1, l + 1.7)], { x0: p[0], z0: p[1], x1: q[0], z1: q[1], y0: G(...p), y1: y + .02 })
-  }
-
   // -------------------------------------------------------------- pigeons --
   // One flock moves to the nearest spot. Two instanced draws; the birds are
   // stepped only when the scene is being drawn, and wake it while flying.

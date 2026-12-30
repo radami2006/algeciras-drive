@@ -5,10 +5,10 @@ import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.j
 import { low } from '../core/graphics.js';
 import { T, add, blob, box, cells, cylinder, polygon, pos, quad, tri } from '../scene/world.js';
 import { fanPalm, leafQuad, palm, shrub, spray, tuft } from '../scene/vegetation.js';
-import { terrace } from '../scene/barrios.js';
+import { ID, sheet, terrace } from '../scene/barrios.js';
 import { front, frontTint } from '../scene/facades.js';
 import { localFrame, tilePanel } from '../scene/landmarks.js';
-import { seat, tube, waterfrontLabel } from '../scene/waterfront.js';
+import { tube, waterfrontLabel } from '../scene/waterfront.js';
 import { urbanData } from '../data/urban.js';
 import { roadWidth } from '../scene/markings.js';
 import { cypress, foliageTint } from './paseo.js';
@@ -18,14 +18,14 @@ register({ get cristina() { return cristina } });
 // (closed eight-storey block on Capitán Ontañón), the Escuela de Arte (1971
 // spiral "caracola" by Fernando Garrido Rodríguez) and the provincial court
 // building on Avenida Virgen del Carmen 55. Plaza Marqués de Verboom is in verboom.js.
-// Footprints come from the cadastre and OpenStreetMap (park way 22740561,
-// Plaza Mayor relation 17989224, school way 51341341, court ways 1211368173
-// and 1312223045, trees, monuments and flagpoles as nodes). Heights follow
-// the cadastral storeys and the IGN surface. The park layout (central
-// glorieta with tiled benches, two round plazas, the fountain east of the
-// glorieta, albero walks, Corten-edged parterres, Fernandino lanterns) follows
-// the Ayuntamiento reform project and Wikimedia Commons photographs of the
-// park, used only as references. No photograph or texture is included.
+// Footprints come from the cadastre and OpenStreetMap (park way 22740561, its
+// footways, trees, monuments and flagpoles; school way 51341341, court ways
+// 1211368173 and 1312223045). Heights follow the cadastral storeys and the IGN
+// surface. The park was traced again in December 2026 on the PNOA orthophoto
+// (IGN, CC BY 4.0) and checked by eye in Google Street View and the panoramas
+// visitors left there: kerbed beds of clipped hedge and flowers, black railings,
+// brick piers on Ramón y Cajal, the chequered tiles of the glorieta. No
+// photograph or texture is included. The Plaza Mayor is in plazamayor.js.
 const cristina = (() => {
   function generator(s) {
     return () => {
@@ -76,21 +76,6 @@ const cristina = (() => {
     return hypot(px - a[0] - dx * t, pz - a[1] - dz * t)
   }
 
-  function inset(r, d) {
-    const s = Math.sign(area(r)), out = [];
-    for (let i = 0; i < r.length; i++) {
-      const p = r[(i + r.length - 1) % r.length], c = r[i], q = r[(i + 1) % r.length];
-      const n = (a, b) => {
-        const l = hypot(b[0] - a[0], b[1] - a[1]);
-        return [-(b[1] - a[1]) / l * s, (b[0] - a[0]) / l * s]
-      };
-      const a = n(p, c), b = n(c, q), m = [a[0] + b[0], a[1] + b[1]];
-      const k = d / max(.35, (m[0] * a[0] + m[1] * a[1]));
-      out.push([c[0] + m[0] * k, c[1] + m[1] * k])
-    }
-    return out
-  }
-
   // Keep scenery off the carriageways and their kerbs.
   function clear(p, margin) {
     let [x, z] = p;
@@ -114,39 +99,35 @@ const cristina = (() => {
   const FENCE = PARK.map(p => clear(p, 2.6));
   const FENCE_FLAT = FENCE.flat();
   const inPark = (x, z) => insideRing(x, z, FENCE_FLAT);
-  const WALK = inset(FENCE, 2.7);
 
-  const C0 = [-799.7, -492.3], RG = 17.2; // glorieta central (1929)
-  const PA = [-834.7, -543.1], PB = [-797.4, -551.2]; // round plazas to the north
-  const FOUNT = [-766.7, -493.2], SE_PLAZA = [-755.8, -451.8];
-  const SOUTH_GATE = [-777.6, -388.2], EAST_GATE = [-744.6, -477];
+  const C0 = [-798.6, -493.2], RG = 16.6; // glorieta central (1929)
+  const NORTH_PLAZA = [-808, -545.4], EAST_PLAZA = [-768.6, -537.2];
+  const FOUNT = [-765, -494.1], BUST = [-769.7, -456.9], OVAL = [-767.4, -449.9], IRON_FOUNT = [-809.4, -444.6];
+  const SOUTH_GATE = [-777.6, -388.2], EAST_GATE = [-744.6, -474.5];
   // Walks: [points, width]. Main paseo "Voluntarios de Algeciras en Bailén".
   const paseo = [[-777.8, -389.5], [-794.5, -451.7], C0];
   const pd = [paseo[1][0] - paseo[0][0], paseo[1][1] - paseo[0][1]], pl = hypot(...pd);
   const pn = [-pd[1] / pl, pd[0] / pl];
-  const side = s => [[paseo[0][0] + pn[0] * s, paseo[0][1] + pn[1] * s - 2],
-    [paseo[1][0] + pn[0] * s, paseo[1][1] + pn[1] * s]];
   const WALKS = [
     [paseo, 9.4],
-    [[C0, PB, [-796.4, -573]], 5.2],
-    [[C0, PA, [-846.5, -559]], 4],
-    [[C0, [-760.5, -566]], 3.4],
-    [[C0, FOUNT, [-752, -486], EAST_GATE], 5],
-    [[C0, SE_PLAZA, [-749.5, -404]], 3.4],
-    [[C0, [-819.3, -446]], 3.4],
-    [[C0, [-830.5, -486]], 3.4],
-    [side(17.5), 3],
-    [side(-15.5), 3],
-    [[[-817.2, -428.3], [-745.6, -425.6]], 3],
-    [[[-812.2, -408.6], [-748.2, -410.4]], 2.6],
-    [[PA, [-850.5, -528]], 2.4], [[PA, [-819.5, -532]], 2.4], [[PA, [-829, -556]], 2.4],
-    [[PB, [-781.5, -541.5]], 2.4], [[PB, [-813, -540]], 2.4], [[PB, [-780, -563]], 2.4],
-    [[[-797.5, -377.4], [-806.5, -420]], 3.2]
+    [[C0, [-802.4, -514], NORTH_PLAZA, [-814.3, -566.5]], 8.6],
+    [[EAST_GATE, [-794.5, -451.7], [-812.6, -443]], 5],
+    [[[-749.5, -508], C0, [-826.1, -486.4]], 4],
+    [[C0, [-829, -517.5], [-840.1, -530.4]], 3.4],
+    [[C0, EAST_PLAZA, [-776.8, -546], [-778.8, -558], [-774, -583]], 3.4],
+    [[EAST_PLAZA, [-762.5, -549], [-757.4, -560.5]], 2.6],
+    [[NORTH_PLAZA, [-832.5, -541.5], [-836, -553.5]], 2.8],
+    [[NORTH_PLAZA, [-790.5, -537.6], EAST_PLAZA], 2.6],
+    [[OVAL, [-765.6, -430.5], [-758.6, -403.5]], 3.2],
+    [[[-817.4, -428.3], [-789, -431], [-748.5, -426.5]], 3],
+    // Round the enclosure, a few steps inside the railings.
+    [[[-778.5, -392.5], [-799.6, -382.8], [-815.2, -453], [-826.9, -486], [-840.6, -530], [-847.6, -561.8], [-814.3, -566.5]], 3.2],
+    [[[-778.5, -392.5], [-759, -402.4], [-752.4, -409.5], [-747.6, -434], [-748.7, -473.6], [-753.4, -508.7], [-763.2, -576.5], [-774, -583]], 2.8]
   ];
-  const PLAZAS = [[C0, RG], [PA, 6.2], [PB, 6.2], [FOUNT, 7.6], [SE_PLAZA, 5]];
-  const PLAY = [[-863.6, -595.9], [-776, -604.1], [-774.7, -588.8], [-859.3, -572.5]];
+  const PLAZAS = [[C0, RG], [NORTH_PLAZA, 7], [EAST_PLAZA, 4.4], [FOUNT, 5.6], [OVAL, 5.4], [IRON_FOUNT, 4.2]];
+  const PLAY = [[-874, -594.6], [-774.6, -603.8], [-774.2, -588.4], [-811, -569.6], [-846.5, -561.6], [-862, -568.5], [-872, -567.5]];
   const PITCH = [[-773.5, -604.8], [-765.1, -605.8], [-763.6, -593.3], [-772.3, -591.9]];
-  const GATES = [[SOUTH_GATE, 7.5], [[-799.8, -377.6], 3.6], [EAST_GATE, 4.6], [[-791, -603.6], 3.6],
+  const GATES = [[SOUTH_GATE, 8], [[-799.8, -377.6], 3.6], [EAST_GATE, 5], [[-749, -508], 4], [[-791, -603.6], 3.6],
     [[-768.4, -606.5], 3.6]];
 
   function onWalk(x, z, pad = 0) {
@@ -155,17 +136,12 @@ const cristina = (() => {
         if (segDist(x, z, p[i - 1], p[i]) < w / 2 + pad) return true;
     for (const [c, r] of PLAZAS)
       if (hypot(x - c[0], z - c[1]) < r + pad) return true;
-    for (let i = 0; i < WALK.length; i++)
-      if (segDist(x, z, WALK[i], WALK[(i + 1) % WALK.length]) < 1.6 + pad) return true;
     return insideRing(x, z, PLAY.flat()) && pad >= 0
   }
 
   // --------------------------------------------------- Plaza Mayor block --
-  // Cadastre: an unbroken ring of 25 m (eight storeys) around a garden court.
+  // Drawn in plazamayor.js; its cadastral volumes go here.
   const PM_OUT = [[-725.9, -526.1], [-633.5, -573.8], [-647.6, -665.3], [-741.9, -615.1]];
-  const PM_IN = [[-704, -553], [-661.8, -586], [-673.6, -634.7], [-715.5, -613.4]];
-  const PM_GARDEN = [[-703.9, -609.3], [-687.6, -618.8], [-675.5, -613.2], [-670.0, -582.6], [-673.9, -574.6],
-    [-689.4, -566.2], [-697.7, -570.1], [-706.6, -600.6]];
   // Centro Documental José Luis Cano (2010-2015, municipal architect Pedro
   // Pérez-Blanco): OSM way 659744785, missing from the cadastre extract.
   const DOC = [[-714.6, -642.3], [-682.8, -660.3], [-688.1, -690.4], [-720.6, -684.5]];
@@ -192,8 +168,19 @@ const cristina = (() => {
     }
     if (insideRing(x, z, pmOut)) return true;
     if (SCHOOL && p === SCHOOL) return true;
+    if (p === HUT) return true;
     return [...COURT_KEYS, ...FACULTY].some(([a, b]) => abs(p[0] - a) < .05 && abs(p[1] - b) < .05)
   }
+  // The gardeners' white hut by the southern gate, one storey, under creepers.
+  const HUT = buildings.find(([, p]) => p[0] === -801.7 && p[1] === -386.8)?.[1];
+  if (HUT) site(-799.9, -389.5, detail => {
+    const y = G(-799.9, -389.5), a = .31;
+    box(-799.9, y - .4, -389.5, 4.9, 3.3, 4.1, 0xefece4, -a);
+    box(-799.9, y + 2.9, -389.5, 5.3, .16, 4.5, 0xc9c2b4, -a);
+    if (detail) for (let i = 0; i < 12; i++) shrub(-799.9 + 2.3 * cos(i * .52), y + 2.7, -389.5 + 1.9 * sin(i * .52), .8, .7, detail)
+  });
+  const clearBefore = hub.keepClear;
+  hub.keepClear = (x, z) => x > -890 && x < -735 && z > -612 && z < -370 && inPark(x, z) && (onWalk(x, z, .2) || insideRing(x, z, PLAY.flat())) || !!clearBefore?.(x, z);
   const cadastral = hub.building;
   hub.building = (h, p, detail, style) => {
     if (replaced(p)) return;
@@ -224,50 +211,41 @@ const cristina = (() => {
     c.arc(x, z, r, 0, PI * 2);
     c.fill()
   }
-  const ALBERO = '#d3bd90', CORTEN = '#6e3f27', BED = '#5d7a3a';
+  const ALBERO = '#c9b48b', BED = '#5a5a3b', KERB = '#a7a294';
+
+  const LAWNS = [
+    [[[-836, -512], [-818, -505], [-817, -497], [-829, -490]], '#61713c'], [[[-796, -520], [-776, -528], [-783, -508]], '#5c6a3a'],
+    [[[-783, -478], [-752, -478], [-752, -466], [-790, -452]], '#5b683a'], [[[-812, -424], [-799, -424], [-795, -399], [-805, -399]], '#5f6e3c']
+  ];
+  // Rubber floors of the children's area, as they lie on the orthophoto.
+  const SOFT = [
+    [[[-848, -600], [-834, -600.5], [-834, -596.8], [-848, -595.6]], '#6d7f58'],
+    [[[-816.5, -600.4], [-774.8, -603.2], [-774.4, -590.4], [-782, -590.6], [-783, -595.2], [-816.5, -592]], '#7fb3ab'],
+    [[[-858, -583.4], [-816, -587.6], [-815, -579], [-833, -574.2], [-846, -571.4], [-857, -572.4]], '#7a9fb8'],
+    [[[-864, -580], [-858, -580], [-856, -567], [-868, -567.4], [-869, -574]], '#7fb3a4'],
+    [[[-856, -577.4], [-845, -576.8], [-845, -574.6], [-856, -575]], '#c98f56']
+  ];
 
   function paintZone(c, detail) {
     c.save();
     c.lineCap = c.lineJoin = 'round';
-    // Raised beds read as planted ground between albero walks.
+    // Dark earth under the plane trees, lawns by the glorieta, albero walks.
     fillRing(c, FENCE, BED);
-    for (const [p, w] of WALKS) strokeLine(c, p, w + .36, CORTEN);
-    strokeLine(c, [...WALK, WALK[0]], 3.56, CORTEN);
-    for (const [p, r] of PLAZAS) disc2(c, p, r + .18, CORTEN);
-    strokeLine(c, [...WALK, WALK[0]], 3.2, ALBERO);
+    for (const [r, k] of LAWNS) fillRing(c, r, k);
+    for (const [p, w] of WALKS) strokeLine(c, p, w + .5, KERB);
+    for (const [p, r] of PLAZAS) disc2(c, p, r + .25, KERB);
     for (const [p, w] of WALKS) strokeLine(c, p, w, ALBERO);
     for (const [p, r] of PLAZAS) disc2(c, p, r, ALBERO);
-    // A band of albero inside the railings, wider by the gates.
-    strokeLine(c, [...FENCE, FENCE[0]], 2.2, ALBERO);
     for (const [p, w] of GATES) disc2(c, p, w * .62, ALBERO);
-    // Paved ring around the fountain and tiled threshold of the glorieta.
-    disc2(c, FOUNT, 5.1, '#b39b7d');
-    disc2(c, FOUNT, 4.05, '#8f8273');
-    c.strokeStyle = '#c4ae86';
-    c.lineWidth = .5;
-    c.beginPath();
-    c.arc(...C0, RG - 1.1, 0, PI * 2);
-    c.stroke();
-    if (detail) {
-      c.strokeStyle = '#c7b08a';
-      c.lineWidth = .12;
-      for (let r = 3; r < RG - 2; r += 3.4) {
-        c.beginPath();
-        c.arc(...C0, r, 0, PI * 2);
-        c.stroke()
-      }
+    // The pale floor of the glorieta and the iron drains across the main walk.
+    disc2(c, C0, RG - .6, '#d8cbb0');
+    for (const t of [.42, .93]) {
+      const x = paseo[0][0] + pd[0] * t, z = paseo[0][1] + pd[1] * t;
+      strokeLine(c, [[x - pn[0] * 4.5, z - pn[1] * 4.5], [x + pn[0] * 4.5, z + pn[1] * 4.5]], .32, '#3b3a36')
     }
     // Children's area with soft surfacing and the multi-sport court.
-    fillRing(c, PLAY, '#c6ae86');
-    for (const [a, b, w, h, color] of [[-848, -588.6, 26, 11, '#ad5d44'], [-815, -593, 22, 9.5, '#4e7c9c'],
-        [-792, -596.5, 13, 7, '#b6674a']]) {
-      c.save();
-      c.translate(a, b);
-      c.rotate(-.112);
-      c.fillStyle = color;
-      c.fillRect(-w / 2, -h / 2, w, h);
-      c.restore()
-    }
+    fillRing(c, PLAY, '#b9a88c');
+    for (const [r, k] of SOFT) fillRing(c, r, k);
     fillRing(c, PITCH, '#3f6582');
     c.strokeStyle = '#e8ece7';
     c.lineWidth = .08;
@@ -277,9 +255,6 @@ const cristina = (() => {
     c.stroke();
     // Paving around the Centro Documental and court of the Plaza Mayor.
     fillRing(c, DOC.map(([x, z], i) => [x + (x + 701.5) * .12, z + (z + 669.4) * .12]), '#bdb8ad');
-    fillRing(c, PM_IN, '#a7654e');
-    fillRing(c, PM_GARDEN, '#5d7a3a');
-    strokeLine(c, [...PM_GARDEN, PM_GARDEN[0]], .5, '#8a4a36');
     // Escuela de Arte patio.
     disc2(c, SC, 10.5, '#bcb39e');
     c.restore()
@@ -316,6 +291,8 @@ const cristina = (() => {
     const first = frontTint.length;
     const lean = rnd() * 6.28;
     const fork = [x + cos(lean) * o.lean, o.fork, z + sin(lean) * o.lean];
+    // The bark of a plane is pale, grey and green; the rest keep their brown.
+    const wood = frontTint.length;
     limb([x, -.45, z], fork, o.r, o.r * .78, o.bark, dense ? 8 : 5);
     const limbs = dense ? o.limbs : max(3, o.limbs - 2);
     for (let i = 0; i < limbs; i++) {
@@ -329,17 +306,21 @@ const cristina = (() => {
       cluster(...end, o.crown, o.type, o.tint, rnd, dense ? 4 : 2);
       if (dense) cluster(mid[0], mid[1] + o.crown * .55, mid[2], o.crown * .82, o.type, o.tint * .86, rnd, 2)
     }
+    if (o.pale) foliageTint(wood, .97, 1.08, 1.22);
     cluster(fork[0], o.h - o.crown * .35, fork[2], o.crown * 1.1, o.type, o.tint * 1.08, rnd, dense ? 4 : 2);
     if (o.color) foliageTint(first, ...o.color)
   }
 
   const SPECIES = {
     // London plane along the main walk: pale mottled limbs, light canopy.
-    plane: rnd => ({ h: 17 + 6 * rnd(), fork: 5.5 + 2.5 * rnd(), r: .42, spread: 5.2 + 1.6 * rnd(), crown: 3.6,
-      limbs: 5, bark: 1.72, type: 0, tint: 1.02, lean: .4, color: [1, 1.04, .92] }),
+    plane: rnd => ({ h: 21 + 6 * rnd(), fork: 7 + 3 * rnd(), r: .52 + .2 * rnd(), spread: 6 + 2 * rnd(), crown: 4,
+      limbs: 5, pale: 1, bark: 1.9, type: 0, tint: 1.02, lean: .4, color: [1, 1.04, .92] }),
     // Large evergreens with dark, dense crowns (ficus, laurel, holm oak).
     evergreen: rnd => ({ h: 11 + 4 * rnd(), fork: 3 + rnd(), r: .55, spread: 5.6 + 2 * rnd(), crown: 3.9,
       limbs: 6, bark: 1.25, type: 0, tint: .74, lean: .3, color: [.86, .96, .9] }),
+    // Umbrella pines over the cars of Ramón y Cajal: a flat crown on a bare trunk.
+    pine: rnd => ({ h: 10.6 + rnd(), fork: 6.6, r: .3, spread: 4.6, crown: 2.5, limbs: 7, bark: 1.05, type: 0, tint: .72, lean: 1,
+      color: [.84, .95, .7] }),
     shade: rnd => ({ h: 9 + 3 * rnd(), fork: 3.2, r: .3, spread: 3.6 + rnd(), crown: 3.1, limbs: 4, bark: 1.1,
       type: rnd() < .5 ? 1 : 0, tint: .95, lean: .5 }),
     flowering: rnd => ({ h: 7.5 + 2 * rnd(), fork: 2.6, r: .24, spread: 3.4, crown: 2.8, limbs: 4, bark: 1.05,
@@ -349,6 +330,7 @@ const cristina = (() => {
   function speciesAt(x, z) {
     const near = segDist(x, z, paseo[0], paseo[1]) < 9.5 || segDist(x, z, paseo[1], paseo[2]) < 8;
     const r = abs(sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+    if (z < -599 && x < -800) return 'pine';
     if (near) return r < .16 ? 'phoenix' : 'plane';
     if (hypot(x - C0[0], z - C0[1]) < RG + 3) return r < .5 ? 'phoenix' : 'evergreen';
     if (r < .17) return 'phoenix';
@@ -356,19 +338,19 @@ const cristina = (() => {
     if (r < .35) return 'cypress';
     if (r < .55) return 'evergreen';
     if (r < .64) return 'flowering';
-    if (r < .82) return 'plane';
+    if (r < .9) return 'plane';
     return 'shade'
   }
 
   function parkTree(x, z, kind, seed) {
     add(x, z, detail => {
       const rnd = generator(seed);
-      if (kind === 'phoenix') palm(x, z, 9 + 4 * rnd());
+      if (kind === 'phoenix') palm(x, z, 10 + 4 * rnd());
       else if (kind === 'washingtonia') fanPalm(x, z, 14 + 4 * rnd(), rnd() * 6.28, 1.05);
       else if (kind === 'cypress') cypress(x, z, 0, 11 + 4 * rnd(), detail);
       else broadTree(x, z, SPECIES[kind](rnd), rnd, detail)
     });
-    const r = { plane: .55, evergreen: .7, phoenix: .5, shade: .32, flowering: .28 }[kind];
+    const r = { plane: .55, evergreen: .7, phoenix: .5, shade: .32, flowering: .28, pine: .3 }[kind];
     if (r) solidCircle(x, z, r)
   }
 
@@ -379,13 +361,14 @@ const cristina = (() => {
       if (inPark(t[i], t[i + 1]) && !insideRing(t[i], t[i + 1], PLAY.flat()) && !onWalk(t[i], t[i + 1], .3))
         parkTrees.push([t[i], t[i + 1]])
   }
+  for (const x of [-834, -827.4, -820.6, -813.8, -807]) parkTrees.push([x, -601.6 + sin(x) * .5]);
   // Fill the gaps of the mapped canopy along the main walk and the glorieta.
   {
     const rnd = generator(1834);
     for (let t = .06; t < 1; t += .085)
       for (const s of [-1, 1]) {
         const x = paseo[0][0] + pd[0] * t + pn[0] * s * 5.6, z = paseo[0][1] + pd[1] * t + pn[1] * s * 5.6;
-        if (!parkTrees.some(([a, b]) => hypot(a - x, b - z) < 4.5)) parkTrees.push([x + rnd() - .5, z + rnd() - .5])
+        if (!onWalk(x, z, .1) && !parkTrees.some(([a, b]) => hypot(a - x, b - z) < 4.5)) parkTrees.push([x + rnd() - .5, z + rnd() - .5])
       }
     for (let i = 0; i < 70; i++) {
       const x = -870 + rnd() * 130, z = -600 + rnd() * 225;
@@ -433,34 +416,107 @@ const cristina = (() => {
   }
 
   // ------------------------------------------------------- furniture --
-  // Fernandino lantern on a fluted cast-iron column.
-  function lantern(x, z, h = 3.6) {
-    const dark = 0x23282a;
-    cylinder(x, z, 0, .2, .32, dark, 8);
-    cylinder(x, z, .32, .13, .25, dark, 8);
-    cylinder(x, z, .57, .075, h - 1.3, dark, 8);
-    cylinder(x, z, h - .78, .12, .1, dark, 8);
-    box(x, h - .68, z, .2, .08, .2, dark, .4);
+  // Black cast-iron column on a tiled block; a lantern on the wide walks and a
+  // white globe on the rest.
+  function lantern(x, z, globe) {
+    const dark = 0x1c2022;
+    box(x, 0, z, .56, .34, .56, 0xd8d5ca);
+    for (let i = 0; i < 4; i++) localFrame(x, z, i * PI / 2, () => {
+      for (let k = 0; k < 6; k++) box(-.2 + (k % 3) * .2, .04 + floor(k / 3) * .14 + (k % 2) * .001, .281, .1, .13, .004, dark)
+    });
+    cylinder(x, z, .34, .21, .3, dark, 8);
+    cylinder(x, z, .64, .13, .5, dark, 8);
+    cylinder(x, z, 1.14, .075, 2.75, dark, 8);
+    cylinder(x, z, 3.7, .13, .12, dark, 8);
+    if (globe) { blob(x, 4.12, z, .24, .27, .24, 0xf1efe4, 8); return }
     for (let i = 0; i < 4; i++) {
-      const a = i * PI / 2 + .4;
-      box(x + cos(a) * .17, h - .6, z + sin(a) * .17, .03, .58, .03, dark, a)
+      const a = i * PI / 2 + PI / 4, b = a + PI / 2, at = (q, r, y) => [x + r * cos(q), y, z + r * sin(q)];
+      quad(at(a, .16, 3.84), at(b, .16, 3.84), at(b, .28, 4.4), at(a, .28, 4.4), 0xece4c4, .95 + .08 * cos(a));
+      tri(at(a, .33, 4.4), at(b, .33, 4.4), [x, 4.68, z], dark, .85 + .2 * cos(a))
     }
-    box(x, h - .58, z, .3, .5, .3, 0xe9dfb7, .4);
-    for (let i = 0; i < 4; i++) {
-      const a = i * PI / 2 + .4;
-      tri([x + .24 * cos(a), h - .05, z + .24 * sin(a)], [x + .24 * cos(a + PI / 2), h - .05, z + .24 * sin(a + PI / 2)],
-        [x, h + .32, z], dark, .8 + .2 * cos(a))
-    }
-    blob(x, h + .36, z, .05, .07, .05, dark, 5)
+    blob(x, 4.74, z, .05, .07, .05, dark, 5)
   }
 
+  // Slatted benches of pale grey steel and perforated bins, all over the park.
   function bench(x, z, a) {
-    seat(x, z, a)
+    const steel = 0xb9bdbc;
+    localFrame(x, z, a, () => {
+      for (const u of [-.84, .84]) {
+        box(u, 0, .2, .06, .44, .06, steel);
+        box(u, 0, -.2, .06, .86, .06, steel);
+        box(u, .56, 0, .06, .05, .48, steel)
+      }
+      for (let k = 0; k < 4; k++) box(0, .43, -.16 + k * .12, 1.76, .035, .085, steel);
+      for (let k = 0; k < 3; k++) box(0, .54 + k * .12, -.23, 1.76, .085, .035, steel)
+    })
   }
 
   function bin(x, z) {
-    cylinder(x, z, 0, .22, .82, 0x2d3331, 8);
-    cylinder(x, z, .82, .24, .05, 0x1f2423, 8)
+    cylinder(x, z, .12, .2, .62, 0x9da3a3, 9);
+    cylinder(x, z, 0, .05, .14, 0x6d7272, 5);
+    cylinder(x, z, .74, .215, .04, 0x7c8282, 9)
+  }
+
+  // Kerbs along every walk, with clipped hedges and flowers behind them.
+  const hedgeTop = ID.seto;
+  function hedge(a, b, w, h, light = 1) {
+    const d = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d * w / 2, nz = (b[0] - a[0]) / d * w / 2;
+    const ya = G(...a), yb = G(...b), P = (p, y, s) => [p[0] + nx * s, y, p[1] + nz * s], n = max(1, Math.round(d / 1.2)), seed = abs(a[0] * 7 + a[1]) % 1;
+    for (const s of [-1, 1]) sheet(P(a, ya - .1, s), P(b, yb - .1, s), P(b, yb + h, s), P(a, ya + h, s), hedgeTop, n, 1, 0xffffff, light * (s > 0 ? .95 : .8), false, seed);
+    sheet(P(a, ya + h, -1), P(b, yb + h, -1), P(b, yb + h, 1), P(a, ya + h, 1), hedgeTop, n, 1, 0xffffff, light * 1.12, false, seed)
+  }
+  {
+    const tiles = new Map();
+    const put = (m, fn) => {
+      const k = floor(m[0] / 24) + ',' + floor(m[1] / 24);
+      if (!tiles.has(k)) tiles.set(k, { m, list: [] });
+      tiles.get(k).list.push(fn)
+    };
+    const edgeOf = (a, b, out, side, salt) => {
+      const m = lerp(a, b, .5);
+      const luck = abs(sin(floor(m[0] / 9) * 12.99 + floor(m[1] / 9) * 78.2 + salt * 37.7) * 43758.5) % 1;
+      const off = (p, r) => [p[0] + out[0] * r, p[1] + out[1] * r];
+      const roomy = !onWalk(...off(m, 1.9), 0);
+      put(m, detail => {
+        const h = .2, ya = G(...a), yb = G(...b), A = off(a, .2), B = off(b, .2);
+        quad([a[0], ya - .1, a[1]], [b[0], yb - .1, b[1]], [b[0], yb + h, b[1]], [a[0], ya + h, a[1]], 0xb3ada0, .9);
+        quad([a[0], ya + h, a[1]], [b[0], yb + h, b[1]], [B[0], yb + h, B[1]], [A[0], ya + h, A[1]], 0xc9c3b4, 1.05);
+        quad([A[0], ya - .1, A[1]], [B[0], yb - .1, B[1]], [B[0], yb + h, B[1]], [A[0], ya + h, A[1]], 0x9a9488, .8);
+        if (!roomy) return;
+        if (luck < .46) hedge(off(a, .75), off(b, .75), .62, .52 + .12 * luck);
+        if (!detail || luck < .3 || luck > .8) return;
+        // Begonias, busy lizzies and salvias in long bands.
+        const kind = floor(luck * 50) % 4, back = luck < .46 ? 1.45 : .75;
+        for (let t = .2; t < 1; t += low ? .5 : .28) for (const r of [0, .5]) {
+          const q = off(lerp(a, b, t), back + r + .2 * sin(t * 40 + m[0])), first = frontTint.length;
+          spray(q[0], G(...q) + .02, q[1], .34, .34, q[0] * 5 + r, 9, 1.05, .1);
+          foliageTint(first, ...[[3, .3, 1], [3, .55, 2.6], [3.2, .4, .4], [2.6, 1.3, 2.4]][kind])
+        }
+      })
+    };
+    // Sampled every quarter of a metre so that kerbs end where walks meet,
+    // then joined into pieces of up to two metres and a half.
+    const along = (length, at, out, side, salt) => {
+      const step = .25, n = max(1, Math.round(length / step));
+      let from = -1;
+      for (let j = 0; j <= n; j++) {
+        const t = (j + .5) / n, m = at(t), o = out(t);
+        const kept = j < n && inPark(...m) && !onWalk(m[0] + o[0] * .12, m[1] + o[1] * .12, -.02) && !insideRing(...m, PLAY.flat());
+        if (kept && from < 0) from = j;
+        if (from >= 0 && (!kept || j - from >= 10)) { edgeOf(at(from / n), at(j / n), out((from + j) / 2 / n), side, salt); from = kept ? j : -1 }
+      }
+    };
+    WALKS.forEach(([p, w], k) => {
+      for (let i = 1; i < p.length; i++) {
+        const [a, b] = [p[i - 1], p[i]], d = hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / d, v = (b[1] - a[1]) / d;
+        for (const s of [-1, 1]) {
+          const o = [-v * s, u * s];
+          along(d, t => [a[0] + u * d * t + o[0] * w / 2, a[1] + v * d * t + o[1] * w / 2], () => o, s, k * 2 + (s > 0 ? 1 : 0))
+        }
+      }
+    });
+    PLAZAS.forEach(([c, r], k) => along(2 * PI * r, t => [c[0] + r * cos(t * 2 * PI), c[1] + r * sin(t * 2 * PI)], t => [cos(t * 2 * PI), sin(t * 2 * PI)], 1, 50 + k));
+    for (const { m, list } of tiles.values()) site(...m, detail => { for (const fn of list) fn(detail) })
   }
 
   function pointOn(p, t) {
@@ -483,7 +539,7 @@ const cristina = (() => {
   {
     // Lanterns and benches along the walks, kept clear of the glorieta.
     let k = 0;
-    for (const [p, w] of WALKS) {
+    for (const [p, w] of WALKS.slice(0, 11)) {
       const total = pointOn(p, 0).total;
       const step = w > 8 ? 15 : w > 4 ? 19 : 24;
       for (let d = 6; d < total - 3; d += step) {
@@ -492,13 +548,14 @@ const cristina = (() => {
         const s = (k++ % 2 ? 1 : -1) * (w / 2 + .45);
         const lx = q.x - q.v * s, lz = q.z + q.u * s;
         if (PLAZAS.some(([c, r]) => hypot(lx - c[0], lz - c[1]) < r + .6)) continue;
-        lamps.push([lx, lz]);
+        if (onWalk(lx, lz, -.1)) continue;
+        lamps.push([lx, lz, w < 6]);
         const bx = q.x + q.v * s * (w > 8 ? 1 : 1.12) + q.u * 4.2, bz = q.z - q.u * s * (w > 8 ? 1 : 1.12) + q.v * 4.2;
         // The seat faces local +z: turn it towards the walk.
         const ba = atan2(q.v, q.u) + (s > 0 ? 0 : PI);
         add(bx, bz, detail => {
           if (detail) bench(bx, bz, ba);
-          if (detail && k % 3 === 0) bin(bx + q.u * 1.8, bz + q.v * 1.8)
+          if (detail) bin(bx + q.u * 1.8, bz + q.v * 1.8)
         })
       }
     }
@@ -506,94 +563,96 @@ const cristina = (() => {
       const a = i * PI / 4 + PI / 8;
       lamps.push([C0[0] + cos(a) * (RG + 1.1), C0[1] + sin(a) * (RG + 1.1)])
     }
-    for (const [c, r] of [[PA, 6.2], [PB, 6.2]])
+    for (const [c, r] of [[NORTH_PLAZA, 7]])
       for (let i = 0; i < 4; i++) {
         const a = i * PI / 2 + PI / 4;
         lamps.push([c[0] + cos(a) * (r + .5), c[1] + sin(a) * (r + .5)])
       }
   }
-  for (const [x, z] of lamps) {
-    add(x, z, () => lantern(x, z));
+  for (const [x, z, globe] of lamps) {
+    add(x, z, () => lantern(x, z, globe));
     solidCircle(x, z, .22)
   }
 
-  // ------------------------------------------------- glorieta benches --
-  // Ring of benches with Triana tiles, broken by the eight walks.
-  const openings = [];
-  for (const [p] of WALKS) {
-    if (p[0] === C0 || p[p.length - 1] === C0) {
-      const q = p[0] === C0 ? p[1] : p[p.length - 2];
-      openings.push(atan2(q[1] - C0[1], q[0] - C0[0]))
-    }
+  // ------------------------------------------------- glorieta --
+  // A low wall of black and white tiles curves round its northern half.
+  function chequer(a, b, y, Y, out, detail) {
+    const d = hypot(b[0] - a[0], b[1] - a[1]), n = max(2, Math.round(d / .25)), rows = max(1, Math.round((Y - y) / .25));
+    const o = [(b[1] - a[1]) / d * out, -(b[0] - a[0]) / d * out];
+    const at = (t, h, r = 0) => { const p = lerp(a, b, t); return [p[0] + o[0] * r, G(...p) + h, p[1] + o[1] * r] };
+    quad(at(0, y - .3), at(1, y - .3), at(1, Y), at(0, Y), 0xe9e8e1, detail ? 1 : .72);
+    if (detail) for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) if ((i + j) % 2)
+      quad(at(i / n, y + (Y - y) * j / rows, .012), at((i + 1) / n, y + (Y - y) * j / rows, .012), at((i + 1) / n, y + (Y - y) * (j + 1) / rows, .012),
+        at(i / n, y + (Y - y) * (j + 1) / rows, .012), 0x202425, 1)
   }
-  const gap = a => openings.some(o => abs(atan2(sin(a - o), cos(a - o))) < (abs(atan2(sin(a - atan2(pd[1], pd[0]) - PI), cos(a - atan2(pd[1], pd[0]) - PI))) < .3 ? .3 : .17));
-  add(C0[0], C0[1], detail => {
-    const steps = 72, r = RG - .3;
-    let run = [];
-    const flush = () => {
-      if (run.length < 2) {
-        run = [];
-        return
-      }
-      // Pillars with a ball finial at each end of a run.
-      for (const a of [run[0], run[run.length - 1] + 2 * PI / steps]) {
-        const x = C0[0] + cos(a) * r, z = C0[1] + sin(a) * r;
-        box(x, 0, z, .52, 1.05, .52, 0xe9e2d0, a);
-        localFrame(x, z, a + PI / 2, () => {
-          for (let s = 0; s < 4; s++) localFrame(0, 0, s * PI / 2, () => tilePanel(0, .12, .265, .48, .78))
-        });
-        box(x, 1.05, z, .62, .1, .62, 0xd9d2bf, a);
-        blob(x, 1.36, z, .17, .17, .17, 0xe7e1cf, 7);
-        cylinder(x, z, 1.15, .06, .08, 0xd9d2bf, 6)
-      }
-      for (const a of run) {
-        const b = a + 2 * PI / steps, m = (a + b) / 2;
-        const x = C0[0] + cos(m) * r, z = C0[1] + sin(m) * r, w = 2 * r * sin(PI / steps) + .02;
-        localFrame(x, z, m + PI / 2, () => {
-          box(0, 0, 0, w, .42, .5, 0xe9e2d0);
-          box(0, .42, -.04, w, .07, .58, 0xd8d0bc);
-          box(0, .42, .24, w, .5, .12, 0xe9e2d0);
-          tilePanel(0, .05, -.255, w, .34);
-          if (detail) tilePanel(0, .5, .18, w, .38);
-          box(0, .92, .24, w, .06, .16, 0xd8d0bc)
-        })
-      }
-      run = []
-    };
-    for (let i = 0; i < steps; i++) {
-      const a = i * 2 * PI / steps;
-      if (gap(a + PI / steps)) flush();
-      else run.push(a)
+  site(...C0, detail => {
+    const at = (r, a) => [C0[0] + r * cos(a), C0[1] + r * sin(a)], step = PI / 32;
+    for (let a = -PI * 1.02; a < PI * .02; a += step) {
+      const m = at(RG, a + step / 2);
+      if (WALKS.some(([p, w]) => p.some((q, i) => i && segDist(...m, p[i - 1], q) < w / 2 + .35))) continue;
+      const A = at(RG, a), B = at(RG, a + step), C = at(RG + .42, a), D = at(RG + .42, a + step);
+      chequer(B, A, 0, .62, 1, detail);
+      chequer(C, D, 0, .62, 1, detail && !low);
+      const y = G(...m) + .62;
+      quad([A[0], y, A[1]], [B[0], y, B[1]], [D[0], y, D[1]], [C[0], y, C[1]], 0xb9b2a2, 1.08);
+      localObstacle([...A, ...B])
     }
-    flush()
   });
 
-  // --------------------------------------------------------- fountain --
-  add(FOUNT[0], FOUNT[1], detail => {
+  // --------------------------------------------------------- fountains --
+  add(FOUNT[0], FOUNT[1], () => {
     const [x, z] = FOUNT, stone = 0xd8ccb2, water = 0x5f8f9a;
-    cylinder(x, z, 0, 3.75, .55, stone, 28);
-    cylinder(x, z, .55, 3.85, .1, 0xe6dcc6, 28);
-    cylinder(x, z, .1, 3.45, .38, water, 28);
-    cylinder(x, z, .1, .9, .9, stone, 12);
-    cylinder(x, z, 1, .5, .8, 0xe2d7bf, 12);
-    cylinder(x, z, 1.8, 1.55, .22, stone, 18);
-    cylinder(x, z, 1.82, 1.42, .14, water, 18);
-    cylinder(x, z, 2.02, .22, .7, 0xe2d7bf, 8);
-    blob(x, 2.85, z, .3, .22, .3, stone, 8);
-    if (detail) {
-      // Plumes rendered as pale cones.
-      const plume = 0xdbeaee;
-      for (let i = 0; i < 6; i++) {
-        const a = i * PI / 3, ox = x + cos(a) * 2.4, oz = z + sin(a) * 2.4;
-        tri([ox - .05, .48, oz], [ox + .05, .48, oz], [x + cos(a) * 1.6, 1.25, z + sin(a) * 1.6], plume, 1.1);
-        tri([ox, .48, oz - .05], [ox, .48, oz + .05], [x + cos(a) * 1.6, 1.25, z + sin(a) * 1.6], plume, .95)
-      }
-      for (const s of [0, PI / 2]) localFrame(x, z, s, () => {
-        tri([-.05, 2.9, 0], [.05, 2.9, 0], [0, 4.3, 0], plume, 1.15)
-      })
-    }
+    cylinder(x, z, 0, 2.75, .5, stone, 24);
+    cylinder(x, z, .5, 2.85, .1, 0xe6dcc6, 24);
+    cylinder(x, z, .12, 2.5, .36, water, 24);
+    cylinder(x, z, .1, .6, .9, stone, 12);
+    cylinder(x, z, 1, .36, .6, 0xe2d7bf, 12);
+    cylinder(x, z, 1.6, 1.15, .18, stone, 18);
+    cylinder(x, z, 1.62, 1.04, .12, water, 18);
+    cylinder(x, z, 1.78, .16, .5, 0xe2d7bf, 8)
   });
-  solidCircle(FOUNT[0], FOUNT[1], 3.9);
+  solidCircle(FOUNT[0], FOUNT[1], 2.95);
+  // The little two-tier iron fountain in its ring of bricks, west of the walk.
+  add(...IRON_FOUNT, detail => {
+    const [x, z] = IRON_FOUNT, iron = 0x3a3f3a, n = detail ? 26 : 12;
+    for (let i = 0; i < n; i++) { const a = i * 2 * PI / n; box(x + 1.75 * cos(a), 0, z + 1.75 * sin(a), .34, .36, .4, i % 2 ? 0x9b5a41 : 0xae6b4e, a) }
+    cylinder(x, z, .02, 1.6, .16, 0x5c8790, 18);
+    cylinder(x, z, .1, .3, .3, iron, 10);
+    cylinder(x, z, .4, .1, .75, iron, 8);
+    cylinder(x, z, 1.15, .72, .1, iron, 14);
+    cylinder(x, z, 1.25, .07, .6, iron, 8);
+    cylinder(x, z, 1.85, .42, .08, iron, 12);
+    cylinder(x, z, 1.93, .05, .4, iron, 6);
+    blob(x, 2.4, z, .1, .16, .1, iron, 6)
+  });
+  solidCircle(...IRON_FOUNT, 1.95);
+  // The oval bed before the bust: bricks on end over a band of tiles.
+  site(...OVAL, detail => {
+    const n = 32, at = (a, k = 1) => [OVAL[0] + 2.9 * k * cos(a), OVAL[1] + 2 * k * sin(a)], y = G(...OVAL);
+    for (let i = 0; i < n; i++) {
+      const a = at((i + 1) * 2 * PI / n), b = at(i * 2 * PI / n), m = (i + .5) * 2 * PI / n;
+      chequer(a, b, 0, .2, 1, detail);
+      const p = at(m), t = atan2(b[1] - a[1], b[0] - a[0]);
+      box(p[0], y + .2, p[1], .5, .3, .22, i % 2 ? 0x9a5840 : 0xa9674c, t);
+      const c = [OVAL[0], y + .4, OVAL[1]];
+      tri([a[0], y + .4, a[1]], [b[0], y + .4, b[1]], c, 0x55613a, 1)
+    }
+    if (detail) for (let i = 0; i < 26; i++) { const p = at(i * 2.4, .3 + .55 * ((i * 7) % 10) / 10); spray(p[0], y + .36, p[1], .5, .5, i, 1, .85, .2) }
+  });
+  solidCircle(...OVAL, 2.3);
+  // Clay jars and stone urns that mark the corners of the beds.
+  for (const [x, z, clay] of [[-776.4, -468.6, 1], [-790.8, -457.6], [-787, -444.6], [-801.4, -524.5], [-797.6, -533.8], [-815.4, -536.6], [-775, -531.4, 1], [-762.8, -532.6, 1]]) {
+    if (onWalk(x, z, .1)) continue;
+    add(x, z, detail => {
+      const k = clay ? 0xa5613f : 0xc8bfab, n = detail ? 10 : 6;
+      cylinder(x, z, 0, .3, .3, k, n);
+      for (const [y, r, R, h] of [[.3, .2, .42, .35], [.65, .42, .46, .2], [.85, .46, .3, .2]]) for (let i = 0; i < n; i++) {
+        const a = i * 2 * PI / n, b = (i + 1) * 2 * PI / n;
+        quad([x + r * cos(a), y, z + r * sin(a)], [x + r * cos(b), y, z + r * sin(b)], [x + R * cos(b), y + h, z + R * sin(b)], [x + R * cos(a), y + h, z + R * sin(a)], k, .85 + .2 * cos(a))
+      }
+      shrub(x, .95, z, .55, .7, detail)
+    })
+  }
 
   // --------------------------------------------------- monuments --
   // Bust of General Castaños (1948) on a white stone pedestal.
@@ -607,8 +666,8 @@ const cristina = (() => {
       blob(0, 2.78, .03, .17, .22, .19, bronze, 7)
     })
   }
-  add(-770.5, -457.2, () => bust(-770.5, -457.2, 2.6));
-  solidBox(-770.5, -457.2, 1.3, 1.3, 2.6);
+  add(BUST[0], BUST[1], () => bust(BUST[0], BUST[1], 2.6));
+  solidBox(BUST[0], BUST[1], 1.3, 1.3, 2.6);
 
   // Stone figure of Alfonso XI by the Blas Infante gate.
   function standing(x, z, a, s, color, cloak = true) {
@@ -687,60 +746,61 @@ const cristina = (() => {
 
   // ---------------------------------------- pergola, aviary, kiosk --
   const PARK_A = atan2(PARK[3][1] - PARK[2][1], PARK[3][0] - PARK[2][0]) - PI / 2;
-  add(-760.1, -507.5, detail => localFrame(-760.1, -507.5, PARK_A, () => {
-    // Timber pergola around the relocated remains of the Arab baths.
-    const wood = 0x6a4a33, wx = 8.4, wz = 7;
-    for (let u = -wx; u <= wx + .01; u += 2.8)
-      for (const v of [-wz, wz]) box(u, 0, v, .18, 2.6, .18, wood);
-    for (let v = -wz + 2.8; v < wz; v += 2.8)
-      for (const u of [-wx, wx]) box(u, 0, v, .18, 2.6, .18, wood);
-    for (const v of [-wz, wz]) box(0, 2.6, v, 2 * wx + .4, .2, .16, wood);
-    for (const u of [-wx, wx]) box(u, 2.6, 0, .16, .2, 2 * wz + .4, wood, 0);
-    if (detail)
-      for (let u = -wx; u <= wx; u += 1.4) box(u, 2.8, 0, .08, .12, 2 * wz + .5, 0x7a5a3f);
-    for (const [u, v, w, d, h] of [[-3, -1, 4.2, .55, .7], [-1, 1.8, .55, 3.4, .55], [2.6, -.4, 3.6, .55, .9],
-        [4.4, 1.5, .55, 2.6, .6], [-4.6, 2.6, 2.2, .5, .45]])
-      box(u, 0, v, w, h, d, 0xa8644a);
-    box(.8, 0, -2.6, 2.4, 1.2, 1.6, 0xb88b6c);
-    for (let i = 0; i < 6; i++) {
-      const a = i * PI / 6;
-      box(.8 + 1.1 * cos(a + PI) * .9, 1.2 + .55 * sin(a), -2.6, .5, .18, 1.6, 0xb88b6c, 0)
-    }
-  }));
-  for (const [x, z] of [[-768.6, -500.5], [-752, -500.6], [-767.8, -514.5], [-751.6, -514.4]]) solidCircle(x, z, .2);
-
-  add(-757, -521, detail => localFrame(-757, -521, PARK_A, () => {
-    // Aviary: a mesh cage on a low plinth under a pitched roof.
-    const dark = 0x2e3533;
-    box(0, 0, 0, 3.4, .45, 7, 0xe6dfcf);
-    for (const s of [-1, 1]) {
-      front([s * 1.7, .45, -3.5], [s * 1.7, .45, 3.5], [s * 1.7, 3, 3.5], [s * 1.7, 3, -3.5], 64, 6, 2, .9);
-      front([-1.7, .45, s * 3.5], [1.7, .45, s * 3.5], [1.7, 3, s * 3.5], [-1.7, 3, s * 3.5], 64, 3, 2, .9);
-      for (const t of [-3.5, 0, 3.5]) box(s * 1.7, .45, t, .1, 2.6, .1, dark)
-    }
-    quad([-2, 3, -3.7], [0, 3.8, -3.7], [0, 3.8, 3.7], [-2, 3, 3.7], 0x3f5146, .85);
-    quad([2, 3, -3.7], [0, 3.8, -3.7], [0, 3.8, 3.7], [2, 3, 3.7], 0x3f5146, 1.05);
-    if (detail) for (let i = 0; i < 5; i++) box(-.6 + .3 * i, 1.5 + .2 * (i % 2), -1 + i * .5, .05, .05, 1.6, 0x6a4a33, .5)
-  }));
-  solidBox(-757, -521, 3.6, 7.2, PARK_A);
-
-  // Octagonal kiosk café in the playground corner.
-  const KIOSK = [-866.5, -582.5];
-  add(...KIOSK, () => {
-    const [x, z] = KIOSK;
-    const ring = (r, y) => Array.from({ length: 8 }, (_, i) => [x + r * cos(i * PI / 4 + .2), y, z + r * sin(i * PI / 4 + .2)]);
-    const b = ring(2.6, 0), t = ring(2.6, 2.7), e = ring(3.7, 2.75), top = [x, 4.4, z];
-    for (let i = 0; i < 8; i++) {
-      const j = (i + 1) % 8;
-      quad(b[i], b[j], [b[j][0], .9, b[j][2]], [b[i][0], .9, b[i][2]], 0xe9e4d6, .85 + .2 * cos(i));
-      quad([b[i][0], .9, b[i][2]], [b[j][0], .9, b[j][2]], t[j], t[i], i % 4 === 1 ? 0xe9e4d6 : 0x41535a, .9 + .15 * cos(i));
-      quad(t[i], t[j], e[j], e[i], 0x2f5f8c, .7);
-      tri(e[i], e[j], top, 0x3a6c9b, .85 + .25 * cos(i + .7));
-      box(b[i][0], 0, b[i][2], .14, 2.7, .14, 0xf2efe6, i * PI / 4)
-    }
-    blob(x, 4.5, z, .18, .18, .18, 0xd7c48a, 6)
+  // Remains of the Arab baths brought here, under the trees by the brick hut.
+  site(-767, -517, () => {
+    for (const [x, z, w, d, h, a] of [[-769.4, -518.6, 4.2, .6, .7, .2], [-766.6, -515.4, .6, 3.4, .5, .2], [-764.4, -519.6, 2.6, .55, .95, .3], [-770.6, -514.6, .55, 2.2, .45, .1]])
+      box(x, G(x, z) - .2, z, w, h + .2, d, 0xa67a5e, a)
   });
-  solidCircle(...KIOSK, 2.7);
+  // Brick hut with white gables behind the railings of Capitán Ontañón.
+  add(-754.6, -516.2, detail => localFrame(-754.6, -516.2, PARK_A, () => {
+    const brick = 0xa2553b, white = 0xece6d9, roof = 0xb98f78, w = 2.9, l = 4.3;
+    box(0, -.3, 0, w * 2, 2.9, l * 2, brick);
+    for (const s of [-1, 1]) {
+      tri([-w - .2, 2.6, s * l], [w + .2, 2.6, s * l], [0, 4, s * l], white, s > 0 ? 1 : .85);
+      quad([-w, 2.05, s * l * 1.004], [w, 2.05, s * l * 1.004], [w, 2.6, s * l * 1.004], [-w, 2.6, s * l * 1.004], white, s > 0 ? 1 : .85);
+      quad([s * (w + .35), 2.5, -l - .3], [s * (w + .35), 2.5, l + .3], [0, 4.1, l + .3], [0, 4.1, -l - .3], roof, s > 0 ? 1.05 : .88);
+      for (const v of [-2.6, 0, 2.6]) box(s * w, 2.1, v, .06, .4, .8, 0x2c3233)
+    }
+    if (detail) for (let k = 0; k < 9; k++) for (const s of [-1, 1]) box(s * w, .1 + k * .24, 0, .03, .02, l * 2, 0xc58a70)
+  }));
+  solidBox(-754.6, -516.2, 6, 8.8, PARK_A);
+  // Slatted pergola on brick piers over the southern gate.
+  add(-780.2, -394.2, detail => localFrame(-780.2, -394.2, -.42, () => {
+    const wood = 0x5f432f;
+    for (const u of [-4.6, 4.6]) for (const v of [-2.2, 2.2]) box(u, 0, v, .5, 2.7, .5, 0xa2553b);
+    for (const v of [-2.2, 2.2]) box(0, 2.7, v, 10.6, .24, .2, wood);
+    for (let u = -5; u <= 5; u += detail ? .5 : 1.5) box(u, 2.94, 0, .1, .14, 5.8, wood)
+  }));
+  for (const u of [-4.6, 4.6]) for (const v of [-2.2, 2.2]) solidCircle(-780.2 + u * cos(-.42) - v * sin(-.42), -394.2 + u * sin(-.42) + v * cos(-.42), .4);
+
+  // Children's area: the blue gazebo, the long red-roofed store and the bar.
+  const KIOSK = [-864.8, -572.4];
+  add(...KIOSK, () => {
+    const [x, z] = KIOSK, at = (r, y, i) => [x + r * cos(i * PI / 4 + .2), y, z + r * sin(i * PI / 4 + .2)];
+    for (let i = 0; i < 8; i++) {
+      const p = at(3.7, 0, i);
+      box(p[0], 0, p[2], .14, 2.7, .14, 0xeef0ee, i * PI / 4);
+      tri(at(4.3, 2.6, i), at(4.3, 2.6, i + 1), [x, 4.5, z], 0x35459a, .85 + .25 * cos(i * PI / 4 + .6));
+      quad(at(4.3, 2.35, i), at(4.3, 2.35, i + 1), at(4.3, 2.6, i + 1), at(4.3, 2.6, i), 0xf1f1ec, .9 + .1 * cos(i))
+    }
+  });
+  for (let i = 0; i < 8; i++) solidCircle(KIOSK[0] + 3.7 * cos(i * PI / 4 + .2), KIOSK[1] + 3.7 * sin(i * PI / 4 + .2), .15);
+  add(-866.8, -588.4, detail => localFrame(-866.8, -588.4, -.06, () => {
+    box(0, -.3, 0, 4.4, 3.2, 13.6, 0xeeece4);
+    for (const s of [-1, 1]) quad([s * 2.7, 2.7, -7.1], [s * 2.7, 2.7, 7.1], [0, 3.5, 7.1], [0, 3.5, -7.1], 0xa9583f, s > 0 ? 1.05 : .9);
+    if (detail) for (const v of [-4.6, -1.4, 2, 5]) { box(2.22, 0, v, .04, 2.1, .95, 0x3a5f8c); box(2.22, 1.2, v + 1.5, .04, .7, .8, 0x35424a) }
+  }));
+  solidBox(-866.8, -588.4, 4.6, 13.8, -.06);
+  for (const [x, z, w, d, wall, roof] of [[-797.4, -601.6, 7.4, 3.6, 0x74503d, 0x8d6350], [-782, -601.4, 11.6, 4.6, 0xe3b23f, 0xf0eee6]]) {
+    add(x, z, detail => localFrame(x, z, -.1, () => {
+      box(0, -.2, -.6, w, 2.9, d - 1.4, wall);
+      box(0, 2.7, 0, w + .5, .16, d + .5, roof);
+      box(0, 1.05, d / 2 - 1.26, w * .74, 1.1, .05, 0x232a2c);
+      box(0, .98, d / 2 - 1.1, w * .78, .07, .4, 0xcfcac0);
+      if (detail) for (const u of [-.5, .5]) box(u * (w - .3), 0, d / 2, .08, 2.7, .08, 0x5a5f60)
+    }));
+    solidBox(x, z, w, d, -.1)
+  }
 
   // Public toilets and the park store by Ramón y Cajal.
   add(-808.9, -598.6, () => localFrame(-808.9, -598.6, -.112, () => {
@@ -751,34 +811,52 @@ const cristina = (() => {
   }));
   solidBox(-808.9, -598.6, 5.4, 3.6, -.112);
 
-  // Playground: climbing tower, slide, swings and spring riders.
-  add(-848, -588.6, detail => localFrame(-848, -588.6, -.112, () => {
-    const post = 0x9a6a43, red = 0xb3372c, green = 0x3f8a5b, blue = 0x2f6fa8;
-    for (const u of [-1.2, 1.2])
-      for (const v of [-1.2, 1.2]) box(u - 5, 0, v, .15, 3.4, .15, post);
-    box(-5, 1.4, 0, 2.6, .12, 2.6, 0xb38a5f);
-    for (let i = 0; i < 4; i++) {
-      const a = i * PI / 2;
-      tri([-5 + 1.45 * cos(a), 3.3, 1.45 * sin(a)], [-5 + 1.45 * cos(a + PI / 2), 3.3, 1.45 * sin(a + PI / 2)],
-        [-5, 4.3, 0], red, .85 + .2 * cos(a))
-    }
-    tube([[-3.6, 1.55, 0], [-2.2, 1.1, 0], [-.9, .45, 0], [.2, .3, 0]], .38, blue);
-    for (const u of [4, 7.6]) {
-      for (const s of [-1, 1]) {
-        quad([u - .1, 0, s * 1.2], [u + .1, 0, s * 1.2], [u + .05, 2.5, s * .2], [u - .05, 2.5, s * .2], 0x6b7778, 1);
+  // The red climbing castle with its slide, the net pyramid, the big swings and
+  // the spring riders.
+  add(-851.6, -575.6, detail => localFrame(-851.6, -575.6, .05, () => {
+    const red = 0xb8322a, steel = 0x8f9698, yellow = 0xe0b52e;
+    for (const u of [-1.3, 1.3]) for (const v of [-1.3, 1.3]) box(u, 0, v, .14, 3.3, .14, red);
+    box(0, 1.5, 0, 2.7, .12, 2.7, 0x7a6a58);
+    for (const [u, v, w, d] of [[0, -1.3, 2.6, .06], [-1.3, 0, .06, 2.6]]) box(u, 1.62, v, w, .8, d, red);
+    for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; tri([1.95 * cos(a), 3.2, 1.95 * sin(a)], [1.95 * cos(a + PI / 2), 3.2, 1.95 * sin(a + PI / 2)], [0, 4.4, 0], red, .85 + .2 * cos(a)) }
+    tube([[1.4, 1.65, 0], [3, 1.3, 0], [5, .6, 0], [6.4, .3, 0]], .36, yellow);
+    if (detail) for (let k = 0; k < 5; k++) box(0, .25 + k * .28, 1.36 + .02 * k, .8, .05, .08, steel)
+  }));
+  solidBox(-851.6, -575.6, 2.8, 2.8, .05);
+  add(-835, -578.4, detail => localFrame(-835, -578.4, 0, () => {
+    cylinder(0, 0, 0, .09, 4, 0xb8322a, 8);
+    for (let i = 0; i < 6; i++) {
+      const a = i * PI / 3, b = a + PI / 3;
+      for (const h of detail ? [0, .8, 1.6, 2.4, 3.2] : [0]) {
+        const r = 2.7 * (1 - h / 4), p = [r * cos(a), h + .05, r * sin(a)], q = [r * cos(b), h + .05, r * sin(b)];
+        quad(p, q, [q[0], q[1] + .05, q[2]], [p[0], p[1] + .05, p[2]], 0xb8322a)
       }
-    }
-    box(5.8, 2.45, 0, 4, .12, .12, 0x6b7778);
-    if (detail) for (const u of [4.9, 6.7]) {
-      box(u, .45, 0, .5, .06, .25, 0x222222);
-      for (const s of [-.2, .2]) box(u + s, .5, 0, .02, 1.95, .02, 0x8a8f8d)
-    }
-    for (const [u, v, c] of [[-9, 3, green], [9.5, -3, red], [1.5, 3.4, 0xe0b52e]]) {
-      cylinder(u, v, 0, .08, .35, 0x777777, 6);
-      blob(u, .62, v, .35, .25, .18, c, 7)
+      quad([2.7 * cos(a), 0, 2.7 * sin(a)], [2.7 * cos(a) + .06, 0, 2.7 * sin(a)], [.05, 4, 0], [0, 4, 0], 0xb8322a)
     }
   }));
-  solidBox(-853, -588, 2.8, 2.8, -.112);
+  add(-857, -592, () => localFrame(-857, -592, -.1, () => {
+    const pale = 0xd9dcd8;
+    for (const u of [-3.4, 3.4]) for (const s of [-1, 1]) quad([u - .08, 0, s * 1.5], [u + .08, 0, s * 1.5], [u + .08, 4, s * .1], [u - .08, 4, s * .1], pale, 1);
+    box(0, 3.95, 0, 7.1, .14, .14, pale);
+    for (const u of [-1.8, 1.8]) { box(u, .5, 0, .6, .06, .3, 0x222222); for (const s of [-.26, .26]) box(u + s, .55, 0, .025, 3.4, .025, 0x8a8f8d) }
+  }));
+  for (const [x, z, c] of [[-826, -580.6, 0x3f8a5b], [-844, -580.4, 0xe0b52e], [-804, -596.6, 0xb8322a], [-790, -595.4, 0x2f6fa8], [-823, -583.2, 0xb8322a]])
+    add(x, z, () => { cylinder(x, z, 0, .08, .35, 0x777777, 6); blob(x, .62, z, .36, .26, .18, c, 7) });
+  // Low brick wall with piers between the park and the children's area.
+  for (const line of [[[-846.6, -562.2], [-818.6, -568.4]], [[-810.4, -570.4], [-774.6, -588.6]]]) {
+    const [a, b] = line, d = hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(d / 3), t = atan2(b[1] - a[1], b[0] - a[0]);
+    for (let k = 0; k <= n; k++) {
+      const p = lerp(a, b, k / n), q = lerp(a, b, min(1, (k + 1) / n)), m = lerp(p, q, .5);
+      if (WALKS[5][0].some((r, i, l) => i && segDist(...m, l[i - 1], r) < 2.6)) continue;
+      site(...p, () => {
+        const y = G(...p);
+        box(p[0], y - .3, p[1], .46, 1.6, .46, 0xa9603f, t);
+        box(p[0], y + 1.3, p[1], .56, .1, .56, 0xc99b7e, t);
+        if (k < n) { box(m[0], y - .3, m[1], d / n - .4, .85, .26, 0xa2573a, t); box(m[0], y + .55, m[1], d / n - .4, .07, .34, 0xb97a5b, t); for (const h of [.8, 1.05]) box(m[0], y + h, m[1], d / n - .4, .05, .05, 0x7d3a2b, t) }
+      });
+      if (k < n) localObstacle([...p, ...q])
+    }
+  }
 
   // Goals of the multi-sport court.
   add(-768.6, -598.6, () => localFrame(-768.6, -598.6, -.12, () => {
@@ -789,213 +867,88 @@ const cristina = (() => {
   }));
 
   // ------------------------------------------------ enclosure --------
-  // Iron railings on a rendered plinth, cream piers with ball finials, a
-  // plain wall against the backs of the Fuerzas Armadas blocks.
-  const fenceRuns = [];
-  {
-    const n = FENCE.length;
-    for (let i = 0; i < n; i++) {
-      const a = FENCE[i], b = FENCE[(i + 1) % n];
-      const wall = i >= 10 || i === 2; // west side and the stretch by the pergola
-      fenceRuns.push([a, b, wall])
-    }
-  }
+  // Black iron railings on a stone kerb towards Capitán Ontañón and on a brick
+  // plinth towards Blas Infante, brick piers with rust-red bars on Ramón y Cajal
+  // and the white wall behind the Fuerzas Armadas blocks.
+  const BRICK = 0xa4563b, INK = 0x1b1f20, RUST = 0x7a3427;
+  const fenceRuns = FENCE.map((a, i) => [a, FENCE[(i + 1) % FENCE.length], i === 0 ? 'brick' : i === 8 ? 'south' : i >= 9 ? 'wall' : 'iron']);
   const gateAt = (x, z) => GATES.find(([p, w]) => hypot(x - p[0], z - p[1]) < w / 2);
-  function fencePiece(a, b, wall, detail) {
-    const ga = G(...a), gb = G(...b), d = hypot(b[0] - a[0], b[1] - a[1]);
-    const u = (b[0] - a[0]) / d, v = (b[1] - a[1]) / d, nx = v * .16, nz = -u * .16;
-    const P = (p, y, s) => [p[0] + nx * s, y, p[1] + nz * s];
-    if (wall) {
-      for (const s of [1, -1])
-        quad(P(a, ga - .5, s), P(b, gb - .5, s), P(b, gb + 2.4, s), P(a, ga + 2.4, s), 0xe6dccb, s > 0 ? .95 : .8);
-      quad(P(a, ga + 2.4, 1.4), P(b, gb + 2.4, 1.4), P(b, gb + 2.4, -1.4), P(a, ga + 2.4, -1.4), 0xc5a77c, 1.1);
-      quad(P(a, ga + 2.32, 1.4), P(b, gb + 2.32, 1.4), P(b, gb + 2.4, 1.4), P(a, ga + 2.4, 1.4), 0xb8996f, .9);
-      // Rendered panels: ochre dado, a pier at each joint and rain marks.
-      for (const s of [1, -1])
-        quad(P(a, ga - .5, s * 1.15), P(b, gb - .5, s * 1.15), P(b, gb + .7, s * 1.15), P(a, ga + .7, s * 1.15), 0xc9a873, s > 0 ? .95 : .82);
-      box(a[0], ga - .5, a[1], .42, 3.05, .46, 0xefe6d6, atan2(v, u));
-      box(a[0], ga + 2.55, a[1], .54, .1, .58, 0xc5a77c, atan2(v, u));
-      if (detail) for (const s of [1, -1]) for (let k = 0; k < 3; k++) {
-        const t = .15 + .27 * k + .1 * abs(sin(a[0] * 7 + k * 3 + s)), w = .1 / d, h = .5 + .9 * abs(sin(a[1] * 5 + k * 2 - s));
-        const p = lerp(a, b, t), q = lerp(a, b, t + w), o = s * 1.05, g = ga + (gb - ga) * t;
-        quad(P(p, g + 2.3 - h, o), P(q, g + 2.3 - h, o), P(q, g + 2.3, o), P(p, g + 2.3, o), 0xcfc4b1, s > 0 ? .95 : .82)
-      }
+  function fencePiece(a, b, kind, detail) {
+    const ga = G(...a), gb = G(...b), d = hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / d, v = (b[1] - a[1]) / d;
+    const at = (t, y, r = 0) => [a[0] + u * t - v * r, ga + (gb - ga) * t / d + y, a[1] + v * t + u * r], turn = atan2(v, u);
+    const band = (y, Y, r, k, f = 1) => { for (const s of [-1, 1]) quad(at(0, y, r * s), at(d, y, r * s), at(d, Y, r * s), at(0, Y, r * s), k, s > 0 ? f : f * .82) };
+    const cap = (y, r, k) => quad(at(0, y, -r), at(d, y, -r), at(d, y, r), at(0, y, r), k, 1.08);
+    if (kind === 'wall') {
+      band(-.5, 2.2, .13, 0xefece3, .97);
+      band(2.2, 2.3, .18, 0xf5f3ec);
+      cap(2.3, .18, 0xf5f3ec);
+      box(a[0], ga - .5, a[1], .36, 2.75, .36, 0xf1eee6, turn);
       return
     }
-    for (const s of [1, -1])
-      quad(P(a, ga - .5, s * 1.3), P(b, gb - .5, s * 1.3), P(b, gb + .55, s * 1.3), P(a, ga + .55, s * 1.3), 0xe6dccb,
-        s > 0 ? .95 : .82);
-    quad(P(a, ga + .55, 1.7), P(b, gb + .55, 1.7), P(b, gb + .55, -1.7), P(a, ga + .55, -1.7), 0xc9ad82, 1.1);
-    front([a[0], ga + .6, a[1]], [b[0], gb + .6, b[1]], [b[0], gb + 2.25, b[1]], [a[0], ga + 2.25, a[1]], 64,
-      max(1, Math.round(d / 1.1)), 1, .8);
-    if (detail) {
-      // Spear tips on the top rail.
-      quad([a[0], ga + 2.23, a[1]], [b[0], gb + 2.23, b[1]], [b[0], gb + 2.3, b[1]], [a[0], ga + 2.3, a[1]], 0x2a2f2e, 1)
+    const foot = kind === 'iron' ? .42 : .62, plinth = kind === 'iron' ? 0xb7b2a6 : BRICK, ink = kind === 'brick' ? RUST : INK;
+    band(-.5, foot, .17, plinth, .95);
+    band(foot, foot + .08, .21, kind === 'iron' ? 0xc4bfb2 : 0xb9714f);
+    cap(foot + .08, .21, kind === 'iron' ? 0xc4bfb2 : 0xb9714f);
+    const y0 = foot + .14, y1 = kind === 'brick' ? 1.95 : 2.25;
+    if (!detail) { front(at(0, y0), at(d, y0), at(d, y1), at(0, y1), 64, max(1, Math.round(d / 1.1)), 1, .5); return }
+    const bar = (t, y, T, Y, w = .012) => quad(at(t - w, y), at(t + w, y), at(T + w, Y), at(T - w, Y), ink);
+    for (const y of kind === 'brick' ? [y0, y1 - .12] : [y0, y0 + .3, y1 - .34, y1 - .12]) quad(at(0, y), at(d, y), at(d, y + .035), at(0, y + .035), ink);
+    const n = max(3, Math.round(d / (low ? .26 : .15)));
+    for (let k = 1; k < n; k++) bar(k * d / n, y0, k * d / n, y1 + (k % 2 ? .06 : 0));
+    // The scrolled band at the foot and the crest, drawn as crossed bars.
+    if (kind !== 'brick' && !low) for (let k = 0, m = Math.round(d / .3); k < m; k++) for (const [y, h] of [[y0, .3], [y1 - .34, .22]]) {
+      bar(k * d / m, y, (k + 1) * d / m, y + h, .009); bar((k + 1) * d / m, y, k * d / m, y + h, .009)
     }
   }
-  function pier(x, z, a, big) {
-    const g = G(x, z), w = big ? .7 : .48, h = big ? 2.9 : 2.5;
-    box(x, g - .5, z, w, h + .5, w, 0xebe3d3, a);
-    box(x, g + h, z, w + .12, .12, w + .12, 0xc9ad82, a);
-    blob(x, g + h + .3, z, w * .3, w * .3, w * .3, 0xd8cfbe, 7)
+  function pier(x, z, a, big, kind = 'iron') {
+    const g = G(x, z);
+    if (kind === 'brick' || big && kind === 'south') {
+      const w = big ? .72 : .5, h = big ? 2.9 : 2.25;
+      box(x, g - .5, z, w, h + .5, w, BRICK, a);
+      box(x, g + h, z, w + .14, .1, w + .14, 0xb9714f, a);
+      box(x, g + h + .1, z, w - .06, .12, w - .06, BRICK, a);
+      return
+    }
+    const r = big ? .12 : .055, h = big ? 3 : 2.55;
+    cylinder(x, z, g - .3, r * 1.7, .9, INK, 8);
+    cylinder(x, z, g + .6, r, h - .6, INK, 8);
+    cylinder(x, z, g + h, r * 1.6, .06, INK, 8);
+    blob(x, g + h + .14, z, r * 1.5, r * 1.8, r * 1.5, INK, 6)
   }
-  for (const [a, b, wall] of fenceRuns) {
+  for (const [a, b, kind] of fenceRuns) {
     const d = hypot(b[0] - a[0], b[1] - a[1]), steps = max(1, Math.round(d / 3.2));
     for (let k = 0; k < steps; k++) {
       const p = lerp(a, b, k / steps), q = lerp(a, b, (k + 1) / steps), m = lerp(p, q, .5);
       if (gateAt(...m)) continue;
-      site(...m, detail => fencePiece(p, q, wall, detail));
+      site(...m, detail => fencePiece(p, q, kind, detail));
       localObstacle([...p, ...q]);
-      if (!wall) site(...p, () => pier(...p, atan2(b[1] - a[1], b[0] - a[0]), false))
+      if (kind !== 'wall') site(...p, () => pier(...p, atan2(b[1] - a[1], b[0] - a[0]), false, kind))
     }
   }
   // Gate piers and open iron leaves.
   for (const [[x, z], w] of GATES) {
     let best = null;
-    for (const [a, b] of fenceRuns) {
+    for (const [a, b, kind] of fenceRuns) {
       const d = segDist(x, z, a, b);
-      if (!best || d < best.d) best = { d, a, b }
+      if (!best || d < best.d) best = { d, a, b, kind }
     }
-    const { a, b } = best, l = hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l;
+    const { a, b, kind } = best, l = hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l;
     const t = (x - a[0]) * u + (z - a[1]) * v, cx = a[0] + u * t, cz = a[1] + v * t;
     const ang = atan2(v, u);
     for (const s of [-1, 1]) {
       const px = cx + u * s * w / 2, pz = cz + v * s * w / 2;
       site(px, pz, detail => {
-        pier(px, pz, ang, true);
+        pier(px, pz, ang, true, kind);
         if (!detail) return;
         const g = G(px, pz), nx = v, nz = -u, len = w / 2 - .3;
         const hx = px - u * s * .35, hz = pz - v * s * .35;
         const ex = hx + nx * len * .95 - u * s * len * .3, ez = hz + nz * len * .95 - v * s * len * .3;
-        front([hx, g + .05, hz], [ex, g + .05, ez], [ex, g + 2.2, ez], [hx, g + 2.2, hz], 64, max(1, Math.round(len / 1.1)), 1, .75)
+        front([hx, g + .05, hz], [ex, g + .05, ez], [ex, g + 2.2, ez], [hx, g + 2.2, hz], 64, max(1, Math.round(len / 1.1)), 1, .5)
       });
       solidBox(px, pz, .7, .7, ang)
     }
   }
   const PARK_LIGHTS = lamps.length;
-
-  // --------------------------------------------- Plaza Mayor (block) --
-  const PM_B = 15.8, PM_TOP = PM_B + 25, PM_GF = PM_B + 4.1;
-  // One paved deck per side of the ring round the court.
-  function roofWithHole(outer, inner, y, color) {
-    const close = o => inner.reduce((m, q) => hypot(q[0] - o[0], q[1] - o[1]) < hypot(m[0] - o[0], m[1] - o[1]) ? q : m);
-    outer.forEach((o, i) => {
-      const q = outer[(i + 1) % outer.length];
-      terrace([o, q, close(q), close(o)].flat(), y, color)
-    })
-  }
-
-  function plazaMayor(detail) {
-    const cream = 0xe9dfcc, brick = 0xa65c42, stone = 0xd7cdb9;
-    roofWithHole(PM_OUT, PM_IN, PM_TOP - .2, 0xd9cdb8);
-    for (const [ring, court] of [[PM_OUT, false], [PM_IN, true]]) {
-      for (const e of edges(ring, court)) {
-        const { d, pt, light } = e;
-        const cols = max(1, Math.round(d / 3.55)), bay = d / cols;
-        const ground = t => G(e.x + e.u * t, e.z + e.v * t);
-        // Stone plinth following the pavement.
-        quad(pt(0, ground(0) - .6, .03), pt(d, ground(d) - .6, .03), pt(d, ground(d) + .32, .03), pt(0, ground(0) + .32, .03),
-          0x8f8576, light);
-        for (let k = 0; k < cols; k++) {
-          const a = k * bay, b = a + bay, g = min(ground(a), ground(b)) + .32;
-          const shop = !court && (k + e.i) % 5 !== 2;
-          const id = shop ? 24 + (k * 3 + e.i) % 8 : 16 + (k + e.i) % 8;
-          front(pt(a, g), pt(b, g), pt(b, PM_GF), pt(a, PM_GF), id, 1, 1, light, court);
-          if (detail && shop && (k + e.i) % 3 === 0) {
-            const Y = PM_GF - .7;
-            quad(pt(a + .15, Y), pt(b - .15, Y), pt(b - .15, Y - .3, .9), pt(a + .15, Y - .3, .9),
-              [0x852f25, 0x166b54, 0x35526f, 0xaa6829][(k + e.i) % 4], 1)
-          }
-        }
-        // Cornice over the shops.
-        quad(pt(0, PM_GF, .45), pt(d, PM_GF, .45), pt(d, PM_GF + .38, .45), pt(0, PM_GF + .38, .45), stone, light);
-        quad(pt(0, PM_GF + .38), pt(d, PM_GF + .38), pt(d, PM_GF + .38, .45), pt(0, PM_GF + .38, .45), stone, 1.1);
-        quad(pt(0, PM_GF), pt(d, PM_GF), pt(d, PM_GF, .45), pt(0, PM_GF, .45), 0xa9a090, .7);
-        // Seven residential floors in the shared facade atlas.
-        front(pt(0, PM_GF + .38), pt(d, PM_GF + .38), pt(d, PM_TOP - 1.05), pt(0, PM_TOP - 1.05), court ? 2 : 13, cols, 7,
-          light, court);
-        // Brick piers every third bay and at the corners.
-        for (let k = 0; k <= cols; k += 3) {
-          const t = min(d - .35, max(.35, k * bay));
-          for (const [o, w] of [[.18, .7]])
-            quad(pt(t - w / 2, PM_GF + .38, o), pt(t + w / 2, PM_GF + .38, o), pt(t + w / 2, PM_TOP - 1.05, o),
-              pt(t - w / 2, PM_TOP - 1.05, o), brick, light * .97);
-          if (detail && !low)
-            for (const s of [-1, 1])
-              quad(pt(t + s * .35, PM_GF + .38), pt(t + s * .35, PM_GF + .38, .18), pt(t + s * .35, PM_TOP - 1.05, .18),
-                pt(t + s * .35, PM_TOP - 1.05), brick, .78)
-        }
-        // Projecting balconies on the street fronts.
-        if (!court && detail) {
-          const step = (PM_TOP - 1.05 - PM_GF - .38) / 7;
-          for (let f = 1; f < 7; f++) {
-            const y = PM_GF + .38 + f * step - .06;
-            for (let k = 1; k < cols; k += 3) {
-              const a = k * bay + .25, b = (k + 2) * bay - .25;
-              if (b > d - .3) continue;
-              quad(pt(a, y), pt(b, y), pt(b, y, .95), pt(a, y, .95), 0xe4dccb, 1.08);
-              quad(pt(a, y - .14, .95), pt(b, y - .14, .95), pt(b, y, .95), pt(a, y, .95), cream, light);
-              if (!low) front(pt(a, y, .95), pt(b, y, .95), pt(b, y + 1, .95), pt(a, y + 1, .95), 64, 2, 1, light)
-            }
-          }
-        }
-        // Top cornice and parapet.
-        quad(pt(0, PM_TOP - 1.05, .5), pt(d, PM_TOP - 1.05, .5), pt(d, PM_TOP - .55, .5), pt(0, PM_TOP - .55, .5), cream, light);
-        quad(pt(0, PM_TOP - 1.05), pt(d, PM_TOP - 1.05), pt(d, PM_TOP - 1.05, .5), pt(0, PM_TOP - 1.05, .5), 0x9e9586, .7);
-        quad(pt(0, PM_TOP - .55, .5), pt(d, PM_TOP - .55, .5), pt(d, PM_TOP - .55), pt(0, PM_TOP - .55), cream, 1.1);
-        quad(pt(0, PM_TOP - .55), pt(d, PM_TOP - .55), pt(d, PM_TOP + .5), pt(0, PM_TOP + .5), brick, light);
-        quad(pt(0, PM_TOP + .5, .06), pt(d, PM_TOP + .5, .06), pt(d, PM_TOP + .5, -.3), pt(0, PM_TOP + .5, -.3), stone, 1.1);
-        quad(pt(0, PM_TOP - .2, -.3), pt(d, PM_TOP - .2, -.3), pt(d, PM_TOP + .5, -.3), pt(0, PM_TOP + .5, -.3), 0xc0b2a1, .8)
-      }
-    }
-    // Lift rooms, water tanks and aerials.
-    const rnd = generator(1990);
-    for (let i = 0; i < 8; i++) {
-      const t = i / 8, [a, b] = [PM_OUT[floor(t * 4)], PM_OUT[(floor(t * 4) + 1) % 4]];
-      const [c, e] = [PM_IN[floor(t * 4)], PM_IN[(floor(t * 4) + 1) % 4]];
-      const f = (t * 4) % 1 * .7 + .15;
-      const o = lerp(a, b, f), n = lerp(c, e, f), m = lerp(o, n, .5);
-      const ang = atan2(b[1] - a[1], b[0] - a[0]);
-      box(m[0], PM_TOP - .2, m[1], 3.2, 2.6, 3.6, cream, ang);
-      box(m[0], PM_TOP + 2.4, m[1], 3.4, .15, 3.8, 0xb5aa98, ang);
-      if (detail) {
-        cylinder(m[0] + 3 * cos(ang), m[1] + 3 * sin(ang), PM_TOP - .2, .7, 1.5, 0xd5d5cf, 10);
-        if (rnd() < .5) cylinder(m[0] - 2.4 * cos(ang), m[1] - 2.4 * sin(ang), PM_TOP - .2, .03, 3.5, 0x5c5f5d, 4)
-      }
-    }
-  }
-  site(-690, -595, detail => plazaMayor(detail));
-
-  // The garden court: raised planter, palms and shade trees, benches.
-  site(-689, -593, detail => {
-    const ring = PM_GARDEN;
-    for (const e of edges(ring)) {
-      const g0 = G(e.x, e.z), g1 = G(e.X, e.Z);
-      quad(e.pt(0, g0 - .3), e.pt(e.d, g1 - .3), e.pt(e.d, g1 + .45), e.pt(0, g0 + .45), 0x9c5642, e.light);
-      quad(e.pt(0, g0 + .45), e.pt(e.d, g1 + .45), e.pt(e.d, g1 + .45, -.3), e.pt(0, g0 + .45, -.3), 0xd4c7b1, 1.1)
-    }
-  });
-  for (const [x, z, k] of [[-681.7, -601.7, 'evergreen'], [-678.9, -587, 'shade'], [-694, -575, 'phoenix'],
-      [-699, -598, 'phoenix'], [-688, -611, 'shade'], [-691, -590, 'washingtonia']]) {
-    add(x, z, detail => {
-      const rnd = generator(x * 7 + z);
-      if (k === 'phoenix') palm(x, z, 8 + 2 * rnd());
-      else if (k === 'washingtonia') fanPalm(x, z, 13, 1, 1);
-      else broadTree(x, z, SPECIES[k](rnd), rnd, detail);
-      if (detail) {
-        const s = generator(x + z);
-        for (let i = 0; i < 4; i++) shrub(x + (s() - .5) * 6, .45, z + (s() - .5) * 6, .8, .7, detail)
-      }
-    })
-  }
-
-  function avenueLampLow(x, z) {
-    cylinder(x, z, 0, .09, 4.2, 0x34393a, 8);
-    box(x, 4.2, z, .4, .5, .4, 0x2d3233);
-    box(x, 4.25, z, .32, .38, .32, 0xe8e2c6);
-    tri([x - .25, 4.7, z - .25], [x + .25, 4.7, z - .25], [x, 4.95, z], 0x2d3233);
-    tri([x + .25, 4.7, z + .25], [x - .25, 4.7, z + .25], [x, 4.95, z], 0x2d3233, .8)
-  }
 
   // --------------------------------------------- Escuela de Arte --
   function school(detail) {
@@ -1360,8 +1313,8 @@ const cristina = (() => {
   }));
   waterfrontLabel(...DOOR, 0, 2.15 + 10.31 - G(DOOR[0], DOOR[1]), .32, 6.3, .78, 'AUDIENCIA PROVINCIAL', '#3a3631', 'bold');
 
-  const planted = (x, z) => inPark(x, z) || insideRing(x, z, PM_IN.flat()) || hypot(x - SC[0], z - SC[1]) < 12;
-  return { park: inPark, planted, FENCE, lamps: PARK_LIGHTS, trees: parkTrees.length }
+  const planted = (x, z) => inPark(x, z) || insideRing(x, z, pmOut) || hypot(x - SC[0], z - SC[1]) < 12;
+  return { park: inPark, planted, site, edges, onWalk, PM_OUT, tree: (x, z, kind, seed = floor(x * 131 + z * 17)) => parkTree(x, z, kind, seed), bench, bin, hedge, FENCE, lamps: PARK_LIGHTS, trees: parkTrees.length }
 })();
 
 export { cristina };

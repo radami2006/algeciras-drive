@@ -14,6 +14,7 @@ import '../scene/markings.js';
 import '../districts/paseo.js';
 import '../districts/cristina.js';
 import '../districts/verboom.js';
+import '../districts/plazamayor.js';
 import '../districts/fuerzasarmadas.js';
 import '../scene/streetlife.js';
 import '../districts/arriete.js';

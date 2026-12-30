@@ -1,9 +1,10 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
-import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, sin } from '../core/network.js';
+import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, sin } from '../core/network.js';
 import { floorObstacle, insideRing, localObstacle, rampObstacle, solidBox, solidCircle } from '../core/roam.js';
 import { low } from '../core/graphics.js';
 import { T, box, cells, col, colors, cylinder, disc, meshIndices, polygon, pos, quad, tri } from '../scene/world.js';
+import { roadWidth } from '../scene/markings.js';
 import { shrub } from '../scene/vegetation.js';
 import { terrace } from '../scene/barrios.js';
 import { front, frontTint } from '../scene/facades.js';
@@ -20,8 +21,8 @@ register({ get verboom() { return verboom } });
 // retaining wall over Calle Periodista José Luis Tobalina, the south access
 // climbs by stairs from Calle Fuerte Santiago and the car park is entered from
 // below, at the end of the street that rises from Virgen del Carmen.
-// The layout was measured on the IGN PNOA orthophoto and checked against the
-// cadastre, OpenStreetMap, the car park operator's and local press
+// The layout was measured on the IGN PNOA orthophoto and checked, again in
+// December 2026, against Google Street View (by eye), the cadastre, OpenStreetMap, the car park operator's and local press
 // photographs and Juanjo Novella's portfolio, used only as references. No
 // photograph or texture is included.
 const verboom = (() => {
@@ -241,9 +242,14 @@ const verboom = (() => {
     for (const s of [-1, 1]) {
       const X = x + VU[0] * s * .55, Z = z + VU[1] * s * .55;
       quad([x, y + 4.1, z], [x, y + 4.2, z], [X, y + 4.68, Z], [X, y + 4.58, Z], black, 1);
-      cylinder(X, Z, y + 4.62, .13, .34, 0xf1ead0, detail ? 8 : 6);
-      cylinder(X, Z, y + 4.96, .21, .08, black, detail ? 8 : 6);
-      cylinder(X, Z, y + 4.56, .1, .06, black, 6)
+      // A cone of white glass, open upwards, under a flat lid.
+      const n = detail ? 10 : 6;
+      for (let i = 0; i < n; i++) {
+        const a = i * 2 * PI / n, b = (i + 1) * 2 * PI / n;
+        quad([X + .07 * cos(a), y + 4.6, Z + .07 * sin(a)], [X + .07 * cos(b), y + 4.6, Z + .07 * sin(b)],
+          [X + .3 * cos(b), y + 5.05, Z + .3 * sin(b)], [X + .3 * cos(a), y + 5.05, Z + .3 * sin(a)], 0xefece0, .9 + .1 * cos(a))
+      }
+      cylinder(X, Z, y + 5.05, .33, .05, 0x5a5f61, n)
     }
   }
   for (const t of [31, 46.5, 62, 77])
@@ -268,26 +274,17 @@ const verboom = (() => {
     shadeBox(t, s, 1.9, .5, A + a)
   }
 
-  // Flat black bowls of seasonal flowers.
-  function bowl(x, z, y, seed, detail) {
-    const rnd = generator(seed), n = detail ? 14 : 8;
-    cylinder(x, z, y, .2, .14, 0x2b2e30, 8);
-    for (let i = 0; i < n; i++) {
-      const a = i * 2 * PI / n, b = (i + 1) * 2 * PI / n;
-      const at = (ang, r, h) => [x + r * cos(ang), y + h, z + r * sin(ang)];
-      quad(at(a, .3, .14), at(b, .3, .14), at(b, .66, .5), at(a, .66, .5), 0x2d3033, .85 + .2 * cos(a))
-    }
-    disc(x, y + .47, z, .62, .62, 0x4a3b2c, n);
-    if (!detail) return;
-    for (let i = 0; i < (low ? 3 : 7); i++) {
-      const a = rnd() * 6.28, d = .42 * Math.sqrt(rnd()), first = frontTint.length;
-      shrub(x + d * cos(a), y + .46, z + d * sin(a), .2 + .08 * rnd(), .22 + .14 * rnd(), detail);
-      if (i % 2) foliageTint(first, ...(rnd() < .5 ? [1.9, .45, .5] : [1.8, 1.5, .5]))
-    }
+  // Tall white pots, square and tapered, each with a ball of ficus on its stem.
+  function pot(x, z, y, seed, detail) {
+    const at = (r, h, i) => [x + r * cos(A + PI / 4 + i * PI / 2), y + h, z + r * sin(A + PI / 4 + i * PI / 2)], rnd = generator(seed);
+    for (let i = 0; i < 4; i++) quad(at(.34, 0, i), at(.34, 0, i + 1), at(.56, .8, i + 1), at(.56, .8, i), 0xe4e3dc, .82 + .2 * cos(i * PI / 2 + .6));
+    quad(at(.54, .76, 0), at(.54, .76, 1), at(.54, .76, 2), at(.54, .76, 3), 0x4a3b2c, 1);
+    cylinder(x, z, y + .7, .045, .75, 0x6b5a45, 6);
+    for (let i = 0; i < (detail ? 5 : 3); i++) shrub(x + .14 * cos(i * 2.4), y + 1.3 + .12 * (i % 3), z + .14 * sin(i * 2.4), .62 + .1 * rnd(), .85, detail)
   }
   for (const [t, s] of [[29, 3.4], [44.5, 9.5], [60, 6.2], [79.5, 8.5], [29, 33.5], [47, 40.5], [80, 39], [95, 9],
       [86, 33.5], [20, 8]]) {
-    on(t, s, (x, z, detail) => bowl(x, z, D, floor(t * 31 + s), detail));
+    on(t, s, (x, z, detail) => pot(x, z, D, floor(t * 31 + s), detail));
     shadeBox(t, s, 1, 1)
   }
 
@@ -323,12 +320,15 @@ const verboom = (() => {
     });
     shadeBox(t, s, 4.7, 1.3, A + PI / 2)
   }
-  // Low dark ventilation boxes of the car park.
-  for (const [t, s, w, d] of [[89, 18, 2.2, 2.5], [86, 28.4, 2.2, 2.4], [58, 27.5, 3.8, 1.4]]) {
+  // Ventilation shafts of the car park: long dark boxes of louvres, chest high,
+  // some with a perforated bench along one side.
+  for (const [t, s, w, d, seatSide] of [[90.2, 12.8, 5, 4.6, 1], [89, 19.6, 4, 2.6, -1], [85.4, 29.4, 5.4, 2.4, 1], [58, 27.5, 5.2, 2.2, -1]]) {
     on(t, s, (x, z, detail) => {
-      box(x, D, z, w, .95, d, 0x4b403a, A);
-      box(x, D + .95, z, w + .12, .09, d + .12, 0x332c29, A);
-      if (detail) for (let k = 1; k < 5; k++) box(x, D + .16 * k, z, w + .03, .035, d + .03, 0x2c2624, A)
+      box(x, D, z, w, 1.12, d, 0x3d4042, A);
+      box(x, D + 1.12, z, w + .16, .1, d + .16, 0x55595a, A);
+      if (detail) for (let k = 1; k < 9; k++) box(x, D + .12 * k, z, w + .05, .05, d + .05, k % 2 ? 0x54595b : 0x2b2e30, A);
+      const o = seatSide * (d / 2 + .32);
+      bench(x - sin(A) * o, z + cos(A) * o, A + (seatSide < 0 ? PI : 0), D, detail)
     });
     shadeBox(t, s, w, d)
   }
@@ -366,7 +366,6 @@ const verboom = (() => {
     shadeBox(t, s, w, d)
   }
   pavilion(40.2, 16, 5, 5.2, 0x8e918f, -1);
-  pavilion(90.2, 12.8, 4.2, 5, 0x8e918f, -1);
   pavilion(59.2, 41.2, 6.8, 4.2, 0x7a5a45, -1);
 
   // Blue P, information and lift sign on a post.
@@ -381,6 +380,18 @@ const verboom = (() => {
       waterfrontLabel(x, z, A, 0, D + y - G(x, z), .05, .55, .55, text, '#ffffff');
       waterfrontLabel(x, z, A + PI, 0, D + y - G(x, z), .05, .55, .55, text, '#ffffff')
     }
+  }
+
+  // The blue board of the car park on its two posts, towards Tobalina.
+  {
+    const [x, z] = P(80.6, 14.6), a = A + PI / 2 + .2;
+    site(x, z, () => localFrame(x, z, a, () => {
+      for (const u of [-.95, .95]) box(u, D, 0, .07, 2.9, .07, 0x9ba2a4);
+      box(0, D + 2.05, 0, 2.5, .95, .06, 0x2d62b4)
+    }));
+    for (const turn of [0, PI]) for (const [text, u, y, h, w] of [['P', -.85, 2.52, .72, .62], ['PARKING VERBOOM', .3, 2.74, .24, 1.5], ['APARCA AQUÍ', .3, 2.36, .3, 1.5]])
+      waterfrontLabel(x, z, a + turn, u, D + y - G(x, z), .05, w, h, text, '#ffffff', 'bold');
+    shadeBox(80.6, 14.6, 2.4, .2, a)
   }
 
   // Stone wall with the plaque of the 2007 inauguration.
@@ -403,36 +414,37 @@ const verboom = (() => {
   }
 
   // ------------------------------------------- Novella's corten screen --
-  // "Sin título" (2007): six metres of weathering steel, a curved sheet cut
-  // into the branches of a sea fan, after the gorgonians of the bay.
+  // "Sin título" (2007), on the edge over Tobalina: two curved sheets of
+  // weathering steel facing each other, cut into the branches of a sea fan,
+  // after the gorgonians of the bay. Traced on the orthophoto and on Street View.
   {
-    const [x, z] = P(91, 22);
-    site(x, z, detail => localFrame(x, z, A + PI / 2, () => {
-      box(0, D, 0, 4.2, .42, 2.4, 0x8d8b85);
-      box(0, D + .42, 0, 3.9, .06, 2.1, 0xa3a19a);
-      const nu = detail && !low ? 22 : 12, ny = detail && !low ? 46 : 22;
-      const R = 2.6, span = 1.2, base = D + .48;
-      const at = (u, y) => {
-        const a = (u - .5) * span;
-        return [R * sin(a) * (1 - .12 * y / 6), base + y, R * (cos(a) - 1) + .22 * sin(y * .9 + u * 3)]
-      };
-      // Jagged lobes, taller on one side.
-      const crown = u => 6 - 1.5 * u + .42 * abs(sin(u * 11 + .6)) - .3;
-      for (let i = 0; i < nu; i++)
-        for (let j = 0; j < ny; j++) {
-          const u = i / nu, U = (i + 1) / nu, y = j / ny * 6.2, Y = (j + 1) / ny * 6.2;
-          const m = (u + U) / 2, h = (y + Y) / 2;
-          if (h > crown(m)) continue;
-          // Openings between branches that fan up from the foot.
-          const branch = sin((m - .5) * 34 / (1 + h * .32) + 1.5 * sin(h * 1.7));
-          const twig = sin(h * 5.2 + 3 * sin(m * 13));
-          if (h > .7 && i > 0 && i < nu - 1 && branch * twig > .32) continue;
-          const rust = (i * 7 + j * 13) % 5;
-          quad(at(u, y), at(U, y), at(U, min(Y, crown(U))), at(u, min(Y, crown(u))),
-            rust === 0 ? 0x7d4327 : rust === 1 ? 0x93512c : 0x86492a, .72 + .42 * m)
+    const x = -634.7, z = -546.4, TALL = 8.6;
+    site(x, z, detail => localFrame(x, z, PI / 2 + .115, () => {
+      const strands = detail && !low ? 15 : 9, steps = detail && !low ? 40 : 16, W = 2.5;
+      for (const face of [-1, 1]) {
+        const at = (u, y) => {
+          const a = (u - .5) * 2, bow = .52 * (1 - a * a);
+          return [a * W / 2, D + y, face * (bow + .06)]
+        };
+        // Branches sway, meet their neighbours and part again.
+        const u = (i, y) => (i + .5) / strands + .036 * sin(y * 2.3 + i * 2.4 + face) + .016 * sin(y * 5.1 + i * 1.3);
+        for (let i = 0; i < strands; i++) {
+          const top = TALL - .5 * abs(sin(i * 1.9 + face));
+          for (let j = 0; j < steps; j++) {
+            const y = top * j / steps, Y = top * (j + 1) / steps, w = .62 / strands * (.72 + .28 * sin(y * 3.7 + i * 5));
+            const a = u(i, y), b = u(i, Y), k = (i * 7 + j * 5) % 4, c = k === 0 ? 0x6b3a26 : k === 1 ? 0x7d4730 : 0x5b3325;
+            quad(at(max(0, a - w), y), at(min(1, a + w), y), at(min(1, b + w), Y), at(max(0, b - w), Y), c, face > 0 ? 1 : .8);
+            // Twigs across to the next branch.
+            if (i < strands - 1 && (i * 5 + j * 3) % 7 < 2) {
+              const p = u(i + 1, Y);
+              quad(at(a, y), at(min(1, a + w * .6), y), at(p, Y + .12), at(p - w * .6, Y + .12), c, face > 0 ? .95 : .78)
+            }
+          }
         }
+      }
+      box(0, D, 0, W + .1, .05, 1.2, 0x5b3325)
     }));
-    shadeBox(91, 22, 4.2, 2.4, A + PI / 2)
+    solidBox(x, z, 1.2, 2.6, .115)
   }
 
   // ----------------------------------------------------------- terraces --
@@ -482,13 +494,30 @@ const verboom = (() => {
       })
     }
   }
-  for (let k = 0; k < 5; k++) {
-    const t = 83 + k * 3.5;
-    on(t, 3, (x, z, detail) => {
-      umbrella(x, z, 0xebe8dd, detail);
-      table(t + .1, 3.1, floor(t * 13), detail);
-      if (k < 4) table(t + 1.7, 5.4, floor(t * 29), detail)
-    })
+  // Wheeled A-frames carry a cream canvas along the eastern end, between
+  // planters of brown steel with a glass screen.
+  for (const [t0, t1, s] of [[82, 98, 3.1]]) {
+    const w = t1 - t0, tm = (t0 + t1) / 2;
+    on(tm, s, (x, z, detail) => localFrame(x, z, A, () => {
+      const pale = 0xb4b8b8, brown = 0x5e3427, y1 = D + 2.75;
+      for (let k = 0; k <= 5; k++) {
+        const u = -w / 2 + .4 + k * (w - .8) / 5;
+        for (const v of [-1.15, 1.15]) {
+          quad([u - .06, D + .1, v], [u + .06, D + .1, v], [u + .06, y1, 0], [u - .06, y1, 0], pale, 1);
+          quad([u, D + .1, v - .06], [u, D + .1, v + .06], [u, y1, .06], [u, y1, -.06], pale, .85);
+          if (detail) cylinder(u, v, D, .08, .12, 0x2b2e30, 6)
+        }
+      }
+      box(0, y1, 0, w, .14, .14, 0x3c4143);
+      for (const v of [-1, 1]) quad([-w / 2, y1, 0], [w / 2, y1, 0], [w / 2, y1 - .42, v * 2.1], [-w / 2, y1 - .42, v * 2.1], 0xe9dfc8, v > 0 ? 1.05 : .92);
+      for (let k = 0; k < 5; k++) {
+        const u = -w / 2 + (k + .5) * w / 5;
+        box(u, D, 2, w / 5 - .7, .62, .42, brown);
+        box(u, D + .62, 2.16, w / 5 - .7, .72, .03, 0xa9c0bf);
+        if (detail) for (let q = 0; q < 5; q++) shrub(u - 1 + q * .5, D + .58, 1.95, .4, .55, detail)
+      }
+    }));
+    for (let k = 0; k < 6; k++) for (const v of [-.9, .7]) on(t0 + 1.4 + k * 2.6, s + v, (x, z, detail) => table(t0 + 1.4 + k * 2.6, s + v, 400 + k * 9 + floor(v * 3), detail))
   }
   // Awning structures: white with a brown front, and a dark one.
   for (const [t0, t1, roof, front1] of [[43.5, 57, 0xe9e7e0, 0x6d4632], [62, 76, 0x3b4146, 0x2c3033]]) {
@@ -602,26 +631,39 @@ const verboom = (() => {
       for (let k = 0; k < steps; k++) {
         const t = cuts[c] + (cuts[c + 1] - cuts[c]) * k / steps, T1 = cuts[c] + (cuts[c + 1] - cuts[c]) * (k + 1) / steps;
         site(...at((t + T1) / 2), detail => {
-          const p = at(t, .06), q = at(T1, .06), gp = G(...p), gq = G(...q);
-          quad([p[0], gp - .6, p[1]], [q[0], gq - .6, q[1]], [q[0], D, q[1]], [p[0], D, p[1]], 0xc8b695, light);
-          if (detail) {
-            // Darker joints of the courses and a damp base.
-            for (let y = D - .5; y > min(gp, gq) + .1; y -= .46) {
-              const l = at(t, .075), r = at(T1, .075);
-              quad([l[0], y, l[1]], [r[0], y, r[1]], [r[0], y + .03, r[1]], [l[0], y + .03, l[1]], 0x8f7f66, light);
-              for (let j = t + (floor(y * 9) % 2 ? .3 : .8); j < T1; j += 1.05) {
-                const s0 = at(j, .078), s1 = at(j + .03, .078);
-                quad([s0[0], y, s0[1]], [s1[0], y, s1[1]], [s1[0], y + .46, s1[1]], [s0[0], y + .46, s0[1]], 0x93836a, light)
-              }
+          const p = at(t, .06), q = at(T1, .06), gp = G(...p), gq = G(...q), band = D - .92;
+          // Irregular slabs of slate and quartzite above, dark steel panels below.
+          quad([p[0], gp - .6, p[1]], [q[0], gq - .6, q[1]], [q[0], D, q[1]], [p[0], D, p[1]], 0xb9ac94, light);
+          const steelFrom = i === 0 && t > 14 || i === 1;
+          const face = (a, b, y, Y, k, f = 1, o = .08) => { const l = at(a, o), r = at(b, o); quad([l[0], y, l[1]], [r[0], y, r[1]], [r[0], Y, r[1]], [l[0], Y, l[1]], k, light * f) };
+          for (let y = D, row = 0; row < (steelFrom ? 1 : 6) && y > min(gp, gq); y -= .92, row++) {
+            const n = detail ? 5 : 2;
+            for (let k = 0; k < n; k++) {
+              const a = t + (T1 - t) * k / n, b = t + (T1 - t) * (k + 1) / n, h = abs(sin(a * 91.7 + row * 37.1) * 43758.5) % 1;
+              face(a + .015, b - .015, y - .9, y - .02, [0xb7a98c, 0xa3a298, 0xc6b48f, 0x9a9b93, 0xb99f7c, 0xadab9f][floor(h * 6)])
             }
-            const l = at(t, .08), r = at(T1, .08);
-            quad([l[0], gp - .1, l[1]], [r[0], gq - .1, r[1]], [r[0], gq + .24, r[1]], [l[0], gp + .24, l[1]], 0x8d8272, light)
+          }
+          if (steelFrom) {
+            const low0 = min(gp, gq) - .1;
+            face(t, T1, low0, band, 0x474c59, 1, .1);
+            face(t, T1, band - .05, band, 0x2e323b, 1, .12);
+            if (detail) { for (let y = band - .95; y > low0; y -= .95) face(t, T1, y, y + .03, 0x5d6370, 1, .11); for (const k of [0, .5]) face(t + (T1 - t) * k, t + (T1 - t) * k + .035, low0, band, 0x333842, 1, .112) }
+          } else if (i === 2 && detail) {
+            // Doors of the transformer room and of the lift.
+            face(t + .3, t + 1.5, max(gp, gq), max(gp, gq) + 2.2, 0x4f8fae, 1, .1); face(t + 1.8, min(T1, t + 2.7), max(gp, gq), max(gp, gq) + 2.2, 0x4a4f52, 1, .1)
           }
           // Coping over the edge of the deck.
           const f = at(t, .2), g = at(T1, .2), h = at(T1, -.25), j = at(t, -.25);
-          quad([f[0], D - .14, f[1]], [g[0], D - .14, g[1]], [g[0], D + .12, g[1]], [f[0], D + .12, f[1]], 0xded2b8, light);
-          quad([f[0], D + .12, f[1]], [g[0], D + .12, g[1]], [h[0], D + .12, h[1]], [j[0], D + .12, j[1]], 0xe8dec6, 1.05);
-          if (!open) railing(at(t, -.02), at(T1, -.02), D + .12, D + .12)
+          quad([f[0], D - .06, f[1]], [g[0], D - .06, g[1]], [g[0], D + .08, g[1]], [f[0], D + .08, f[1]], 0xc9c3b4, light);
+          quad([f[0], D + .08, f[1]], [g[0], D + .08, g[1]], [h[0], D + .08, h[1]], [j[0], D + .08, j[1]], 0xcfc9ba, 1.05);
+          if (open) return;
+          if (!detail) { railing(at(t, -.02), at(T1, -.02), D + .08, D + .08); return }
+          // Plain bars between square posts, with a crossed band under the rail.
+          const bars = low ? 8 : 20, Q = (k, y) => { const m = at(t + (T1 - t) * k, -.02); return [m[0], D + y, m[1]] }, w = .012 / (T1 - t), ink = 0x3c4244;
+          for (const y of [.18, .86, 1.1]) quad(Q(0, y), Q(1, y), Q(1, y + .04), Q(0, y + .04), ink);
+          for (let k = 1; k < bars; k++) quad(Q(k / bars - w, .1), Q(k / bars + w, .1), Q(k / bars + w, .88), Q(k / bars - w, .88), ink);
+          for (let k = 0; k < bars / 2; k++) for (const [a, b] of [[0, 1], [1, 0]]) quad(Q((k + a) * 2 / bars, .88), Q((k + a) * 2 / bars + w, .88), Q((k + b) * 2 / bars + w, 1.1), Q((k + b) * 2 / bars, 1.1), ink);
+          const o = at(t, -.02); box(o[0], D + .06, o[1], .07, 1.12, .07, ink, atan2(v, u))
         })
       }
     }
@@ -659,11 +701,28 @@ const verboom = (() => {
 
   // Pavement below the wall: bollards along the kerb, two benches, a tall
   // lamp and the round planter beside the steps.
-  const kerb = z => -617.5 + (z + 523.6) * 8.4 / 48.5 - 3.85;
-  for (let z = -568; z < -537; z += 2.3) {
-    const x = kerb(z);
-    site(x, z, () => bollard(x, z, G(x, z)));
-    solidCircle(x, z, .14)
+  // Low black bollards one by one, as mapped in OpenStreetMap (ODbL).
+  for (const [x, z] of [[-649.4, -474.4], [-654.4, -472], [-645.2, -476.7], [-640.3, -479.5], [-628.3, -485.6], [-632.6, -589.5], [-632.3, -586],
+      [-634.1, -583.9], [-633.3, -579.5], [-631.4, -578.9], [-631, -576.9], [-630.1, -573.4], [-629.1, -567], [-628.4, -563.7], [-627.8, -560.1],
+      [-626.8, -555.6], [-626.1, -551.2], [-625.5, -547.1], [-624.8, -543.5], [-624.1, -540.2], [-623.7, -537.2], [-623, -534.4], [-622.7, -531.1],
+      [-624.3, -530.3], [-626.4, -529.8], [-625.6, -525.6], [-623.7, -526], [-621.6, -525.7], [-621.2, -523.3], [-620.8, -520.8], [-622.4, -518.6],
+      [-624.2, -518], [-623.6, -515.7], [-621.7, -515.2], [-621.4, -513.7], [-620.6, -510.2], [-620, -506.8], [-619.6, -505.2], [-618.1, -503.9],
+      [-616.8, -502.5], [-616.5, -500.5], [-616, -498.4], [-615.7, -496.2], [-615.2, -494.4], [-614.9, -492.2], [-610, -501.4], [-608.8, -495.3],
+      [-610.4, -505.4], [-611.4, -510.6], [-612.8, -516.7], [-613.7, -521.5], [-614.3, -525.6], [-614.5, -528], [-616.3, -537.9], [-617, -540.7],
+      [-617.4, -544.2], [-617.9, -547.2], [-618.4, -550.2], [-618.9, -553.2], [-619.4, -556.2], [-620, -559.2], [-620.5, -562.1], [-621, -565.1],
+      [-621.5, -568.1], [-622.1, -571.1], [-622.6, -574.1], [-623.1, -577.1], [-623.7, -580.1]]) {
+    const n = nearest(x, z), need = roadWidth(n.s) / 2 + .35, k = n.dist < need ? need / (n.dist || 1) : 1, X = n.x + (x - n.x) * k, Z = n.z + (z - n.z) * k;
+    site(X, Z, () => { const y = G(X, Z); cylinder(X, Z, y - .1, .085, .66, black, 8); cylinder(X, Z, y + .56, .07, .05, black, 8); cylinder(X, Z, y + .42, .095, .03, steel, 8) });
+    solidCircle(X, Z, .14)
+  }
+  // The far pavement ends in a grey railing over the plot below.
+  {
+    const line = [[-613.2, -542.2], [-616.9, -562.1], [-620.8, -584.1]];
+    for (let i = 1; i < line.length; i++) for (let k = 0; k < 9; k++) {
+      const a = lerp(line[i - 1], line[i], k / 9), b = lerp(line[i - 1], line[i], (k + 1) / 9);
+      site(...a, () => { railing(a, b, G(...a) + .05, G(...b) + .05, .8); cylinder(a[0], a[1], G(...a) - .1, .045, 1.3, 0x6c7274, 6) });
+      localObstacle([...a, ...b])
+    }
   }
   for (const z of [-553, -542]) {
     const x = -634.8 + (z + 571.7) * 5.7 / 49.4 + .85;
@@ -686,46 +745,28 @@ const verboom = (() => {
   }
   {
     const x = -631.9, z = -563.4;
-    site(x, z, detail => bowl(x, z, G(x, z) - .04, 77, detail));
+    site(x, z, detail => pot(x, z, G(x, z) - .04, 77, detail));
     solidCircle(x, z, .7)
   }
 
   // ======================================================= south access ==
-  // Stairs from Fuerte Santiago beside the south block, in three flights.
+  // Paved slope from Fuerte Santiago up to the square, beside the south block.
   {
     const across = (u, side) => side ? lerp(STAIR[3], STAIR[0], u) : lerp(STAIR[2], STAIR[1], u);
     const foot = G(-671.9, -469.4);
-    const flights = [[.04, .2], [.4, .56], [.76, .93]], rise = (D - foot) / 3;
     const parts = [];
-    let from = 0, y = foot;
-    for (const [a, b] of flights) {
-      parts.push([from, a, y]);
-      const n = Math.ceil(rise / .165);
-      for (let k = 0; k < n; k++) parts.push([a + (b - a) * k / n, a + (b - a) * (k + 1) / n, y + rise * (k + 1) / n]);
-      y += rise;
-      from = b
-    }
-    parts.push([from, 1, D]);
+    const n = 14;
+    for (let k = 1; k <= n; k++) parts.push([(k - 1) / n, k / n, foot + (D - foot) * (k - 1) / n, foot + (D - foot) * k / n]);
     site(-675, -478, detail => {
-      let last = foot;
-      for (const [a, b, top] of parts) {
+      for (const [a, b, y, Y] of parts) {
         const p = across(a, 0), q = across(a, 1), r = across(b, 1), s = across(b, 0);
-        quad([p[0], top, p[1]], [q[0], top, q[1]], [r[0], top, r[1]], [s[0], top, s[1]], 0xcbc3b1, 1.05);
-        quad([p[0], last - .03, p[1]], [q[0], last - .03, q[1]], [q[0], top, q[1]], [p[0], top, p[1]], 0xa59c8a, .9);
-        if (detail && top - last > .05)
-          quad([p[0], top - .03, p[1]], [q[0], top - .03, q[1]], [q[0], top + .005, q[1]], [p[0], top + .005, p[1]], 0x746d61, 1);
+        quad([p[0], y, p[1]], [q[0], y, q[1]], [r[0], Y, r[1]], [s[0], Y, s[1]], 0xb3aea3, 1.05);
+        if (detail) quad([p[0], y + .006, p[1]], [q[0], y + .006, q[1]], [q[0] + (r[0] - q[0]) * .03, y + .012, q[1] + (r[1] - q[1]) * .03], [p[0] + (s[0] - p[0]) * .03, y + .012, p[1] + (s[1] - p[1]) * .03], 0x827d73, 1);
         for (const [c0, c1] of [[p, s], [q, r]])
-          quad([c0[0], G(...c0) - .5, c0[1]], [c1[0], G(...c1) - .5, c1[1]], [c1[0], top, c1[1]], [c0[0], top, c0[1]], 0xd8cbb0, .88);
-        last = top
-      }
-      // Handrail on the ramp side.
-      const rail = [[0, foot], ...flights.flatMap(([a, b], i) => [[a, foot + rise * i], [b, foot + rise * (i + 1)]]), [1, D]];
-      for (let i = 1; i < rail.length; i++) {
-        const [a, ya] = rail[i - 1], [b, yb] = rail[i], p = across(a, 1), q = across(b, 1);
-        railing(p, q, ya, yb)
+          quad([c0[0], G(...c0) - .5, c0[1]], [c1[0], G(...c1) - .5, c1[1]], [c1[0], Y, c1[1]], [c0[0], y, c0[1]], 0xa9a49a, .88)
       }
     });
-    // The stairs climb from the street at STAIR[2] up to the deck at STAIR[1].
+    // It climbs from the street at STAIR[2] up to the deck at STAIR[1].
     rampObstacle(STAIR.flat(), {x0: STAIR[2][0], z0: STAIR[2][1], x1: STAIR[1][0], z1: STAIR[1][1], y0: foot, y1: D});
     headOfStairs(STAIR[0], STAIR[1])
   }
@@ -737,8 +778,8 @@ const verboom = (() => {
       for (let k = 0; k < n; k++) {
         const s = lerp(p, q, k / n), t = lerp(p, q, (k + 1) / n);
         const hs = hp + (hq - hp) * k / n, ht = hp + (hq - hp) * (k + 1) / n;
-        quad([s[0], G(...s) - .5, s[1]], [t[0], G(...t) - .5, t[1]], [t[0], ht, t[1]], [s[0], hs, s[1]], 0xd7c9ae, .86);
-        quad([s[0], hs, s[1]], [t[0], ht, t[1]], [t[0], ht + .11, t[1]], [s[0], hs + .11, s[1]], 0xece3cd, 1.05)
+        quad([s[0], G(...s) - .5, s[1]], [t[0], G(...t) - .5, t[1]], [t[0], ht, t[1]], [s[0], hs, s[1]], 0xa7a399, .9);
+        quad([s[0], hs, s[1]], [t[0], ht, t[1]], [t[0], ht + .11, t[1]], [s[0], hs + .11, s[1]], 0xc2beb3, 1.05)
       }
     };
     site(-681, -475, detail => {
@@ -749,14 +790,13 @@ const verboom = (() => {
       const p = lerp(a, b, .1), q = lerp(a, b, .9);
       const nx = .49, nz = .87;
       const at = (m, y, o) => [m[0] + nx * o, y, m[1] + nz * o];
-      quad(at(p, G(...p) - .1, .03), at(q, G(...q) - .1, .03), at(q, D - .3, .03), at(p, D - .3, .03), 0x42484b, 1);
-      if (detail) for (let y = D - .42; y > min(G(...p), G(...q)); y -= .14)
-        quad(at(p, y, .05), at(q, y, .05), at(q, y + .025, .05), at(p, y + .025, .05), 0x6c7274, 1);
+      quad(at(p, G(...p) - .1, .03), at(q, G(...q) - .1, .03), at(q, D - .75, .03), at(p, D - .75, .03), 0x17191a, 1);
+      quad(at(p, D - .75, .05), at(q, D - .75, .05), at(q, D, .05), at(p, D, .05), 0xb4b0a5, 1);
       railing(a, b, D + .1, D + .1);
-      // Low steel gate across the mouth.
-      const e = lerp(c, d, .06), f = lerp(c, d, .94);
-      railing(e, f, G(...e) + .05, G(...f) + .05, .8);
-      for (const m of [c, d]) cylinder(m[0], m[1], G(...m) - .3, .16, 1.75, 0x4a4f52, 8)
+      // Yellow kerb between the two lanes and a green post at its end.
+      const e = lerp(a, b, .5), f = lerp(d, c, .5);
+      for (let k = 0; k < 6; k++) { const m = lerp(e, f, .1 + k * .13), o = lerp(e, f, .1 + (k + 1) * .13); box((m[0] + o[0]) / 2, G(...m) - .05, (m[1] + o[1]) / 2, .24, .2, hypot(o[0] - m[0], o[1] - m[1]), 0xd9a63a, atan2(f[1] - e[1], f[0] - e[0]) - PI / 2) }
+      const g = lerp(e, f, .93); for (let k = 0; k < 4; k++) cylinder(g[0], g[1], G(...g) + k * .25, .11, .25, k % 2 ? 0xe9e9e4 : 0x1f7f68, 8)
     });
     localObstacle(RAMP.flat()).crest = D + .95;
     // Corners of the deck with a drop and no building against them.
@@ -896,7 +936,7 @@ const verboom = (() => {
   function block(ring, h, kind, detail) {
     const level = G(...ring[0]), top = level + h, rnd = generator(floor(abs(ring[0][0] * 37 + ring[0][1])));
     const west = kind === 'west';
-    const wall = west ? 0xbb6c50 : 0xa4523f, cream = west ? 0xe6d9bd : 0xece4cf, white = 0xf0ede4;
+    const wall = west ? 0x9d5545 : 0xad7465, cream = west ? 0x9d5545 : 0xcfc0a6, white = west ? 0x4a3f3b : 0xe6dfd0;
     terrace(ring.flat(), top, west ? 0xc08a70 : 0xd6cbb8);
     for (const e of edges(ring)) {
       const ground = t => G(e.x + e.u * t, e.z + e.v * t);
@@ -964,17 +1004,23 @@ const verboom = (() => {
         for (let k = 0; k < bays; k++) {
           const t = (k + .5) * bay;
           if (bay < 2) continue;
-          const wide = west ? (k % 4 === 1 ? 1.9 : 1.35) : (k % 3 === 1 ? 2.2 : 1.45);
+          const wide = west ? (k % 4 === 1 ? 1.9 : 1) : (k % 3 === 1 ? 2.2 : 1.45);
           windowAt(e, t, y + .95, min(wide, bay - .7), 1.42, rnd, detail, white);
-          if (west && k % 4 === 1) panel(e, t - 1.05, t + 1.05, y + .12, y + .74, .06, white, .98)
+          // Stacks of white balconies on the salmon block, in pairs.
+          if (west && k % 4 === 1 && e.d > 9) {
+            const l = t - 1.25, r = t + 1.25, o = .85, pale = 0xe9e6de;
+            panel(e, l, r, y - .05, y + 1.02, o, pale);
+            for (const s of [l, r]) quad(e.pt(s, y - .05, 0), e.pt(s, y - .05, o), e.pt(s, y + 1.02, o), e.pt(s, y + 1.02, 0), pale, e.light * .82);
+            shelf(e, l, r, y - .05, 0, o, pale, .6); shelf(e, l, r, y + .12, 0, o, 0xb9b2a6)
+          }
         }
       }
-      // White vertical bands of the south block.
+      // Vertical bands of the south block.
       if (!west) for (let k = 0; k <= bays; k += 3) {
         const t = min(e.d - .33, max(.33, k * bay));
-        panel(e, t - .32, t + .32, head, top + .55, .24, white);
+        panel(e, t - .32, t + .32, head, top + .55, .24, cream);
         for (const s of [-.32, .32])
-          quad(e.pt(t + s, head, 0), e.pt(t + s, head, .24), e.pt(t + s, top + .55, .24), e.pt(t + s, top + .55, 0), white, e.light * .82)
+          quad(e.pt(t + s, head, 0), e.pt(t + s, head, .24), e.pt(t + s, top + .55, .24), e.pt(t + s, top + .55, 0), cream, e.light * .82)
       }
       // Black pergola at the foot of the south block, facing the square.
       if (!west && plaza && e.d > 5) {
