@@ -89,6 +89,7 @@ function updateLight(x, z, h) {
   if (!shadowTarget || shadowTarget.width !== res) {
     if (shadowTarget) shadowTarget.dispose();
     shadowTarget = new T.WebGLRenderTarget(res, res, {
+      format: T.RedFormat, // nothing reads the colour: the smallest the card can draw to
       depthTexture: new T.DepthTexture(res, res, T.UnsignedIntType),
       minFilter: T.NearestFilter,
       magFilter: T.NearestFilter

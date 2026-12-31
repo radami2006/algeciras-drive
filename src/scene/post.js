@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hub } from '../core/hub.js';
-import { level, levels, lite, low } from '../core/graphics.js';
+import { dress, level, levels, lite, low } from '../core/graphics.js';
 import { getOption, setOption } from '../core/save.js';
 import { atm, atmGLSL } from './skystate.js';
 
@@ -13,9 +13,10 @@ import { atm, atmGLSL } from './skystate.js';
 // The scene is drawn into a multisampled target of its own (the canvas has no
 // samples), so smooth edges are paid for once. The lite preset only gets the curve.
 const flags = new URLSearchParams(location.search);
-const post = hub.post = {on: flags.get('efectos') !== '0', ao: true, air: true, bloom: true, tone: true, samples: 4,
+const post = hub.post = {on: flags.get('efectos') !== '0', ao: true, air: true, bloom: true, tone: true, samples: 4, // of each level: core/graphics.js
   lean: false,                                 // Auto leaves the contact shadows out before it trims the resolution
   motion: getOption('motion') === 'on', meter: false};
+dress();
 
 const {renderer} = hub;
 const triangle = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -226,6 +227,15 @@ function run(material, to) {
   renderer.render(stage, eye)
 }
 const buffer = new THREE.Vector2();
+// Once the samples are averaged into the picture nobody needs them. Telling the
+// driver saves a phone or an Apple computer writing them all to memory.
+function forget() {
+  const samples = renderer.properties.get(main).__webglMultisampledFramebuffer;
+  if (!samples) return;
+  renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, samples);
+  gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+  renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
+}
 
 // ---- GPU clock: one query for the scene and one for the effects ----
 const gl = renderer.getContext(), timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -278,6 +288,7 @@ function draw(scene, camera, inside = false) {
   if (post.meter) clock('scene');
   renderer.setRenderTarget(main);
   renderer.render(scene, camera);
+  forget();
   if (post.meter) clock('effects');
   renderer.autoClear = false;
   U.picture.value = main.texture;

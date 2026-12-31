@@ -1,7 +1,7 @@
 import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, cos, floor, hypot, max, min, sin } from '../core/network.js';
-import { gl, low } from '../core/graphics.js';
+import { cutout, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
 import { T, pick, polygon, quad, rand, tri } from './world.js';
 import { foliage, plantFaces } from './vegetation.js';
@@ -409,12 +409,12 @@ const facadeMaterial = makeFronts();
 // and turned into MSAA samples, so a distant balcony shows a light veil and
 // not a thick black line. Without MSAA the bars are cut out with discard.
 // The scene is drawn into the multisampled target of post.js.
-const msaa = !!gl && new URLSearchParams(location.search).get('efectos') !== '0';
-const rails = new T.MeshBasicMaterial({ color: 0x323937, side: T.DoubleSide, alphaToCoverage: msaa });
+const rails = new T.MeshBasicMaterial({ color: 0x323937, side: T.DoubleSide, alphaToCoverage: true });
 rails.onBeforeCompile = shader => {
+  shader.uniforms.samplesK = cutout;
   shader.vertexShader = 'varying vec2 railUV;\n' + shader.vertexShader.replace(
     '#include <begin_vertex>', '#include <begin_vertex>\n railUV=uv;');
-  shader.fragmentShader = `varying vec2 railUV;
+  shader.fragmentShader = `varying vec2 railUV;uniform float samplesK;
     float bars(float x,float w,float a){
       vec2 e=vec2(x+.5*w,x-.5*w);
       e=floor(e)*a+min(fract(e),vec2(a));
@@ -430,9 +430,9 @@ rails.onBeforeCompile = shader => {
       open*=1.-strip(p.y,0.,.05,fine.y);
       open*=1.-strip(p.y,.155,.185,fine.y);
       float veil=1.-open;
-      ${msaa ? 'if(veil<.06)discard;' : 'if(veil<min(.5,.34+.3*fine.x*17.))discard;'}
+      if(veil<(samplesK>.5?.06:min(.5,.34+.3*fine.x*17.)))discard;
     `).replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      ${msaa ? 'gl_FragColor.a=veil;' : ''}`)
+      gl_FragColor.a=samplesK>.5?veil:1.;`)
 };
 const solidFaces = [], railFaces = [];
 surfaces.masonry.length = 0;

@@ -2,7 +2,7 @@ import { hub, register } from '../core/hub.js';
 import { elevation } from '../core/terrain.js';
 import { PI, abs, atan2, buildings, cos, floor, hypot, key, max, min, nearest, segments, sin } from '../core/network.js';
 import { floorObstacle, insideRing, localObstacle, rampObstacle, solidBox, solidCircle } from '../core/roam.js';
-import { low } from '../core/graphics.js';
+import { cutout, low } from '../core/graphics.js';
 import { T, add, blob, box, cells, col, cover, cylinder, polygon, pos, quad, tri } from '../scene/world.js';
 import { fanPalm, grove, palm } from '../scene/vegetation.js';
 import { terrace } from '../scene/barrios.js';
@@ -394,9 +394,9 @@ const caridad = (() => {
   texture.flipY = false;
   texture.anisotropy = 4;
   const skin = new T.MeshBasicMaterial({ map: texture, vertexColors: true, side: T.DoubleSide });
-  const msaa = new URLSearchParams(location.search).get('efectos') !== '0';
-  const patch = cutout => shader => {
-    if (cutout && msaa) shader.fragmentShader = 'float ironwork=1.;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a=ironwork;');
+  const patch = cut => shader => {
+    if (cut) shader.uniforms.samplesK = cutout;
+    if (cut) shader.fragmentShader = 'uniform float samplesK;float ironwork=1.;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a=ironwork;');
     shader.fragmentShader = '#define OWN_PANES\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       float ownPane=0.; // lit by daylight.js after dark
       float cell=floor(vMapUv.x/128.);
@@ -407,7 +407,7 @@ const caridad = (() => {
         vec2 p=fract(raw);
         vec2 slot=vec2(mod(cell,8.),floor((cell+.5)*.125));
         vec4 texel=textureGrad(map,(slot+.006+.988*p)*.125,dx*.123,dy*.123);
-        ${cutout ? (msaa ? 'if(texel.a<.06) discard; ironwork=texel.a;' : 'if(texel.a<.3) discard;') : ''}
+        ${cut ? 'if(texel.a<(samplesK>.5?.06:.3)) discard; ironwork=samplesK>.5?texel.a:1.;' : ''}
         base=texel.rgb;
         if(cell<7.5){
           vec4 r=cell<.5?vec4(.27,.172,.73,.703):cell<1.5?vec4(.281,.11,.719,.96):cell<2.5?vec4(.27,.172,.73,.703):
@@ -440,7 +440,7 @@ const caridad = (() => {
   lightMaterial(skin, 'architecture');
   // Railings get their own program: discard would cost the walls their early depth test.
   // With MSAA their coverage follows the texture, so far bars fade instead of thickening.
-  const ironwork = new T.MeshBasicMaterial({ map: texture, vertexColors: true, side: T.DoubleSide, alphaToCoverage: msaa });
+  const ironwork = new T.MeshBasicMaterial({ map: texture, vertexColors: true, side: T.DoubleSide, alphaToCoverage: true });
   ironwork.onBeforeCompile = patch(true);
   ironwork.customProgramCacheKey = () => 'caridad-rails';
   lightMaterial(ironwork, 'architecture');

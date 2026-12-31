@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { PI, abs, atan2, floor, hypot, max, min, sin } from '../core/network.js';
-import { gl, lite } from '../core/graphics.js';
+import { cutout, lite } from '../core/graphics.js';
 import { T, scene } from '../scene/world.js';
 import { lightMaterial } from '../scene/daylight.js';
 import { fix } from '../scene/faraway.js';
@@ -116,16 +116,16 @@ const sheets = new T.DataArrayTexture(data, N, N, COUNT);
 sheets.wrapS = sheets.wrapT = T.RepeatWrapping; sheets.magFilter = T.LinearFilter; sheets.minFilter = T.LinearMipmapLinearFilter;
 sheets.generateMipmaps = true; sheets.anisotropy = lite ? 1 : 8; sheets.needsUpdate = true;
 
-const msaa = !!gl && new URLSearchParams(location.search).get('efectos') !== '0';
-const cloth = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, alphaToCoverage: msaa, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
+const cloth = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, alphaToCoverage: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
 cloth.onBeforeCompile = shader => {
   shader.uniforms.wallSheets = { value: sheets };
+  shader.uniforms.samplesK = cutout;
   shader.vertexShader = 'attribute vec3 face;varying vec3 vFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFace=face;');
-  shader.fragmentShader = 'precision highp sampler2DArray;uniform sampler2DArray wallSheets;varying vec3 vFace;\n' + shader.fragmentShader
+  shader.fragmentShader = 'precision highp sampler2DArray;uniform sampler2DArray wallSheets;uniform float samplesK;varying vec3 vFace;\n' + shader.fragmentShader
     .replace('#include <map_fragment>', `vec4 wall=texture(wallSheets,vec3(vFace.xy,floor(vFace.z+.5)));
-      if(wall.a<${msaa ? '.06' : '.3'})discard;
+      if(wall.a<(samplesK>.5?.06:.3))discard;
       diffuseColor.rgb*=pow(wall.rgb,vec3(2.2));`)
-    .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n${msaa ? 'gl_FragColor.a=wall.a;' : ''}`)
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor.a=samplesK>.5?wall.a:1.;`)
 };
 lightMaterial(cloth, 'objects');
 

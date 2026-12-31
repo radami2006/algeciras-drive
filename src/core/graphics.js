@@ -5,11 +5,13 @@ register({ get graphicsKey() { return graphicsKey }, get levels() { return level
 
 // Auto can trim resolution before changing the cost of the scene. Named
 // presets stay at their chosen setting, even after a slow load or a resize.
+// `samples` smooths the edges: it weighs a quarter of the picture where memory
+// is shared, so only High pays for four (scene/post.js).
 const graphicsKey = 'algeciras-drive.graphics';
 const levels = [
-  {name:'Lite', width:480}, {name:'Lite', width:640},
-  {name:'Low', width:800}, {name:'Low', width:960},
-  {name:'High', width:1120}, {name:'High', width:1366}, {name:'High', width:1720}
+  {name:'Lite', width:480, samples:0}, {name:'Lite', width:640, samples:2},
+  {name:'Low', width:800, samples:2}, {name:'Low', width:960, samples:2},
+  {name:'High', width:1120, samples:4}, {name:'High', width:1366, samples:4}, {name:'High', width:1720, samples:4}
 ];
 const presets = {lite:1, low:3, high:6};
 const cores = navigator.hardwareConcurrency || 4, ram = navigator.deviceMemory || 8;
@@ -25,42 +27,97 @@ let level = presets[quality] ?? initialLevel;
 let low = level <= presets.low, lite = level <= presets.lite;
 let gl = null, ready3D = false;
 const failed = {}; // level -> [how often, not before]
-let leanTries = 0;
 let sampleTime = 0, sampleCount = 0, slowFrames = 0, headroom = 0, cooldown = 0;
+// What Auto takes off the picture before any resolution: 1, half of the
+// samples of High; 2, the contact shadows too.
+let trim = 0, trimTries = 0;
+// Cutout shaders turn coverage into samples. With none they cut instead.
+const cutout = {value: 1};
 // Milliseconds between frames when all goes well. Phones saving battery and some
 // browsers give only thirty a second, however little there is to draw.
 const FULL = 1000 / 60;
 const pixels = () => gl.drawingBufferWidth * gl.drawingBufferHeight;
 let pace = FULL, fell = null, spread = 0, lastMs = 0;
 
+// Where Auto starts with each graphics card. Only a first guess: measured
+// frames move it from there. Browsers that hide the card keep the other one.
+const CARDS = [
+  [/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i, 0],
+  [/mali-(4\d\d|t\d|g3\d|g5[0-2])|adreno[^\d]*[2-5]\d\d|powervr|videocore|tegra/i, 2],
+  [/mali|immortalis|adreno|xclipse/i, 3],
+  [/arc[^\d]*[ab]\d{3}/i, 6],
+  [/intel.*\b(xe|arc)\b|intel\(r\) graphics/i, 4],
+  [/intel/i, 3],
+  [/radeon.*(rx|pro|vii)\b/i, 6],
+  [/radeon.*\b(6[6-9]0m|7[4-9]0m|8[4-9]0m)/i, 5],
+  [/radeon(\(tm\))? (graphics|vega|r[2-7]\b|hd)|\bapu\b/i, 4],
+  [/geforce (mx|gt )|geforce (gtx )?[2-9]\d\dm?\b/i, 4]
+];
+// Auto remembers where it settled, for this card, instead of falling again.
+let card = '', noted = '', steady = 0;
+function remember() {
+  const now = `${card}:${level}:${trim}`;
+  if (now !== noted) setOption('auto', noted = now)
+}
+function startLevel(device) {
+  let h = 5381;
+  for (const c of device) h = Math.imul(h, 33) ^ c.charCodeAt(0);
+  card = (h >>> 0).toString(36);
+  const guess = CARDS.find(([name]) => name.test(device))?.[1] ?? initialLevel;
+  initialLevel = min(initialLevel, guess);
+  const [who, was, less] = String(getOption('auto') || '').split(':');
+  if (who === card && levels[was]) {
+    noted = `${who}:${was}:${less}`;
+    initialLevel = +was;
+    trim = min(2, +less || 0)
+  }
+}
+
 function openGraphics() {
   if (gl) return true;
   const canvas = $('game');
-  try {
-    gl = canvas.getContext('webgl2', {alpha:false, stencil:false, antialias:false, powerPreference:'high-performance'});
-    if (!gl) gl = canvas.getContext('webgl2', {alpha:false, stencil:false, antialias:false});
-  } catch {}
+  // The scene is drawn into a target of its own (scene/post.js): a depth
+  // buffer on the canvas would be memory that nothing uses.
+  const depth = new URLSearchParams(location.search).get('efectos') === '0';
+  const wish = {alpha:false, depth, stencil:false, antialias:false};
+  for (const more of [{powerPreference:'high-performance'}, {}]) {
+    try { gl = canvas.getContext('webgl2', {...wish, ...more}) } catch {}
+    if (gl) break
+  }
   if (gl) {
-    // Software rasterizers can report all of a desktop's CPU cores even
-    // when no GPU is available. Start small and let measured frames decide.
     const info=gl.getExtension('WEBGL_debug_renderer_info');
-    const device=gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-    if (/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(device)) {
-      initialLevel=0;
-      // The land mask, atlases and static geometry read these flags during
-      // module evaluation, before there is a renderer to resize.
-      if (quality === 'auto') {
-        level=initialLevel;
-        low=lite=true
-      }
-    }
+    startLevel(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+    // The land mask, atlases and static geometry read these flags during
+    // module evaluation, before there is a renderer to resize.
+    if (quality === 'auto') setFlags(initialLevel);
+    else trim=0
   }
   return !!gl
+}
+function setFlags(next) {
+  level = next;
+  low = level <= presets.low;
+  lite = level <= presets.lite
 }
 
 function resetSamples() {
   sampleTime = sampleCount = slowFrames = headroom = spread = 0
 }
+
+// The samples and effects of the picture for the level and trim of now.
+function dress() {
+  const post = hub.post;
+  if (!post) return;
+  post.samples = trim ? min(2,levels[level].samples) : levels[level].samples;
+  post.lean = trim > 1;
+  cutout.value = post.on && post.samples ? 1 : 0
+}
+// The size the picture gets at a level: on a small window several give the same.
+function edgeAt(i) {
+  const edge = max(1,innerWidth,innerHeight);
+  return Math.round(edge * min(devicePixelRatio || 1, 1.35, levels[i].width / edge))
+}
+const same = (i, j) => levels[i].name === levels[j].name && edgeAt(i) === edgeAt(j) && levels[i].samples === levels[j].samples;
 
 function sampleFrame(ms) {
   if (quality !== 'auto' || ms <= 0) return;
@@ -81,58 +138,66 @@ function sampleFrame(ms) {
   const overloaded = avg > pace * 1.38 && slowFrames > sampleCount * .28;
   const fast = avg < pace * 1.11 && slowFrames <= sampleCount * .06;
   headroom = fast ? headroom + 1 : 0;
+  steady = overloaded ? 0 : steady + 1;
   sampleTime = sampleCount = slowFrames = spread = 0;
-  const post = hub.post, now = performance.now();
+  if (steady === 18) remember();
+  const now = performance.now();
   // Less than half of the pixels and not one frame more, all of them evenly
   // spaced: it is not the picture that sets the pace. Give it back.
   if (overloaded && even && fell && Math.abs(avg - fell.avg) < 1.5 &&
       pixels() < fell.pixels * .5) {
     pace = avg;
-    const {level: was, lean} = fell;
+    const {level: was, trim: less} = fell;
     fell = null;
     delete failed[was];
-    if (post) post.lean = lean;
+    trim = less;
     setLevel(was);
     cooldown = 600;
     return
   }
-  if (overloaded && (!fell || Math.abs(avg - fell.avg) >= 1.5)) fell = even ? {avg, level, pixels: pixels(), lean: !!post?.lean} : null;
+  if (overloaded && (!fell || Math.abs(avg - fell.avg) >= 1.5)) fell = even ? {avg, level, pixels: pixels(), trim} : null;
   if (fast) fell = null;
-  if (overloaded && post && !post.lean && !lite) {
-    // The contact shadows go before any resolution does.
-    post.lean = true;
+  if (overloaded && !lite && trim < 2) {
+    // The edges and the contact shadows go before any resolution does.
+    trim = levels[level].samples > 2 ? trim + 1 : 2;
+    dress();
+    steady = 0;
     cooldown = 600
   } else if (overloaded && level > 0) {
     // A level that was too much is not tried again for a while, or the
-    // picture would keep going back and forth.
-    // On a small display several caps can give the same picture. Treat
-    // these as one failed choice, including the backoff for promotion.
-    const edge = max(1, innerWidth, innerHeight) * min(devicePixelRatio || 1, 1.35);
-    let first = level;
-    while (first > 0 && levels[first - 1].name === levels[level].name &&
-           levels[first - 1].width >= edge) first--;
-    for (let i = first; i <= level; i++) {
+    // picture would keep going back and forth. Those that would give this
+    // same picture failed with it.
+    let first = level, last = level;
+    while (first > 0 && same(first - 1,level)) first--;
+    while (last < levels.length - 1 && same(last + 1,level)) last++;
+    for (let i = first; i <= last; i++) {
       const times = (failed[i]?.[0] || 0) + 1;
       failed[i] = [times, now + 45000 * times * times]
     }
     setLevel(max(0,min(first - 1,level - (avg > 44 ? 2 : 1))));
     cooldown = 1200
-  } else if (headroom >= 7 && post?.lean && leanTries < 2) {
-    leanTries++;
-    post.lean = false;
-    cooldown = 1200
-  } else if (headroom >= 7 && level < levels.length - 1 && !(failed[level + 1]?.[1] > now)) {
-    setLevel(level + 1);
-    cooldown = 1500
+  } else if (headroom >= 7) {
+    let next = level + 1;
+    while (next < levels.length && same(next,level)) next++;
+    if (trim && trimTries < 3) {
+      trimTries++;
+      trim = levels[level].samples > 2 ? trim - 1 : 0;
+      dress();
+      headroom = steady = 0;
+      cooldown = 1200
+    } else if (next < levels.length && !(failed[next]?.[1] > now)) {
+      setLevel(next);
+      cooldown = 1500
+    }
   }
 }
 
 function setLevel(next) {
   const changed = levels[level].name !== levels[next].name;
-  level = next;
-  low = level <= presets.low;
-  lite = level <= presets.lite;
+  setFlags(next);
+  steady = 0;
   resetSamples();
+  dress();
   if (changed) {
     hub.lastChunk = null;
     hub.lastSunX = hub.probeX = Infinity
@@ -176,8 +241,8 @@ function graphics(choice) {
 
 function applyGraphics() {
   cooldown=0;
-  leanTries=0;
-  if (hub.post) hub.post.lean=false;
+  trimTries=0;
+  if (quality!=='auto') trim=0;
   setLevel(presets[quality] ?? initialLevel);
   hub.updateControls();
   showQuality()
@@ -199,4 +264,4 @@ function releaseSceneCache() {
 }
 for (const button of qualityButtons) button.onclick=()=>graphics(button.dataset.quality);
 
-export { graphicsKey, levels, presets, cores, ram, initialLevel, quality, level, low, lite, gl, ready3D, sampleTime, sampleCount, slowFrames, headroom, cooldown, openGraphics, resetSamples, sampleFrame, setLevel, resize, qualityButtons, showQuality, graphics, applyGraphics, releaseSceneCache };
+export { graphicsKey, levels, presets, cores, ram, initialLevel, quality, level, low, lite, gl, ready3D, sampleTime, sampleCount, slowFrames, headroom, cooldown, openGraphics, resetSamples, sampleFrame, setLevel, resize, qualityButtons, showQuality, graphics, applyGraphics, releaseSceneCache, cutout, dress };
