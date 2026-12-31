@@ -174,8 +174,8 @@ function winter() {
   const hash = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - floor(s) };
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
     const x = i * 12 - 10560, z = j * 12 + southZ;
-    if (elevation(x, z) < 3.5) continue;
     const k = 4 * (floor(i / step) + W * floor((gridDepth + j) / step)), at = 4 * (i + n * j);
+    if (cells[k] + cells[k + 1] >= 170 || elevation(x, z) < 3.5) continue;
     // Fields of about ninety metres by sixty, turned a little to the north-east.
     const field = hash(floor((x * .94 + z * .34) / 92), floor((z * .94 - x * .34) / 61)), open = 1 - min(1, (cells[k] + cells[k + 1]) / 170);
     if (open <= 0) continue;

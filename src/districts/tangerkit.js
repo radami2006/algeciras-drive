@@ -34,6 +34,12 @@ near.forEach(trace);
 // Footprints that a landmark or a square takes the place of. The houses that
 // fill the medina in the map data also stood on its squares.
 const cleared = hub.cleared = new Set();
+// The corners of the far volumes by square metre of their anchor.
+const anchored = new Map(), metre = (x, z) => x * 100000 + z;
+{
+  const a = cityOutline.geometry.attributes.anchor.array;
+  for (let i = 0; i < a.length; i += 4) if (a[i + 1] > 10000) { const k = metre(floor(a[i]), floor(a[i + 1])); if (!anchored.has(k)) anchored.set(k, []); anchored.get(k).push(i) }
+}
 function clear(test, keepSolid = false, sink = true) {
   const out = near.filter(([h, p, style]) => {
     let x = 0, z = 0;
@@ -58,7 +64,7 @@ function clear(test, keepSolid = false, sink = true) {
         if (k >= 0) tile.shadows.splice(k, 1)
       }
     }
-    if (sink) for (let i = 0; i < anchors.length; i += 4) if (Math.abs(anchors[i] - p[0]) < .06 && Math.abs(anchors[i + 1] - p[1]) < .06) tops[i / 4 * 3 + 1] = -60
+    if (sink) for (let X = floor(p[0] - .06); X <= floor(p[0] + .06); X++) for (let Z = floor(p[1] - .06); Z <= floor(p[1] + .06); Z++) for (const i of anchored.get(metre(X, Z)) || []) if (Math.abs(anchors[i] - p[0]) < .06 && Math.abs(anchors[i + 1] - p[1]) < .06) tops[i / 4 * 3 + 1] = -60
   }
   cityOutline.geometry.attributes.position.needsUpdate = true;
   return out

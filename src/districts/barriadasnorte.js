@@ -227,14 +227,15 @@ const barriadasnorte = (() => {
   }
   {
     // Free ground within reach of a block, widest places first.
-    const spots = [];
-    for (const b of homes) if (b.tall && !b.seen) for (let x = floor((b.x - 20) / 3) * 3; x <= b.X + 20; x += 3) for (let z = floor((b.z - 20) / 3) * 3; z <= b.Z + 20; z += 3) spots.push([x, z]);
-    const seen = new Set(), found = [];
-    for (const [x, z] of spots) {
-      const k = x * 10000 + z; if (seen.has(k)) continue; seen.add(k);
+    const spots = [], seen = new Set();
+    for (const b of homes) if (b.tall && !b.seen) for (let x = floor((b.x - 20) / 3) * 3; x <= b.X + 20; x += 3) for (let z = floor((b.z - 20) / 3) * 3; z <= b.Z + 20; z += 3) { const k = x * 10000 + z; if (!seen.has(k)) { seen.add(k); spots.push(x, z) } }
+    const found = [];
+    for (let i = 0; i < spots.length; i += 2) {
+      const x = spots[i], z = spots[i + 1];
       if (!inNorth(x, z) || made(x, z) || kept(x, z)) continue;
-      let c = 18, tall = 99, a = 0, near = 99;
-      for (const w of beside(walls, x, z)) { const d = off(x, z, w[0], w[1], w[2], w[3]); if (d < near) { near = d; a = atan2(w[3] - w[1], w[2] - w[0]) } if (w[4].tall) tall = min(tall, d) }
+      let c = 18, tall = 99, a = 0, near = 99, by = null;
+      for (const w of beside(walls, x, z)) { const d = off(x, z, w[0], w[1], w[2], w[3]); if (d < near) { near = d; by = w } if (d < tall && w[4].tall) tall = d }
+      if (by) a = atan2(by[3] - by[1], by[2] - by[0]);
       c = min(c, near - 1.7);
       // Most places fall here: ask the dear questions about the rest only.
       if (c < 2.4 || tall > 16 || hub.keepClear?.(x, z) || homeAt(x, z) || elevation(x, z) < 1) continue;

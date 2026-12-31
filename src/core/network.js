@@ -60,7 +60,9 @@ function key(x, z, s = cellSize) {
 
 const routes = [];
 for (const [id, [name, w, p]] of roads.entries()) {
-  const route = { id, name, w, length: 0, parts: [] };
+  // All the streets have the same fields from the start, in the same order:
+  // whoever reads them, millions of times, finds them at once.
+  const route = { id, name, w, length: 0, parts: [], base: undefined, wide: undefined, ring: undefined, structure: undefined, highwayRef: undefined, kind: undefined, oneWay: undefined, link: undefined, open: undefined, country: undefined };
   routes.push(route);
   for (let i = 2; i < p.length; i += 2) {
     const x = p[i - 2], z = p[i - 1], X = p[i], Z = p[i + 1], d = hypot(X - x, Z - z);
@@ -74,7 +76,8 @@ for (const [id, [name, w, p]] of roads.entries()) {
       d,
       name,
       route,
-      start: route.length
+      start: route.length,
+      dx: undefined, dz: undefined, left: undefined, right: undefined, before: undefined, after: undefined
     };
     route.length += d;
     route.parts.push(s);

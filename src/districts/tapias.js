@@ -35,7 +35,7 @@ const ESTATES = [
 const estateAt = (x, z) => ESTATES.find(q => x > q[1] && z > q[2] && x < q[3] && z < q[4]);
 const KINDS = ['plain', 'lattice', 'stone', 'pillars', 'hedge'];
 const roofAt = (x, z) => {
-  for (const o of solids.get(floor(x / 20) * 10000 + floor(z / 20)) || []) if (o.type === 'building' && o.rise && insideRing(x, z, o.p)) return o.rise;
+  for (const o of solids.get(floor(x / 20) * 10000 + floor(z / 20)) || []) if (o.type === 'building' && o.rise && x > o.left && x < o.right && z > o.top && z < o.bottom && insideRing(x, z, o.p)) return o.rise;
   return 0
 };
 const counts = { plots: 0, metres: 0, poles: 0 };

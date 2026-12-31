@@ -310,7 +310,7 @@ hub.keepClear = (x, z) => x > 7926 && x < 8000 && z > -3606 && z < -3498 || x > 
 const names = signs.finish();
 
 // ---- the city from afar ----
-// Its outline was built before precincts.js corrected the storeys.
+// Not before, because precincts.js corrects some storeys.
 {
   const fresh = makeOutline();
   cityOutline.geometry.dispose();

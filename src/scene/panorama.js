@@ -213,7 +213,7 @@ const hazeGLSL = `
 `;
 const farUniforms = {own:{value:true}, fogDensity:{value:.0016}, nearMask:{value:nearMask}};
 const EXTRA = 1700; // metres at which an ordinary extra volume disappears
-function makeOutline() {
+function makeOutline(buildings=hub.buildings) {
   const points=[],anchors=[],indices=[],walls=[],roofs=[],sizes=[],houses=[];
   const clusters=new Map(), extra=[];
   for (const [h,p,k] of buildings) {
@@ -367,7 +367,8 @@ function paintOutline(until) {
   if (i===houses.length) wall.needsUpdate=roof.needsUpdate=true;
   return true
 }
-const cityOutline=makeOutline();
+// Its houses come once every district has corrected its storeys (lalinea.js).
+const cityOutline=makeOutline([]);
 scene.add(cityOutline);
 
 // The skyline wraps around the whole city. Sort its indices just once,
@@ -479,7 +480,6 @@ function selectScenery(geometry,frustum,mesh=null) {
   if (geometry===horizon.geometry && southRange) selectScenery(southRange.geometry,frustum,southRange)
 }
 for (const geometry of panoramaLevels) partitionScenery(horizon,geometry,4200);
-partitionScenery(cityOutline,cityOutline.geometry,650,cityOutline.userData.reduced);
 if (southRange) for (const geometry of [southRange.userData.near,southRange.userData.far]) partitionScenery(southRange,geometry,4200);
 
 export { southRange, hazeGLSL, paintOutline, farUniforms, skyRegion, panoramaLevels, unpackSkyline, landscape, hillMaterial, horizon, setPanorama, makeOutline, cityOutline, partitionScenery, selectScenery };
