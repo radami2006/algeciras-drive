@@ -21,7 +21,7 @@ const PLACES = {
 };
 const ROOMS = {lapalma: 'iglesia', maritima: 'nave', mercado: 'nave', galeria: 'nave', gibraltar: 'nave', hospital: 'pasillo', comisaria: 'pasillo', ayuntamiento: 'pasillo'};
 const made = new Map();
-let place = 'campo', heard = '', count = 0, ac = null, input = null, tap = null, slots = null, turn = 0;
+let resting = 0, place = 'campo', heard = '', count = 0, ac = null, input = null, tap = null, slots = null, turn = 0;
 
 function answer(name) {
   if (made.has(name)) return made.get(name);
@@ -61,6 +61,10 @@ function tune() {
   const t = ac.currentTime, P = PLACES[place], next = slots[turn ^= 1], old = slots[turn ^ 1], fast = heard === '' || !!ROOMS[place] || hub.action?.interior.position ? .05 : .35;
   heard = place;
   next.v.buffer = answer(place);
+  // A convolver works all the time it is connected, heard or not: the one that
+  // has faded out leaves until its next turn.
+  clearTimeout(resting); input.connect(next.v);
+  resting = setTimeout(() => { if (slots[turn] === next) input.disconnect(old.v) }, 4000);
   next.g.setTargetAtTime(P.wet, t, fast); old.g.setTargetAtTime(0, t, fast);
   tap?.gain.setTargetAtTime(P.all, t, fast)
 }
