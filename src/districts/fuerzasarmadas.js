@@ -548,8 +548,7 @@ const fuerzasArmadas = (() => {
       m.restore()
     });
     const pixels = g.getImageData(0, 0, size, size).data, alpha = m.getImageData(0, 0, size, size).data;
-    const data = new Uint8Array(pixels.length);
-    data.set(pixels);
+    const data = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
     for (let i = 0; i < data.length; i += 4) data[i + 3] = alpha[i];
     colour.width = mask.width = 1;
     const tex = new T.DataTexture(data, size, size, T.RGBAFormat);
@@ -566,7 +565,7 @@ const fuerzasArmadas = (() => {
 
   function surfaceMaterial() {
     if (surface) return surface;
-    const mat = new T.MeshBasicMaterial({ map: paintAtlas(), side: T.DoubleSide, vertexColors: true });
+    const mat = new T.MeshBasicMaterial({ map: atlas, side: T.DoubleSide, vertexColors: true });
     mat.onBeforeCompile = shader => {
       shader.uniforms.townSky = { value: surfaces.skyMap };
       shader.vertexShader = 'attribute vec3 cellData;\nvarying vec3 vCell;\nvarying vec2 vBay;\n' +
@@ -1712,6 +1711,9 @@ const fuerzasArmadas = (() => {
     if (mine) paintOver(c, x, z, detail)
   };
 
+  // Every sign is registered now. Finish the atlas behind the loading
+  // screen instead of blocking the first visible batch of these facades.
+  const atlas = paintAtlas();
   return { inZone, owned, infos, cars, trees, median: MEDIAN, avenue, zone: ZONE, signs }
 })();
 
