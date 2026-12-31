@@ -227,8 +227,17 @@ function wearSkin(kind,paint) {
   hub.car.userData.slim=kind.helmet ? kind : null;
   if (hub.carSkin) hub.car.remove(hub.carSkin);
   hub.carSkin=makeSkin(kind,[].concat(hub.passenger || []).filter(who=>who.seat<kind.body.seats.length));
+  // Only these player skins are made for one use. Police models are
+  // pooled, and their geometry and livery textures are shared.
+  hub.carSkin.addEventListener('removed',retireSkin);
   hub.car.add(hub.carSkin);
   hub.carSkin.userData.paint.set(paint)
+}
+
+function retireSkin() {
+  this.removeEventListener('removed',retireSkin);
+  riders.crews.delete(this.userData.crew);
+  for (const material of this.userData.body.material) material.dispose()
 }
 
 // Someone gets in or out: the same car again with the new crew.
