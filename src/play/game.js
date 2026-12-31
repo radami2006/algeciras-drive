@@ -792,7 +792,7 @@ function shadeAhead() {
   const step=()=>{
     if (!contours) { if (shadeRelief(false,24)) getContours() }
     else if (southZ && !southContours) { if (shadeRelief(true,24)) getContours(true) }
-    else return;
+    else return hub.gunsAhead?.();
     idle(step)
   };
   idle(step)

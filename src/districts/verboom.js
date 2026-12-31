@@ -185,11 +185,13 @@ const verboom = (() => {
   const QUARTZITE = [0xc9ba9c, 0xc9ba9c, 0xb9b3a7, 0xb9b3a7, 0xb99b85, 0xd2c8b3, 0xd2c8b3, 0xc3ae8c, 0xaea99f, 0xccbda1];
   const GREY = [0xaeaca5, 0xa5a39d, 0xb6b4ad];
 
-  function paving(detail) {
+  // Row by row: whole it would take the time of a frame.
+  function* paving(detail) {
     const big = !detail || low;
     const ds = big ? 1.8 : .9, dt = big ? 2.6 : 1.3;
     const lines = shadeLines;
     for (const f of faces) patch(f, D - .012, 0xaa9f8d, lines);
+    yield;
     let row = 0;
     for (let s = -9; s < 63; s += ds, row++) {
       const hits = shadeLines.filter(([a, b]) => {
@@ -204,6 +206,7 @@ const verboom = (() => {
         const list = grey ? GREY : QUARTZITE;
         patch(rect(t + .012, s + .012, t + dt - .012, s + ds - .012), D, list[floor(h * list.length)], hits)
       }
+      if (row % 3 === 2) yield
     }
     // Double bands of dark granite across the square and a drainage channel.
     const band = (t, s, T1, S1, color, y = .006) => {

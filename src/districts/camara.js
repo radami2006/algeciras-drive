@@ -299,14 +299,21 @@ const camara = (() => {
     }); solidCircle(x, z, .3) }
 
   // ------------------------------------------------- the pavilion at last --
-  land.place(detail => {
+  land.place(function* (detail) {
     land.draw(detail);
+    yield;
     drawFoot(detail);
+    yield;
     drawDeck(detail);
+    yield;
     drawPavilion(detail);
+    yield;
     drawRail(detail);
+    yield;
     drawRamp(detail);
+    yield;
     drawEsplanade(detail);
+    yield;
     drawFence(detail)
   });
 

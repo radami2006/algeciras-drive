@@ -343,6 +343,7 @@ const prepare = scene.onBeforeRender = (renderer,scene,eye) => {
   viewFrustum.setFromProjectionMatrix(viewProjection);
   for (const part of harbour.children) selectScenery(part.geometry,viewFrustum);
   selectFields(eye,viewFrustum,eye===sunlight);
+  hub.selectWalls?.(camera,viewFrustum);
   // Only the picture itself shows the shells; the bay and the paint of the
   // car reflect the plain volumes in their place.
   const own=eye===camera;

@@ -467,7 +467,7 @@ function selectScenery(geometry,frustum,mesh=null) {
       count=sector.shown;
       if (!count) continue
     }
-    if (mesh) { stretch(mesh,sector.start,count); continue }
+    if (mesh) { stretch(mesh,sector.start,count,true); continue }
     // Six hundred triangles more cost less than another draw call.
     if (last && sector.start-last.start-last.count<1800) last.count=sector.start+count-last.start;
     else {

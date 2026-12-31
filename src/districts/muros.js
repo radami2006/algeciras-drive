@@ -3,7 +3,7 @@ import { PI, abs, atan2, floor, hypot, max, min, sin } from '../core/network.js'
 import { cutout, lite } from '../core/graphics.js';
 import { T, scene } from '../scene/world.js';
 import { lightMaterial } from '../scene/daylight.js';
-import { fix } from '../scene/faraway.js';
+import { light } from '../core/thrift.js';
 register({ get muros() { return muros } });
 
 // Materials of the garden and plot walls of the south: weathered plaster,
@@ -156,17 +156,47 @@ function leaf(p, q, H, kind, color, { frame = true, arch = 0 } = {}) {
   if (arch) for (const o of [-.16, .16]) put('plaster', 0, L, H + .05, H + arch, 0xffffff, 1, o)
 }
 let raised = 0;
-// Called once every district has placed its walls.
+// Called once every district has placed its walls. One mesh holds them all and
+// draws the squares that are near and in sight, neighbours in one call.
+const REACH = 330, pieces = [], from = new T.Vector3();
+let all = null;
 function raise() {
-  for (const q of chunks.values()) {
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(q.P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(q.C, 3)); g.setAttribute('face', new T.Float32BufferAttribute(q.F, 3)); g.setIndex(q.I);
-    g.computeBoundingSphere();
-    const c = g.boundingSphere.center, m = new T.Mesh(g, cloth), far = new T.LOD();
-    far.position.copy(c); m.position.set(-c.x, -c.y, -c.z); far.addLevel(m, 0); far.addLevel(new T.Object3D(), 330); scene.add(far); fix(far); raised += q.I.length / 3
+  const squares = [...chunks].sort((a, b) => a[0] - b[0]).map(([, q]) => q), g = new T.BufferGeometry();
+  let corners = 0, count = 0;
+  for (const q of squares) { corners += q.P.length / 3; count += q.I.length }
+  const P = new Float32Array(corners * 3), C = new Float32Array(corners * 3), F = new Float32Array(corners * 3), I = new Uint32Array(count), box = new T.Box3();
+  corners = count = 0;
+  for (const q of squares) {
+    P.set(q.P, corners * 3); C.set(q.C, corners * 3); F.set(q.F, corners * 3);
+    for (let i = 0; i < q.I.length; i++) I[count + i] = q.I[i] + corners;
+    const points = P.subarray(corners * 3, corners * 3 + q.P.length), ball = new T.Sphere(box.setFromArray(points).getCenter(new T.Vector3()));
+    for (let i = 0; i < points.length; i += 3) ball.radius = max(ball.radius, hypot(points[i] - ball.center.x, points[i + 1] - ball.center.y, points[i + 2] - ball.center.z));
+    pieces.push({ start: count, count: q.I.length, ball });
+    corners += q.P.length / 3; count += q.I.length
   }
+  for (const [name, array] of [['position', P], ['color', C], ['face', F]]) g.setAttribute(name, new T.BufferAttribute(array, 3));
+  g.setIndex(new T.BufferAttribute(I, 1));
+  light(g);
+  all = new T.Mesh(g, [cloth]);
+  all.frustumCulled = false;
+  all.matrixAutoUpdate = all.matrixWorldAutoUpdate = false;
+  scene.add(all);
+  raised = count / 3;
   chunks.clear()
 }
+// Near the player, whoever looks: the sun and the mirrors draw the same ones.
+hub.selectWalls = (eye, frustum) => {
+  if (!all) return;
+  const { groups } = all.geometry;
+  let last = null;
+  groups.length = 0;
+  from.setFromMatrixPosition(eye.matrixWorld);
+  for (const p of pieces) if (from.distanceTo(p.ball.center) / eye.zoom < REACH && frustum.intersectsSphere(p.ball)) {
+    if (last && last.start + last.count === p.start) last.count += p.count;
+    else groups.push(last = { start: p.start, count: p.count, materialIndex: 0 })
+  }
+  all.visible = groups.length > 0
+};
 hub.raiseWalls = raise;
 const muros = { get triangles() { return raised } };
 export { leaf, muros, raise, skin };

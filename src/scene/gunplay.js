@@ -69,6 +69,27 @@ hub.ammo = () => ({left: rounds[weapon], mag: magOf(weapon), spare: spare[weapon
 const reloading = () => loading > 0 ? 1 - loading / loadFor : 0;
 hub.gunState = () => ({weapon, mods: mods[weapon], reload: reloading(), draw: drawT > 0 ? drawT / (WEAPONS[weapon].draw || .3) : 0, kick: hub.gunKick, since: sinceShot, empty: !!WEAPONS[weapon].mag && !rounds[weapon], racked});
 
+// The pictures of the wheel are drawn one by one in idle time: all together, the
+// first time it opens, the game would stop for a moment.
+const WHEEL = {w: 248, h: 108, ink: '#f4ecdb'}, CENTRE = {w: 400, h: 170, ink: '#f4ecdb'}, drawnAhead = new Set();
+let drawingAhead = false;
+function gunsAhead() {
+  if (drawingAhead) return;
+  drawingAhead = true;
+  const idle = globalThis.requestIdleCallback ? f => requestIdleCallback(f) : f => setTimeout(f, 60);
+  const step = () => {
+    for (const kind of KINDS) for (const i of [kind[0], ...kind.filter(usable)]) for (const size of [WHEEL, CENTRE]) {
+      const id = i + ' ' + mods[i] + ' ' + size.w;
+      if (drawnAhead.has(id)) continue;
+      drawnAhead.add(id);
+      gunPicture(i, mods[i], size);
+      return idle(step)
+    }
+    drawingAhead = false
+  };
+  idle(step)
+}
+hub.gunsAhead = gunsAhead;
 let hudText = '';
 function gunHud(dt, on) {
   if (!hud) {
@@ -82,6 +103,7 @@ function gunHud(dt, on) {
   const text = [w.name, count, spare[weapon], weapon, mods[weapon], loading > 0].join();
   if (hudText !== text) {
     hudText = text;
+    gunsAhead();
     hud.children[0].hidden = !!own || !!w.melee;
     if (!hud.children[0].hidden) hud.children[0].src = gunPicture(weapon, mods[weapon], {w: 190, h: 76, ink: '#f4ecdb'});
     hud.children[1].textContent = count;
@@ -248,7 +270,7 @@ let wheelPick = [];
 function wheelFill() {
   wheelSeg.forEach((s, g) => {
     const i = wheelPick[g], w = WEAPONS[i], own = usable(i), mine = KINDS[g].filter(usable), t = s.children[3], x = +t.getAttribute('x'), y = +t.getAttribute('y');
-    s.children[2].setAttribute('href', gunPicture(i, mods[i], {w: 248, h: 108, ink: '#f4ecdb'}));
+    s.children[2].setAttribute('href', gunPicture(i, mods[i], WHEEL));
     s.classList.toggle('none', !own);
     t.textContent = !own || w.melee ? '' : w.thrown ? '×' + armoury.total(i) : rounds[i] + ' / ' + spare[i];
     s.children[4].innerHTML = mine.length < 2 ? '' : mine.map((m, k) => '<circle cx="' + (x + (k - (mine.length - 1) / 2) * 11).toFixed(1) + '" cy="' + (y + 10) + '" r="3" fill="#f4ecdb" opacity="' + (m === i ? 1 : .32) + '"/>').join('')
@@ -258,7 +280,7 @@ function wheelPaint() {
   const i = wheelPick[wheelSel];
   wheelSeg.forEach((s, g) => { s.classList.toggle('pick', g === wheelSel); s.classList.toggle('held', g === WEAPONS[weapon].group) });
   const w = WEAPONS[i], own = usable(i), [img, name, kind, ammo, rates, extra] = wheelMid.children;
-  img.src = gunPicture(i, mods[i], {w: 400, h: 170, ink: '#f4ecdb'});
+  img.src = gunPicture(i, mods[i], CENTRE);
   name.textContent = w.name; kind.textContent = w.kind;
   ammo.textContent = !own ? armoury.has(i) ? 'No se puede usar desde el coche' : w.thrown ? 'No te quedan' : 'No la tienes' : w.melee ? '' : w.thrown ? 'Quedan ' + armoury.total(i) : rounds[i] + ' + ' + spare[i] + ' de reserva';
   rates.innerHTML = bars(w);

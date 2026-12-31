@@ -1139,10 +1139,15 @@ const cristina = (() => {
   localObstacle(DOC.flat());
 
   // Facultad de Ciencias del Trabajo: anthracite cladding with ribbon windows.
+  // The buildings that start at these corners, looked for only once.
+  const known = new Map();
+  function startingAt(keys) {
+    if (!known.has(keys)) known.set(keys, buildings.filter(([, f]) => f[0] < -300 && f[0] > -1000 && keys.some(([a, b]) => abs(f[0] - a) < .05 && abs(f[1] - b) < .05)));
+    return known.get(keys)
+  }
   function faculty(detail) {
-    for (const p of buildings) {
+    for (const p of startingAt(FACULTY)) {
       const [h, f] = p;
-      if (!FACULTY.some(([a, b]) => abs(f[0] - a) < .05 && abs(f[1] - b) < .05)) continue;
       const ring = [];
       for (let i = 0; i < f.length; i += 2) ring.push([f[i], f[i + 1]]);
       const base = min(...ring.map(q => G(...q))), top = base + h;
@@ -1208,9 +1213,8 @@ const cristina = (() => {
   function court(detail) {
     const pink = 0xeaa883, ochre = 0xe09d78, darkOchre = 0xc4825f, glassC = 0x2c3438;
     const B = 2.15, top = B + 10.2;
-    for (const p of buildings) {
+    for (const p of startingAt(COURT_KEYS)) {
       const [h, f] = p;
-      if (!COURT_KEYS.some(([a, b]) => abs(f[0] - a) < .05 && abs(f[1] - b) < .05)) continue;
       const ring = [];
       for (let i = 0; i < f.length; i += 2) ring.push([f[i], f[i + 1]]);
       const tall = h > 5, Y = tall ? top : B + 4.2 + max(0, G(f[0], f[1]) - B - 1);

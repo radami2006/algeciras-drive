@@ -61,7 +61,15 @@ function terraces(O, U, patches) {
       if (thick) quad([a[0] + v * r, ta, a[1] - u * r], [b[0] + v * r, tb, b[1] - u * r], [b[0] - v * r, tb, b[1] + u * r], [a[0] - v * r, ta, a[1] + u * r], color, light * 1.1)
     }
   }
-  const place = fn => site(O[0], O[1], detail => localFrame(O[0], O[1], angle, () => fn(detail)));
+  // `fn` may be a generator: large works are then built in several steps.
+  const place = fn => site(O[0], O[1], function* (detail) {
+    let steps, done = false;
+    localFrame(O[0], O[1], angle, () => { steps = fn(detail) });
+    while (steps?.next && !done) {
+      localFrame(O[0], O[1], angle, () => { done = steps.next().done });
+      if (!done) yield
+    }
+  });
   return { at, into, over, surface, draw, wall, place, angle, O, U }
 }
 

@@ -273,7 +273,7 @@ function selectFields(eye, frustum, sun) {
     m.material = sun ? stones : stone;
     for (const p of m.userData.pieces) if (at.distanceTo(p.ball.center) < p.reach * eye.zoom && frustum.intersectsSphere(p.ball)) {
       if (sun) groups.push({ start: p.start, count: p.count, materialIndex: 0 });
-      else stretch(m, p.start, p.count)
+      else stretch(m, p.start, p.count, true)
     }
     m.visible = sun ? groups.length > 0 : m._multiDrawCount > 0
   }

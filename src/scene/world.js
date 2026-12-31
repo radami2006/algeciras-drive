@@ -764,7 +764,9 @@ function* construct(job) {
   const work=cells.get(id);
   if (work) for (let i=0; i<work.length; i++) {
     seed=id*179+i*2171;
-    work[i](!shell);
+    // A long piece comes in several steps.
+    const steps=work[i](!shell);
+    if (steps?.next) for (const _ of steps) yield 'piece';
     yield 'piece'
   }
   if (shell) hub.freshTrees.length=0;
