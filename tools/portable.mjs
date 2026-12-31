@@ -33,8 +33,14 @@ const embedded = chunks.map(name => {
 const bootstrap = `<script>
 (async () => {
   const imports = {};
+  const bytes = text => {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text);
+    const raw = atob(text), out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out
+  };
   await Promise.all([...document.querySelectorAll('script[data-chunk]')].map(async chunk => {
-    const packed = Uint8Array.from(atob(chunk.textContent), c => c.charCodeAt(0));
+    const packed = bytes(chunk.textContent);
     chunk.remove();
     const code = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     imports['@chunk/' + chunk.dataset.chunk] = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
