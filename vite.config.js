@@ -1,3 +1,4 @@
+import { dataFiles, dataTables } from './tools/data-files.mjs';
 import { packSky } from './tools/pack-sky.mjs';
 import { defineConfig } from 'vite';
 
@@ -15,7 +16,7 @@ const early = {
 // chunks in one offline HTML file. Module preload links cannot resolve
 // from blob: modules, so that build turns them off.
 export default defineConfig(({ mode }) => ({
-  plugins: mode === 'portable' ? [packSky] : [packSky, early],
+  plugins: mode === 'portable' ? [packSky, dataTables] : [packSky, dataTables, dataFiles, early],
   // Relative URLs work on GitHub Pages project sites and in any subfolder.
   base: './',
   build: {

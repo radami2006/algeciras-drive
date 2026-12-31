@@ -46,7 +46,10 @@ async function boot() {
   if (typeof DecompressionStream==='undefined') {
     throw Object.assign(Error('No DecompressionStream'),{advice:'Tu navegador es demasiado antiguo para el juego. Actualízalo y vuelve a entrar.'})
   } else {
-    if (!hub.openGraphics())
+    // Just after a driver reset the first tries may fail.
+    let open = hub.openGraphics();
+    for (let i = 0; i < 3 && !open; i++) { await new Promise(next => setTimeout(next, 500)); open = hub.openGraphics() }
+    if (!open)
       throw Object.assign(Error('No WebGL 2'),{advice:'El navegador no puede usar la tarjeta gráfica. Activa «Usar aceleración por hardware» en sus ajustes, ciérralo del todo y vuelve a entrar.'});
     hub.elevations = new Int16Array(await unpack(hub.reliefData));
     if (hub.elevations.length !== gridWidth * gridDepth) throw Error('Incomplete elevation grid');

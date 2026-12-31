@@ -1,4 +1,4 @@
-import { unpack } from '../core/terrain.js';
+import { isFile, unpack } from '../core/terrain.js';
 import * as THREE from 'three';
 import { hub, register } from '../core/hub.js';
 import { asphaltTexture } from '../roads/asphalt.js';
@@ -19,7 +19,8 @@ async function decodeSky({ data, w, rows }) {
 }
 async function decodePhoto(data) {
   const image = new Image();
-  image.src = 'data:image/jpeg;base64,' + data;
+  if (isFile(data)) image.crossOrigin = 'anonymous'; // as its preload link asks
+  image.src = isFile(data) ? data : 'data:image/' + (data.startsWith('UklG') ? 'webp' : 'jpeg') + ';base64,' + data;
   await image.decode();
   return image
 }

@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 names=['asphalt_02','rectangular_paving','kloofendal_48d_partly_cloudy_puresky']
 def fetch(name):
+    name, _, size = name.partition('@')
     title, _, channel = name.partition(':')
     files=requests.get('https://api.polyhaven.com/files/'+title,
                        headers={'User-Agent':'Algeciras Drive personal asset packer'},timeout=25).json()
@@ -12,7 +13,15 @@ def fetch(name):
     data=requests.get(item['url'],timeout=90).content
     print(name,len(data),data[:72],flush=True)
     assert hashlib.md5(data).hexdigest()==item['md5']
+    if size: data = shrink(data, int(size))
     return base64.b64encode(data).decode()
+# The game paints these on small squares: they travel at that size, with no loss.
+def shrink(data, size):
+    from PIL import Image
+    import io
+    out = io.BytesIO()
+    Image.open(io.BytesIO(data)).convert('RGB').resize((size, size), Image.BILINEAR, reducing_gap=2).save(out, 'WEBP', lossless=True)
+    return out.getvalue()
 def pack(file, variable, sources):
     with ThreadPoolExecutor(3) as pool:
         assets = list(pool.map(fetch, sources))
@@ -26,5 +35,5 @@ def pack_leaves():
 if __name__ == '__main__':
     pack_leaves()
     pack('surfaces.js', 'photoAssets', names)
-    pack('masonry.js', 'wallAssets', ['white_stucco', 'red_bricks_04'])
-    pack('flora.js', 'plantAssets', ['palm_tree_bark', 'bark_brown_02', 'grass_ground'])
+    pack('masonry.js', 'wallAssets', ['white_stucco@256', 'red_bricks_04@256'])
+    pack('flora.js', 'plantAssets', ['palm_tree_bark@512', 'bark_brown_02@512', 'grass_ground'])

@@ -51,12 +51,23 @@ function metres(grid) {
   for (let i = 0; i < out.length; i++) out[i] = grid[i] * .05;
   return out
 }
-async function unpack(encoded) {
-  const raw = atob(encoded), bytes = new Uint8Array(raw.length);
+// A data file comes as its address on the site, and as base64 text in the
+// portable page (tools/data-files.mjs).
+const isFile = data => /^(https?|file|blob):/.test(data);
+async function open(data) {
+  if (isFile(data)) {
+    const answer = await fetch(data);
+    if (!answer.ok) throw Error('Missing ' + data);
+    return answer.body
+  }
+  const raw = atob(data), bytes = new Uint8Array(raw.length);
   for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Blob([bytes]).stream()
+}
+async function unpack(data) {
+  const stream = (await open(data)).pipeThrough(new DecompressionStream('deflate'));
   return new Response(stream).arrayBuffer()
 }
 
 
-export { STRAIT, south, southZ, southDepth, southHills, loadSouth, atlasWidth, atlasRows, atlasGLSL, gridWidth, gridDepth, elevations, skylineBytes, orthophoto, elevation, metres, slope, unpack };
+export { STRAIT, south, southZ, southDepth, southHills, loadSouth, atlasWidth, atlasRows, atlasGLSL, gridWidth, gridDepth, elevations, skylineBytes, orthophoto, elevation, metres, slope, unpack, isFile };
