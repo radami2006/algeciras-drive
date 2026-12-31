@@ -345,7 +345,7 @@ for (const [hedge,p] of urbanData.rows) {
         // Not across the mouth of another street.
         if (p && (pavement.get(key(p.x, p.z))?.streets || []).some(q => { const k = max(0, min(q.d, (p.x - q.x) * q.dx + (p.z - q.z) * q.dz)); return q.route !== r && !q.route.structure && hypot(p.x - q.x - q.dx * k, p.z - q.z - q.dz * k) < roadWidth(q) / 2 + 3 })) continue;
         // Nor inside a bend, where the next stretch passes closer.
-        if (p && parts.some(q => { const k = max(0, min(q.d, (p.x - q.x) * q.dx + (p.z - q.z) * q.dz)); return q !== s && hypot(p.x - q.x - q.dx * k, p.z - q.z - q.dz * k) < roadWidth(q) / 2 - .5 })) continue;
+        if (p && parts.some(q => { if (abs(p.x - q.x - q.X + p.x) > abs(q.X - q.x) + 40 || abs(p.z - q.z - q.Z + p.z) > abs(q.Z - q.z) + 40) return false; const k = max(0, min(q.d, (p.x - q.x) * q.dx + (p.z - q.z) * q.dz)); return q !== s && hypot(p.x - q.x - q.dx * k, p.z - q.z - q.dz * k) < roadWidth(q) / 2 - .5 })) continue;
         if (p?.home && abs(elevation(p.x + s.dx * 2, p.z + s.dz * 2) - elevation(p.x - s.dx * 2, p.z - s.dz * 2)) < .7 &&
           [-2.1, 2.1].every(e => !blockedAt(p.x + s.dx * e, p.z + s.dz * e, .75) && clear(p.x + s.dx * e, p.z + s.dz * e, .8))) list.push([p.x, p.z, atan2(s.dx, -s.dz)])
       }

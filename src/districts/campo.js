@@ -34,17 +34,31 @@ const off = (x, z, ax, az, bx, bz) => {
   const u = bx - ax, v = bz - az, t = max(0, min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v || 1)));
   return hypot(x - ax - u * t, z - az - v * t)
 };
+// The streets of a square of 48 m and its eight neighbours, each once, as
+// plain numbers: the districts ask for this distance hundreds of thousands of
+// times while they load.
+const around = new Map();
+function streetsBy(k) {
+  const list = new Set();
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of index.get(k + i * 10000 + j) || []) list.add(s);
+  const all = [...list], line = new Float64Array(all.length * 5);
+  all.forEach((s, i) => line.set([s.x, s.z, s.X - s.x, s.Z - s.z, (s.X - s.x) ** 2 + (s.Z - s.z) ** 2 || 1], i * 5));
+  const found = { all, line };
+  around.set(k, found);
+  return found
+}
 function roadGap(x, z) {
   let best = 60;
-  const k = key(x, z, 48);
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
-    for (const s of index.get(k + i * 10000 + j) || []) {
-      const u = s.X - s.x, v = s.Z - s.z, a = x - s.x, b = z - s.z, l = u * u + v * v || 1;
-      let t = (a * u + b * v) / l;
-      t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const d2 = (a - u * t) ** 2 + (b - v * t) ** 2;
-      if (d2 < (best + 40) ** 2) best = min(best, Math.sqrt(d2) - roadWidth(s) / 2) // no street is 80 m wide
-    }
+  const k = key(x, z, 48), { all, line } = around.get(k) || streetsBy(k);
+  for (let i = 0, o = 0; i < all.length; i++, o += 5) {
+    const u = line[o + 2], v = line[o + 3], a = x - line[o], b = z - line[o + 1];
+    let t = (a * u + b * v) / line[o + 4];
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const d2 = (a - u * t) ** 2 + (b - v * t) ** 2;
+    if (d2 >= (best + 40) ** 2) continue; // no street is 80 m wide
+    const w = roadWidth(all[i]) / 2;
+    if (d2 < (best + w) ** 2) best = min(best, Math.sqrt(d2) - w)
+  }
   return best
 }
 const boundsOf = p => {

@@ -135,10 +135,14 @@ const turns = [
   () => import('../vehicle/driver.js'),
   () => import('../play/craft.js')
 ];
+// Hands the page back to the browser for a moment. Nested timers wait 4 ms or
+// more each time, and there are more than a hundred turns.
+const bell = new MessageChannel();
+const turn = () => new Promise(next => { bell.port1.onmessage = next; bell.port2.postMessage(0) });
 export async function build(progress) {
   for (let i = 0; i < turns.length; i++) {
     await turns[i]();
     progress(i / turns.length);
-    await new Promise(next => setTimeout(next))
+    await turn()
   }
 }
