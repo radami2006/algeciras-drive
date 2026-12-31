@@ -33,15 +33,22 @@ function openGraphics() {
   const canvas = $('game');
   try {
     gl = canvas.getContext('webgl2', {alpha:false, stencil:false, antialias:false, powerPreference:'high-performance'});
-    if (!gl) gl = canvas.getContext('webgl2', {alpha:false, stencil:false});
+    if (!gl) gl = canvas.getContext('webgl2', {alpha:false, stencil:false, antialias:false});
   } catch {}
   if (gl) {
     // Software rasterizers can report all of a desktop's CPU cores even
     // when no GPU is available. Start small and let measured frames decide.
     const info=gl.getExtension('WEBGL_debug_renderer_info');
     const device=gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-    if (/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(device))
-      initialLevel=0
+    if (/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(device)) {
+      initialLevel=0;
+      // The land mask, atlases and static geometry read these flags during
+      // module evaluation, before there is a renderer to resize.
+      if (quality === 'auto') {
+        level=initialLevel;
+        low=lite=true
+      }
+    }
   }
   return !!gl
 }
