@@ -105,9 +105,17 @@ function sampleFrame(ms) {
   } else if (overloaded && level > 0) {
     // A level that was too much is not tried again for a while, or the
     // picture would keep going back and forth.
-    const times = (failed[level]?.[0] || 0) + 1;
-    failed[level] = [times, now + 45000 * times * times];
-    setLevel(max(0,level - (avg > 44 ? 2 : 1)));
+    // On a small display several caps can give the same picture. Treat
+    // these as one failed choice, including the backoff for promotion.
+    const edge = max(1, innerWidth, innerHeight) * min(devicePixelRatio || 1, 1.35);
+    let first = level;
+    while (first > 0 && levels[first - 1].name === levels[level].name &&
+           levels[first - 1].width >= edge) first--;
+    for (let i = first; i <= level; i++) {
+      const times = (failed[i]?.[0] || 0) + 1;
+      failed[i] = [times, now + 45000 * times * times]
+    }
+    setLevel(max(0,min(first - 1,level - (avg > 44 ? 2 : 1))));
     cooldown = 1200
   } else if (headroom >= 7 && post?.lean && leanTries < 2) {
     leanTries++;
