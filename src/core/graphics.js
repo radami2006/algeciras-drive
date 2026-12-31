@@ -27,6 +27,11 @@ let gl = null, ready3D = false;
 const failed = {}; // level -> [how often, not before]
 let leanTries = 0;
 let sampleTime = 0, sampleCount = 0, slowFrames = 0, headroom = 0, cooldown = 0;
+// Milliseconds between frames when all goes well. Phones saving battery and some
+// browsers give only thirty a second, however little there is to draw.
+const FULL = 1000 / 60;
+const pixels = () => gl.drawingBufferWidth * gl.drawingBufferHeight;
+let pace = FULL, fell = null, spread = 0, lastMs = 0;
 
 function openGraphics() {
   if (gl) return true;
@@ -54,7 +59,7 @@ function openGraphics() {
 }
 
 function resetSamples() {
-  sampleTime = sampleCount = slowFrames = headroom = 0
+  sampleTime = sampleCount = slowFrames = headroom = spread = 0
 }
 
 function sampleFrame(ms) {
@@ -67,14 +72,32 @@ function sampleFrame(ms) {
   // turn the quality down. Require several good windows before going back up.
   sampleTime += min(100, ms);
   sampleCount++;
-  if (ms > 22) slowFrames++;
+  if (ms > pace * 1.32) slowFrames++;
+  spread += Math.abs(ms - lastMs);
+  lastMs = ms;
   if (sampleTime < 1100 || sampleCount < 12) return;
-  const avg = sampleTime / sampleCount;
-  const overloaded = avg > 23 && slowFrames > sampleCount * .28;
-  const fast = avg < 18.5 && slowFrames <= sampleCount * .06;
+  const avg = sampleTime / sampleCount, even = spread / sampleCount < 3;
+  if (pace > FULL && avg < pace * .8) pace = FULL; // the limit has gone
+  const overloaded = avg > pace * 1.38 && slowFrames > sampleCount * .28;
+  const fast = avg < pace * 1.11 && slowFrames <= sampleCount * .06;
   headroom = fast ? headroom + 1 : 0;
-  sampleTime = sampleCount = slowFrames = 0;
+  sampleTime = sampleCount = slowFrames = spread = 0;
   const post = hub.post, now = performance.now();
+  // Less than half of the pixels and not one frame more, all of them evenly
+  // spaced: it is not the picture that sets the pace. Give it back.
+  if (overloaded && even && fell && Math.abs(avg - fell.avg) < 1.5 &&
+      pixels() < fell.pixels * .5) {
+    pace = avg;
+    const {level: was, lean} = fell;
+    fell = null;
+    delete failed[was];
+    if (post) post.lean = lean;
+    setLevel(was);
+    cooldown = 600;
+    return
+  }
+  if (overloaded && (!fell || Math.abs(avg - fell.avg) >= 1.5)) fell = even ? {avg, level, pixels: pixels(), lean: !!post?.lean} : null;
+  if (fast) fell = null;
   if (overloaded && post && !post.lean && !lite) {
     // The contact shadows go before any resolution does.
     post.lean = true;
