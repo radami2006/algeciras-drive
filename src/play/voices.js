@@ -1,3 +1,4 @@
+import { voiceBytes as bytes } from '../core/voice-data.js';
 import { hub } from '../core/hub.js';
 import { sfxContext } from '../vehicle/engine.js';
 import { getOption, setOption } from '../core/save.js';
@@ -17,11 +18,6 @@ const slider = document.getElementById('voices');
 slider.value = hub.voiceVolume;
 slider.oninput = e => { hub.voiceVolume = Number(e.target.value); setOption('voices', hub.voiceVolume) };
 
-// The single-file version carries the voices inside the page.
-const inside = document.getElementById('voces');
-const packed = inside && JSON.parse(inside.textContent);
-const bytes = async file => packed ? Uint8Array.from(atob(packed[file]), c => c.charCodeAt(0)).buffer :
-  fetch(`./voces/${file}.mp3`).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() });
 // `store` keeps the last `most` used.
 function load(ac, [who, text], store = ready, most = 40) {
   const file = voices[lineKey(who, text)];

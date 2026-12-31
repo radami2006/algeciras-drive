@@ -65,6 +65,19 @@ for (const file of ['tour.jpg', 'tour.mp4', 'favicon.svg']) html = html.replaceA
 // The voices and the gunshots, each folder under its own name.
 for (const folder of ['voces', 'armas']) {
   const from = path.join(dist, folder);
+  if (folder === 'voces') {
+    const blocks = [''], spans = Object.create(null);
+    for (const file of fs.readdirSync(from).filter(f => f.endsWith('.mp3'))) {
+      const data = fs.readFileSync(path.join(from, file)).toString('base64');
+      if (blocks.at(-1).length > 512 * 1024) blocks.push('');
+      const block = blocks.length - 1, start = blocks[block].length;
+      blocks[block] += data;
+      spans[file.slice(0, -4)] = [block, start, start + data.length]
+    }
+    const parts = blocks.map((data, i) => `<script type="text/plain" id="voice-block-${i}">${data}</script>`).join('');
+    html = html.replace('<body', () => `${parts}<script type="application/json" id="voces">${JSON.stringify(spans)}</script><body`);
+    continue
+  }
   const heard = Object.fromEntries(fs.readdirSync(from).filter(f => f.endsWith('.mp3')).map(f => [f.slice(0, -4), fs.readFileSync(path.join(from, f)).toString('base64')]));
   html = html.replace('<body', () => `<script type="application/json" id="${folder}">${JSON.stringify(heard)}</script><body`);
 }
