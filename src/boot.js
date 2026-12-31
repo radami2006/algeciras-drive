@@ -1,3 +1,4 @@
+import './scene/pathlog.js';
 import { hub, register } from './core/hub.js';
 import { loadStage } from './loading.js';
 import { atlasRows, atlasWidth, gridDepth, gridWidth, loadSouth, southDepth, unpack } from './core/terrain.js';

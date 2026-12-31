@@ -7,7 +7,7 @@ import { gl, lite, low } from '../core/graphics.js';
 import { surfaces } from './photography.js';
 import { groundAsphalt, puddles } from '../roads/asphalt.js';
 import { atm, atmGLSL, skyU } from './skystate.js';
-import { Inkwell, pour } from './inkwell.js';
+import { Inkwell, pour, send } from './inkwell.js';
 import { landAt, landBase, landGLSL, landMask, paintTracks } from './landcover.js';
 register({ get T() { return T }, get renderer() { return renderer }, get scene() { return scene }, get camera() { return camera }, get material() { return material }, get seed() { return seed }, set seed(v) { seed = v }, get rand() { return rand }, set rand(v) { rand = v }, get pick() { return pick }, set pick(v) { pick = v }, get rgb() { return rgb }, get col() { return col }, set col(v) { col = v }, get pos() { return pos }, set pos(v) { pos = v }, get colors() { return colors }, set colors(v) { colors = v }, get meshIndices() { return meshIndices }, set meshIndices(v) { meshIndices = v }, get tri() { return tri }, set tri(v) { tri = v }, get quad() { return quad }, set quad(v) { quad = v }, get mesh() { return mesh }, set mesh(v) { mesh = v }, get box() { return box }, set box(v) { box = v }, get strip() { return strip }, set strip(v) { strip = v }, get disc() { return disc }, set disc(v) { disc = v }, get polygon() { return polygon }, set polygon(v) { polygon = v }, get blob() { return blob }, set blob(v) { blob = v }, get cells() { return cells }, get add() { return add }, set add(v) { add = v }, get pavement() { return pavement }, get cover() { return cover }, set cover(v) { cover = v }, get shadeWalls() { return shadeWalls }, set shadeWalls(v) { shadeWalls = v }, get grainBytes() { return grainBytes }, get grain() { return grain }, get roadShader() { return roadShader }, set roadShader(v) { roadShader = v }, get distantGround() { return distantGround }, set distantGround(v) { distantGround = v }, get surfaceTexture() { return surfaceTexture }, set surfaceTexture(v) { surfaceTexture = v }, get patchGrid() { return patchGrid }, get patchGeometry() { return patchGeometry }, set patchGeometry(v) { patchGeometry = v }, get ground() { return ground }, set ground(v) { ground = v }, get hills() { return hills }, set hills(v) { hills = v }, get hillGrid() { return hillGrid }, set hillGrid(v) { hillGrid = v }, get refreshHills() { return refreshHills }, set refreshHills(v) { refreshHills = v }, get chunks() { return chunks }, get lastChunk() { return lastChunk }, set lastChunk(v) { lastChunk = v }, get queue() { return queue }, set queue(v) { queue = v }, get chunkBytes() { return chunkBytes }, set chunkBytes(v) { chunkBytes = v }, get activeCells() { return activeCells }, get shells() { return shells }, get shellBytes() { return shellBytes }, get pendingShells() { return pendingShells }, get nearMask() { return nearMask }, get tier() { return tier }, set tier(v) { tier = v }, get chunkKey() { return chunkKey }, set chunkKey(v) { chunkKey = v }, get staticBounds() { return staticBounds }, set staticBounds(v) { staticBounds = v }, get buildCell() { return buildCell }, set buildCell(v) { buildCell = v }, get evictCells() { return evictCells }, set evictCells(v) { evictCells = v }, get clearQueue() { return clearQueue }, set clearQueue(v) { clearQueue = v }, get refresh() { return refresh }, set refresh(v) { refresh = v }, get sky() { return sky }, get cylinder() { return cylinder }, set cylinder(v) { cylinder = v } });
 
@@ -322,7 +322,7 @@ function finish(steps) {
 // Paints one tile, layer by layer, and hands the frame back between layers.
 // The canvas stays in main memory: plantLand reads it back, and reading a
 // canvas that lives on the graphics card waits for everything queued there.
-function* paintSurface(x, z, detail, plain = 192) {
+function* paintSurface(x, z, detail, plain = 192, job = null) {
   let tile = pavement.get(key(x, z));
   const cuts=hub.rampCuts.get(key(x,z));
   const promenade = x >= -600 && x <= -300 && z >= -840 && z < -120;
@@ -333,7 +333,8 @@ function* paintSurface(x, z, detail, plain = 192) {
   const surface = canvas.getContext('2d', {
     alpha: !!cuts, willReadFrequently: true
   });
-  const c = new Inkwell(), dry = step => pour(c, surface, step);
+  // With a painter at hand everything is noted down first and drawn aside.
+  const away = job && !job.now && !cuts, c = new Inkwell(), dry = away ? function* (step) { yield step } : step => pour(c, surface, step);
   c.fillStyle = landBase;
   c.fillRect(0, 0, size + 4, size + 4);
   const scale = size / 120;
@@ -374,8 +375,14 @@ function* paintSurface(x, z, detail, plain = 192) {
     c.fill(cuts);
     c.stroke(cuts)
   }
-  yield* dry('last');
-  const tex = new T.CanvasTexture(canvas);
+  let image = canvas;
+  if (away) {
+    const notes = c.notes.slice(), sent = send(c, size + 4, false);
+    if (sent) while (!sent.done && !job.now) yield 'wait';
+    if (sent?.picture) image = sent.picture;
+    else { c.notes = notes; yield* pour(c, surface, 'last') }
+  } else yield* dry('last');
+  const tex = new T.CanvasTexture(image);
   tex.colorSpace = T.SRGBColorSpace;
   tex.flipY = false;
   tex.repeat.setScalar(size / (size + 4));
@@ -748,13 +755,25 @@ function* construct(job) {
   cell.matrixAutoUpdate=cell.matrixWorldAutoUpdate=false;
   let texture=null, bytes=0;
   if (!shell) {
-    texture=yield* paintSurface(gx,gz,detail,job.tier===1 && !low ? 384 : 192);
+    texture=yield* paintSurface(gx,gz,detail,job.tier===1 && !low ? 384 : 192,job);
     yield 'paint';
     cell.add(ground(gx,gz,detail,job.patch?.geometry,texture));
-    bytes=texture.image.width*texture.image.height*8; // canvas and GPU texture
+    bytes=texture.image.width*texture.image.height*(texture.image.close ? 4 : 8); // canvas and GPU texture
     yield 'ground';
     // Wild plants grow only where the finished tile shows unmapped land.
-    if (hub.plantSteps) yield* hub.plantSteps(gx,gz,detail,texture.image);
+    if (hub.plantSteps) {
+      const picture=texture.image, ink=picture.getContext ? undefined : new Inkwell();
+      yield* hub.plantSteps(gx,gz,detail,picture,ink);
+      if (ink?.drawn) {
+        // An allotment or a short cut goes on top: only then a canvas is needed.
+        const canvas=document.createElement('canvas'), c=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+        canvas.width=picture.width; canvas.height=picture.height;
+        c.drawImage(picture,0,0);
+        picture.close();
+        texture.image=canvas;
+        yield* pour(ink,c,'plots')
+      }
+    }
     yield 'plants'
   }
   if (pos.length) cell.add(mesh());
@@ -790,7 +809,8 @@ function* construct(job) {
   }
   cell.userData.bytes=bytes;
   while (!job.now && !waiting.every(ready)) yield 'wait';
-  if (texture) { renderer.initTexture(texture); yield 'texture' }
+  // A painter's picture is only needed until the graphics card has it.
+  if (texture) { renderer.initTexture(texture); texture.image.close?.(); yield 'texture' }
   for (const target of low ? [show] : [show, plain]) for (const m of cell.children) {
     upload(m,target);
     yield 'upload'

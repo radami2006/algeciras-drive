@@ -665,7 +665,8 @@ const corner = (i, j) => [(i + .5 + .62 * (hash2(i, j) - .5)) * FIELD, (j + .5 +
 function plantLand(gx, gz, detail, image) {
   for (const step of plantSteps(gx, gz, detail, image)) void step
 }
-function* plantSteps(gx, gz, detail, image) {
+// ink: where to paint when the tile is a finished picture and not a canvas.
+function* plantSteps(gx, gz, detail, image, ink = image.getContext('2d')) {
   buildBillboards();
   const open = openGround(image);
   // The start of a bridge and the end of a tunnel ramp lie on unpainted ground.
@@ -685,7 +686,7 @@ function* plantSteps(gx, gz, detail, image) {
   const id = key(gx, gz), r = seeded(id * 73 + 17), fresh = detail && !planted.has(id);
   if (fresh) planted.add(id);
   yield 'open';
-  yield* vacantPlots(gx, gz, detail, image, open, free, fresh);
+  yield* vacantPlots(gx, gz, detail, image, ink, open, free, fresh);
   yield 'plots';
   const total = lite ? 80 : low ? 170 : 270;
   for (let i = 0; i < total; i++) {
@@ -800,9 +801,9 @@ const PLOTS = [ // kind, half width, half depth, tallest step of the ground
 ];
 const plotTowns = (x, z) => x < 7000 && z < 6300;
 
-function* vacantPlots(gx, gz, detail, image, open, free, fresh) {
+function* vacantPlots(gx, gz, detail, image, c, open, free, fresh) {
   if (!plotTowns(gx, gz)) return;
-  const r = seeded(key(gx, gz) * 131 + 5), scale = (image.width - 4) / 120, c = image.getContext('2d');
+  const r = seeded(key(gx, gz) * 131 + 5), scale = (image.width - 4) / 120;
   c.save();
   // Ramp cuttings are holes in the tile: never paint them shut.
   c.globalCompositeOperation = 'source-atop';
