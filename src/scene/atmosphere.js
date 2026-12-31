@@ -139,6 +139,7 @@ function scanCell(cell) {
   for (const m of cell.children) {
     if (m.material !== material) continue;
     const P = m.geometry.attributes.position.array, C = m.geometry.attributes.color.array;
+    if (!P) continue;
     for (let i = 0; i < C.length;) {
       const g = C[i + 1], r = C[i] / g, b = C[i + 2] / g;
       let hit = false;

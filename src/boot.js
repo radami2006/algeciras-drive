@@ -33,6 +33,7 @@ async function load3D() {
     if (k>.5 && !early) { early = true; hub.warmShaders() }
   });
   (await import('./core/network.js')).indexRoads();
+  hub.forgetStreets();
   hub.ready3D = true
 }
 

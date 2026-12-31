@@ -4,6 +4,7 @@ import { elevation, elevations, gridWidth, south as southElevations, southDepth,
 import { $, PI, abs, atan2, cos, hypot, max, min, nearest, routes, sin } from '../core/network.js';
 import { freeSpot, insideBuilding, overWater, resolveMove, standHeight } from '../core/roam.js';
 import { getOption, setOption } from '../core/save.js';
+import { reload, save as spareMemory } from '../core/thrift.js';
 import { applyGraphics, limit, releaseSceneCache, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
 import { coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './paths.js';
@@ -786,6 +787,7 @@ let shading=false;
 function shadeAhead() {
   if (shading || !elevations) return;
   shading=true;
+  spareMemory();
   const idle=globalThis.requestIdleCallback ? fn=>requestIdleCallback(fn) : fn=>setTimeout(fn,60);
   const step=()=>{
     if (!contours) { if (shadeRelief(false,24)) getContours() }
@@ -1680,6 +1682,7 @@ $('game').addEventListener('webglcontextlost',event=>{
   teleportNotice('La tarjeta gráfica se ha reiniciado · Recuperando… Si no vuelve, recarga la página')
 });
 $('game').addEventListener('webglcontextrestored',()=>{
+  if (reload()) return;
   hub.lost=false;
   releaseSceneCache();
   applyGraphics();

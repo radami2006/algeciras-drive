@@ -797,9 +797,11 @@ function* construct(job) {
   yield 'mesh';
   hub.flushFronts(cell);
   yield 'fronts';
+  // The street lamps are read before their heads become too small to keep, and
+  // before the page forgets the geometry.
+  if (!shell) { hub.readLamps?.(cell); yield 'lamps' }
+  const own=[...cell.children];
   if (job.tier) {
-    // The street lamps are read before their heads become too small to keep.
-    if (!shell) { hub.readLamps?.(cell); yield 'lamps' }
     for (const m of cell.children.slice(shell ? 0 : 1)) {
       if (!thin(m)) { cell.remove(m); m.geometry.dispose() }
       yield 'thin'
@@ -809,8 +811,8 @@ function* construct(job) {
   const waiting=[];
   for (const m of cell.children) {
     staticBounds(m);
-    for (const a of Object.values(m.geometry.attributes)) bytes+=a.array.byteLength*2;
-    if (m.geometry.index) bytes+=m.geometry.index.array.byteLength*2;
+    for (const a of Object.values(m.geometry.attributes)) bytes+=a.array.byteLength;
+    if (m.geometry.index) bytes+=m.geometry.index.array.byteLength;
     if (!shell) waiting.push(...order(m));
     yield 'bounds'
   }
@@ -825,6 +827,9 @@ function* construct(job) {
     }
   }
   cell.userData.bytes=bytes;
+  // Nobody reads the streets once the graphics card has them. What a district
+  // adds may be shared between cells and stays.
+  if (!shell) for (const {geometry:g} of own) for (const a of [...Object.values(g.attributes),g.index]) a?.onUpload(forget);
   while (!job.now && !waiting.every(ready)) yield 'wait';
   // A painter's picture is only needed until the graphics card has it.
   if (texture) { renderer.initTexture(texture); texture.image.close?.(); yield 'texture' }
@@ -834,6 +839,7 @@ function* construct(job) {
   }
 }
 
+function forget() { this.array=null }
 function dropCell(cell) {
   scene.remove(cell);
   for (const m of cell.children) m.geometry.dispose();
@@ -912,8 +918,8 @@ function evictCells(all=false) {
   if (all) dropShells();
   const shell=gone.pop();
   if (shell) { shellBytes-=shell.userData.bytes; dropCell(shell) }
-  const limit=all ? 0 : lite ? 16 : low ? 40 : 72;
-  const budget=(lite ? 28 : low ? 96 : 224)*1024*1024;
+  const limit=all ? 0 : lite ? 18 : low ? 44 : 80;
+  const budget=(lite ? 20 : low ? 64 : 160)*1024*1024;
   if (chunks.size<=limit && chunkBytes<=budget) return;
   for (const [k,cell] of chunks) {
     if (cell.visible && !all) continue;

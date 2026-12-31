@@ -2,11 +2,12 @@ import { hub } from '../core/hub.js';
 import { T, material, scene } from './world.js';
 import { facadeMaterial } from './facades.js';
 import { ranges, stretch } from './ranges.js';
+import { lite, low } from '../core/graphics.js';
 
 // The shells of world.js live together in a few large buffers of the graphics
 // card, one draw call each, however many cells are in sight. A cell takes a
 // stretch of vertices and one of indices and gives them back when it goes.
-const PAGE = 1 << 18, FACES = PAGE * 1.5 | 0;
+const PAGE = 1 << (lite ? 16 : low ? 17 : 18), FACES = PAGE * 1.5 | 0;
 const pages = [];
 
 // Stretches not in use, in order: [start, length].

@@ -3,7 +3,7 @@ import { hub, register } from '../core/hub.js';
 import { STRAIT, atlasGLSL, atlasRows, elevation, elevations, gridDepth, gridWidth, orthophoto, south, southDepth, southZ } from '../core/terrain.js';
 import { areas, buildings, floor, max, min, routes } from '../core/network.js';
 import { insideRing } from '../core/roam.js';
-import { lite } from '../core/graphics.js';
+import { gl, lite } from '../core/graphics.js';
 import { urbanData } from '../data/urban.js';
 import { classifyOnCard } from './landcard.js';
 register({ get landAt() { return landAt }, get landMask() { return landMask }, get landBase() { return landBase }, get landGLSL() { return landGLSL } });
@@ -17,7 +17,7 @@ register({ get landAt() { return landAt }, get landMask() { return landMask }, g
 //   a  carriageway, so the hills beyond the streamed tiles keep their roads
 // The near tiles, the far tiles and the hills read the same mask through
 // landCover(), and the planting reads it through landAt().
-const step = lite ? 2 : 1;
+const step = lite || gl.getParameter(gl.MAX_TEXTURE_SIZE) < atlasRows ? 2 : 1;
 const W = floor(gridWidth / step), H = floor(atlasRows / step), southRow = gridDepth / step;
 // The world point at the middle of a pixel, and the pixel of a point.
 const placeOf = (u, j) => j < southRow ? [u * step * 6 - 10560, j * step * 6 - 9240] : [u * step * 12 - 10560, (j - southRow) * step * 12 + southZ];

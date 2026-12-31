@@ -4,6 +4,7 @@ import { T, scene } from './world.js';
 import { atm, atmGLSL } from './skystate.js';
 import { low } from '../core/graphics.js';
 import { ranges, stretch } from './ranges.js';
+import { light } from '../core/thrift.js';
 
 // Simple solids for landmarks that are seen from far away. Each district
 // adds its own and calls raise() once: one mesh, drawn at any distance.
@@ -113,7 +114,7 @@ const stone = new T.ShaderMaterial({
     varying vec4 c;
     varying vec3 w,fine;
     void main(){
-      c=tone;
+      c=vec4(tone.rgb*tone.rgb,tone.a*3.-1.);
       w=position;
       vec3 rel=fine=w-cameraPosition;
       rel.y-=dot(rel.xz,rel.xz)/14300000.;
@@ -165,11 +166,39 @@ function kindle() {
   scene.add(lights);
   sparks = []; hues = []
 }
+// Triangles of three corners each go in; a face of several keeps one copy of
+// every corner. The colours become bytes, by their square root so that the dark
+// ones keep their steps.
 function solid(points, tones) {
+  const n = points.length / 3, corner = new Uint32Array(n), index = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
+  const same = (a, b) => {
+    const p = a * 3, q = b * 3, s = a * 4, u = b * 4;
+    return points[p] === points[q] && points[p + 1] === points[q + 1] && points[p + 2] === points[q + 2] &&
+      tones[s] === tones[u] && tones[s + 1] === tones[u + 1] && tones[s + 2] === tones[u + 2] && tones[s + 3] === tones[u + 3]
+  };
+  let count = 0;
+  for (let i = 0; i < n; i += 3) {
+    // The next triangle of a fan shares its first corner and the last one.
+    const fan = i && same(i, i - 3) && same(i + 1, i - 1);
+    index[i] = fan ? index[i - 3] : count;
+    if (!fan) corner[count++] = i;
+    index[i + 1] = fan ? index[i - 1] : count;
+    if (!fan) corner[count++] = i + 1;
+    index[i + 2] = count;
+    corner[count++] = i + 2
+  }
+  const place = new Float32Array(count * 3), paint = new Uint8Array(count * 4);
+  for (let k = 0; k < count; k++) {
+    const p = corner[k] * 3, q = corner[k] * 4;
+    for (let i = 0; i < 3; i++) { place[k * 3 + i] = points[p + i]; paint[k * 4 + i] = Math.round(Math.sqrt(tones[q + i]) * 255) }
+    paint[k * 4 + 3] = Math.round((tones[q + 3] + 1) * 85)
+  }
   const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.BufferAttribute(points instanceof Float32Array ? points : new Float32Array(points), 3));
-  geometry.setAttribute('tone', new T.BufferAttribute(tones instanceof Float32Array ? tones : new Float32Array(tones), 4));
+  geometry.setAttribute('position', new T.BufferAttribute(place, 3));
+  geometry.setAttribute('tone', new T.BufferAttribute(paint, 4, true));
+  geometry.setIndex(new T.BufferAttribute(index, 1));
   geometry.computeBoundingSphere();
+  light(geometry);
   const m = new T.Mesh(geometry, stone);
   m.layers.enable(1);
   return m

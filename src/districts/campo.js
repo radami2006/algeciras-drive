@@ -1,5 +1,5 @@
 import { COURTS } from './canchasdatos.js';
-import { hub } from '../core/hub.js';
+import { hub, register } from '../core/hub.js';
 import { elevation, elevations, gridWidth } from '../core/terrain.js';
 import { PI, abs, areas, atan2, buildings, cos, floor, hypot, index, key, max, min, segments, sin } from '../core/network.js';
 import { insideRing, localObstacle, solidBox, solidCircle } from '../core/roam.js';
@@ -61,6 +61,8 @@ function roadGap(x, z) {
   }
   return best
 }
+// Once everything is in its place hardly anybody asks.
+register({ forgetStreets: () => around.clear() });
 const boundsOf = p => {
   let x = Infinity, z = Infinity, X = -Infinity, Z = -Infinity;
   for (let i = 0; i < p.length; i += 2) { x = min(x, p[i]); X = max(X, p[i]); z = min(z, p[i + 1]); Z = max(Z, p[i + 1]) }
