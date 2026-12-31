@@ -1,20 +1,21 @@
-import { hub, register } from '../core/hub.js';
+import { hub, looks, register } from '../core/hub.js';
 import { cityReady, loadStage, opening } from '../loading.js';
 import { elevation, elevations, gridWidth, south as southElevations, southDepth, southZ } from '../core/terrain.js';
 import { $, PI, abs, atan2, cos, hypot, max, min, nearest, routes, sin } from '../core/network.js';
 import { freeSpot, insideBuilding, overWater, resolveMove, standHeight } from '../core/roam.js';
 import { getOption, setOption } from '../core/save.js';
-import { applyGraphics, releaseSceneCache, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
+import { applyGraphics, limit, releaseSceneCache, resetSamples, resize, sampleFrame, showQuality } from '../core/graphics.js';
 import { deckHeight, projectRoad, roadName, roadSlope, trackClearance } from '../core/roadworks.js';
 import { coastPath, landPaths, localRoutes, outlinePath, ownAreas, routePath, seaPath } from './paths.js';
 import { updatePeds } from '../scene/pedestrians.js';
+import { Inkwell, send } from '../scene/inkwell.js';
 import { trigger, cycleWeapon, selectGroup, detonate, wheelKey, wheelMove, wheelStep, aimClick } from '../scene/gunplay.js';
 import { accessibleFromCar, boardingRange, toggleVehicle, vehicleNear, walkCamera, walkerActive, walkKey, walkStep } from './walking.js';
 import { tyreEffects, effectsLive } from '../scene/tyres.js';
 import { setTyres, deceleration, downshift, gearLabel, maxKmh, powertrain, resetEngine, updateSound } from '../vehicle/engine.js';
 import { streetKinds } from '../vehicle/kinds.js';
 import { groundOf } from '../roads/unpaved.js';
-register({ get x() { return x }, set x(v) { x = v }, get z() { return z }, set z(v) { z = v }, get angle() { return angle }, set angle(v) { angle = v }, get camAngle() { return camAngle }, set camAngle(v) { camAngle = v }, get speed() { return speed }, set speed(v) { speed = v }, get steer() { return steer }, set steer(v) { steer = v }, get near() { return near }, set near(v) { near = v }, get mode() { return mode }, set mode(v) { mode = v }, get view() { return view }, set view(v) { view = v }, get keys() { return keys }, set keys(v) { keys = v }, get overview() { return overview }, set overview(v) { overview = v }, get spawn() { return spawn }, set spawn(v) { spawn = v }, get reset() { return reset }, set reset(v) { reset = v }, get moved() { return moved }, set moved(v) { moved = v }, get drag() { return drag }, set drag(v) { drag = v }, get orbit() { return orbit }, set orbit(v) { orbit = v }, get flight() { return flight }, set flight(v) { flight = v }, get playerPosition() { return playerPosition }, set playerPosition(v) { playerPosition = v }, get playerHeading() { return playerHeading }, set playerHeading(v) { playerHeading = v }, get playing() { return playing }, set playing(v) { playing = v }, get toggleFlight() { return toggleFlight }, set toggleFlight(v) { toggleFlight = v }, get fly() { return fly }, set fly(v) { fly = v }, get clickOrigin() { return clickOrigin }, set clickOrigin(v) { clickOrigin = v }, get lookAround() { return lookAround }, set lookAround(v) { lookAround = v }, get releaseMouse() { return releaseMouse }, set releaseMouse(v) { releaseMouse = v }, get braking() { return braking }, set braking(v) { braking = v }, get turningCamera() { return turningCamera }, set turningCamera(v) { turningCamera = v }, get setBrake() { return setBrake }, set setBrake(v) { setBrake = v }, get drive() { return drive }, set drive(v) { drive = v }, get render() { return render }, set render(v) { render = v }, get chaseCamera() { return chaseCamera }, set chaseCamera(v) { chaseCamera = v }, get mapCanvas() { return mapCanvas }, get mapX() { return mapX }, set mapX(v) { mapX = v }, get mapZ() { return mapZ }, set mapZ(v) { mapZ = v }, get contours() { return contours }, set contours(v) { contours = v }, get getContours() { return getContours }, set getContours(v) { getContours = v }, get drawMap() { return drawMap }, set drawMap(v) { drawMap = v }, get mapHome() { return mapHome }, get atlasView() { return atlasView }, set atlasView(v) { atlasView = v }, get pins() { return pins }, set pins(v) { pins = v }, get gps() { return gps }, set gps(v) { gps = v }, get gaugeSpeed() { return gaugeSpeed }, set gaugeSpeed(v) { gaugeSpeed = v }, get miniX() { return miniX }, set miniX(v) { miniX = v }, get miniZ() { return miniZ }, set miniZ(v) { miniZ = v }, get miniAngle() { return miniAngle }, set miniAngle(v) { miniAngle = v }, get setText() { return setText }, set setText(v) { setText = v }, get hud() { return hud }, set hud(v) { hud = v }, get updateMini() { return updateMini }, set updateMini(v) { updateMini = v }, get updateControls() { return updateControls }, set updateControls(v) { updateControls = v }, get closeMenu() { return closeMenu }, set closeMenu(v) { closeMenu = v }, get menu() { return menu }, set menu(v) { menu = v }, get changeCamera() { return changeCamera }, set changeCamera(v) { changeCamera = v }, get frameId() { return frameId }, set frameId(v) { frameId = v }, get last() { return last }, set last(v) { last = v }, get hudTime() { return hudTime }, set hudTime(v) { hudTime = v }, get dirty() { return dirty }, set dirty(v) { dirty = v }, get stopFrames() { return stopFrames }, set stopFrames(v) { stopFrames = v }, get wake() { return wake }, set wake(v) { wake = v }, get invalidate() { return invalidate }, set invalidate(v) { invalidate = v }, get frame() { return frame }, set frame(v) { frame = v }, get places() { return places }, get mapPosition() { return mapPosition }, set mapPosition(v) { mapPosition = v }, get chosen() { return chosen }, set chosen(v) { chosen = v }, get mapDrag() { return mapDrag }, set mapDrag(v) { mapDrag = v }, get mapHelp() { return mapHelp }, get zoomAtlas() { return zoomAtlas }, set zoomAtlas(v) { zoomAtlas = v }, get toastTimer() { return toastTimer }, set toastTimer(v) { toastTimer = v }, get teleportNotice() { return teleportNotice }, set teleportNotice(v) { teleportNotice = v }, get clearTarget() { return clearTarget }, set clearTarget(v) { clearTarget = v }, get targetAt() { return targetAt }, set targetAt(v) { targetAt = v }, get placeMarker() { return placeMarker }, set placeMarker(v) { placeMarker = v }, get chooseTarget() { return chooseTarget }, set chooseTarget(v) { chooseTarget = v }, get teleport() { return teleport }, set teleport(v) { teleport = v } });
+register({ get x() { return x }, set x(v) { x = v }, get z() { return z }, set z(v) { z = v }, get angle() { return angle }, set angle(v) { angle = v }, get camAngle() { return camAngle }, set camAngle(v) { camAngle = v }, get speed() { return speed }, set speed(v) { speed = v }, get steer() { return steer }, set steer(v) { steer = v }, get near() { return near }, set near(v) { near = v }, get mode() { return mode }, set mode(v) { mode = v }, get view() { return view }, set view(v) { view = v }, get keys() { return keys }, set keys(v) { keys = v }, get overview() { return overview }, set overview(v) { overview = v }, get spawn() { return spawn }, set spawn(v) { spawn = v }, get reset() { return reset }, set reset(v) { reset = v }, get moved() { return moved }, set moved(v) { moved = v }, get drag() { return drag }, set drag(v) { drag = v }, get orbit() { return orbit }, set orbit(v) { orbit = v }, get flight() { return flight }, set flight(v) { flight = v }, get playerPosition() { return playerPosition }, set playerPosition(v) { playerPosition = v }, get playerHeading() { return playerHeading }, set playerHeading(v) { playerHeading = v }, get playing() { return playing }, set playing(v) { playing = v }, get toggleFlight() { return toggleFlight }, set toggleFlight(v) { toggleFlight = v }, get fly() { return fly }, set fly(v) { fly = v }, get clickOrigin() { return clickOrigin }, set clickOrigin(v) { clickOrigin = v }, get lookAround() { return lookAround }, set lookAround(v) { lookAround = v }, get releaseMouse() { return releaseMouse }, set releaseMouse(v) { releaseMouse = v }, get braking() { return braking }, set braking(v) { braking = v }, get turningCamera() { return turningCamera }, set turningCamera(v) { turningCamera = v }, get setBrake() { return setBrake }, set setBrake(v) { setBrake = v }, get drive() { return drive }, set drive(v) { drive = v }, get render() { return render }, set render(v) { render = v }, get chaseCamera() { return chaseCamera }, set chaseCamera(v) { chaseCamera = v }, get mapCanvas() { return mapCanvas }, get mapX() { return mapX }, set mapX(v) { mapX = v }, get mapZ() { return mapZ }, set mapZ(v) { mapZ = v }, get contours() { return contours }, set contours(v) { contours = v }, get getContours() { return getContours }, set getContours(v) { getContours = v }, get drawMap() { return drawMap }, set drawMap(v) { drawMap = v }, get mapHome() { return mapHome }, get atlasView() { return atlasView }, set atlasView(v) { atlasView = v }, get pins() { return pins }, set pins(v) { pins = v }, get gps() { return gps }, set gps(v) { gps = v }, get miniX() { return miniX }, set miniX(v) { miniX = v }, get miniZ() { return miniZ }, set miniZ(v) { miniZ = v }, get miniAngle() { return miniAngle }, set miniAngle(v) { miniAngle = v }, get setText() { return setText }, set setText(v) { setText = v }, get hud() { return hud }, set hud(v) { hud = v }, get updateMini() { return updateMini }, set updateMini(v) { updateMini = v }, get updateControls() { return updateControls }, set updateControls(v) { updateControls = v }, get closeMenu() { return closeMenu }, set closeMenu(v) { closeMenu = v }, get menu() { return menu }, set menu(v) { menu = v }, get changeCamera() { return changeCamera }, set changeCamera(v) { changeCamera = v }, get frameId() { return frameId }, set frameId(v) { frameId = v }, get last() { return last }, set last(v) { last = v }, get hudTime() { return hudTime }, set hudTime(v) { hudTime = v }, get dirty() { return dirty }, set dirty(v) { dirty = v }, get stopFrames() { return stopFrames }, set stopFrames(v) { stopFrames = v }, get wake() { return wake }, set wake(v) { wake = v }, get invalidate() { return invalidate }, set invalidate(v) { invalidate = v }, get frame() { return frame }, set frame(v) { frame = v }, get places() { return places }, get mapPosition() { return mapPosition }, set mapPosition(v) { mapPosition = v }, get chosen() { return chosen }, set chosen(v) { chosen = v }, get mapDrag() { return mapDrag }, set mapDrag(v) { mapDrag = v }, get mapHelp() { return mapHelp }, get zoomAtlas() { return zoomAtlas }, set zoomAtlas(v) { zoomAtlas = v }, get toastTimer() { return toastTimer }, set toastTimer(v) { toastTimer = v }, get teleportNotice() { return teleportNotice }, set teleportNotice(v) { teleportNotice = v }, get clearTarget() { return clearTarget }, set clearTarget(v) { clearTarget = v }, get targetAt() { return targetAt }, set targetAt(v) { targetAt = v }, get placeMarker() { return placeMarker }, set placeMarker(v) { placeMarker = v }, get chooseTarget() { return chooseTarget }, set chooseTarget(v) { chooseTarget = v }, get teleport() { return teleport }, set teleport(v) { teleport = v } });
 
 // Vertical state: the car's height, its vertical speed and whether it is in
 // the air. cy is null until the car is next placed on the ground.
@@ -664,6 +665,7 @@ function render() {
   // everything once and not again for each of them.
   hub.scene.updateMatrixWorld();
   hub.scene.matrixWorldAutoUpdate=false;
+  hub.drawCrowd?.();
   try {
     hub.updateLight(px,pz,groundHeight);
     hub.updateBay(px,pz,hub.walker?.yaw ?? camAngle);
@@ -743,29 +745,49 @@ mapCanvas.width=mapCanvas.height=1024;
 // The chart shows more of the road ahead the faster the player goes.
 let miniScale=1.04;
 let mapX=Infinity,mapZ=Infinity,contours,southContours;
-function getContours(south = false) {
-  if (south ? southContours : contours) return south ? southContours : contours;
-  const heights = south ? southElevations : elevations, rows = south ? southDepth/2 : 1560;
-  const relief = document.createElement('canvas');
-  relief.width = 1710;
-  relief.height = rows;
-  const ctx = relief.getContext('2d'),
-    image = ctx.createImageData(1710, rows);
-  for (let j = 1; j < rows-1; j++)
-    for (let i = 1; i < 1709; i++) {
-      const idx = 2 * (j * gridWidth + i),
-        h = heights[idx] * .05;
-      if (h < 22) continue;
-      const light = min(40, max(-22, (heights[idx + 2] - heights[idx - 2]) * .13));
-      const k = 4 * (j * 1710 + i);
-      image.data[k] = 196 + light;
-      image.data[k + 1] = 176 + light;
-      image.data[k + 2] = 124 + light;
-      image.data[k + 3] = min(230, h * 1.35) + (h % 25 < 2 ? 32 : 0)
+let hills=false; // the relief shows from the first climb on
+// Row by row, so that it can be made in the gaps between frames.
+const reliefs={};
+function shadeRelief(south,upTo=Infinity) {
+  const heights=south ? southElevations : elevations, rows=south ? southDepth/2 : 1560;
+  const work=reliefs[south] ||= {image:new ImageData(1710,rows),row:1}, data=work.image.data, end=min(rows-1,work.row+upTo);
+  for (let j=work.row; j<end; j++)
+    for (let i=1; i<1709; i++) {
+      const idx=2*(j*gridWidth+i), h=heights[idx]*.05;
+      if (h<22) continue;
+      const light=min(40,max(-22,(heights[idx+2]-heights[idx-2])*.13)), k=4*(j*1710+i);
+      data[k]=196+light;
+      data[k+1]=176+light;
+      data[k+2]=124+light;
+      data[k+3]=min(230,h*1.35)+(h%25<2 ? 32 : 0)
     }
-  ctx.putImageData(image, 0, 0);
+  work.row=end;
+  return end===rows-1 ? work.image : null
+}
+function getContours(south=false) {
+  if (south ? southContours : contours) return south ? southContours : contours;
+  const image=shadeRelief(south), relief=document.createElement('canvas');
+  relief.width=image.width;
+  relief.height=image.height;
+  relief.getContext('2d').putImageData(image,0,0);
+  relief.sheet=image; // for the painter, which keeps a copy of its own
+  delete reliefs[south];
   if (south) southContours=relief; else contours=relief;
   return relief
+}
+// Both reliefs are made ahead, while there is nothing else to do.
+let shading=false;
+function shadeAhead() {
+  if (shading || !elevations) return;
+  shading=true;
+  const idle=globalThis.requestIdleCallback ? fn=>requestIdleCallback(fn) : fn=>setTimeout(fn,60);
+  const step=()=>{
+    if (!contours) { if (shadeRelief(false,24)) getContours() }
+    else if (southZ && !southContours) { if (shadeRelief(true,24)) getContours(true) }
+    else return;
+    idle(step)
+  };
+  idle(step)
 }
 function drawMap(c,X,Z,radius,big) {
   c.fillStyle='#ead9ae';
@@ -790,7 +812,7 @@ function drawMap(c,X,Z,radius,big) {
   c.fill(coastPath);
   if (big) c.stroke(coastPath);
   cover(landPaths.slice(ownAreas));
-  if (elevations && (big || contours || elevation(X,Z)>10)) {
+  if (elevations && (hills||=big || elevation(X,Z)>10)) {
     if (Z-radius<10200) c.drawImage(getContours(),-10560,-9240,20520,18720);
     if (Z+radius>10800 && southZ) c.drawImage(getContours(true),-10560,southZ,20520,southDepth*6)
   }
@@ -832,6 +854,39 @@ north.width=north.height=32;
   c.textAlign='center';
   c.fillText('N',16,25)
 }
+// The next sheet of the small map, painted aside (scene/painter.js).
+let sheet=null, alone=false; // no painter: it is drawn here when it is due
+function askSheet(X,Z) {
+  const ink=new Inkwell();
+  ink.setTransform(.75,0,0,.75,512-X*.75,512-Z*.75);
+  drawMap(ink,X,Z,683,false);
+  const job=send(ink,1024,false);
+  alone=!job;
+  return job ? {job,x:X,z:Z} : null
+}
+// The big map moves under the finger: it is painted with a margin all around,
+// and drawn again only for another scale or when the margin runs out.
+const ATLAS=1300;
+let atlas=null;
+function atlasSheet(c,scale) {
+  const edge=(ATLAS-900)/2;
+  if (!atlas || atlas.scale!==scale || max(abs(atlasView.x-atlas.x),abs(atlasView.z-atlas.z))*scale>edge) {
+    const canvas=atlas?.canvas || document.createElement('canvas');
+    if (!atlas) canvas.width=canvas.height=ATLAS;
+    atlas={canvas,scale,x:atlasView.x,z:atlasView.z};
+    const g=canvas.getContext('2d',{alpha:false});
+    g.setTransform(scale,0,0,scale,ATLAS/2-atlas.x*scale,ATLAS/2-atlas.z*scale);
+    drawMap(g,atlas.x,atlas.z,ATLAS/2/scale,true)
+  }
+  c.save();
+  c.setTransform(1,0,0,1,0,0);
+  c.drawImage(atlas.canvas,Math.round((atlas.x-atlasView.x)*scale)-edge,Math.round((atlas.z-atlasView.z)*scale)-edge);
+  c.restore()
+}
+let turningPage=0;
+function moveAtlas() {
+  turningPage||=requestAnimationFrame(()=>{ turningPage=0; gps(true); placeMarker() })
+}
 function gps(big = false) {
   let c = $(big ? 'big' : 'mini').getContext('2d'),
     size = big ? 900 : 420,
@@ -846,15 +901,27 @@ function gps(big = false) {
   c.scale(scale,scale);
   c.translate(big ? -atlasView.x : -px,big ? -atlasView.z : -pz);
   if (!big) {
-    if (max(abs(px-mapX),abs(pz-mapZ))>195) {
+    const drift=max(abs(px-mapX),abs(pz-mapZ));
+    if (sheet?.job.done) {
+      if (sheet.job.picture) {
+        mapCanvas.getContext('2d',{alpha:false}).drawImage(sheet.job.picture,0,0);
+        sheet.job.picture.close();
+        mapX=sheet.x; mapZ=sheet.z
+      }
+      sheet=null
+    }
+    // The painter has the next one ready before this one runs out.
+    if (drift>120 && drift<=195 && !sheet && !alone) sheet=askSheet(px,pz);
+    if (drift>195 && !(sheet && drift<340)) {
       const ctx=mapCanvas.getContext('2d',{alpha:false});
-      mapX=px; mapZ=pz;
+      mapX=px; mapZ=pz; sheet=null;
       ctx.setTransform(.75,0,0,.75,512-mapX*.75,512-mapZ*.75);
-      drawMap(ctx,mapX,mapZ,683,false)
+      drawMap(ctx,mapX,mapZ,683,false);
+      ctx.setTransform(1,0,0,1,0,0)
     }
     c.drawImage(mapCanvas,mapX-1024/1.5,mapZ-1024/1.5,4096/3,4096/3)
   } else {
-    drawMap(c,atlasView.x,atlasView.z,450/scale,true);
+    atlasSheet(c,scale);
     pins = [];
     const ratio = .058 / scale;
     c.font = 'bold ' + 310 * ratio + 'px Arial';
@@ -956,7 +1023,7 @@ function gps(big = false) {
   c.fill()
 }
 
-let gaugeSpeed=-1, miniX, miniZ, miniAngle;
+let miniX, miniZ, miniAngle;
 function setText(id,value) {
   const element=$(id);
   if (element.textContent!==String(value)) element.textContent=value
@@ -1012,26 +1079,13 @@ function hud() {
   } else {
     setText('speed',km);
     setText('gear',!hub.craft ? gearLabel() : hub.craft.kind.boat ? '' : Math.round(cy)+' m');
-    if (gaugeSpeed!==km) {
-      gaugeSpeed=km;
-      const g=$('gauge').getContext('2d');
-      g.clearRect(0,0,400,400);
-      for (let i=0; i<53; i++) {
-        const a=PI*(.74+i*.0292);
-        g.strokeStyle=i<=km*52/maxKmh ? '#57f2cc' : i>=47 ? '#ff7754' : '#71808c';
-        g.lineWidth=6;
-        g.beginPath();
-        g.moveTo(200+158*cos(a),200+158*sin(a));
-        g.lineTo(200+179*cos(a),200+179*sin(a));
-        g.stroke()
-      }
-    }
   }
   updateMini(X,Z,a);
   if (!hub.walker && view===2) hub.drawCluster(km,percent);
 }
 
 function updateMini(X,Z,a) {
+  shadeAhead();
   if (miniX!==X || miniZ!==Z || miniAngle!==a || hub.action?.patrols.length) {
     miniX=hub.action?.patrols.length ? undefined : X; miniZ=Z; miniAngle=a;
     gps();
@@ -1212,15 +1266,28 @@ function invalidate() {
   wake()
 }
 
+// Nobody at the controls for a minute, and nothing at stake: half the pictures
+// are enough, and the machine cools down. The first key brings them all back.
+let touched=0, dueAt=0;
+for (const kind of ['keydown','keyup','pointerdown','pointermove','wheel','touchstart'])
+  addEventListener(kind,()=>{ touched=performance.now() },{passive:true,capture:true});
+const resting=now=>now-touched>60000 && !speed && !airborne && !hub.cinema?.on && !hub.story?.active && !hub.police?.stars;
+
 function frame(now) {
   frameId=0;
   if (document.hidden || hub.lost || !playing()) return;
+  const rest=resting(now), cap=rest ? min(limit || 30,30) : limit;
+  if (cap) {
+    if (last && now<dueAt-3) { frameId=requestAnimationFrame(frame); return }
+    dueAt=max(dueAt,now-500/cap)+1000/cap
+  }
   const ms=last ? now-last : 1000/60;
-  if (last) sampleFrame(ms);
+  if (last && !rest) sampleFrame(ms);
   last=now;
   let dt=min(.1,ms/1000);
   const force=dirty;
   dirty=false;
+  for (const look of looks) look();
   let moving=false, ambient=false;
   {
     // Sky, weather and harbour: each says whether it is still changing.
@@ -1421,8 +1488,7 @@ function zoomAtlas(factor, dx = 0, dz = 0) {
   const X = atlasView.x + dx / atlasView.scale, Z = atlasView.z + dz / atlasView.scale;
   const scale = max(.0265, min(2, atlasView.scale * factor));
   atlasView = {scale, x: X - dx / scale, z: Z - dz / scale};
-  gps(true);
-  placeMarker()
+  moveAtlas()
 }
 $('big').onwheel = e => {
   e.preventDefault();
@@ -1529,8 +1595,7 @@ $('big').onpointermove = e => {
   mapDrag.moved = true;
   $('big').style.cursor = 'grabbing';
   atlasView = {...atlasView, x: mapDrag.x - mx / atlasView.scale, z: mapDrag.z - mz / atlasView.scale};
-  gps(true);
-  placeMarker()
+  moveAtlas()
 };
 $('big').onpointerup = $('big').onpointercancel = e => {
   if (!mapDrag || mapDrag.id !== e.pointerId) return;
@@ -1593,7 +1658,9 @@ function teleport(spot) {
   closeMenu();
   teleportNotice(near && near.dist < 6 && near.s.name ? near.s.name : 'Teletransporte completado')
 }
-window.onresize=resize;
+// Turning a phone or dragging a window sends several sizes per frame.
+let sizing=0;
+window.onresize=()=>{ sizing||=requestAnimationFrame(()=>{ sizing=0; resize() }) };
 // The graphics card can drop the page (a driver reset, too little memory). The
 // game holds still until the browser gives the canvas back.
 $('game').addEventListener('webglcontextlost',event=>{
@@ -1611,4 +1678,4 @@ $('game').addEventListener('webglcontextrestored',()=>{
 applyGraphics();
 spawn();
 
-export { x, z, angle, camAngle, speed, steer, near, mode, view, keys, overview, spawn, reset, moved, drag, orbit, flight, playerPosition, playerHeading, playing, toggleFlight, fly, clickOrigin, lookAround, releaseMouse, braking, turningCamera, setBrake, drive, render, chaseCamera, mapCanvas, mapX, mapZ, contours, getContours, drawMap, mapHome, atlasView, pins, gps, gaugeSpeed, miniX, miniZ, miniAngle, setText, hud, updateMini, updateControls, closeMenu, menu, changeCamera, frameId, last, hudTime, dirty, stopFrames, wake, invalidate, frame, places, mapPosition, chosen, mapDrag, mapHelp, zoomAtlas, toastTimer, teleportNotice, clearTarget, targetAt, placeMarker, chooseTarget, teleport };
+export { x, z, angle, camAngle, speed, steer, near, mode, view, keys, overview, spawn, reset, moved, drag, orbit, flight, playerPosition, playerHeading, playing, toggleFlight, fly, clickOrigin, lookAround, releaseMouse, braking, turningCamera, setBrake, drive, render, chaseCamera, mapCanvas, mapX, mapZ, contours, getContours, drawMap, mapHome, atlasView, pins, gps, miniX, miniZ, miniAngle, setText, hud, updateMini, updateControls, closeMenu, menu, changeCamera, frameId, last, hudTime, dirty, stopFrames, wake, invalidate, frame, places, mapPosition, chosen, mapDrag, mapHelp, zoomAtlas, toastTimer, teleportNotice, clearTarget, targetAt, placeMarker, chooseTarget, teleport };

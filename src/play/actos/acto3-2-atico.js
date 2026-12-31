@@ -1,4 +1,4 @@
-import { hub } from '../../core/hub.js';
+import { hub, looks } from '../../core/hub.js';
 import { T } from '../../scene/world.js';
 import { workshop } from '../../districts/interiores/piezas.js';
 import { addSet } from '../rooms.js';
@@ -83,4 +83,4 @@ function dressed() {
   const f = hub.cinema?.film; if (f) wear(f.cast?.get('Saúl')?.mesh, !!f.sc.traje);
   const d = hub.driver?.userData?.figure; if (d && hub.hero === 'saul') wear(d, !!hub.story?.mission?.traje)
 }
-(function look() { requestAnimationFrame(look); dressed() })();
+looks.push(dressed);

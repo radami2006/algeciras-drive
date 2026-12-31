@@ -1,3 +1,4 @@
+import '../core/shaderkeys.js';
 import * as THREE from 'three';
 import './stillness.js';
 import { hub, register } from '../core/hub.js';
@@ -699,6 +700,9 @@ function order(m) {
 let unseen=null;
 function rehearse() {
   if (!unseen) {
+    // What is only made the first time it happens: smoke, skids, explosions.
+    for (const make of hub.spares || []) make();
+    hub.spares=null;
     const met=new Set();
     unseen=[];
     scene.traverse(o=>{

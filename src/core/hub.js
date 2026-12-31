@@ -6,6 +6,10 @@
 // entry is a live getter/setter, so `hub.x = 1` updates the owner's `let x`.
 export const hub = Object.create(null);
 
+// What some missions keep an eye on, once per frame that is drawn. It sleeps when
+// the game does, in menus and in a hidden tab.
+export const looks = [];
+
 const debug = import.meta.env.DEV || /[?&]debug\b/.test(location.search);
 
 export function register(bindings) {

@@ -16,7 +16,7 @@ import { sunlight } from './daylight.js';
 import { streetKinds, buildStreetCars, makeSkin } from './streetcars.js';
 import { ridersOf } from './crew.js';
 import { trafficCars, loosen } from './traffic.js';
-import { solidBox } from '../core/roam.js';
+import { solidBox, solidLists } from '../core/roam.js';
 import { drop, flow, roadWidth } from './lanes.js';
 register({ get nearStreetCar() { return nearStreetCar }, get boardStreetCar() { return boardStreetCar }, get board() { return board } });
 register({ get fleetGroups() { return fleetGroups }, get localCars() { return localCars }, get collectCars() { return collectCars }, set collectCars(v) { collectCars = v }, get nearbyCars() { return nearbyCars }, set nearbyCars(v) { nearbyCars = v }, get viewFrustum() { return viewFrustum }, get viewProjection() { return viewProjection } });
@@ -74,6 +74,17 @@ function randomCar() {
 }
 hub.randomCar=randomCar;
 
+// The space a car took is free again. Out of the lists too, a little later: they
+// may be being read right now.
+function clearSolid(c) {
+  const o=c.solid;
+  if (!o) return;
+  const lists=solidLists(o.p);
+  o.p.fill(1e7);
+  c.solid=null;
+  setTimeout(()=>{ for (const l of lists) { const i=l.indexOf(o); if (i>=0) l.splice(i,1) } })
+}
+
 // A parked car the player, or a car flung at it, runs into comes off its
 // spot: it leaves the parked fleet and slides on as a loose traffic body.
 // Returns that body so the caller can knock it.
@@ -82,7 +93,7 @@ function unpark(c) {
   group?.splice(group.indexOf(c),1);
   const i=localCars.indexOf(c);
   if (i>=0) localCars.splice(i,1);
-  c.solid?.p.fill(1e7);
+  clearSolid(c);
   const kind=streetKinds[c.kind], paint=kind.fixed && kind.livery ? kind.livery.getHex() : c.paint;
   for (const b of streetDraws) b.userData.cars.length=0;
   const body=loosen(c.kind,paint,c.x,c.z,c.a);
@@ -196,7 +207,7 @@ function boardStreetCar(c) {
   c.hp=c.fuse=undefined;
   const group=fleetGroups.get(key(c.x,c.z));
   group?.splice(group.indexOf(c),1);
-  c.solid?.p.fill(1e7);
+  clearSolid(c);
   hub.x=c.x; hub.z=c.z; hub.angle=c.a;
   // Keep the colour the street car showed: its paint, or its fixed livery.
   hub.carPaint.value.set(kind.fixed && kind.livery ? kind.livery : c.paint);
@@ -276,7 +287,10 @@ function draw(batch,c,drive) {
   batch.setMatrixAt(i,c.matrix);
   batch.setColorAt(i,c.color);
   drive ? batch.userData.drive.setXYZW(i,drive.x,drive.y,drive.z,drive.w) : batch.userData.drive.setXYZW(i,0,0,0,0);
-  batch.userData.changed=true
+  const u=batch.userData;
+  u.changed=true;
+  if (i<u.from) u.from=i;
+  u.to=i
 }
 // Which of a kind's two batches a car goes in. Always measured from the player's
 // view, so that shadow and reflection match; a zoomed view reaches further, and
@@ -291,7 +305,8 @@ function nearbyCars(eye,frustum) {
   plainFrom=(low ? 32 : 45)*max(1,.613/Math.tan(camera.fov*PI/360));
   for (const batch of streetDraws) {
     batch.count=0;
-    batch.userData.changed=false
+    batch.userData.changed=false;
+    batch.userData.from=Infinity
   }
   for (const c of localCars) {
     if (!frustum.intersectsSphere(c.bounds)) continue;
@@ -314,8 +329,8 @@ function nearbyCars(eye,frustum) {
     batch.visible=batch.count>0;
     if (!batch.userData.changed) continue;
     for (const attr of [batch.instanceMatrix,batch.instanceColor,batch.userData.drive]) {
-      attr.clearUpdateRanges();
-      attr.addUpdateRange(0,batch.count*attr.itemSize);
+      const {from,to}=batch.userData;
+      attr.addUpdateRange(from*attr.itemSize,(to-from+1)*attr.itemSize);
       attr.needsUpdate=true
     }
   }

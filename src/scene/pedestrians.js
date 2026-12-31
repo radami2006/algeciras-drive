@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hub } from '../core/hub.js';
-import { PI, atan2, cos, hypot, nearest, sin } from '../core/network.js';
+import { PI, atan2, cos, hypot, min, nearest, sin } from '../core/network.js';
 import { floorAt, insideBuilding, overWater, resolveMove } from '../core/roam.js';
 import { deckHeight } from '../core/roadworks.js';
 import { lite, low } from '../core/graphics.js';
@@ -357,12 +357,12 @@ function updatePeds(dt) {
   // Weapons work without a crowd too: Lite has none.
   const burning = fx(dt);
   if (!crowdMesh) return burning;
-  crowdMesh.begin();
+  line.length = 0;
   // The people of the mission in hand are there in every quality.
   for (const n of cast) draw(n, hypot(n.x - P.x, n.z - P.z));
   // So are the armed ones (play/gunmen.js), who move by themselves.
   for (const n of fighters) { if (!w && n.st !== 1 && n.live) carHit(n); if (n.st === 1) tumble(n, hypot(n.x - P.x, n.z - P.z), dt); draw(n, hypot(n.x - P.x, n.z - P.z)) }
-  if (off) { for (const n of npcs) n.live = false; settled = false; crowdMesh.end(); return burning || !!cast.length || !!fighters.length }
+  if (off) { for (const n of npcs) n.live = false; settled = false; return burning || !!cast.length || !!fighters.length }
   const want = Math.min(CAP - 6, Math.round((low ? 28 : BASE) * (1 + crowd(P).best * (low ? .6 : 1)) * bustle()));
   // A shot (its flash still lit) sends everyone near running.
   const loud = shotLit();
@@ -390,13 +390,15 @@ function updatePeds(dt) {
     const d = hypot(n.x - P.x, n.z - P.z);
     // Fewer people as the evening ends: those out of sight go home.
     if (alive > want + 4 && n.st === 0 && d > 12 && (d > 110 || !inSight(n.x, n.z)) && Math.random() < dt * .4) { n.live = false; alive--; continue }
-    if (n.st !== 1) live(n, i, d, w, P, dt);
+    // Those out of the picture get their time in larger portions.
+    if (!n.shown && n.st === 0 && d > 25 && (frame + i) % 4) { n.owed = (n.owed || 0) + dt; draw(n, d); continue }
+    const t = min(.2, dt + (n.owed || 0)); n.owed = 0;
+    if (n.st !== 1) live(n, i, d, w, P, t);
     if (n.st === 1) tumble(n, d, dt);
-    stance(n, P, dt, now);
+    stance(n, P, t, now);
     draw(n, d)
   }
   if (alive >= want * .9) settled = true;
-  crowdMesh.end();
   return !!w || burning || !!fighters.length
 }
 function tumble(n, d, dt) {
@@ -483,7 +485,21 @@ function live(n, i, d, w, P, dt) {
   n.phase = (n.phase + n.v * dt / (cycleLength(n.v / n.tall) * n.tall)) % 1;
   if (n.st === 2 && d < 25 && (before < .5) !== (n.phase < .5)) located(n, step, 3, 25, d)
 }
-function draw(n, d) {
+// Who is to be drawn, and once the camera is in its place, those in the picture.
+const line = [], view = new THREE.Frustum(), sight = new THREE.Matrix4(), around = new THREE.Sphere(new THREE.Vector3(), 4.6);
+function draw(n, d) { n.d = d; line.push(n) }
+hub.drawCrowd = () => {
+  if (!crowdMesh) return;
+  const c = hub.camera;
+  view.setFromProjectionMatrix(sight.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+  crowdMesh.begin();
+  for (const n of line) {
+    around.center.set(n.x, n.y + 1 + (n.air || 0), n.z);
+    if (n.shown = view.intersectsSphere(around)) pose(n, n.d)
+  }
+  crowdMesh.end()
+};
+function pose(n, d) {
   const f = n.fall;
   e.set(f * (n.prone || 1) * PI / 2 + (n.flip || 0), n.h + PI, 0, 'YXZ');
   q.setFromEuler(e);

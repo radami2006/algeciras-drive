@@ -37,9 +37,20 @@ function getOption(key) {
   // Choices made before the cookies existed.
   try { return localStorage.getItem(OLD[key] || key) } catch { return null }
 }
+let writing = 0;
+function keep() {
+  if (!writing) return;
+  clearTimeout(writing);
+  writing = 0;
+  writeRaw('levante_ajustes', JSON.stringify(options))
+}
+addEventListener('pagehide', keep);
+document.addEventListener('visibilitychange', keep);
 function setOption(key, value) {
   options[key] = value;
-  writeRaw('levante_ajustes', JSON.stringify(options))
+  // A slider sends dozens of values: only the one it stays at is written.
+  clearTimeout(writing);
+  writing = setTimeout(keep, 250)
 }
 const SLOTS = [1, 2, 3];
 const nameOf = n => 'levante_partida' + (n > 1 ? '_' + n : '');

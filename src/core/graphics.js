@@ -37,7 +37,10 @@ const cutout = {value: 1};
 // browsers give only thirty a second, however little there is to draw.
 const FULL = 1000 / 60;
 const pixels = () => gl.drawingBufferWidth * gl.drawingBufferHeight;
-let pace = FULL, fell = null, spread = 0, lastMs = 0;
+// Pictures a second at most, chosen in the menu; 0 is as many as the screen shows.
+let limit = [30, 60].includes(+getOption('limit')) ? +getOption('limit') : 0;
+const rate = () => limit ? max(FULL, 1000 / limit) : FULL;
+let pace = rate(), fell = null, spread = 0, lastMs = 0;
 
 // Where Auto starts with each graphics card. Only a first guess: measured
 // frames move it from there. Browsers that hide the card keep the other one.
@@ -134,7 +137,7 @@ function sampleFrame(ms) {
   lastMs = ms;
   if (sampleTime < 1100 || sampleCount < 12) return;
   const avg = sampleTime / sampleCount, even = spread / sampleCount < 3;
-  if (pace > FULL && avg < pace * .8) pace = FULL; // the limit has gone
+  if (pace > rate() && avg < pace * .8) pace = rate(); // the limit has gone
   const overloaded = avg > pace * 1.38 && slowFrames > sampleCount * .28;
   const fast = avg < pace * 1.11 && slowFrames <= sampleCount * .06;
   headroom = fast ? headroom + 1 : 0;
@@ -206,6 +209,16 @@ function setLevel(next) {
   resize()
 }
 
+const LIMITS = {0: 'sin límite', 60: '60 por segundo', 30: '30 por segundo'};
+function showLimit() { $('limit').textContent = 'Imágenes: ' + LIMITS[limit] }
+$('limit').onclick = () => {
+  setOption('limit', limit = {0: 60, 60: 30, 30: 0}[limit]);
+  pace = rate(); fell = null;
+  resetSamples();
+  showLimit()
+};
+showLimit();
+
 function resize() {
   const w = max(1, innerWidth), h = max(1, innerHeight);
   // Limit the long edge in portrait as well as landscape. The HUD stays at
@@ -264,4 +277,4 @@ function releaseSceneCache() {
 }
 for (const button of qualityButtons) button.onclick=()=>graphics(button.dataset.quality);
 
-export { graphicsKey, levels, presets, cores, ram, initialLevel, quality, level, low, lite, gl, ready3D, sampleTime, sampleCount, slowFrames, headroom, cooldown, openGraphics, resetSamples, sampleFrame, setLevel, resize, qualityButtons, showQuality, graphics, applyGraphics, releaseSceneCache, cutout, dress };
+export { limit, graphicsKey, levels, presets, cores, ram, initialLevel, quality, level, low, lite, gl, ready3D, sampleTime, sampleCount, slowFrames, headroom, cooldown, openGraphics, resetSamples, sampleFrame, setLevel, resize, qualityButtons, showQuality, graphics, applyGraphics, releaseSceneCache, cutout, dress };

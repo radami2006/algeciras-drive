@@ -1,4 +1,4 @@
-import { hub } from '../../core/hub.js';
+import { hub, looks } from '../../core/hub.js';
 import { elevation } from '../../core/terrain.js';
 import { T, scene } from '../../scene/world.js';
 import { craftModel } from '../../scene/craftmodels.js';
@@ -122,15 +122,15 @@ function rockets(on, f, dt) {
 const orphans = [];
 const sweep = () => { for (let i = orphans.length - 1; i >= 0; i--) if (hub.craft !== orphans[i]) hub.discardCraft(orphans.splice(i, 1)[0]) };
 let last = performance.now();
-(function look() {
-  requestAnimationFrame(look); const now = performance.now(), dt = min(.1, (now - last) / 1000); last = now; party(now / 1000); drops(dt); sweep();
+looks.push(() => {
+  const now = performance.now(), dt = min(.1, (now - last) / 1000); last = now; party(now / 1000); drops(dt); sweep();
   const f = hub.cinema?.film, up = f?.phase === 'play' ? f : null, e = up?.things.get('eco'), fire = up?.things.get('fuegos');
   rockets(!!fire && !fire.o.hide, up, dt); if (!up) { fired = null; return }
   if (e && !e.o.hide && fired !== up) {
     fired = up; const h = up.cast.get('Saúl').hand(new T.Vector3()), to = { x: h.x + e.o.x, y: 0, z: h.z + e.o.z }, d = hypot(e.o.x, h.y, e.o.z), at = k => ({ x: h.x + e.o.x / d * k, y: h.y - h.y / d * k, z: h.z + e.o.z / d * k });
     hub.shotFx(at(.35), to, 'pistol', 1); splash(to.x, to.z, 1); for (const [ms, k] of [[420, .34], [900, .2], [1500, .1]]) setTimeout(() => knock(150, k), ms)
   }
-})();
+});
 
 // ---- afloat ----
 const climb = c => hub.takeWheel(hub.craft === c ? { src: 'own', car: hub } : { src: 'craft', car: c });

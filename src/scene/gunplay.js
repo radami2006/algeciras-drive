@@ -835,20 +835,22 @@ function stepRocket(r, dt) {
   if (Math.random() < dt * 45) fxs.breathe(pos, V.copy(r.dir).negate(), 1.5, false);
   r.g.children[2].scale.setScalar(.8 + Math.random() * .6)
 }
+function newBlast() {
+  if (!blastGeo) blastGeo = new THREE.IcosahedronGeometry(1, 1);
+  const fl = new THREE.Mesh(blastGeo, new THREE.MeshBasicMaterial({color: 0xffa030, transparent: true, depthWrite: false, fog: false}));
+  const smoke = new THREE.Mesh(blastGeo, new THREE.MeshBasicMaterial({color: 0x6e6a62, transparent: true, depthWrite: false}));
+  for (const o of [fl, smoke]) { o.frustumCulled = false; scene.add(o) }
+  const b = {fl, smoke, live: false, t: 0, x: 0, y: 0, z: 0};
+  fl.visible = smoke.visible = false;
+  blasts.push(b);
+  return b
+}
+(hub.spares ||= []).push(() => { if (!blasts.length) newBlast() });
 // power: hp taken from a car at the centre (falls off to the edge); direct:
 // the car hit, destroyed outright.
 function explode(x, y, z, R = 8, direct = null, power = R * 30) {
-  if (!blastGeo) blastGeo = new THREE.IcosahedronGeometry(1, 1);
   let b = blasts.find(o => !o.live);
-  if (!b) {
-    if (blasts.length >= 3) b = blasts[0];
-    else {
-      const fl = new THREE.Mesh(blastGeo, new THREE.MeshBasicMaterial({color: 0xffa030, transparent: true, depthWrite: false, fog: false}));
-      const smoke = new THREE.Mesh(blastGeo, new THREE.MeshBasicMaterial({color: 0x6e6a62, transparent: true, depthWrite: false}));
-      for (const o of [fl, smoke]) { o.frustumCulled = false; scene.add(o) }
-      b = {fl, smoke, live: false, t: 0, x: 0, y: 0, z: 0}; blasts.push(b)
-    }
-  }
+  if (!b) b = blasts.length >= 3 ? blasts[0] : newBlast();
   Object.assign(b, {live: true, t: 0, x, y, z, sc: R / 8});
   b.fl.visible = b.smoke.visible = true;
   const P = hub.walker || {x: hub.x, z: hub.z}, dist = hypot(x - P.x, z - P.z);

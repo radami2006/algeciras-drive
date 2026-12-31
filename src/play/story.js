@@ -999,7 +999,7 @@ hub.on('swim', e => {
 });
 
 // ---- where to: lights, chart and route ----
-let dots = 0, goals = [], way = [], wayFor = '', wayT = 0;
+let dots = 0, goals = [], way = [], wayFor = '', wayT = 0, wayX = 0, wayZ = 0, drawn = '';
 function aims() {
   if (!mission && hub.waypoint) return [{...hub.waypoint, r: 5, mark: true}];
   if (!mission) return open().length && !hub.police.stars ? [{...missionStart(), start: true}] : [];
@@ -1028,6 +1028,13 @@ function aims() {
 const missionStart = () => open()[0].start;
 // The street route to the goal, redone when the player strays from it.
 function aim(now) {
+  seek(now);
+  // The small map is redrawn only if the goals or the line changed.
+  let look = way.length + ',' + (way[0]?.x ?? '');
+  for (const g of goals) look += ';' + g.x + ',' + g.z;
+  if (now || look !== drawn) { drawn = look; hub.miniX = undefined }
+}
+function seek(now) {
   goals = aims();
   const p = hub.walker || hub;
   let g = goals.length === 1 ? goals[0] : null;
@@ -1036,7 +1043,6 @@ function aim(now) {
     // Across the Strait the streets lead to the ferry.
     else if (!hub.craft && p.z > 10200 !== g.z > 10200 && hub.ferryPorts) g = {...hub.ferryPorts[p.z > 10200 ? 1 : 0], r: 5}
   }
-  hub.miniX = undefined;
   if (!g || g.minY !== undefined || hypot(g.x - p.x, g.z - p.z) < 60) { way = []; wayFor = ''; return }
   const id = g.x + ',' + g.z;
   if (!now && id === wayFor) {
@@ -1048,7 +1054,9 @@ function aim(now) {
     }
     if (best < 45) { if (at > 1) way.splice(0, at - 1); return }
   }
-  wayFor = id;
+  // Standing off the streets, the answer would be the same again.
+  if (!now && id === wayFor && hypot(p.x - wayX, p.z - wayZ) < 12) return;
+  wayFor = id; wayX = p.x; wayZ = p.z;
   way = route(p, g, 60000, true) || [];
   // From a car park cut off from the street map, start at a street near by.
   for (let i = 0; !way.length && i < 16; i++) {

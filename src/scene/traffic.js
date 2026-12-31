@@ -665,7 +665,7 @@ function settle(dt, units) {
 }
 const tumble = new THREE.Quaternion(), euler = new THREE.Euler(), lift = new THREE.Vector3(), spot = new THREE.Vector3(), unit = new THREE.Vector3(1, 1, 1);
 const driving = new Set();
-let wasX = 1e9, wasZ = 1e9, fresh = 0;
+let wasX = 1e9, wasZ = 1e9, fresh = 0, tick = 0;
 function updateTraffic(dt) {
   if (hub.flight || !hub.car) return false;
   const px = hub.walker?.x ?? hub.x, pz = hub.walker?.z ?? hub.z;
@@ -819,13 +819,19 @@ function updateTraffic(dt) {
       // axle to axle.
       const u = cos(c.a), v = sin(c.a), e = .8, k = c.heavy ? c.base / 2 : 1.2, m = c.matrix.makeRotationY(-c.a).setPosition(c.x, y, c.z).elements;
       if (!c.y) {
+        // Far off, the slope of three frames ago will do.
+        const eye = hub.camera.position;
+        if (c.across === undefined || (tick + c.id) % 4 === 0 || abs(c.x - eye.x) < 80 && abs(c.z - eye.z) < 80) {
         const h = c.deck ? (x, z) => deckHeight(x, z, c.deck) : elevation;
-        const tail = h(c.x - v * k, c.z + u * k), nose = h(c.x + v * k, c.z - u * k), across = (h(c.x + u * e, c.z + v * e) - h(c.x - u * e, c.z - v * e)) / (2 * e), along = (tail - nose) / (2 * k);
+        const tail = h(c.x - v * k, c.z + u * k), nose = h(c.x + v * k, c.z - u * k), side = (h(c.x + u * e, c.z + v * e) - h(c.x - u * e, c.z - v * e)) / (2 * e);
+        c.across = side; c.along = (tail - nose) / (2 * k); c.sit = (tail + nose) / 2 - floor
+        }
+        const { across, along } = c;
         // Down on whichever wheels have burst (1 2 front, 4 8 rear; left, right).
         const b = c.flat || 0, n = i => b & i ? 1 : 0, sag = (n(1) + n(4) - n(2) - n(8)) * .035, dip = (n(1) + n(2) - n(4) - n(8)) * .018;
         if (abs(across) < .4) m[1] = across + sag;
         if (abs(along) < .4) m[9] = along + dip;
-        if (c.heavy) m[13] = (tail + nose) / 2 + .002
+        if (c.heavy) m[13] = floor + c.sit + .002
       }
     }
     const off = c.loose || c.dead || !c.crew;
@@ -834,6 +840,7 @@ function updateTraffic(dt) {
     c.bounds.radius = c.long + .8;
     c.bounds.center.set(c.x, y + .84, c.z)
   }
+  tick++;
   let near = null, source;
   for (const e of sirens) {
     const d = hypot(e.x - px, e.z - pz);

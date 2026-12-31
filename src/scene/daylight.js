@@ -1,3 +1,4 @@
+import '../core/shaderkeys.js';
 import { hub, register } from '../core/hub.js';
 import { cos, hypot, min, sin } from '../core/network.js';
 import { lite, low } from '../core/graphics.js';

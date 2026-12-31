@@ -26,6 +26,13 @@ function cityReady() {
   opening.classList.add('ready');
   return false
 }
+let paused=false;
+document.addEventListener('visibilitychange',()=>{
+  const video=$('tour');
+  if (!opening || !video) return;
+  if (document.hidden) { paused=!video.paused; video.pause() }
+  else if (paused) { paused=false; video.play().catch(()=>{}) }
+});
 function finishOpening() {
   if (!opening) return;
   const screen=opening, video=$('tour');

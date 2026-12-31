@@ -1,5 +1,5 @@
 import { hub } from '../core/hub.js';
-import { cos, hypot, max, min, PI, sin } from '../core/network.js';
+import { abs, cos, hypot, max, min, PI, sin } from '../core/network.js';
 import { insideBuilding } from '../core/roam.js';
 import { elevation } from '../core/terrain.js';
 
@@ -68,6 +68,7 @@ function tune() {
   next.g.setTargetAtTime(P.wet, t, fast); old.g.setTargetAtTime(0, t, fast);
   tap?.gain.setTargetAtTime(P.all, t, fast)
 }
+let stood = [1e9, 0, 0], around = 'campo';
 function look() {
   const pos = hub.action?.interior.position;
   if (pos) return ROOMS[hub.action.interior.room?.id] || 'sala';
@@ -75,10 +76,13 @@ function look() {
   if (track && !hub.craft && ground - hub.deckHeight(x, z, track) > 3) return 'tunel';
   const y = hub.walker?.y ?? hub.craft?.y ?? ground;
   if (y - ground > 25) return 'campo';
+  // Standing still, the houses are where they were.
+  if (abs(x - stood[0]) + abs(z - stood[1]) + abs(y - stood[2]) < 1) return around;
+  stood = [x, z, y];
   let hits = 0, far = 0;
   for (let i = 0; i < 12; i++) for (let r = 3, a = i * PI / 6; r < 48; r += 4)
     if (insideBuilding(x + r * cos(a), z + r * sin(a), y + 2)) { hits++; far += r; break }
-  return hits < 4 ? 'campo' : hits > 6 && far / hits < 17 ? 'calle' : 'plaza'
+  return around = hits < 4 ? 'campo' : hits > 6 && far / hits < 17 ? 'calle' : 'plaza'
 }
 setInterval(() => {
   if (!ac || ac.state !== 'running' || !Number.isFinite(hub.x + hub.z) || document.hidden || hub.mode) return;

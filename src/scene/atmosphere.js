@@ -166,7 +166,7 @@ hub.readLamps = cell => headCache.set(cell, scanCell(cell));
 const HALOS = 1400;
 let halo = null;
 const lit = [];                    // light pools: neighbouring heads merged
-let cellsKey = '', lampX = Infinity, lampZ = Infinity;
+let cellsKey = 0, lampX = Infinity, lampZ = Infinity;
 function makeHalo() {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(HALOS * 3), 3).setUsage(T.DynamicDrawUsage));
@@ -204,13 +204,13 @@ function makeHalo() {
 const grounded = new WeakMap();
 function gatherLamps() {
   const until = performance.now() + 2.5;
-  let k = '';
-  for (const [id, cell] of activeCells) {
+  let k = 0;
+  for (const cell of activeCells.values()) {
     if (!headCache.has(cell)) {
       if (performance.now() > until) continue;
       headCache.set(cell, scanCell(cell))
     }
-    k += id + ':' + cell.id + ';'
+    k = Math.imul(k, 31) + cell.id | 0
   }
   if (k === cellsKey) return;
   cellsKey = k;

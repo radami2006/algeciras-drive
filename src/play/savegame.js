@@ -24,7 +24,10 @@ function restore() {
     if (num(run.v)) hub.police.hp = Math.min(100, Math.max(10, run.v))
   }
 }
-function save() {
+// `idle`: by the clock. In a menu only the hour would change, and it is not
+// worth writing.
+function save(idle) {
+  if (idle === true && (document.hidden || hub.mode)) return;
   if (hub.cinema?.on || document.body.hasAttribute('data-loading')) return;
   if (!hub.action?.interior.position && !hub.flight) {
     const p = hub.walker || hub;
@@ -55,7 +58,7 @@ onRun(() => {
 });
 let played = (run.p || 0) * 60;
 setInterval(() => { if (!hub.mode && !document.hidden && !document.body.hasAttribute('data-loading')) played += 4 }, 4000);
-setInterval(save, 4000);
+setInterval(() => save(true), 4000);
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save() });
 

@@ -65,10 +65,10 @@ function stand(s) {
       o.left = min(o.left, x); o.right = max(o.right, x); o.top = min(o.top, z); o.bottom = max(o.bottom, z)
     }
     o.left -= 3; o.right += 3; o.top -= 3; o.bottom += 3;
-    const i0 = floor(o.left / obstacleCell), i1 = floor(o.right / obstacleCell), j0 = floor(o.top / obstacleCell), j1 = floor(o.bottom / obstacleCell), key = i0 + ',' + i1 + ',' + j0 + ',' + j1;
-    if (q.cells && q.key === key) continue;
+    const i0 = floor(o.left / obstacleCell), i1 = floor(o.right / obstacleCell), j0 = floor(o.top / obstacleCell), j1 = floor(o.bottom / obstacleCell);
+    if (q.cells && q.i0 === i0 && q.i1 === i1 && q.j0 === j0 && q.j1 === j1) continue;
     for (const id of q.cells || []) { const l = solids.get(id), k = l ? l.indexOf(o) : -1; if (k >= 0) l.splice(k, 1) }
-    q.key = key; q.cells = [];
+    q.i0 = i0; q.i1 = i1; q.j0 = j0; q.j1 = j1; q.cells = [];
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const id = i * 10000 + j; q.cells.push(id); if (!solids.has(id)) solids.set(id, []); solids.get(id).push(o) }
   }
   s.cells = { x: s.x, z: s.z, a: s.a, y: s.y }

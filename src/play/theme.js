@@ -121,4 +121,8 @@ function endTheme() {
   level.gain.cancelScheduledValues(0); level.gain.setTargetAtTime(0, ac.currentTime, .5);
   setTimeout(() => ac.close(), 3000)
 }
+// In a hidden tab the title is silent and still.
+document.addEventListener('visibilitychange', () => {
+  if (ac && !ended) document.hidden ? ac.suspend() : ac.resume()
+});
 export { mixdown, playTheme, theme, endTheme };

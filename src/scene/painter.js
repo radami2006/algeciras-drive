@@ -18,13 +18,16 @@ const make = {
     if (o.id) paths.set(o.id, p);
     return p
   },
-  pattern: (o, c) => {
+  sheet: o => {
     if (o.image) {
       const tile = new OffscreenCanvas(o.image.width, o.image.height);
       tile.getContext('2d').putImageData(o.image, 0, 0);
       patterns.set(o.id, tile)
     }
-    const p = c.createPattern(patterns.get(o.id), o.repeat);
+    return patterns.get(o.id)
+  },
+  pattern: (o, c) => {
+    const p = c.createPattern(make.sheet(o), o.repeat);
     if (o.by) p.setTransform(new DOMMatrix(o.by));
     return p
   },

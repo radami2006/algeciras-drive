@@ -1,4 +1,4 @@
-import { hub } from '../../core/hub.js';
+import { hub, looks } from '../../core/hub.js';
 import { T, scene } from '../../scene/world.js';
 import { craftModel } from '../../scene/craftmodels.js';
 import { crash, thud, tone } from '../../scene/sfx.js';
@@ -72,15 +72,15 @@ class Beam {
 }
 const type = () => { const t = hub.story; return t?.mission?.steps[t.step]?.type };
 let sweep = null, torch = null, clock = 0;
-(function look() {
-  requestAnimationFrame(look); const now = performance.now() / 1000, f = hub.cinema?.film, up = f?.built && !f.back ? f : null; clock = now;
+looks.push(() => {
+  const now = performance.now() / 1000, f = hub.cinema?.film, up = f?.built && !f.back ? f : null; clock = now;
   if (up) for (const [k, h, m] of [['esfera152', 1, 52], ['esfera249', 2, 49]]) { const o = up.things.get(k); if (o && !o.g.userData.done) { o.g.userData.done = true; o.g.add(...watch(h, m)) } }
   if (up?.cast.has('GrilloChaleco') && up.cast.has('Grillo')) up.cast.get('GrilloChaleco').talk = up.cast.get('Grillo').talk;
   const c = up?.things.get('chapuzon'); if (c && !c.o.hide && !c.g.userData.done) { c.g.userData.done = true; hiss(.5); thud() }
   const b = up?.things.get('barrido'); if (b) { sweep ??= new Beam(420, .2); const p = b.g.position; if (b.o.hide) sweep.show(false); else sweep.at(p.x, p.y, p.z, (b.o.from ?? 0) + (b.o.wide ?? .5) * sin(now * .6), 190) }
   else if (up || type() !== 'cruce') sweep?.show(false);
   if (up || type() !== 'foco') torch?.show(false)
-})();
+});
 
 // ---- Grillo's boat ----
 const other = o => keep('grillo', o.from, o.to, () => { const b = new Nave('lancha', { x: o.x, z: o.z, a: o.a, paint: 0x7d8f96 }, []); return { b, off: () => b.off() } }).b;

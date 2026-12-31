@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hub } from '../core/hub.js';
-import { nearest, junctions, index } from '../core/network.js';
+import { nearest, index, route } from '../core/network.js';
 import { elevation } from '../core/terrain.js';
 import { insideBuilding } from '../core/roam.js';
 import { roadFloor } from '../core/roadworks.js';
@@ -145,55 +145,6 @@ function model(type) {
   return m
 }
 
-// ---- the road network: A* from a point to the player over the junctions ----
-const jkey = (x, z) => x + ',' + z;
-function ends(s) { return [[s.x, s.z], [s.X, s.Z]] }
-// `far` raises the search limit; `any` also uses bridges and tunnels.
-function route(from, to, far = 2500, any = false) {
-  const a = nearest(from.x, from.z, true), b = nearest(to.x, to.z, true);
-  if (!a || !b) return null;
-  if (a.s === b.s) return [{x: b.x, z: b.z}];
-  const goal = new Map(ends(b.s).map(([x, z]) => [jkey(x, z), Math.hypot(x - b.x, z - b.z)]));
-  const open = [], best = new Map(), prev = new Map();
-  const push = (k, x, z, g) => {
-    if (best.has(k) && best.get(k) <= g) return false;
-    best.set(k, g);
-    const f = g + Math.hypot(x - b.x, z - b.z);
-    let i = open.length; open.push({k, x, z, g, f});
-    while (i > 0) { const p = (i - 1) >> 1; if (open[p].f <= open[i].f) break; [open[p], open[i]] = [open[i], open[p]]; i = p }
-    return true
-  };
-  const pop = () => {
-    const top = open[0], last = open.pop();
-    if (open.length) {
-      open[0] = last;
-      for (let i = 0; ;) {
-        const l = i * 2 + 1, r = l + 1; let m = i;
-        if (l < open.length && open[l].f < open[m].f) m = l;
-        if (r < open.length && open[r].f < open[m].f) m = r;
-        if (m === i) break; [open[m], open[i]] = [open[i], open[m]]; i = m
-      }
-    }
-    return top
-  };
-  for (const [x, z] of ends(a.s)) push(jkey(x, z), x, z, Math.hypot(x - a.x, z - a.z));
-  for (let n = 0; open.length && n < far; n++) {
-    const cur = pop();
-    if (cur.g > best.get(cur.k)) continue;
-    if (goal.has(cur.k)) {
-      const path = [{x: b.x, z: b.z}];
-      for (let k = cur.k; k; k = prev.get(k)) { const [x, z] = k.split(',').map(Number); path.unshift({x, z}) }
-      return path
-    }
-    const j = junctions.get(cur.k);
-    if (!j) continue;
-    for (const l of j.links) {
-      const [x, z] = l.x === cur.x && l.z === cur.z ? [l.X, l.Z] : [l.x, l.z], k = jkey(x, z);
-      if (push(k, x, z, cur.g + l.d)) prev.set(k, cur.k)
-    }
-  }
-  return null
-}
 // Nothing solid on the straight line between a and b (sampled every 2 m).
 function clearLine(a, b, y) {
   const d = dist(a, b), n = Math.ceil(d / 2);
@@ -202,6 +153,11 @@ function clearLine(a, b, y) {
     if (insideBuilding(x, z, (y ?? elevation(x, z)) + 1.2)) return false
   }
   return true
+}
+// Whether a unit sees the player, looked at ten times a second.
+function sees(u, p, look = clearLine) {
+  if (!(clock < u.lookT) || u.lookAt !== p) { u.lookT = clock + .08 + Math.random() * .04; u.lookAt = p; u.saw = look(u, p) }
+  return u.saw
 }
 // A road point some distance from the player to send a unit from.
 function roadSpot(p, rMin, rMax) {
@@ -342,7 +298,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function driveGround(u, dt, p, d) {
   const T = u.T;
   u.plan -= dt;
-  const sight = d < 45 && clearLine(u, p);
+  const sight = d < 45 && sees(u, p);
   if (sight) u.path = [{x: p.x, z: p.z}];
   else if (u.plan <= 0 || !u.path.length) { u.plan = 1.2 + Math.random() * .4; u.path = route(u, p) || [{x: p.x, z: p.z}] }
   // Drop waypoints reached (or already passed on the way to the next).
@@ -569,12 +525,12 @@ function tick(dt) {
       if (u.out && !hub.gunmen?.crewOf(u)) { u.out = 0; u.v = 0 }
       u.T.air ? fly(u, dt, p) : u.T.sea ? sail(u, dt, p, d) : driveGround(u, dt, p, d);
       // Up close to somebody on foot the officers get out.
-      if (stars && hub.walker && u.crew > 0 && !sea && d < 27 && u.v < 5 && clearLine(u, p)) { u.out = u.crew; for (let i = 0; i < u.crew; i++) hub.gunmen?.officer(u, i); u.crew = 0 }
+      if (stars && hub.walker && u.crew > 0 && !sea && d < 27 && u.v < 5 && sees(u, p)) { u.out = u.crew; for (let i = 0; i < u.crew; i++) hub.gunmen?.officer(u, i); u.crew = 0 }
       if (stars && !extra && !u.out) {
         u.cool -= dt;
-        if (u.cool <= 0 && (u.T.air || u.T.sea || clearLine(u, p))) fire(u, p, d)
+        if (u.cool <= 0 && (u.T.air || u.T.sea || sees(u, p))) fire(u, p, d)
       }
-      if (d < (u.T.air ? 140 : u.T.sea ? 240 : 70) && (u.T.air || (u.T.sea ? sea && seaLine(u, p) : d < 25 || clearLine(u, p)))) seen = true;
+      if (d < (u.T.air ? 140 : u.T.sea ? 240 : 70) && (u.T.air || (u.T.sea ? sea && sees(u, p, seaLine) : d < 25 || sees(u, p)))) seen = true;
       // Nobody is arrested on a roof or up a crane.
       if (u.T.arrests && Math.abs(p.y - u.y) < 5 && !(hub.walker && u.out)) nearestCop = Math.min(nearestCop, u.T.sea ? sea ? d - 11 : Infinity : d)
     }

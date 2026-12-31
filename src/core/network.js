@@ -128,7 +128,111 @@ function indexRoads() {
       list.push(s)
     }
   }
-  exactRoads = grid
+  exactRoads = grid;
+  net = null
+}
+
+// ---- the way over the streets ----
+// The junctions as numbers: `first` says where the neighbours of each one
+// start in `to` and `cost`, and `part` which piece of the network it is in
+// (an island or a cut-off yard has no way to the rest, and there is no use
+// in searching for one). Built on the first search after the last change.
+let net;
+function mesh() {
+  const ids = new Map(), X = [], Z = [], rows = [];
+  const id = (x, z) => {
+    const k = x + ',' + z;
+    let i = ids.get(k);
+    if (i === undefined) { ids.set(k, i = X.length); X.push(x); Z.push(z); rows.push(null) }
+    return i
+  };
+  let edges = 0;
+  for (const [k, j] of junctions) {
+    const c = k.indexOf(','), x = +k.slice(0, c), z = +k.slice(c + 1);
+    rows[id(x, z)] = j.links;
+    edges += j.links.length
+  }
+  const n = rows.length;
+  const first = new Int32Array(n + 1), to = new Int32Array(edges), cost = new Float64Array(edges);
+  let e = 0;
+  for (let i = 0; i < n; i++) {
+    first[i] = e;
+    for (const l of rows[i]) {
+      to[e] = l.x === X[i] && l.z === Z[i] ? id(l.X, l.Z) : id(l.x, l.z);
+      cost[e++] = l.d
+    }
+  }
+  first[n] = e;
+  // Ends with no junction of their own: reached, but nothing leaves them.
+  const all = X.length, part = new Int32Array(all).map((_, i) => i);
+  const root = i => { while (part[i] !== i) i = part[i] = part[part[i]]; return i };
+  for (let i = 0; i < n; i++) for (let k = first[i]; k < first[i + 1]; k++) {
+    const a = root(i), b = root(to[k]);
+    if (a !== b) part[a] = b
+  }
+  for (let i = 0; i < all; i++) part[i] = root(i);
+  return net = {
+    ids, n, first, to, cost, part, x: Float64Array.from(X), z: Float64Array.from(Z),
+    best: new Float64Array(all), prev: new Int32Array(all), seen: new Uint32Array(all), turn: 0,
+    heapF: [], heapG: [], heapN: []
+  }
+}
+
+// A* from one point to another: the junctions on the way and the end, or
+// null. `far` is the limit of junctions looked at.
+function route(from, to, far = 2500) {
+  const a = nearest(from.x, from.z, true), b = nearest(to.x, to.z, true);
+  if (!a || !b) return null;
+  if (a.s === b.s) return [{x: b.x, z: b.z}];
+  const m = net || mesh(), {ids, first, cost, part, x: X, z: Z, best, prev, seen, heapF: F, heapG: G, heapN: N} = m, next = m.to;
+  const at = (x, z) => ids.get(x + ',' + z) ?? -1;
+  const goal0 = at(b.s.x, b.s.z), goal1 = at(b.s.X, b.s.Z), s0 = at(a.s.x, a.s.z), s1 = at(a.s.X, a.s.Z);
+  const joined = (i, j) => i >= 0 && j >= 0 && part[i] === part[j];
+  if (!joined(s0, goal0) && !joined(s0, goal1) && !joined(s1, goal0) && !joined(s1, goal1)) return null;
+  const turn = m.turn = m.turn + 1 >>> 0, bx = b.x, bz = b.z;
+  let size = 0;
+  const push = (i, g) => {
+    if (seen[i] !== turn) { seen[i] = turn; prev[i] = -1 }
+    else if (best[i] <= g) return false;
+    best[i] = g;
+    const dx = X[i] - bx, dz = Z[i] - bz, f = g + Math.sqrt(dx * dx + dz * dz);
+    let k = size++;
+    while (k > 0) {
+      const p = k - 1 >> 1;
+      if (F[p] <= f) break;
+      F[k] = F[p]; G[k] = G[p]; N[k] = N[p];
+      k = p
+    }
+    F[k] = f; G[k] = g; N[k] = i;
+    return true
+  };
+  if (s0 >= 0) push(s0, hypot(a.s.x - a.x, a.s.z - a.z));
+  if (s1 >= 0) push(s1, hypot(a.s.X - a.x, a.s.Z - a.z));
+  for (let tries = 0; size && tries < far; tries++) {
+    const cur = N[0], g = G[0];
+    if (--size) {
+      const f = F[size], lg = G[size], ln = N[size];
+      let k = 0;
+      for (; ;) {
+        let c = k * 2 + 1;
+        if (c >= size) break;
+        if (c + 1 < size && F[c + 1] < F[c]) c++;
+        if (F[c] >= f) break;
+        F[k] = F[c]; G[k] = G[c]; N[k] = N[c];
+        k = c
+      }
+      F[k] = f; G[k] = lg; N[k] = ln
+    }
+    if (g > best[cur]) continue;
+    if (cur === goal0 || cur === goal1) {
+      const path = [{x: bx, z: bz}];
+      for (let i = cur; i >= 0; i = prev[i]) path.push({x: X[i], z: Z[i]});
+      return path.reverse()
+    }
+    if (cur >= m.n) continue;
+    for (let k = first[cur], end = first[cur + 1]; k < end; k++) if (push(next[k], g + cost[k])) prev[next[k]] = cur
+  }
+  return null
 }
 
 function nearest(x, z, all = false) {
@@ -166,4 +270,4 @@ function nearest(x, z, all = false) {
   if (chosen) return {s: chosen, x: hitX, z: hitZ, dist: distance}
 }
 
-export { $, PI, sin, cos, hypot, atan2, abs, min, max, floor, roads, buildings, areas, sea, bayCoast, bayTanks, bayRunway, tangerRunway, inTanger, junctions, segments, index, cellSize, key, routes, nearest, indexRoads };
+export { $, PI, sin, cos, hypot, atan2, abs, min, max, floor, roads, buildings, areas, sea, bayCoast, bayTanks, bayRunway, tangerRunway, inTanger, junctions, segments, index, cellSize, key, routes, nearest, indexRoads, route };

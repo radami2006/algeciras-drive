@@ -169,11 +169,12 @@ function updateSound() {
   }
   if (motor.active!==active) {
     motor.active=active;
+    motor.depth.aim=undefined;
     if (!active) motor.depth.setTargetAtTime(0,t,.018);
     motor.output.setTargetAtTime(active ? .44 : 0,t,.025);
   }
   if (!active) return;
-  const ramp=(param,value,time=.045)=>param.setTargetAtTime(value,t,time);
+  const ramp=(param,value,time=.045)=>{ if (param.aim!==value) param.setTargetAtTime(param.aim=value,t,time) };
   const {exhaust,intake,wind,road}=motor;
   const turning=hub.craft?.rpm ?? (hub.hover ? 2500 : rpm), craft=hub.craft, v=min(1.3,abs(hub.speed)/60), rev=turning/7500;
   const cabin=hub.view===2;

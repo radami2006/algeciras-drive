@@ -267,6 +267,7 @@ function shutting(t, s) {
   return t.pace > 0 ? s > tail - 6 && s < t.head + warn : s < t.head + 6 && s > tail - warn
 }
 const ARMED = 60;
+const close = [];
 hub.updateTrain = dt => {
   clock += dt; beat -= dt;
   for (const t of trains) t.clock += dt;
@@ -283,7 +284,8 @@ hub.updateTrain = dt => {
     }
   }
   let moving = false;
-  const close = own.filter(c => hypot(c.x - p.x, c.z - p.z) < 600);
+  close.length = 0;
+  for (const c of own) if (hypot(c.x - p.x, c.z - p.z) < 600) close.push(c);
   for (const c of close) c.closed = false;
   for (const t of trains) {
     locate(t); t.route.pose(t.head - t.length / 2, MID);

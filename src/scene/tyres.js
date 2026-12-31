@@ -34,6 +34,8 @@ function init() {
   dummy.scale.set(0, 0, 0);
   dummy.updateMatrix();
   for (let i = 0; i < MARKS; i++) marks.setMatrixAt(i, dummy.matrix);
+  marks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  marks.count = 0; marks.visible = false;
   hub.scene.add(marks)
 }
 
@@ -59,6 +61,9 @@ function mark(px, py, pz, ang, len) {
   dummy.scale.set(.22, 1, Math.max(.3, len));
   dummy.updateMatrix();
   marks.setMatrixAt(i, dummy.matrix);
+  marks.count = Math.min(nextMark, MARKS);
+  marks.visible = true;
+  marks.instanceMatrix.addUpdateRange(i * 16, 16);
   marks.instanceMatrix.needsUpdate = true
 }
 
@@ -87,22 +92,22 @@ function tyreEffects(dt, wheelsAt, y, ang, amount, len, burnout) {
     s.scale.setScalar(d.size * (1 + k * 3.2));
     s.material.opacity = d.o * (1 - k) * (1 - k)
   }
-  let fade = false;
+  let from = MARKS, to = 0, left = false;
+  const rows = marks.instanceMatrix.array;
   for (let i = 0; i < MARKS; i++) {
     if (markAge[i] > 40) continue;
-    markAge[i] += dt;
+    markAge[i] += dt; left = true;
     if (markAge[i] > 14) {
-      fade = true;
-      const f = Math.max(0, 1 - (markAge[i] - 14) / 26);
-      marks.getMatrixAt(i, dummy.matrix);
-      dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
-      dummy.scale.x = .22 * f;
-      dummy.updateMatrix();
-      marks.setMatrixAt(i, dummy.matrix)
+      // Narrower and narrower: only the first column of the matrix changes.
+      const f = .22 * Math.max(0, 1 - (markAge[i] - 14) / 26), a = markData[i * 4 + 3];
+      rows[i * 16] = f * Math.cos(a); rows[i * 16 + 2] = f * Math.sin(a);
+      from = Math.min(from, i); to = i
     }
   }
-  if (fade) marks.instanceMatrix.needsUpdate = true
+  marks.visible = left;
+  if (from <= to) { marks.instanceMatrix.addUpdateRange(from * 16, (to - from + 1) * 16); marks.instanceMatrix.needsUpdate = true }
 }
 
 const effectsLive = () => live > 0;
+(hub.spares ||= []).push(() => { if (!ready) init() });
 export { tyreEffects, effectsLive };

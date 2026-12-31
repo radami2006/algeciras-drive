@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { hub } from '../../core/hub.js';
+import { hub, looks } from '../../core/hub.js';
 import { elevation } from '../../core/terrain.js';
 import { scene } from '../../scene/world.js';
 import { sunUniforms } from '../../scene/daylight.js';
@@ -29,8 +29,7 @@ scene.onBeforeRender = (...a) => {
   sunUniforms.headK.value = Math.max(.7, sunUniforms.lampK.value); sunUniforms.carOrigin.value.set(c.x, elevation(c.x, c.z), c.z); sunUniforms.carHeading.value.set(sin(c.a), cos(c.a))
 };
 let fired = null;
-(function look() {
-  requestAnimationFrame(look);
+looks.push(() => {
   const f = film(), c = f?.cars.get('negro'); g.visible = !!c; if (!c) { fired = null; return }
   // Nobody else is on the beach that night.
   for (const n of npcs) if (Math.hypot(n.x - c.x, n.z - c.z) < 170) n.live = false;
@@ -40,4 +39,4 @@ let fired = null;
     fired = f; const y = elevation(h.x, h.z) + 1.4, q = f.cast.get('Cotán').n, d = Math.hypot(q.x - h.x, q.z - h.z);
     const at = k => ({ x: h.x + (q.x - h.x) / d * k, y: y - k * .02, z: h.z + (q.z - h.z) / d * k }); hub.shotFx(at(.7), at(1.4), 'pistol', 1)
   }
-})();
+});

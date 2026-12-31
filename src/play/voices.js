@@ -23,10 +23,13 @@ function load(ac, [who, text], store = ready, most = 40) {
   const file = voices[lineKey(who, text)];
   if (!file) return null;
   if (!store.has(file)) {
-    if (store.size > most) store.delete(store.keys().next().value);
+    if (store.size >= most) store.delete(store.keys().next().value);
     store.set(file, bytes(file).then(b => ac.decodeAudioData(b)).catch(() => null))
   }
-  return store.get(file)
+  // The last one used goes to the end of the line.
+  const got = store.get(file);
+  store.delete(file); store.set(file, got);
+  return got
 }
 // Fetches what is about to be said.
 function prepare(lines) { const ac = sfxContext(); if (ac && hub.voiceVolume) for (const l of lines.slice(0, 4)) load(ac, l) }

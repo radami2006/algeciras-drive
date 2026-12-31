@@ -369,12 +369,12 @@ function beacon(p, t, night, moving) {
 function lampsOf(f, d, night, t) {
   // White over red: four boxes, each split at its own angle.
   const [s] = f.along(eye.x, eye.z);
-  if (s < f.touchdown && d < 6500) f.papi.forEach(([x, z], i) => { const e = atan2(eye.y - ground(x, z) - .4, hypot(eye.x - x, eye.z - z)) * 57.3; lamp(x, ground(x, z) + .5, z, e > 2.5 + i * .33 ? 0xffffff : 0xff1c10, 2, .95, true) });
+  if (s < f.touchdown && d < 6500) f.papi.forEach((box, i) => { const [x, z] = box, g = box.g ??= ground(x, z), e = atan2(eye.y - g - .4, hypot(eye.x - x, eye.z - z)) * 57.3; lamp(x, g + .5, z, e > 2.5 + i * .33 ? 0xffffff : 0xff1c10, 2, .95, true) });
   if (night < .02 || d > 5200) return;
   const step = lite ? 3 : low ? 2 : 1;
   for (let i = 0; i < f.bars.length; i += step) lamp(...f.bars[i], 0xfff2d0, 2.2, .9);
   const run = Math.floor(t * 2.2 % 1 * 14); lamp(...f.bars[min(f.bars.length - 1, (13 - run) * 2)], 0xffffff, 5, 1);
-  for (let i = 0; i < 9; i += step) { lamp(f.ends[i][0], ground(...f.ends[i]) + .4, f.ends[i][1], 0x22e070, 2, 1); lamp(f.far[i][0], ground(...f.far[i]) + .4, f.far[i][1], 0xff2a1c, 2, 1) }
+  for (let i = 0; i < 9; i += step) { const a = f.ends[i], b = f.far[i]; lamp(a[0], (a.g ??= ground(a[0], a[1])) + .4, a[1], 0x22e070, 2, 1); lamp(b[0], (b.g ??= ground(b[0], b[1])) + .4, b[1], 0xff2a1c, 2, 1) }
   if (d < 1500) for (let i = 0; i < f.edges.length; i += step) lamp(...f.edges[i], 0x2a62ff, 1.1, 1)
 }
 

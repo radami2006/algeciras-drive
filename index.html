@@ -6,7 +6,7 @@ body.indoors :is(#cross,#weaponName,#returnCar,#radar,#keys,#vehicle,#map,#grade
 *{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#91d6f9;color:white;font:16px Texto,Arial;overflow:hidden;--mint:#57f2cc;--ink:#0b1c2bef;--pad:clamp(16px,2.4vw,36px)}#game{position:fixed;inset:0;width:100%;height:100%}button,.glass{background:var(--ink);border:1px solid #ffffff30;color:white;border-radius:16px;box-shadow:0 4px 14px #06192d21}button{font:inherit;cursor:pointer;display:grid;place-items:center;width:48px;height:48px;border-radius:14px}button:hover{background:#264059;color:var(--mint)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #location{position:absolute;top:var(--pad);left:var(--pad);display:flex;align-items:center;padding:13px 22px 14px 16px;gap:12px}#location svg{color:var(--mint);width:29px;height:32px}small{display:block;color:var(--mint);font-size:11px;letter-spacing:2px;margin-bottom:3px}#street{font-size:20px;letter-spacing:-.4px}nav{position:absolute;right:var(--pad);top:var(--pad);display:flex;gap:10px}
 #radar{position:absolute;left:var(--pad);bottom:var(--pad);border:5px solid var(--ink);width:clamp(145px,15vw,214px);height:auto;aspect-ratio:1;border-radius:50%;overflow:hidden;padding:0;outline:1px solid #ffffff70}#mini{width:100%;height:100%}
-#dial{position:absolute;right:var(--pad);bottom:var(--pad);width:clamp(148px,14vw,200px);aspect-ratio:1;border-radius:50%;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}#gauge{position:absolute;inset:0;width:100%;height:100%}#speed{font:italic 800 clamp(60px,5.4vw,80px)/.93 Rotulo;padding-right:6px}#dial small{color:white;opacity:.8;margin:5px 0 0 4px}#gear{position:absolute;bottom:8%;color:var(--mint);font-size:16px}
+#dial{position:absolute;right:var(--pad);bottom:var(--pad);width:clamp(148px,14vw,200px);aspect-ratio:1;border-radius:50%;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}#speed{font:italic 800 clamp(60px,5.4vw,80px)/.93 Rotulo;padding-right:6px}#dial small{color:white;opacity:.8;margin:5px 0 0 4px}#gear{position:absolute;bottom:8%;color:var(--mint);font-size:16px}
 #keys{position:absolute;left:50%;bottom:var(--pad);transform:translateX(-50%);display:flex;gap:17px;padding:12px 18px;font-size:13px;white-space:nowrap;transition:opacity .5s}#keys span{display:flex;align-items:center;gap:5px}kbd{font:12px Texto;border:1px solid #ffffff55;background:#ffffff16;border-radius:5px;padding:4px 6px;min-width:22px;text-align:center}#toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);padding:12px 20px}
 [hidden]{display:none!important}#overlay{position:fixed;inset:0;background:#0719298c;display:grid;place-items:center}.panel{padding:26px;max-width:95vw;max-height:94vh;overflow:auto;touch-action:pan-y}h1{font:42px Rotulo;margin:0 0 14px;text-transform:uppercase}.panel button{width:100%;background:#213747;height:42px;border-radius:10px;margin-top:8px}.panel button:hover,.panel button.primary{background:var(--mint);color:#082334}.panel p{line-height:1.75;color:#c5d5e0}.panel a{color:inherit;font-size:12px}.row{display:flex;gap:20px}#big{width:min(50vw,58vh);height:min(50vw,58vh);border-radius:12px}#places{min-width:200px;max-height:58vh;overflow-y:auto;touch-action:pan-y}#places button{touch-action:pan-y}#places button{font-size:14px;margin:0 0 4px;height:clamp(25px,3.85vh,35px)}#touch{display:none}
 @media(max-width:850px){#keys{display:none}#location{padding:10px;gap:6px;max-width:54vw}#street{font-size:15px}small{font-size:9px}nav{gap:4px}button{width:40px;height:40px}#radar,#dial{width:120px}#speed{font-size:46px}.panel{padding:15px}.row{gap:10px}#places{min-width:130px}#places button{font-size:12px;height:25px}}
@@ -39,7 +39,7 @@ body.flying #game{cursor:grab}body.flying #game:active{cursor:grabbing}
 #quality button{height:36px;margin:0;flex:1;font-size:15px;border-radius:8px;box-shadow:none}
 #quality button[aria-pressed=true]{color:var(--mint);background:#144642;border-color:#57f2ccbf}
 #quality button:disabled{opacity:.42;cursor:default}
-#quality+#qualityInfo+.extras{display:flex;gap:6px;margin-top:8px}
+#quality+#qualityInfo+.extras{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .extras button{height:32px;margin:0;flex:1;font-size:14px;border-radius:8px;box-shadow:none}
 .extras button[aria-pressed=true]{color:var(--mint);background:#144642;border-color:#57f2ccbf}
 #meter{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums;color:#eef6fa;background:#0b1a24d9;border-radius:6px;pointer-events:none;white-space:nowrap}
@@ -109,7 +109,7 @@ body[data-loading] > :not(#intro){visibility:hidden}
 #intro .pane button:is(:hover,[aria-pressed=true]){background:var(--mint);color:#0c2a31}
 #intro .pane :is(button,input,a):focus-visible{outline:2px solid var(--cal);outline-offset:3px}
 #intro .pane .shut{margin-top:26px}
-#intro #video{border:0;padding:0;margin:0}#intro #graphicsLabel,#intro #meterOn{display:none}
+#intro #video{border:0;padding:0;margin:0}#intro #graphicsLabel,#intro #meterOn,#intro #limit{display:none}
 #intro #quality button,#intro .extras button{flex:1}#intro #qualityInfo{font-size:15px;color:var(--cal);min-height:20px}
 #intro .tune{grid-template-columns:96px 1fr auto;margin:0;padding:7px 0;gap:14px}
 #intro .tune span{display:none}#intro #pane-sound .tune{grid-template-columns:96px 1fr}
@@ -142,7 +142,6 @@ nav svg{width:19px;height:19px}
 #radar::before{inset:0;background:repeating-linear-gradient(90deg,#0c2a31 0 10%,var(--cal) 10% 20%) top/100% 4px no-repeat,repeating-linear-gradient(90deg,var(--cal) 0 10%,#0c2a31 10% 20%) bottom/100% 4px no-repeat}
 #radar::after{inset:0;background:linear-gradient(#f4ecdb26,#f4ecdb26) center/1px 100% no-repeat,linear-gradient(#f4ecdb26,#f4ecdb26) center/100% 1px no-repeat}
 #dial{right:calc(var(--pad) + var(--chart) + 22px);bottom:calc(var(--pad) - 4px);width:auto;aspect-ratio:auto;border-radius:0;display:grid;grid-template-columns:auto auto;align-items:end;column-gap:8px;color:var(--cal);text-shadow:var(--edge2);pointer-events:none}
-#gauge{display:none}
 #speed{grid-row:1/3;padding:0;min-width:1.65em;text-align:right;font:800 clamp(52px,5.2vw,78px)/.8 Rotulo;font-style:normal;font-variant-numeric:tabular-nums}
 #dial small{margin:0;opacity:1;color:var(--cal);text-align:left;letter-spacing:1px;font-size:12px;grid-column:2;grid-row:2}
 #gear{position:static;grid-column:2;grid-row:1;text-align:left;font:600 22px/1 Rotulo;color:var(--mint)}
@@ -321,7 +320,7 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <button id="pause" title="Pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor"><path style="stroke-width:4" d="M8 5v14m8-14v14"/></svg></button>
 </nav>
 <button id="radar" title="Abrir mapa · Clic derecho para teletransportarte"><canvas id="mini" width="420" height="420"></canvas></button>
-<div id="dial"><canvas id="gauge" width="400" height="400"></canvas><div id="speed">0</div><small>KM/H</small><b id="gear">N</b><div class="log"><i id="log"></i></div><svg id="wear" viewBox="0 0 24 24"><path d="M3 9h3V6h6V4H9V2h8v2h-3v2h3l3 3h2v9h-3l-2 2H9l-3-3H4v-3H2V9Z"/></svg></div>
+<div id="dial"><div id="speed">0</div><small>KM/H</small><b id="gear">N</b><div class="log"><i id="log"></i></div><svg id="wear" viewBox="0 0 24 24"><path d="M3 9h3V6h6V4H9V2h8v2h-3v2h3l3 3h2v9h-3l-2 2H9l-3-3H4v-3H2V9Z"/></svg></div>
 <button id="returnCar" title="Volver al coche"><svg id="carDirection" viewBox="0 0 24 24"><path d="m12 2 8 19-8-4-8 4Z" fill="currentColor"/></svg><small>TU COCHE</small><b id="carDistance"></b></button>
 <div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="shift">Run</button><button data-key="j">Saltar</button><button id="cameraView" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button style="margin-left:auto" data-key="s">▼</button><button data-key="w">▲</button></div>
 <div id="cross" hidden><i></i><i></i><i></i><i></i></div><svg id="hit" viewBox="-16 -16 32 32"><path d="M-12-12-5-5M12-12 5-5M-12 12-5 5M12 12 5 5"/></svg>
@@ -338,7 +337,7 @@ WASD mover · E/Q subir y bajar · Mayús acelerar · Clic para capturar el rat�
 <div id="quality" role="group" aria-labelledby="graphicsLabel">
 <button data-quality="auto">Auto</button><button data-quality="lite">Ligero</button><button data-quality="low">Medio</button><button data-quality="high">Alto</button>
 </div><div id="qualityInfo" role="status"></div>
-<div class="extras"><button id="motionBlur" aria-pressed="false">Desenfoque al correr</button><button id="meterOn" aria-pressed="false">Medir rendimiento</button></div></div>
+<div class="extras"><button id="motionBlur" aria-pressed="false">Desenfoque al correr</button><button id="meterOn" aria-pressed="false">Medir rendimiento</button><button id="limit"></button></div></div>
 <button class="primary" id="resume">Seguir</button>
 <div class="tune" id="tuneMouse"><label for="mouseK">Ratón</label><input id="mouseK" type="range" min=".3" max="2.5" step=".05"><button id="flip" aria-pressed="false">Invertir eje</button></div>
 <div class="tune" id="tuneSound"><label for="volume">Volumen</label><input id="volume" type="range" min="0" max="1" step=".02"><span></span>

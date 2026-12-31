@@ -105,6 +105,10 @@ function send(ink, size, alpha) {
         images.set(image, id = ++imageIds); sheet = g.getImageData(0, 0, image.width, image.height)
       }
       o = { kind: 'pattern', id, image: sheet, repeat, by }
+    } else if (v.sheet || images.has(v)) {
+      let id = images.get(v), image;
+      if (!id) { images.set(v, id = ++imageIds); image = v.sheet; v.sheet = null }
+      o = { kind: 'sheet', id, image }
     } else if (Array.isArray(v) && v.every(k => typeof k === 'number')) return v;
     else return undefined;
     things.push(o);

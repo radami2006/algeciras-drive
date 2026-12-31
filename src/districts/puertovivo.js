@@ -1203,12 +1203,18 @@ function launchCar(dt) {
     } else if (lip.left < 0) lip = null
   }
 }
+let away = 0;
 function updateHarbour(dt = 0) {
   elapsed += dt;
-  const t = elapsed, eye = camera.position, w = hub.walker, px = w?.x ?? hub.x ?? eye.x, pz = w?.z ?? hub.z ?? eye.z;
+  const eye = camera.position, reach = lite ? 500 : low ? 900 : 1600;
+  // From other towns only the clocks go on, and the port moves once a second.
+  const far = Math.max(-420 - reach - eye.x, eye.x - 1650 - reach, -2100 - reach - eye.z, eye.z - 1150 - reach) > 700;
+  if (far && (away += dt) < 1) { moveFerry(); launchCar(dt); return hypot(voyage.x - eye.x, voyage.z - eye.z) < reach }
+  dt = max(dt, away); away = 0;
+  const t = elapsed, w = hub.walker, px = w?.x ?? hub.x ?? eye.x, pz = w?.z ?? hub.z ?? eye.z;
   moveFerry();
   moveCranes(t);
-  launchCar(dt);
+  launchCar(min(dt, .1));
   // The pilot boat rounds between the channel and Isla Verde.
   const b = t * .045;
   pilot.position.set(610 + 95 * cos(b), sin(t * 1.3) * .12, -560 + 380 * sin(b));
@@ -1229,7 +1235,6 @@ function updateHarbour(dt = 0) {
     hub.emit?.('zone', { name: 'Mirador de la grúa', x: w.x, z: w.z })
   }
   // Something visible moves while the port is within sight.
-  const reach = lite ? 500 : low ? 900 : 1600;
   return (hypot(voyage.x - eye.x, voyage.z - eye.z) < reach ||
     eye.x > -420 - reach * .3 && eye.x < 1650 + reach && eye.z > -2100 - reach && eye.z < 1150 + reach)
 }
