@@ -58,7 +58,7 @@ for (const c of parkedCars) {
 }
 // For the districts that load after this one.
 hub.standCar=c=>{ const k=streetKinds[c.kind]; if (k.fixed) c.paint=k.coat; placeCar(c) };
-buildStreetCars(scene,parkedCars.length+420);
+buildStreetCars(scene,256);
 const streetDraws=[...new Set(streetKinds.flatMap(k=>[k.batch,k.far]))];
 
 // The player's own car: one of the everyday models in a common paint, new
@@ -244,7 +244,24 @@ function collectCars(k,r) {
 
 // Everyone riding in the traffic (scene/crew.js).
 const riders=ridersOf(scene,camera);
+// Both views of each model own their geometry (batchOf clones it). Grow
+// only when a view actually needs more slots. Three cannot resize an
+// uploaded attribute in place, so release the old buffers and VAOs first.
+function growBatch(batch) {
+  function bigger(attribute) {
+    const data=new Float32Array(attribute.array.length*2);
+    data.set(attribute.array);
+    return new T.InstancedBufferAttribute(data,attribute.itemSize).setUsage(T.DynamicDrawUsage)
+  }
+  batch.dispose();
+  batch.geometry.dispose();
+  batch.instanceMatrix=bigger(batch.instanceMatrix);
+  batch.instanceColor=bigger(batch.instanceColor);
+  batch.userData.drive=bigger(batch.userData.drive);
+  batch.geometry.setAttribute('drive',batch.userData.drive)
+}
 function draw(batch,c,drive) {
+  if (batch.count===batch.instanceMatrix.count) growBatch(batch);
   const i=batch.count++;
   batch.userData.cars[i]=c;
   batch.setMatrixAt(i,c.matrix);
