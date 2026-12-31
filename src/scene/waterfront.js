@@ -347,6 +347,20 @@ add(-438, -771, detail => localFrame(-438, -771, .132, () => {
 waterfrontLabel(-438, -771, .132, 0, 2.77, 11.48, 8.2, 1.12, 'AULA DEL MAR', '#ffffff');
 // Curved stainless steel slide and red lattice play tower.
 function tube(points, r, color) {
+  // Most are straight bars. One stretch of eight faces, turned as three.js turns
+  // its own tubes, looks the same as the six it would make of a curve.
+  if (points.length === 2) {
+    const [p, q] = points, d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1, t = [0, 1, 2].map(i => (q[i] - p[i]) / d), m = t.map(Math.abs);
+    const cross = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...c) || 1; return c.map(v => v / l) };
+    const least = m[2] <= Math.min(m[0], m[1]) ? [0, 0, 1] : m[1] <= m[0] ? [0, 1, 0] : [1, 0, 0];
+    const n = cross(t, cross(t, least)), b = cross(t, n);
+    const rim = (c, j) => { const v = j * Math.PI / 4, u = -r * Math.cos(v), w = r * Math.sin(v); return [0, 1, 2].map(i => c[i] + u * n[i] + w * b[i]) };
+    for (let j = 1; j <= 8; j++) {
+      const a = rim(p, j - 1), e = rim(q, j - 1), c = rim(q, j), f = rim(p, j);
+      tri(a, e, f, color); tri(e, c, f, color)
+    }
+    return
+  }
   const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
   const g = new T.TubeGeometry(curve, points.length * 3, r, 8, false);
   const a = g.attributes.position;
