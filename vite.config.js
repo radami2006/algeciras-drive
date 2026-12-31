@@ -1,3 +1,4 @@
+import { packSky } from './tools/pack-sky.mjs';
 import { defineConfig } from 'vite';
 
 // The districts load one by one (groups/landmarks3d.js). Ask for their files
@@ -14,7 +15,7 @@ const early = {
 // chunks in one offline HTML file. Module preload links cannot resolve
 // from blob: modules, so that build turns them off.
 export default defineConfig(({ mode }) => ({
-  plugins: mode === 'portable' ? [] : [early],
+  plugins: mode === 'portable' ? [packSky] : [packSky, early],
   // Relative URLs work on GitHub Pages project sites and in any subfolder.
   base: './',
   build: {
