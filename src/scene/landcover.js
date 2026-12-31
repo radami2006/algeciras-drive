@@ -179,11 +179,13 @@ const landGLSL = atlasGLSL + `
     vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
     return mix(mix(landHash(i),landHash(i+vec2(1.,0.)),f.x),mix(landHash(i+vec2(0.,1.)),landHash(i+vec2(1.)),f.x),f.y);
   }
-  vec4 landCover(vec2 p,vec3 aerial,float d){
+  // Where it is not needed at all ('need' is 0) only the mask is read.
+  vec4 landCover(vec2 p,vec3 aerial,float d,float need){
     vec4 m=texture2D(landMask,atlasUV(p));
+    if(need<=0.)return vec4(0.,0.,0.,1.);
     float close=1.-smoothstep(120.,620.,d);
     float broad=landNoise(p*.021)*.6+landNoise(p*.057+7.3)*.4;
-    float mid=mix(.5,landNoise(p*.19+3.1)*.6+landNoise(p*.47)*.4,close);
+    float mid=close>0.?mix(.5,landNoise(p*.19+3.1)*.6+landNoise(p*.47)*.4,close):.5;
     float torn=(broad-.5)*.42+(mid-.5)*.5;
     float hard=smoothstep(.4,.6,m.r+torn*.7);
     float concrete=hard*smoothstep(.4,.6,m.g);
@@ -217,7 +219,7 @@ function matchHills(material) {
   material.fragmentShader = f.replace('void main(){', (f.includes('vec2 atlasUV') ? landGLSL.replace(atlasGLSL, '') : landGLSL) + '\nvoid main(){')
     .replace(/vec3 land=[^;]*;/, line => line + `
         {
-          vec3 pigmentL=landCover(p.xz,photo,d).rgb;
+          vec3 pigmentL=landCover(p.xz,photo,d,1.).rgb;
           float track=texture2D(landMask,atlasUV(p.xz)).a;
           pigmentL=mix(pigmentL,vec3(.118),smoothstep(.3,.75,track)*(1.-.6*smoothstep(400.,1500.,d)));
           vec3 lit=pigmentL*(skyFill(N)+sunTint*pow(sun,.74));

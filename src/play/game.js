@@ -672,7 +672,13 @@ function render() {
     if (hub.walker && (x-px)**2+(z-pz)**2>=120**2) hub.resetProbe();
     // From inside the car the reflections are close by and follow each frame.
     // From outside only shop windows show them, and a face now and then does.
-    else if (!hub.probeReady || view>1 && !hub.walker || ++probeTurn%4===0) hub.reflectSurroundings();
+    // It waits while the shadows or the mirror of the sea are being drawn, but
+    // not for ever.
+    else {
+      probeTurn++;
+      const inside=view>1 && !hub.walker, turn=inside ? 1 : hub.post.lean ? 8 : 4;
+      if (!hub.probeReady || probeTurn>=turn && (!hub.asides || probeTurn>=turn*2)) { probeTurn=0; hub.reflectSurroundings() }
+    }
     hub.post.draw(hub.scene,hub.camera)
   } finally { hub.scene.matrixWorldAutoUpdate=true }
 }
@@ -1273,6 +1279,7 @@ for (const kind of ['keydown','keyup','pointerdown','pointermove','wheel','touch
   addEventListener(kind,()=>{ touched=performance.now() },{passive:true,capture:true});
 const resting=now=>now-touched>60000 && !speed && !airborne && !hub.cinema?.on && !hub.story?.active && !hub.police?.stars;
 
+let busy=0; // milliseconds of processor a frame takes, on average
 function frame(now) {
   frameId=0;
   if (document.hidden || hub.lost || !playing()) return;
@@ -1287,6 +1294,7 @@ function frame(now) {
   let dt=min(.1,ms/1000);
   const force=dirty;
   dirty=false;
+  const began=performance.now();
   for (const look of looks) look();
   let moving=false, ambient=false;
   {
@@ -1329,6 +1337,8 @@ function frame(now) {
       oldSpeed!==speed || oldSteer!==steer || oldBrake!==braking || ((hub.queue.length || hub.pendingShells() || hub.lastChunk==null || hub.face<6))) render();
     boardHint()
   }
+  busy+=(min(60,performance.now()-began)-busy)*.08;
+  hub.busy=busy;
   enterZone(now);
   if (wear<100 && !hub.walker && !hub.craft && !flight && abs(speed)<1.5 && hypot(x+137,z-1290)<15) { wear=100; teleportNotice('Coche arreglado en el taller') }
   updateSound();

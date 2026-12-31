@@ -244,11 +244,14 @@ function placeLamps(px, pz) {
   lit.sort((a, b) => a.d - b.d);
   const edge = lit.length > LAMPS ? lit[LAMPS].d : 1e9;
   hub.lampHeads=atm.lamps.value;
+  let span = 0;
   atm.lamps.value.forEach((v, i) => {
     const q = lit[i];
     if (!q) return v.set(0, -1e5, 0, 1);
-    v.set(q.x, q.y, q.z, max(.5, (8.5 + q.h * 1.35) * smooth(edge, edge * .72, q.d)))
-  })
+    v.set(q.x, q.y, q.z, max(.5, (8.5 + q.h * 1.35) * smooth(edge, edge * .72, q.d)));
+    span = max(span, q.d + v.w)
+  });
+  atm.lampSpan.value.set(px, pz, span)
 }
 
 // ---- weather ----

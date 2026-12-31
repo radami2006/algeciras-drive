@@ -134,7 +134,7 @@ const finishGLSL = `
       float d=z*length(look);
       // Blur by the way each point has moved across the picture since the last
       // frame. What is close goes along with the car and stays sharp.
-      if(blurK>0.){
+      if(blurK>0.&&z>8.){
         vec4 old=past*vec4(look*z,1.);
         vec2 trail=(uv0-(old.xy/old.w*.5+.5))*blurK*smoothstep(8.,16.,z);
         trail*=min(1.,.035/(length(trail)+1e-6));
@@ -163,7 +163,7 @@ const finishGLSL = `
           c*=mix(vec3(ao),vec3(1.),vec3(.04,.02,0.)*(1.-ao));
         }
       #endif
-      if(raw<1.){
+      if(raw<1.&&airK>0.){
         vec3 ray=normalize(turn*look);
         float sun=max(dot(ray,sunTrue),0.),day=1.-nightK;
         float veil=1.-exp(-d*.0011);

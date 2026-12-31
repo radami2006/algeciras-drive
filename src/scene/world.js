@@ -254,7 +254,7 @@ function roadShader(shader) {
     vec3 aerial=texture2D(localAtlas,atlasUV(uv)).rgb;
     // Land without a mapped use takes its cover from landcover.js.
     float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
-    vec4 land=landCover(uv,aerial,length(cameraPosition-vStreetPos));
+    vec4 land=landCover(uv,aerial,length(cameraPosition-vStreetPos),vacant);
     float soil=vacant*(1.-land.w);
     // Dirt tracks share the grain of the soil around them.
     vec2 hue=paint.gb/max(paint.r,.01);
@@ -302,7 +302,7 @@ function distantGround(shader) {
       vec3 aerial=texture2D(localAtlas,atlasUV(vStreetPos.xz)).rgb;
       float d=length(cameraPosition-vStreetPos);
       float vacant=1.-smoothstep(.006,.065,distance(paint,vec3(.5841,.4969,.3763)));
-      vec4 land=landCover(vStreetPos.xz,aerial,d);
+      vec4 land=landCover(vStreetPos.xz,aerial,d,vacant);
       // Mean values of the near shader's grain, so a tile keeps its colour
       // when the detailed version replaces it.
       float asphalt=1.-smoothstep(.005,.032,abs(paint.r-paint.b));
@@ -496,14 +496,27 @@ function refreshHills(x,z,r) {
     hills.renderOrder=2;
     scene.add(hills)
   }
-  const g=hills.geometry, p=g.attributes.position, offsets=g.userData.offsets;
+  const p=hills.geometry.attributes.position, made=raiseHills(x,z);
+  raised.array=p.array;
+  p.array=made;
+  raised.x=raised.z=NaN;
+  p.needsUpdate=true
+}
+// The ring of hills around the square of (x, z), in the array not in use.
+const raised={array:null,x:NaN,z:NaN};
+function raiseHills(x,z) {
+  const {offsets}=hills.geometry.userData, cx=floor(x/120)*120+60, cz=floor(z/120)*120+60;
+  if (raised.array?.length!==offsets.length) raised.array=new Float32Array(offsets.length);
+  else if (raised.x===cx && raised.z===cz) return raised.array;
+  raised.x=cx; raised.z=cz;
+  const a=raised.array;
   for (let i=0; i<offsets.length; i+=3) {
     const X=cx+offsets[i], Z=cz+offsets[i+2];
-    p.array[i]=X;
-    p.array[i+1]=elevation(X,Z)+offsets[i+1];
-    p.array[i+2]=Z
+    a[i]=X;
+    a[i+1]=elevation(X,Z)+offsets[i+1];
+    a[i+2]=Z
   }
-  p.needsUpdate=true
+  return a
 }
 
 // A cell can survive a reversal or a graphics change. Include the quality
@@ -1003,6 +1016,8 @@ function lookAhead(k,x,z) {
   const next=k+di*10000+dj, tag=next+':'+chunkKey(0,0);
   if (tag===foreseen) return;
   foreseen=tag;
+  // The hills of the next square too: that frame has enough to do.
+  raiseHills(x+di*120,z+dj*120);
   spare.length=0;
   const r=reach();
   for (let i=-r; i<=r; i++) for (let j=-r; j<=r; j++) {
@@ -1039,8 +1054,8 @@ function refresh(x,z) {
   // From well above it, it can.
   const aloft=!!hub.craft && !hub.walker && hub.cy>elevation(x,z)+45;
   while (!aloft && queue.length && !queue[0].old && queue[0].distance<=35*35) buildCell(queue[0]);
-  // A slow frame means a busy graphics card, not a busy processor.
-  const gap=queue.length && !queue[0].old, budget=(lite ? 1.5 : 2.5)*min(2,max(1,dt/16.7))*(gap ? 1.6 : 1);
+  // A slow frame with an idle processor means a busy graphics card.
+  const gap=queue.length && !queue[0].old, stretch=hub.busy<dt*.6 ? min(2,max(.6,dt/16.7)) : 1, budget=(lite ? 1.5 : 2.5)*stretch*(gap ? 1.6 : 1);
   // What is only foreseen has all the time in the world.
   const until=performance.now()+(queue.length ? budget : budget*.7);
   while (performance.now()<until) {

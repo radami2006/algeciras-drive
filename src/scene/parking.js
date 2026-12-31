@@ -364,7 +364,9 @@ const prepare = scene.onBeforeRender = (renderer,scene,eye) => {
 // The passes behind the picture (shadows, reflections) choose what to draw in
 // the same way, but do not wake what the story hangs from the main one.
 scene.onAfterRender=lookAway;
+hub.asides=0; // extra views drawn since the last picture
 hub.drawAside=eye=>{
+  hub.asides++;
   const all=scene.onBeforeRender;
   scene.onBeforeRender=prepare;
   renderer.render(scene,eye);

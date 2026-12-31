@@ -27,6 +27,8 @@ export const atm = {
   // The flash of a shot or a fire near the camera: where, and how strong.
   blaze: { value: new THREE.Vector4(0, -1e5, 0, 0) },
   // Street lamps near the player: lamp head x, y, z and reach in metres.
+  // A circle that holds all their light: middle x, z and radius.
+  lampSpan: { value: V(0, 0, 0) },
   lamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -1e5, 0, 1)) }
 };
 
@@ -41,6 +43,7 @@ export const atmGLSL = `
   uniform vec3 skyAmbient,sunTint,hazeTint,skyZenith,skyGlow,sunTrue,moonTrue,sunVec;
   uniform float nightK,lampK,wetK,litK,shopK;
   uniform vec4 lamps[${LAMPS}],blaze;
+  uniform vec3 lampSpan;
   // Light for raw (display-space) shaders: dome ambient plus sun by s.
   vec3 skyLightRaw(float s){return skyAmbient*1.55+sunTint*s*.42;}
   // The light a face gets from all around: the dome above, brighter on the side
@@ -65,7 +68,7 @@ export const atmGLSL = `
   vec3 lampLight(vec3 p){
     vec3 shot=vec3(0.);
     if(blaze.w>0.){vec3 d=p-blaze.xyz;float r=dot(d,d);shot=vec3(1.,.66,.32)*blaze.w*max(0.,1.-r*.004)/(1.+r*.16);}
-    if(lampK<.02)return shot;
+    if(lampK<.02||distance(p.xz,lampSpan.xy)>lampSpan.z)return shot;
     float s=0.;
     for(int i=0;i<${LAMPS};i++){
       vec3 d=p-lamps[i].xyz;

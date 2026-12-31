@@ -352,6 +352,37 @@ function layWakes() {
 hub.waveHeight = seaLift;
 // Whether the sea in view keeps the frame loop awake.
 hub.seaAwake = () => !lite && !swell.flat && look(swell.eyeX, swell.eyeZ).far > -220;
+// The card says whether any of the water was seen, a picture or two later. A
+// single drop is enough, and with no answer it counts as seen. The sheet has
+// three bands, each drawn on its own and with a question of its own.
+const gl = renderer.getContext();
+let questions = [], sent = 0, picture = -1, askedAt = 0, counting = false, sighted = true, turn = 0;
+ocean.onBeforeRender = (r, s, eye) => {
+  const now = r.info.render.frame;
+  if (eye !== camera || low || sent && now !== picture) return;
+  const query = questions[sent] ||= gl.createQuery();
+  if (!query) return;
+  if (!sent) { picture = now; askedAt = performance.now() }
+  gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, query);
+  sent++;
+  counting = true
+};
+ocean.onAfterRender = () => {
+  if (counting) gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);
+  counting = false
+};
+const forgetQuestions = () => { questions = []; sent = 0; counting = false; sighted = true };
+function inSight() {
+  if (!sent) return sighted;
+  // The last one asked is the last one answered.
+  if (gl.getQueryParameter(questions[sent - 1], gl.QUERY_RESULT_AVAILABLE)) {
+    sighted = false;
+    for (let i = 0; i < sent; i++) sighted ||= !!gl.getQueryParameter(questions[i], gl.QUERY_RESULT);
+    sent = 0
+  } else if (performance.now() - askedAt > 1000) forgetQuestions();
+  return sighted
+}
+hub.renderer.domElement.addEventListener('webglcontextrestored', forgetQuestions);
 function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
   const now = performance.now(), dt = Math.min(.1, (now - before) / 1000);
   before = now;
@@ -377,6 +408,12 @@ function updateBay(eyeX=hub.x, eyeZ=hub.z, yaw=hub.camAngle) {
     }
     return
   }
+  // Behind the houses there is no sea to mirror anything.
+  if (!inSight()) { lastBayYaw=Infinity; return }
+  const still=lastBayYaw!==Infinity;
+  // The one of the last picture will do while the shadows are drawn, or every
+  // other time on a card that cannot keep up.
+  if (still && (hub.asides || hub.post?.lean && (turn^=1))) return;
   if (camera.position.distanceToSquared(lastBayEye)<1.17 && abs(yaw-lastBayYaw)<.022 &&
       abs(camera.rotation.x-lastBayPitch)<.022 &&
       camera.aspect===lastBayAspect && camera.fov===lastBayFov) return;

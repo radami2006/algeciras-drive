@@ -67,6 +67,7 @@ let shadowTarget, lastSunX = Infinity,
   lastSunZ = Infinity;
 
 function updateLight(x, z, h) {
+  hub.asides = 0; // the first of the extra views of a frame
   // Tail and brake lamps on the asphalt behind the car after dark.
   sunUniforms.tailGlow.value=hub.walker ? 0 : atm.lampK.value*(hub.braking ? 1 : .3);
   sunUniforms.pedestrian.value.set(x,z,hub.walker && hub.driver?.visible ? 1 : 0);
@@ -312,18 +313,22 @@ function lightMaterial(mat, kind, as = mat) {
           outgoingLight*=1.-.56*(1.-.85*lampK)*shadow*(1.-shade);
           outgoingLight*=.45+.55*smoothstep(.06,.43,length(offset));
         }
-        vec2 shift=vec2(dot(castDir,carHeading.yx),dot(castDir,vec2(-carHeading.x,carHeading.y)));
-        shift/=carBulk;
-        float shell=length(max(abs(local+shift*.65)-vec2(.93,1.962),vec2(0.)));
-        float top=length(max(abs(local+shift*1.22)-vec2(.72,1.12),vec2(0.)));
-        float projected=min(shell,top);
-        float wheel=length(max(abs(abs(local)-vec2(.89,1.355))-vec2(.105,.146),vec2(0.)));
-        // By lamplight the moon's shadow of the car hardly shows.
-        outgoingLight*=1.-.65*(1.-.9*lampK)*(1.-smoothstep(.04,.221,projected))*(1.-shade);
-        outgoingLight*=(.19+.81*smoothstep(.05,.69,ao))*(.23+.77*smoothstep(0.,.26,wheel));
-        if(tailGlow>0.){
-          vec2 offset=(vec2(abs(local.x)*.8,local.y)-vec2(.42,2.35))*vec2(.95,.62);
-          outgoingLight+=vec3(.2,.008,.005)*tailGlow*pow(max(0.,1.-length(offset)),2.);
+        // Out of reach of the car, its shadow and its lamps, nothing changes.
+        float nearCar=(4.5+1.3*length(castDir))*max(carBulk.x,carBulk.y);
+        if(dot(delta.xz,delta.xz)<nearCar*nearCar){
+          vec2 shift=vec2(dot(castDir,carHeading.yx),dot(castDir,vec2(-carHeading.x,carHeading.y)));
+          shift/=carBulk;
+          float shell=length(max(abs(local+shift*.65)-vec2(.93,1.962),vec2(0.)));
+          float top=length(max(abs(local+shift*1.22)-vec2(.72,1.12),vec2(0.)));
+          float projected=min(shell,top);
+          float wheel=length(max(abs(abs(local)-vec2(.89,1.355))-vec2(.105,.146),vec2(0.)));
+          // By lamplight the moon's shadow of the car hardly shows.
+          outgoingLight*=1.-.65*(1.-.9*lampK)*(1.-smoothstep(.04,.221,projected))*(1.-shade);
+          outgoingLight*=(.19+.81*smoothstep(.05,.69,ao))*(.23+.77*smoothstep(0.,.26,wheel));
+          if(tailGlow>0.){
+            vec2 offset=(vec2(abs(local.x)*.8,local.y)-vec2(.42,2.35))*vec2(.95,.62);
+            outgoingLight+=vec3(.2,.008,.005)*tailGlow*pow(max(0.,1.-length(offset)),2.);
+          }
         }
         vec3 viewRay=normalize(vStreetPos-cameraPosition);
         float sparkle=max(0.,dot(reflect(viewRay,fineN),sunVector));
