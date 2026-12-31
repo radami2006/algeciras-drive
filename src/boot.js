@@ -31,6 +31,7 @@ async function load3D() {
     // The driver compiles shaders aside: the sooner it gets them the better.
     if (k>.5 && !early) { early = true; hub.warmShaders() }
   });
+  (await import('./core/network.js')).indexRoads();
   hub.ready3D = true
 }
 

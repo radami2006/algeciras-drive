@@ -108,8 +108,29 @@ for (const [id, [name, w, p]] of roads.entries()) {
   }
 }
 
-// Local queries are used while driving. Only recovery out in the hills
-// needs to search the entire municipality.
+// Once the districts have finished editing the network, most exact
+// searches (police and waypoints) can stop in one bucket. Unlike the
+// sampled driving grid this covers every segment in the bucket, plus
+// any outside it that could score below 24 m after the width bonus.
+// Keep original order, including ties at junctions.
+const exactRadius = 24;
+let exactRoads;
+function indexRoads() {
+  const grid = new Map();
+  for (const s of segments) {
+    const pad = exactRadius + s.w * .42 + 1e-6;
+    const left = floor((min(s.x, s.X) - pad) / 128), right = floor((max(s.x, s.X) + pad) / 128);
+    const top = floor((min(s.z, s.Z) - pad) / 128), bottom = floor((max(s.z, s.Z) + pad) / 128);
+    for (let i = left; i <= right; i++) for (let j = top; j <= bottom; j++) {
+      const id = i * 10000 + j;
+      let list = grid.get(id);
+      if (!list) grid.set(id, list = []);
+      list.push(s)
+    }
+  }
+  exactRoads = grid
+}
+
 function nearest(x, z, all = false) {
   let best = Infinity, chosen, hitX, hitZ, distance;
   function scan(list) {
@@ -130,7 +151,13 @@ function nearest(x, z, all = false) {
       }
     }
   }
-  if (all) scan(segments);
+  if (all) {
+    if (exactRoads) scan(exactRoads.get(key(x, z, 128)));
+    if (best >= exactRadius) {
+      best = Infinity;
+      scan(segments)
+    }
+  }
   else {
     const k = key(x, z, 48);
     for (let i = -1; i <= 1; i++)
@@ -139,4 +166,4 @@ function nearest(x, z, all = false) {
   if (chosen) return {s: chosen, x: hitX, z: hitZ, dist: distance}
 }
 
-export { $, PI, sin, cos, hypot, atan2, abs, min, max, floor, roads, buildings, areas, sea, bayCoast, bayTanks, bayRunway, tangerRunway, inTanger, junctions, segments, index, cellSize, key, routes, nearest };
+export { $, PI, sin, cos, hypot, atan2, abs, min, max, floor, roads, buildings, areas, sea, bayCoast, bayTanks, bayRunway, tangerRunway, inTanger, junctions, segments, index, cellSize, key, routes, nearest, indexRoads };
