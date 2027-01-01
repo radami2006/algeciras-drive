@@ -1,0 +1,1 @@
+import{t as e}from"./rolldown-runtime-CsN_8e7u.js";import{h as t,s as n}from"./network-BqwmUgt4.js";import{c as r,o as i,s as a}from"./monument-S9psodZA.js";var o;function s(){return(s=e((()=>{t(),i(),a(n),o=r()})))()}s();export{o as bahia};
