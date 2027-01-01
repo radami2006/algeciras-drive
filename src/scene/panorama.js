@@ -1,6 +1,6 @@
 import { hub, register } from '../core/hub.js';
 import { atlasGLSL, elevation, orthophoto, southHills } from '../core/terrain.js';
-import { buildings, hypot, key, max, min, sin } from '../core/network.js';
+import { abs, buildings, hypot, key, max, min, sin } from '../core/network.js';
 import { low } from '../core/graphics.js';
 import { T, camera, grain, nearMask, renderer, scene } from './world.js';
 import { atm, atmGLSL } from './skystate.js';
