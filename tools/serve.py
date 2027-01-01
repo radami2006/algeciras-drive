@@ -5,6 +5,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
 
+from playwright.sync_api import Error
+
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 
@@ -26,3 +28,11 @@ def serve(directory=DIST):
         yield f"http://127.0.0.1:{server.server_address[1]}/"
     finally:
         server.shutdown()
+
+
+def launch(pw, **options):
+    """Google Chrome, or the browser that Playwright installs."""
+    try:
+        return pw.chromium.launch(channel="chrome", **options)
+    except Error:
+        return pw.chromium.launch(**options)

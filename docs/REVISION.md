@@ -648,3 +648,28 @@ Sin fuentes nuevas ni cambios en la ciudad: las imágenes de antes y después co
 - **Carga:** índices por cuadrícula en La Línea, aparcamientos y barriadas del norte; los sombreadores se compilan antes, mientras se colocan los edificios.
 
 Medido en un ordenador en calidad alta: el procesador tarda unos 3 ms por fotograma en dibujo, bahía y sombras, frente a unos 6,5 ms antes de los dos lotes. Pendiente: la carga sigue repartida entre más de cien distritos, sin uno que destaque.
+
+### Rendimiento, tercer lote (1 de enero de 2027)
+
+Sin fuentes nuevas ni cambios en la ciudad. En calidad alta las imágenes de antes y después coinciden: diferencia media de 0,09 sobre 255 o menos en nueve vistas. Parte de dos revisiones completas, con 94 y 53 hallazgos.
+
+- **Cada fotograma:** rutas con números en lugar de objetos (`network.js`), mapas y suelos pintados en otro hilo (`painter.js`), solo la gente que cabe en la imagen, una vista auxiliar por fotograma (sombra, espejo o reflejo) y sin espejo del mar cuando no se ve agua. Las tapias son una sola malla (`muros.js`). Las piezas largas de `world.js` pueden ser generadores y se reparten entre fotogramas.
+- **Calidad automática (`graphics.js`):** empieza según la tarjeta gráfica, recuerda dónde se quedó, distingue un navegador limitado a 30 imágenes de un equipo lento y quita suavizado de bordes antes que resolución.
+- **Medio y Ligero** usan dos muestras de suavizado en lugar de cuatro, y el nivel más bajo ninguna: los bordes se ven algo menos finos.
+- **Memoria (`thrift.js`, nuevo):** monumentos con vértices compartidos y búferes que se sueltan cuando los tiene la tarjeta. En móviles y equipos de 4 GB o menos, también las hojas pintadas; si la tarjeta se reinicia, la página se recarga desde la partida guardada.
+- **Carga:** fotos y relieve en archivos propios (`tools/data-files.mjs`), fotos al tamaño al que se pintan, `public/sw.js` para las visitas siguientes y el vídeo del título después del código.
+
+Medido en un ordenador, antes y después:
+
+| Equipo | Antes | Después |
+| --- | --- | --- |
+| Gráfica AMD integrada, Alto, avenida | 9,9 ms de procesador; 24 ms en el 5 % peor | 6,6 y 9,5 ms |
+| Procesador cuatro veces más lento, Medio, avenida | 50,8 imágenes/s; 1 % peor, 47 ms entre imágenes | 56,6 imágenes/s y 27 ms |
+| Sin tarjeta gráfica | 3,1 imágenes/s | 7 a 11 imágenes/s |
+| RTX 2060, Alto | 60 imágenes/s (tope de la pantalla) | 60, con menos tirones |
+| Descarga sin comprimir | 46,2 MB | 31,7 MB |
+| Búferes de la página, Alto | 716 MB | 582 MB |
+
+La carga apenas baja, de unos 28 a 25 s: es cálculo repartido entre más de cien distritos. Dejar los lejanos para después de empezar ahorraría unos 8 s, pero daría tirones de hasta 2 s al principio.
+
+Sin probar: móviles, ARM, Intel, Safari y Firefox de verdad; lo de Firefox se comprobó quitando a Chrome la función que le falta. `smoke.py` es de una versión anterior del juego: pasa de la primera espera, pero falla en lo mismo antes y después de este lote, más una lectura del suelo que ahora se suelta.

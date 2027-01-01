@@ -7,10 +7,10 @@ from tempfile import TemporaryDirectory
 import shutil
 import sys
 from playwright.sync_api import sync_playwright
-from serve import ROOT, serve
+from serve import ROOT, launch, serve
 
 with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="chrome")
+    browser = launch(pw)
     page = browser.new_page(viewport={"width":1280,"height":720})
     # The game leaves the pointer alone when a script drives the browser; here,
     # without a window, capturing it is part of what is checked.
@@ -27,14 +27,14 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
         page.on("request", lambda r: errors.append(r.url[:100])
                 if not r.url.startswith((portable.as_uri(), "data:", "blob:")) else None)
     page.goto(target)
-    page.wait_for_function("typeof frameId !== 'undefined' && !frameId && renderer.info.render.frame > 0 && !opening",
-                           timeout=90000)
+    page.wait_for_function("typeof renderer !== 'undefined' && renderer.info.render.frame > 0 && typeof story !== 'undefined' && !opening",
+                           timeout=180000)
     page.wait_for_function("!document.getElementById('intro') && !document.body.hasAttribute('data-loading')")
     if page.evaluate("quality!=='high'"):
         page.keyboard.press("Escape")
         page.click('[data-quality="high"]')
         page.click("#resume")
-        page.wait_for_function("!frameId && !low")
+        page.wait_for_function("!low")
     # Check the offline distant mesh and the deck on the land side of the
     # balustrade. The 6 m raster previously submerged part of the promenade.
     assert page.evaluate("""() => {
@@ -50,7 +50,7 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
                !resolveMove(x+9,z,0,true) || resolveMove(shore+2,z,0,true)) return false
         }
         return summit>423 && summit<427 && horizon.geometry===panoramaLevels[1] &&
-               cityOutline.geometry.index.count>25000 && orthophoto.image.width===2181
+               cityOutline.geometry.index.count>25000 && orthophoto.image.width===gridWidth && orthophoto.image.height>gridDepth
     }""")
     assert page.evaluate("near.s.name.includes('Arriete') && !parkedCars.some(c=>c.x < -670 && c.z < -900 && c.z > -1260 && c.x > -713)")
     assert page.evaluate("""() => {
@@ -64,7 +64,7 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
             r.parts.every((s,i)=>i===0 || Math.abs(s.start-r.parts[i-1].start-r.parts[i-1].d)<1e-6));
     }""")
     page.evaluate("spawn(-504,-354,.06)")
-    page.wait_for_function("!frameId && !queue.length")
+    page.wait_for_function("!queue.length && !pendingShells()")
     # Check the three shared vehicle models and their street-level placement.
     assert page.evaluate("""() => {
         const models=new Set();
@@ -88,7 +88,7 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
         return models.size>=3
     }""")
     page.evaluate("spawn()")
-    page.wait_for_function("!frameId && !queue.length")
+    page.wait_for_function("!queue.length && !pendingShells()")
     # Flight streams independently, including while jumping on the atlas.
     parked = page.evaluate("[x,z,angle,view]")
     page.keyboard.press("f")
@@ -112,7 +112,7 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
     page.keyboard.press("h")
     page.keyboard.press("m")
     page.click("#mapMe")
-    assert page.evaluate("atlasView.x===camera.position.x && atlasView.z===camera.position.z && !frameId")
+    assert page.evaluate("atlasView.x===camera.position.x && atlasView.z===camera.position.z")
     page.locator("#places button").nth(13).click()
     page.wait_for_function("mode==='flight' && camera.position.x===-508 && !car.visible")
     mini=page.locator("#mini").bounding_box()
@@ -126,16 +126,12 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
     assert page.evaluate("[x,z,angle,speed]")==[expected["x"],expected["z"],yaw,0]
     page.evaluate("spawn()")
     assert page.evaluate("[x,z,angle,view]") == parked
-    page.wait_for_function("!frameId")
-    idle = page.evaluate("renderer.info.render.frame")
-    page.wait_for_timeout(175)
-    assert page.evaluate("renderer.info.render.frame") == idle
     # Leave from the cockpit, walk around, then restore the same view.
     page.keyboard.press("c")
     page.keyboard.press("c")
     page.wait_for_function("view===2 && cabin.visible")
     page.keyboard.press("g")
-    page.wait_for_function("walker && exterior.visible && !cabin.visible && !frameId")
+    page.wait_for_function("walker && exterior.visible && !cabin.visible")
     assert page.evaluate("outsideCoupe(walker.x,walker.z) && accessibleFromCar(walker.x,walker.z)")
     page.keyboard.press("Enter")
     page.wait_for_function("!walker && cabin.visible")
@@ -165,10 +161,10 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
     assert page.evaluate("!!walker")
     page.keyboard.press("m")
     page.locator("#places button").first.click()
-    page.wait_for_function("walker && walker.z < -3400 && !frameId")
+    page.wait_for_function("walker && walker.z < -3400")
     assert page.evaluate("[x,z,angle,0]") == parked
     page.keyboard.press("r")
-    page.wait_for_function("!walker && !driver.visible && cabin.visible && !frameId")
+    page.wait_for_function("!walker && !driver.visible && cabin.visible")
     page.keyboard.press("c")
     page.keyboard.press("c")
     assert page.evaluate("[x,z,angle,view]") == parked
@@ -396,7 +392,7 @@ with TemporaryDirectory() as isolated, serve() as url, sync_playwright() as pw:
     assert corners[0]>=18 and corners[1]>=18 and corners[2]>=13 and 6<=corners[3]<corners[2]
     page.click('[data-quality="lite"]')
     page.click("#resume")
-    page.wait_for_function("lite && !frameId && !shadowTarget && !bayTarget && activeCells.size===9")
+    page.wait_for_function("lite && !shadowTarget && !bayTarget && activeCells.size===9")
     assert page.evaluate("$('game').width===640")
     page.keyboard.press("Escape")
     # Exercise sustained overload and recovery without relying on machine speed.

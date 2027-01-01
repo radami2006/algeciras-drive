@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
-from serve import ROOT, serve
+from serve import ROOT, launch, serve
 
 ROUTES = [
     ('Arriete', -667, -952, .09, 142),
@@ -22,16 +22,19 @@ SAMPLE = """async ([name,X,Z,yaw,distance,frames,preset,baseline])=>{
   speed=steer=0;
   render();
   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-  while (queue.length || (!low && face<6)) {
+  while (queue.length || pendingShells()) {
     await next();
     render()
   }
   for (let i=0;i<6;i++) await next();
   const dt=[],tris=[],cost=[],draws=[];
+  // Every pass of a frame counts: shadows, reflections, the picture and its effects.
+  renderer.info.autoReset=false;
   let prev=await next(), start=prev;
   for(let i=0;i<frames;i++) {
     x=X+distance*i/frames*sin(yaw);
     z=Z-distance*i/frames*cos(yaw);
+    renderer.info.reset();
     const t=performance.now();
     render();
     cost.push(performance.now()-t);
@@ -41,16 +44,17 @@ SAMPLE = """async ([name,X,Z,yaw,distance,frames,preset,baseline])=>{
     dt.push(now-prev);
     prev=now;
   }
+  renderer.info.autoReset=true;
   const stat=(l,q)=>Math.round(l.sort((a,b)=>a-b)[Math.min(l.length-1,Math.floor(l.length*q))]*10)/10;
-  return {fps:Math.round(1000*frames/(prev-start)),p50:stat(dt,.5),p95:stat(dt,.95),longest:stat(dt,1),
-          render95:stat(cost,.95),maxK:Math.round(stat(tris,1)/1000),textures:renderer.info.memory.textures,
+  return {fps:Math.round(1000*frames/(prev-start)),level,p50:stat(dt,.5),p95:stat(dt,.95),p99:stat(dt,.99),longest:stat(dt,1),
+          render50:stat(cost,.5),render95:stat(cost,.95),maxK:Math.round(stat(tris,1)/1000),textures:renderer.info.memory.textures,
           meshes:renderer.info.memory.geometries,draws:stat(draws,.5)}
 }"""
 
 if __name__ == '__main__':
     with serve() as url, sync_playwright() as pw:
         flags = ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] if '--software' in sys.argv else []
-        browser = pw.chromium.launch(channel='chrome',args=flags)
+        browser = launch(pw,args=flags)
         p = browser.new_page(viewport={'width': 1366, 'height': 768})
         p.on('pageerror', lambda e: print(e, e.stack))
         p.on('console', lambda m: print(m.text[:400]) if m.type == 'error' else None)
@@ -64,7 +68,9 @@ if __name__ == '__main__':
             target = url
         p.goto(target + '?debug')
         p.wait_for_function("""typeof renderer!=='undefined' && renderer.info.render.frame>0 &&
-                             !document.getElementById('intro')""", timeout=60000)
+                             !document.getElementById('intro')""", timeout=180000)
+        print(p.evaluate("""() => { const e=gl.getExtension('WEBGL_debug_renderer_info');
+            return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'Unknown graphics card' }"""))
         presets = ['low','high'] if baseline else ['lite','low','high']
         if '--quality' in sys.argv:
             presets = [sys.argv[sys.argv.index('--quality')+1]]
